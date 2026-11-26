@@ -89,7 +89,7 @@ export function SkillLessons({ skill, stage, copy }: { skill: SkillTreeNode; sta
                         <p className="text-sm text-ink-3">{copy.complete} <strong className="font-semibold text-ink-2">{done} / {count}</strong></p>
                     </div>
                     {count > 0 ? (
-                        <ol ref={list} className="relative m-0 grid list-none gap-2.5 p-0 before:absolute before:top-8 before:bottom-8 before:left-3.5 before:border-l before:border-line-strong sm:before:left-[18px]">
+                        <ol ref={list} className="path-lessons-enter relative m-0 grid list-none gap-2.5 p-0 before:absolute before:top-8 before:bottom-8 before:left-3.5 before:border-l before:border-line-strong sm:before:left-[18px]">
                             {lessons.map((lesson, index) => <LessonRow key={lesson.lessonId} lesson={lesson} index={index} next={next?.lessonId === lesson.lessonId} copy={copy} />)}
                         </ol>
                     ) : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-ink-3">{copy.noLessons}</p>}

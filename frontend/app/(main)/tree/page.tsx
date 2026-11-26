@@ -94,7 +94,7 @@ export default function SkillTreePage() {
             <UnsavedSkillSelectionBanner copy={copy} />
             <ActiveAssignmentCard />
             <div className="mx-auto max-w-[1510px] px-4 pt-5 sm:px-6 md:px-8 md:pt-9 xl:px-12 xl:pt-11">
-                <header className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line-strong pb-5 md:mb-8 md:pb-7">
+                <header className="path-enter mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line-strong pb-5 md:mb-8 md:pb-7">
                     <h1 className="text-[clamp(2rem,3.2vw,3.25rem)] leading-none font-bold tracking-[-.045em] text-ink-heading">{copy.path}</h1>
                     {enrolled.length > 0 && <div className="flex items-center gap-2.5">
                         <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line-strong bg-surface text-ink-secondary"><Icon name="trophy" size={17} /></span>
@@ -109,18 +109,18 @@ export default function SkillTreePage() {
                 {skills.isLoadingError && <ErrorState compact title={copy.skillsError} message={copy.retryHint} retryLabel={copy.retry} onRetry={() => skills.refetch()} />}
                 {current ? (
                     <div className="grid items-start gap-4 md:grid-cols-[clamp(220px,22vw,288px)_minmax(0,1fr)] md:gap-6 xl:gap-9">
-                        <aside className="path-left sticky top-6 hidden max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[24px] border border-line bg-surface p-2.5 md:block xl:p-3">
+                        <aside className="path-enter path-left sticky top-6 hidden max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[24px] border border-line bg-surface p-2.5 md:block xl:p-3">
                             <h2 className="flex items-center justify-between gap-3 px-3 pt-3 pb-4 text-lg font-bold tracking-tight">
                                 {copy.skills}<span className="text-sm font-medium text-ink-3 tabular-nums">{enrolled.length}</span>
                             </h2>
                             {skillList}
                         </aside>
                         <button type="button" onClick={() => dialog.current?.showModal()} aria-haspopup="dialog" aria-label={copy.choose}
-                            className="path-mob-picker flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2 text-left md:hidden">
+                            className="path-enter path-mob-picker flex min-h-12 items-center gap-3 rounded-2xl border border-line bg-surface px-4 py-2 text-left md:hidden">
                             <Icon name="layers" size={18} /><span className="flex-1 font-bold">{copy.skills}</span>
                             <span className="text-sm text-ink-3">{enrolled.length}</span><Icon name="chevron-down" size={16} />
                         </button>
-                        <dialog ref={dialog} aria-label={copy.choose} className="fixed inset-x-0 top-auto bottom-0 m-0 max-h-[80dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink shadow-xl backdrop:bg-black/45"
+                        <dialog ref={dialog} aria-label={copy.choose} className="path-picker-sheet fixed inset-x-0 top-auto bottom-0 m-0 max-h-[80dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface px-4 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-ink shadow-xl backdrop:bg-black/45"
                             onClick={event => { if (event.target === dialog.current && event.clientY < dialog.current.getBoundingClientRect().top) dialog.current.close(); }}>
                             <div className="mb-3 flex items-center justify-between gap-3 px-2 pt-2">
                                 <h2 className="text-xl font-bold">{copy.skills}</h2>
