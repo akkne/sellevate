@@ -1312,6 +1312,14 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
   background-image: url("/learning-path-cover.webp");
   mask-image: linear-gradient(to right, transparent, #000 32%);
 }
+.path-cover-art[data-skill="sales-basics"] {
+  inset-block: 4%;
+  width: auto;
+  max-width: 54%;
+  aspect-ratio: 3 / 2;
+  background: url("/first-call-receiver.webp") right center / contain no-repeat;
+  mask-image: linear-gradient(to right, transparent, #000 18%);
+}
 .path-cover-art[data-skill="customer-questions"] { background-image: url("/customer-questions-cover.webp"); }
 .path-cover-art[data-skill="next-step"] { background-image: url("/next-step-cover.webp"); }
 .path-cover-progress, .path-nav-progress { appearance: none; background: var(--bg-2); }
@@ -1321,6 +1329,12 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
 .path-cover-progress::-moz-progress-bar, .path-nav-progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
 @media (max-width: 639px) {
   .path-cover-art { background-position: 64% center; mask-image: linear-gradient(to right, transparent, #000 60%); }
+  .path-cover-art[data-skill="sales-basics"] {
+    inset-block: 15% 4%;
+    max-width: 49%;
+    background-image: url("/first-call-receiver-small.webp");
+    background-size: auto 94%;
+  }
 }
 
 /* lesson path serpentine (kept for LessonPath component used in other contexts) */
