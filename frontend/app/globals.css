@@ -1320,8 +1320,21 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
   background: url("/first-call-receiver.webp") right center / contain no-repeat;
   mask-image: linear-gradient(to right, transparent, #000 18%);
 }
-.path-cover-art[data-skill="customer-questions"] { background-image: url("/customer-questions-cover.webp"); }
-.path-cover-art[data-skill="next-step"] { background-image: url("/next-step-cover.webp"); }
+.path-cover-art[data-skill="customer-questions"] {
+  --cover-desktop: url("/customer-questions-cover.webp");
+  --cover-mobile: url("/customer-questions-cover-small.webp");
+}
+.path-cover-art[data-skill="next-step"] {
+  --cover-desktop: url("/next-step-cover.webp");
+  --cover-mobile: url("/next-step-cover-small.webp");
+}
+.path-cover-art:is([data-skill="customer-questions"], [data-skill="next-step"]) {
+  inset-block: 9%;
+  right: 3%;
+  width: 40%;
+  background: var(--cover-desktop) right center / contain no-repeat;
+  mask-image: none;
+}
 .path-cover-progress, .path-nav-progress { appearance: none; background: var(--bg-2); }
 .path-cover-progress, .path-cover-progress::-webkit-progress-bar { background: rgb(255 255 255 / 22%); }
 .path-nav-progress::-webkit-progress-bar { background: var(--bg-2); }
@@ -1335,6 +1348,17 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
     background-image: url("/first-call-receiver-small.webp");
     background-size: auto 94%;
   }
+  .path-cover-art:is([data-skill="customer-questions"], [data-skill="next-step"]) {
+    inset-block: 20% 8%;
+    background-image: var(--cover-mobile);
+  }
+}
+@media (max-width: 359px) {
+  .path-cover-art[data-skill="next-step"] {
+    inset-block: auto 5%;
+    height: 36%;
+  }
+  .path-cover-art[data-skill="next-step"] + div h2 { max-width: 90%; }
 }
 
 /* lesson path serpentine (kept for LessonPath component used in other contexts) */
