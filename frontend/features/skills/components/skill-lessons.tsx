@@ -15,12 +15,16 @@ function LessonRow({ lesson, index, next, copy }: {
     const done = lesson.status === "completed";
     const action = done ? copy.repeat : lesson.status === "in_progress" ? copy.resume : copy.start;
 
+    const frame = locked
+        ? "rounded-2xl border border-path-locked-border bg-path-locked"
+        : next ? "rounded-2xl border border-line-strong bg-surface" : "border-b border-line-strong";
+
     return (
         <li data-next={next || undefined} className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-2.5 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:gap-4">
             <span aria-hidden="true" className={`relative z-1 grid size-7 place-items-center justify-self-center rounded-full border-4 border-path-canvas sm:size-8 ${next || done ? "bg-ink-heading text-surface" : "bg-path-canvas text-ink-3"}`}>
                 {done ? <Icon name="check" size={15} /> : next ? <Icon name="play" size={13} /> : <span className="size-2 rounded-full border border-current bg-path-canvas" />}
             </span>
-            <div className={`path-tl-card flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5 sm:py-5 ${next ? "rounded-2xl border border-line-strong bg-surface" : "border-b border-line-strong"}`}>
+            <div className={`path-tl-card flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5 sm:py-5 ${frame}`}>
                 <div className="min-w-0 flex-1 basis-44">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-ink-3">
                         <span>{copy.lesson} {index + 1}</span>
@@ -98,7 +102,7 @@ export function SkillLessons({ skill, stage, copy }: { skill: SkillTreeNode; sta
                         <p className="text-sm text-ink-3">{copy.complete} <strong className="font-semibold text-ink-2">{done} / {count}</strong></p>
                     </div>
                     {count > 0 ? (
-                        <ol ref={list} className="relative m-0 grid list-none gap-1 p-0 before:absolute before:top-8 before:bottom-8 before:left-3.5 before:border-l before:border-line-strong sm:before:left-[18px]">
+                        <ol ref={list} className="relative m-0 grid list-none gap-2.5 p-0 before:absolute before:top-8 before:bottom-8 before:left-3.5 before:border-l before:border-line-strong sm:before:left-[18px]">
                             {lessons.map((lesson, index) => <LessonRow key={lesson.lessonId} lesson={lesson} index={index} next={next?.lessonId === lesson.lessonId} copy={copy} />)}
                         </ol>
                     ) : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-ink-3">{copy.noLessons}</p>}

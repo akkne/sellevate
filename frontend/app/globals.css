@@ -11,6 +11,8 @@
      on a light surface, and --on-primary for anything drawn on top of a
      --primary fill. */
   --path-canvas: #f6f7f4;
+  --path-locked: #f0f3ee;
+  --path-locked-border: #c3cec0;
   --path-forest: #10261c;
   --primary:        #96F500;   /* brand fill */
   --primary-strong: #7CD100;   /* hover fill / deeper lime */
@@ -166,6 +168,8 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --path-canvas: #191c1b;
+  --path-locked: #222925;
+  --path-locked-border: #48554b;
   --path-forest: #10261c;
 
   /* Primary — the lime holds up as-is on dark; text variant is softened */
@@ -252,6 +256,8 @@ html[data-theme="dark"] {
 
 @theme inline {
   --color-path-canvas: var(--path-canvas);
+  --color-path-locked: var(--path-locked);
+  --color-path-locked-border: var(--path-locked-border);
   --color-path-forest: var(--path-forest);
   --color-background: var(--surface-2);
   --color-foreground: var(--ink);
