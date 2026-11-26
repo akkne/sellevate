@@ -72,7 +72,7 @@ export function SkillLessons({ skill, stage, copy }: { skill: SkillTreeNode; sta
     return (
         <section className="min-w-0">
             <header className="relative isolate overflow-hidden rounded-[24px] bg-path-forest text-white sm:rounded-[30px]">
-                <div aria-hidden="true" className="path-cover-art absolute inset-y-0 right-0 -z-1 w-[55%] bg-cover bg-center" />
+                <div aria-hidden="true" data-skill={skill.slug} className="path-cover-art absolute inset-y-0 right-0 -z-1 w-[55%] bg-cover bg-center" />
                 <div className="relative flex min-h-[212px] flex-col items-start justify-between gap-6 p-6 sm:min-h-[255px] sm:px-9 sm:py-8 xl:min-h-[278px] xl:px-10">
                     <span className="inline-flex max-w-[75%] items-center gap-2 text-xs font-semibold tracking-wide text-white/85">
                         <span className="size-2 shrink-0 rounded-full bg-primary" />{stage}

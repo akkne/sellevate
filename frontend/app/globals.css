@@ -1309,6 +1309,8 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
   background-image: url("/learning-path-cover.webp");
   mask-image: linear-gradient(to right, transparent, #000 32%);
 }
+.path-cover-art[data-skill="customer-questions"] { background-image: url("/customer-questions-cover.webp"); }
+.path-cover-art[data-skill="next-step"] { background-image: url("/next-step-cover.webp"); }
 .path-cover-progress, .path-nav-progress { appearance: none; background: var(--bg-2); }
 .path-cover-progress, .path-cover-progress::-webkit-progress-bar { background: rgb(255 255 255 / 22%); }
 .path-nav-progress::-webkit-progress-bar { background: var(--bg-2); }
