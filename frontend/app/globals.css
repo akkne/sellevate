@@ -10,6 +10,9 @@
      DARK text. Use --primary for fills, --primary-ink for text/icons that sit
      on a light surface, and --on-primary for anything drawn on top of a
      --primary fill. */
+  --path-canvas: #f6f7f4;
+  --path-forest: #10261c;
+  --path-active: #a7c681;
   --primary:        #96F500;   /* brand fill */
   --primary-strong: #7CD100;   /* hover fill / deeper lime */
   --primary-ink:    #22261C;   /* brand text on light surfaces — graphite, so the lime
@@ -163,6 +166,9 @@
 /* ---- Dark mode ---- */
 html[data-theme="dark"] {
   color-scheme: dark;
+  --path-canvas: #191c1b;
+  --path-forest: #10261c;
+  --path-active: #718d51;
 
   /* Primary — the lime holds up as-is on dark; text variant is softened */
   --primary:        #96F500;
@@ -247,6 +253,9 @@ html[data-theme="dark"] {
 }
 
 @theme inline {
+  --color-path-canvas: var(--path-canvas);
+  --color-path-forest: var(--path-forest);
+  --color-path-active: var(--path-active);
   --color-background: var(--surface-2);
   --color-foreground: var(--ink);
   --font-sans: var(--font-ui);
@@ -1234,16 +1243,6 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
 .stat-2x2 .stat { min-width: 0; }
 .stat-2x2 .stat-num { font-size: 22px; }
 
-/* ── Active assignment strip (Phase 40.23) ──────────────────────────────────
-   Sits above the three-column path grid on the home screen: the roadmap requires the active
-   assignment to be the first thing a manager sees "пока не выполнено". The wrapper turns the
-   screen into a column so the strip takes its natural height and the grid keeps the rest; when
-   there is no assignment the component renders nothing and the layout is byte-for-byte what it
-   was before. The strip caps its own height and scrolls, so a РОП who issues six assignments at
-   once cannot push the skill tree off the screen. */
-.path-shell { display: flex; flex-direction: column; height: 100%; min-height: 0; }
-.path-shell > .path-grid { flex: 1; min-height: 0; }
-
 /* Q-6: the one line that tells a user their onboarding skill choice did not save. `flex: none` for
    the same reason the assignment strip below has it — it takes its natural height off the top of
    the column and the grid keeps the rest, so it can never push the tree off the screen. */
@@ -1303,167 +1302,20 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
 .assignment-item.unavailable { color: var(--ink-4); cursor: default; }
 
 @media (max-width: 767px) {
-  .path-shell { display: block; height: auto; }
   .assignment-strip { max-height: none; overflow: visible; padding: 12px 16px 0; }
 }
 
-.path-grid { display: grid; grid-template-columns: clamp(232px, 23vw, 320px) minmax(0, 1fr); height: 100%; overflow: hidden; }
-.path-left { display: flex; flex-direction: column; overflow: hidden; background: var(--surface); border-right: 1px solid var(--line-2); }
-
-/* Overall path progress (left column head / mobile sheet) */
-.path-overall { padding: 14px 20px 18px; flex: none; }
-.path-overall-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
-.path-overall-label { font-size: 11px; font-weight: 700; letter-spacing: 0.005em; text-transform: uppercase; color: var(--ink-4); }
-.path-overall-count { font-size: 12px; font-weight: 700; color: var(--ink-2); }
-.path-overall-bar { height: 5px; background: var(--surface-3); border-radius: 6px; overflow: hidden; }
-.path-overall-fill { height: 100%; background: var(--grad-bar); border-radius: 6px; transition: width 0.4s ease; }
-.path-overall-fill.complete { background: #16C48A; }
-.path-sheet-scroll .path-overall { border-bottom: none; padding: 8px 8px 12px; }
-
-/* ── Center column ── */
-.path-center { display: flex; flex-direction: column; background: var(--surface-2); overflow: hidden; position: relative; }
-.path-center-scroll { flex: 1; overflow-y: auto; padding: 28px max(24px, calc((100% - 1040px) / 2)) 96px; }
-
-/* Breadcrumb */
-.path-breadcrumb { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
-.path-bc-stage { font-size: 13px; font-weight: 600; color: var(--ink-3); }
-.path-bc-chev { color: var(--ink-4); display: inline-flex; }
-.path-bc-skill { display: inline-flex; align-items: center; background: var(--primary-soft); color: var(--primary-ink); font-size: 12px; font-weight: 700; border-radius: var(--r-pill); padding: 3px 10px; }
-.path-bc-meta { margin-left: auto; font-size: 12px; font-weight: 600; color: var(--ink-4); white-space: nowrap; }
-
-/* Skill header card */
-.path-skill-header { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px 22px; box-shadow: var(--sh-1); margin-bottom: 20px; }
-.path-skill-header-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.path-skill-header-title { font-size: 21px; font-weight: 800; color: var(--ink-heading); letter-spacing: -0.02em; line-height: 1.2; margin: 0 0 6px; }
-.path-skill-summary { font-size: 13px; color: var(--ink-3); line-height: 1.55; margin: 0; }
-.path-skill-status { font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 3px 8px; white-space: nowrap; flex: none; }
-.path-skill-status.done { background: var(--success-soft); color: var(--success); }
-.path-skill-status.in-progress { background: var(--primary-soft); color: var(--primary-ink); }
-.path-skill-status.available { background: var(--surface-3); color: var(--ink-4); }
-.path-prog-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 14px 0 8px; }
-.path-prog-pct { font-size: 12.5px; font-weight: 700; color: var(--ink-3); }
-.path-prog-bar { flex: 1; height: 8px; background: #EFEFF2; border-radius: 8px; overflow: hidden; }
-.path-prog-fill { height: 100%; background: var(--grad-bar); border-radius: 8px; transition: width 0.4s ease; }
-.path-prog-fill.complete { background: #16C48A; }
-
-/* 4-cell stat grid */
-/* minmax(0,1fr) + min-width: 0 let the cells actually shrink. With plain 1fr each track
-   floored at its content width, so between 1001-1200px — where the centre column is only
-   ~370px — the fourth value overran its cell and the grid's overflow:hidden clipped it. */
-.path-stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 16px; border: 1px solid #EFEFF2; border-radius: 10px; overflow: hidden; }
-.path-stat-cell { padding: 12px 14px; border-right: 1px solid #EFEFF2; min-width: 0; }
-.path-stat-cell:last-child { border-right: none; }
-.path-stat-label { font-size: 11px; font-weight: 600; color: var(--ink-4); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.03em; }
-.path-stat-val { font-size: 17px; font-weight: 700; color: var(--ink-heading); letter-spacing: -0.01em; }
-
-/* ── Lessons timeline ── */
-.path-timeline { position: relative; }
-.path-tl-line { position: absolute; left: 18px; top: 0; bottom: 0; width: 2px; background: var(--line); z-index: 0; }
-.path-tl-item { position: relative; display: flex; gap: 16px; padding: 0 0 16px 0; }
-.path-tl-item:last-child { padding-bottom: 0; }
-.path-tl-node-col { width: 36px; flex: none; display: flex; flex-direction: column; align-items: center; z-index: 1; padding-top: 2px; }
-.path-tl-node { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 800; border: none; flex: none; position: relative; }
-.path-tl-node.done { background: #16C48A; color: #fff; }
-.path-tl-node.in-progress { background: var(--primary); color: var(--on-primary); box-shadow: 0 0 0 4px rgba(124, 209, 0, .16); }
-.path-tl-node.available { background: var(--surface); color: var(--ink-4); border: 2px solid #DEDEE4; }
-.path-tl-node.locked { background: var(--surface-3); color: var(--ink-4); }
-@media (prefers-reduced-motion: no-preference) {
-  .path-tl-node.in-progress { animation: pathNodeGlow 2.4s ease-in-out infinite; }
+.path-cover-art {
+  background-image: url("/learning-path-cover.webp");
+  mask-image: linear-gradient(to right, transparent, #000 32%);
 }
-@keyframes pathNodeGlow {
-  0%, 100% { box-shadow: 0 0 0 4px rgba(124, 209, 0, .16); }
-  50% { box-shadow: 0 0 0 7px rgba(124, 209, 0, .08); }
-}
-.path-tl-card { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 16px; box-shadow: var(--sh-1); transition: border-color var(--transition), box-shadow var(--transition); min-width: 0; }
-.path-tl-card:hover { border-color: var(--primary-tint-border); box-shadow: 0 4px 16px rgba(124, 209, 0, .10); }
-.path-tl-card.active { border-color: var(--primary-tint-border); box-shadow: 0 4px 16px rgba(124, 209, 0, .10); }
-.path-tl-card-top { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
-.path-tl-eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-4); }
-.path-tl-status { font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 2px 7px; }
-.path-tl-status.done { background: var(--success-soft); color: var(--success); }
-.path-tl-status.in-progress { background: var(--primary-soft); color: var(--primary-ink); }
-.path-tl-status.available { background: var(--surface-3); color: var(--ink-4); }
-.path-tl-action { margin-left: auto; flex: none; }
-.path-tl-title { font-size: 15px; font-weight: 700; color: var(--ink-heading); letter-spacing: -0.01em; margin: 0 0 8px; line-height: 1.3; }
-.path-tl-chips { display: flex; flex-wrap: wrap; gap: 5px; }
-.path-tl-chip { font-size: 10.5px; font-weight: 700; border-radius: 6px; padding: 2px 7px; }
-.path-tl-chip--score { background: var(--success-soft); color: var(--success); }
-
-/* ── Floating action bar (FAB) ── */
-.path-fab { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1C1C20; border-radius: 14px; box-shadow: 0 12px 34px rgba(20,20,40,.28); padding: 12px 18px 12px 16px; display: flex; align-items: center; gap: 14px; z-index: 20; min-width: 320px; max-width: calc(100% - 32px); }
-.path-fab-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.path-fab-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #8E8E98; margin-bottom: 2px; }
-.path-fab-lesson { font-size: 14px; font-weight: 700; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.path-fab-btn { background: var(--primary); color: var(--on-primary); border: none; border-radius: 10px; padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background var(--transition); flex: none; }
-.path-fab-btn:hover { background: var(--primary-strong); }
-.path-fab-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-
-/* ── Lesson card action button (desktop: compact; mobile: enlarged below) ── */
-.path-tl-btn { padding: 5px 13px; font-size: 12px; font-weight: 700; }
-
-/* ── Mobile skill picker bar + bottom sheet (hidden ≥768px) ── */
-.path-mob-picker { display: none; }
-.path-sheet-overlay { position: fixed; inset: 0; z-index: 90; background: rgba(10,9,18,0.45); }
-.path-sheet {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 95;
-  background: var(--surface); border-top: 1px solid var(--line);
-  border-radius: 18px 18px 0 0; box-shadow: var(--sh-3);
-  max-height: 75dvh; display: flex; flex-direction: column;
-  padding-bottom: env(safe-area-inset-bottom);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .path-sheet { animation: sheetUp 0.22s cubic-bezier(0.22,1,0.36,1); }
-  @keyframes sheetUp { from { transform: translateY(24px); opacity: 0.6; } to { transform: none; opacity: 1; } }
-}
-.path-sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px 16px 12px; border-bottom: 1px solid var(--line-2); flex: none; }
-.path-sheet-title { font-size: 15.5px; font-weight: 700; color: var(--ink-heading); letter-spacing: -0.01em; }
-.path-sheet-scroll { flex: 1; overflow-y: auto; padding: 8px 12px 20px; }
-
-/* ── Path page: phone layout (≤767px) ── */
-@media (max-width: 767.98px) {
-  /* single flowing column: picker bar + lessons; skill picker replaces the sidebar */
-  .path-grid { display: block; height: auto; overflow: visible; }
-  .path-left { display: none; }
-  .path-breadcrumb { display: none; }
-  .path-center { overflow: visible; }
-  .path-center-scroll { overflow: visible; padding: 14px 16px 190px; }
-
-  /* sticky picker bar under the mobile topbar */
-  .path-mob-picker {
-    position: sticky; top: calc(56px + env(safe-area-inset-top)); z-index: 30;
-    display: flex; align-items: center; gap: 10px;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 13px;
-    box-shadow: var(--sh-1); padding: 10px 14px; margin: 12px 16px 0;
-    width: calc(100% - 32px); text-align: left; cursor: pointer;
-    font-family: var(--font-ui);
-  }
-  .path-mob-picker-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-  .path-mob-picker-eyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-4); }
-  .path-mob-picker-title { font-size: 14.5px; font-weight: 700; color: var(--ink-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .path-mob-picker-count { font-size: 12px; font-weight: 700; color: var(--primary-ink); background: var(--primary-soft); border-radius: var(--r-pill); padding: 3px 9px; flex: none; }
-  .path-mob-picker-chev { color: var(--ink-4); display: inline-flex; flex: none; }
-
-  /* header card: tighter, stats fold into a 2×2 grid */
-  .path-skill-header { padding: 16px; margin-bottom: 16px; }
-  .path-skill-header-title { font-size: 18px; }
-  .path-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .path-stat-cell:nth-child(even) { border-right: none; }
-  .path-stat-cell:nth-child(n+3) { border-top: 1px solid #EFEFF2; }
-
-  /* timeline: smaller nodes, tighter cards, bigger action buttons */
-  .path-tl-node-col { width: 30px; }
-  .path-tl-node { width: 30px; height: 30px; font-size: 12px; }
-  .path-tl-line { left: 15px; }
-  .path-tl-item { gap: 12px; padding-bottom: 14px; }
-  .path-tl-card { padding: 12px 14px; }
-  .path-tl-btn { padding: 9px 15px; font-size: 13px; }
-
-  /* FAB: fixed above the bottom nav, full width */
-  .path-fab {
-    position: fixed; left: 16px; right: 16px; transform: none;
-    bottom: calc(80px + env(safe-area-inset-bottom));
-    min-width: 0; max-width: none; width: auto; z-index: 40;
-  }
+.path-cover-progress, .path-nav-progress { appearance: none; background: var(--bg-2); }
+.path-cover-progress, .path-cover-progress::-webkit-progress-bar { background: rgb(255 255 255 / 22%); }
+.path-nav-progress::-webkit-progress-bar { background: var(--bg-2); }
+.path-cover-progress::-webkit-progress-value, .path-nav-progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; }
+.path-cover-progress::-moz-progress-bar, .path-nav-progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
+@media (max-width: 639px) {
+  .path-cover-art { background-position: 64% center; mask-image: linear-gradient(to right, transparent, #000 60%); }
 }
 
 /* lesson path serpentine (kept for LessonPath component used in other contexts) */
