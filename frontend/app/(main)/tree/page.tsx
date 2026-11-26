@@ -70,7 +70,7 @@ export default function SkillTreePage() {
             {enrolled.map(skill => (
                 <li key={skill.skillId}>
                     <button type="button" aria-pressed={skill.slug === current?.slug}
-                        className="flex min-h-[70px] w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink aria-pressed:bg-primary-soft motion-reduce:transition-none"
+                        className="flex min-h-[70px] w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition-colors hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ink aria-pressed:bg-surface-3 motion-reduce:transition-none"
                         onClick={() => {
                             setSelectedSkill({ slug: skill.slug, title: skill.title, iconName: skill.iconName });
                             dialog.current?.close();
@@ -79,7 +79,7 @@ export default function SkillTreePage() {
                             <Icon name={skill.status === "completed" ? "check" : stageIcons[skill.stage] ?? "book"} size={18} />
                         </span>
                         <span className="min-w-0 flex-1">
-                            <span className="block text-[15px] leading-tight font-bold text-ink-heading [overflow-wrap:anywhere]">{skill.title}</span>
+                            <span className="block text-[15px] leading-tight font-semibold text-ink-heading [overflow-wrap:anywhere]">{skill.title}</span>
                             <span className="mt-1 block text-xs leading-snug text-ink-3">{stageLabel(skill, stages, copy)}</span>
                         </span>
                         <span className="shrink-0 text-xs text-ink-3 tabular-nums">{skill.completedLessonCount}/{skill.totalLessonCount}</span>
@@ -95,7 +95,7 @@ export default function SkillTreePage() {
             <ActiveAssignmentCard />
             <div className="mx-auto max-w-[1510px] px-4 pt-5 sm:px-6 md:px-8 md:pt-9 xl:px-12 xl:pt-11">
                 <header className="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line-strong pb-5 md:mb-8 md:pb-7">
-                    <h1 className="text-[clamp(2rem,3.2vw,3.25rem)] leading-none font-extrabold tracking-[-.055em] text-ink-heading">{copy.path}</h1>
+                    <h1 className="text-[clamp(2rem,3.2vw,3.25rem)] leading-none font-bold tracking-[-.045em] text-ink-heading">{copy.path}</h1>
                     {enrolled.length > 0 && <div className="flex items-center gap-2.5">
                         <span className="grid size-9 shrink-0 place-items-center rounded-full border border-line-strong bg-surface text-ink-secondary"><Icon name="trophy" size={17} /></span>
                         <div>
@@ -108,7 +108,7 @@ export default function SkillTreePage() {
                 </header>
                 {skills.isLoadingError && <ErrorState compact title={copy.skillsError} message={copy.retryHint} retryLabel={copy.retry} onRetry={() => skills.refetch()} />}
                 {current ? (
-                    <div className="grid items-start gap-4 md:grid-cols-[minmax(200px,.85fr)_minmax(0,2.4fr)] md:gap-6 xl:gap-9">
+                    <div className="grid items-start gap-4 md:grid-cols-[clamp(220px,22vw,288px)_minmax(0,1fr)] md:gap-6 xl:gap-9">
                         <aside className="path-left sticky top-6 hidden max-h-[calc(100dvh-3rem)] overflow-y-auto rounded-[24px] border border-line bg-surface p-2.5 md:block xl:p-3">
                             <h2 className="flex items-center justify-between gap-3 px-3 pt-3 pb-4 text-lg font-bold tracking-tight">
                                 {copy.skills}<span className="text-sm font-medium text-ink-3 tabular-nums">{enrolled.length}</span>

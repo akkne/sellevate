@@ -17,17 +17,17 @@ function LessonRow({ lesson, index, next, copy }: {
 
     return (
         <li data-next={next || undefined} className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-2.5 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:gap-4">
-            <span aria-hidden="true" className={`relative z-1 grid size-7 place-items-center rounded-full border-[3px] border-path-canvas text-xs font-bold tabular-nums sm:size-9 ${next || done ? "bg-primary text-on-primary" : "bg-bg-2 text-ink-3"}`}>
-                {done ? <Icon name="check" size={15} /> : next ? <Icon name="play" size={13} /> : <Icon name="lock" size={12} />}
+            <span aria-hidden="true" className={`relative z-1 grid size-7 place-items-center justify-self-center rounded-full border-4 border-path-canvas sm:size-8 ${next || done ? "bg-ink-heading text-surface" : "bg-path-canvas text-ink-3"}`}>
+                {done ? <Icon name="check" size={15} /> : next ? <Icon name="play" size={13} /> : <span className="size-2 rounded-full border border-current bg-path-canvas" />}
             </span>
-            <div className={`path-tl-card flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 rounded-[20px] border bg-surface px-4 py-4 sm:px-6 sm:py-5 ${next ? "border-path-active shadow-sm" : "border-line"}`}>
+            <div className={`path-tl-card flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5 sm:py-5 ${next ? "rounded-2xl border border-line-strong bg-surface" : "border-b border-line-strong"}`}>
                 <div className="min-w-0 flex-1 basis-44">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-ink-3">
                         <span>{copy.lesson} {index + 1}</span>
                         <span aria-hidden="true">·</span>
-                        <span className="inline-flex items-center gap-1"><Icon name={lesson.kind === "theory" ? "book" : "bolt"} size={13} />{lesson.kind === "theory" ? copy.theory : copy.practice}</span>
+                        <span>{lesson.kind === "theory" ? copy.theory : copy.practice}</span>
                     </div>
-                    <h3 className="mt-1.5 text-[17px] leading-tight font-bold tracking-tight text-ink-heading [overflow-wrap:anywhere] sm:text-xl">{lesson.title}</h3>
+                    <h3 className="mt-1.5 text-[17px] leading-snug font-semibold tracking-tight text-ink-heading [overflow-wrap:anywhere] sm:text-xl">{lesson.title}</h3>
                     {done && <span className="mt-1 block text-xs text-ink-3">{copy.completed} · {copy.result} {lesson.bestScore}%</span>}
                     {lesson.status === "in_progress" && <span className="mt-1 block text-xs text-ink-3">{copy.in_progress}</span>}
                 </div>
@@ -37,7 +37,7 @@ function LessonRow({ lesson, index, next, copy }: {
                     </span>
                 ) : (
                     <Link href={`/session/${lesson.lessonId}`} aria-label={`${action} · ${lesson.title}`}
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-full px-4 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none ${done ? "bg-surface-3 text-ink hover:bg-bg-2" : "bg-primary text-on-primary hover:bg-primary-strong"}`}>
+                        className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink motion-reduce:transition-none ${done ? "bg-surface-3 text-ink hover:bg-bg-2" : "bg-primary text-on-primary hover:bg-primary-strong"}`}>
                         {action}<Icon name="arrow-right" size={15} />
                     </Link>
                 )}
@@ -77,7 +77,7 @@ export function SkillLessons({ skill, stage, copy }: { skill: SkillTreeNode; sta
                     <span className="inline-flex max-w-[75%] items-center gap-2 text-xs font-semibold tracking-wide text-white/85">
                         <span className="size-2 shrink-0 rounded-full bg-primary" />{stage}
                     </span>
-                    <h2 className="max-w-[72%] text-[clamp(2.15rem,4.1vw,4.25rem)] leading-[1.02] font-extrabold tracking-[-.052em] text-balance [overflow-wrap:anywhere] sm:max-w-[62%]">{skill.title}</h2>
+                    <h2 className="max-w-[72%] text-[clamp(2.15rem,4.1vw,4.25rem)] leading-[1.02] font-bold tracking-[-.045em] text-balance [overflow-wrap:anywhere] sm:max-w-[62%]">{skill.title}</h2>
                     <div className="w-[46%] max-w-72 sm:w-[56%]">
                         <div className="mb-2 flex items-baseline justify-between gap-2 text-xs font-semibold">
                             <span className="text-white/80">{copy.progress}</span><span>{pct}%</span>
@@ -94,11 +94,11 @@ export function SkillLessons({ skill, stage, copy }: { skill: SkillTreeNode; sta
             ) : (
                 <>
                     <div className="mt-7 mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 sm:mt-9 sm:mb-5">
-                        <h2 className="text-[25px] font-extrabold tracking-[-.04em] text-ink-heading sm:text-[30px]">{copy.lessons}</h2>
+                        <h2 className="text-[25px] font-semibold tracking-[-.035em] text-ink-heading sm:text-[30px]">{copy.lessons}</h2>
                         <p className="text-sm text-ink-3">{copy.complete} <strong className="font-semibold text-ink-2">{done} / {count}</strong></p>
                     </div>
                     {count > 0 ? (
-                        <ol ref={list} className="relative m-0 grid list-none gap-3 p-0 before:absolute before:inset-y-0 before:left-3.5 before:border-l before:border-dashed before:border-line-strong sm:gap-3.5 sm:before:left-[18px]">
+                        <ol ref={list} className="relative m-0 grid list-none gap-1 p-0 before:absolute before:top-8 before:bottom-8 before:left-3.5 before:border-l before:border-line-strong sm:before:left-[18px]">
                             {lessons.map((lesson, index) => <LessonRow key={lesson.lessonId} lesson={lesson} index={index} next={next?.lessonId === lesson.lessonId} copy={copy} />)}
                         </ol>
                     ) : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-ink-3">{copy.noLessons}</p>}
