@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SkillCover } from "./skill-cover";
 import { useEffect, useRef, useState } from "react";
 import { useLessonsForSkill, type LessonSummary } from "@/features/exercise/hooks/use-lesson";
 import type { SkillTreeNode } from "@/features/skills/hooks/use-skill-tree";
@@ -75,21 +76,7 @@ export function SkillLessons({ skill, stage, copy }: { skill: SkillTreeNode; sta
 
     return (
         <section className="min-w-0">
-            <header className="relative isolate overflow-hidden rounded-[24px] bg-path-forest text-white sm:rounded-[30px]">
-                <div aria-hidden="true" data-skill={skill.slug} className="path-cover-art absolute inset-y-0 right-0 -z-1 w-[55%] bg-cover bg-center" />
-                <div className="relative flex min-h-[212px] flex-col items-start justify-between gap-6 p-6 sm:min-h-[255px] sm:px-9 sm:py-8 xl:min-h-[278px] xl:px-10">
-                    <span className="inline-flex max-w-[75%] items-center gap-2 text-xs font-semibold tracking-wide text-white/85">
-                        <span className="size-2 shrink-0 rounded-full bg-primary" />{stage}
-                    </span>
-                    <h2 className="max-w-[72%] text-[clamp(2.15rem,4.1vw,4.25rem)] leading-[1.02] font-bold tracking-[-.045em] text-balance [overflow-wrap:anywhere] sm:max-w-[62%]">{skill.title}</h2>
-                    <div className="w-[46%] max-w-72 sm:w-[56%]">
-                        <div className="mb-2 flex items-baseline justify-between gap-2 text-xs font-semibold">
-                            <span className="text-white/80">{copy.progress}</span><span>{pct}%</span>
-                        </div>
-                        <progress aria-label={copy.progress} className="path-cover-progress block h-1.5 w-full overflow-hidden rounded-full" max="100" value={pct} />
-                    </div>
-                </div>
-            </header>
+            <SkillCover slug={skill.slug} title={skill.title} stage={stage} progress={pct} progressLabel={copy.progress} heading="h2" />
 
             {isLoadingError ? (
                 <ErrorState title={copy.lessonError} message={copy.retryHint} retryLabel={copy.retry} onRetry={() => refetch()} />
