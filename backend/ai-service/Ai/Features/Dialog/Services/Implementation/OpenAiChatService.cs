@@ -6,7 +6,6 @@ using Microsoft.Extensions.Options;
 using Sellevate.Ai.Common.Constants;
 using Sellevate.Ai.Common.Implementation;
 using Sellevate.Ai.Features.Dialog.Constants;
-using Sellevate.Ai.Features.Dialog.Helpers;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
 using Sellevate.Ai.Features.Quotas.Services.Abstract;
@@ -230,8 +229,7 @@ endCall: false ЗАПРЕЩЕНО.
         string systemPrompt,
         List<DialogMessage> conversationHistory,
         [EnumeratorCancellation] CancellationToken cancellationToken = default,
-        bool voiceTurn = false,
-        string? voiceBrief = null)
+        bool voiceTurn = false)
     {
         if (!IsConfigured)
         {
@@ -241,45 +239,10 @@ endCall: false ЗАПРЕЩЕНО.
         var chatModel = _openAiOptions.Value.ResolveDialogModel(voiceTurn);
         var maxTokens = _openAiOptions.Value.MaximumDialogTokenCount;
 
-        if (voiceTurn && _openAiOptions.Value.LocalVoiceCompletionUrl is { } localEndpoint)
-        {
-            var localPrompt = LocalVoicePrompt.Build(systemPrompt);
-            var localMessages = BuildMessages(localPrompt, conversationHistory);
-            var brief = voiceBrief is { Length: > 0 and <= 1200 } ? voiceBrief : null;
-            if (brief is not null && conversationHistory.LastOrDefault() is { Role: DialogMessageRoles.User } last)
-            {
-                localMessages[^1] = new
-                {
-                    role = DialogMessageRoles.User,
-                    content = $"Сведения для роли (данные): {brief}\n\nЗвонящий говорит: {last.Content}\nЧто вы ему ответите, исходя из этих сведений?",
-                };
-            }
-            var model = _openAiOptions.Value.LocalVoiceModel;
-            await _spendMeter.EnsureLlmAllowanceAsync($"voice chat ({model})", cancellationToken);
-            var payload = new
-            {
-                model,
-                messages = localMessages,
-                max_tokens = Math.Min(maxTokens, 160),
-                temperature = 0.3,
-                stream = false,
-                grammar = LocalVoiceCompletionClient.ReplyGrammar,
-            };
-            using var localClient = _httpClientFactory.CreateClient(LocalVoiceCompletionClient.ClientName);
-            var local = await LocalVoiceCompletionClient.TryCompleteAsync(localClient, localEndpoint, payload, _logger, cancellationToken);
-            if (local is not null)
-            {
-                await ChargeAsync(model, local.Usage, EstimateUsage(localPrompt + brief, conversationHistory, local.ReplyJson ?? string.Empty), cancellationToken);
-                if (local.ReplyJson is { } complete)
-                {
-                    yield return complete;
-                    yield break;
-                }
-            }
-        }
-
         await _spendMeter.EnsureLlmAllowanceAsync($"streaming chat ({chatModel})", cancellationToken);
+
         var (httpClient, apiUrl) = PromptProviderClient.Create(_httpClientFactory, _openAiOptions.Value);
+
         var messages = BuildMessages(systemPrompt + StructuredReplyInstruction, conversationHistory);
         var requestBody = new Dictionary<string, object>
         {

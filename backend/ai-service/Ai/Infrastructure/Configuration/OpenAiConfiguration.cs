@@ -38,24 +38,17 @@ public sealed class OpenAiConfiguration
     public string CodexModel { get; init; } = "gpt-6.2-astra";
 
     public string? CodexVoiceModel { get; init; }
-
-    public string? LocalVoiceUrl { get; init; }
-    public Uri? LocalVoiceCompletionUrl => Uri.TryCreate(LocalVoiceUrl, UriKind.Absolute, out var uri) ? uri : null;
-    public string LocalVoiceModel { get; init; } = string.Empty;
-
-    public bool HasValidLocalVoiceEndpoint => string.IsNullOrWhiteSpace(LocalVoiceUrl) ||
-        (LocalVoiceCompletionUrl is { Scheme: "http" or "https" } endpoint &&
-         (endpoint.IsLoopback || endpoint.Host == "host.docker.internal") &&
-         !string.IsNullOrWhiteSpace(LocalVoiceModel));
+    public string? VoiceModel { get; init; }
 
     public bool CanSendPrompts => Provider == OpenAiProvider.OPENAI_CODEX || AiSecretPlaceholders.IsRealSecret(ApiKey);
 
     public string ResolvePromptModel(string apiModel) => Provider == OpenAiProvider.OPENAI_CODEX ? CodexModel : apiModel;
 
-    public string ResolveDialogModel(bool voiceTurn) =>
-        voiceTurn && Provider == OpenAiProvider.OPENAI_CODEX && !string.IsNullOrWhiteSpace(CodexVoiceModel)
-            ? CodexVoiceModel
-            : ResolvePromptModel(DialogModel);
+    public string ResolveDialogModel(bool voiceTurn)
+    {
+        var voiceModel = Provider == OpenAiProvider.OPENAI_CODEX ? CodexVoiceModel : VoiceModel;
+        return voiceTurn && !string.IsNullOrWhiteSpace(voiceModel) ? voiceModel : ResolvePromptModel(DialogModel);
+    }
 
     public string OpenQuestionModel { get; init; } = "gpt-4.1";
 

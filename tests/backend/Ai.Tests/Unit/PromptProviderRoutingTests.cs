@@ -93,6 +93,18 @@ public class PromptProviderRoutingTests
         settings.ResolveDialogModel(voiceTurn: true).Should().Be("test-codex");
     }
 
+    [TestCase(OpenAiProvider.OpenAi)]
+    [TestCase(OpenAiProvider.F5Ai)]
+    public void HttpProviderCanSelectItsOwnSpokenReplyModel(OpenAiProvider provider)
+    {
+        var settings = new OpenAiConfiguration
+        {
+            Provider = provider, DialogModel = "chat", VoiceModel = "voice", CodexVoiceModel = "codex-voice"
+        };
+        settings.ResolveDialogModel(voiceTurn: true).Should().Be("voice");
+        settings.ResolveDialogModel(voiceTurn: false).Should().Be("chat");
+    }
+
     [TestCase(OpenAiProvider.OpenAi, "Authorization", "Bearer test-key")]
     [TestCase(OpenAiProvider.F5Ai, "X-Auth-Token", "test-key")]
     public void ApiProvidersUseConfiguredEndpointAndHeader(OpenAiProvider provider, string header, string value)

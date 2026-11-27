@@ -245,6 +245,7 @@ services:
       - CodexService__BaseUrl=http://codex:8080/
       - CodexService__TimeoutSeconds=${CODEX_TIMEOUT_SECONDS:-180}
       # --- AI tunables (override in .env; defaults are the in-code values) ---
+      - OpenAI__VoiceModel=${OPENAI_VOICE_MODEL:-}
       - OpenAI__DialogModel=${OPENAI_DIALOG_MODEL:-gpt-4o}
       - OpenAI__OpenQuestionModel=${OPENAI_OPEN_QUESTION_MODEL:-gpt-4.1}
       - OpenAI__DialogTemperature=${OPENAI_DIALOG_TEMPERATURE:-0.7}
@@ -257,6 +258,7 @@ services:
       - Voice__Enabled=${VOICE_ENABLED:-true}
       - Voice__DailyLimitMinutes=${VOICE_DAILY_LIMIT_MINUTES:-30}
       - Voice__MonthlyLimitMinutes=${VOICE_MONTHLY_LIMIT_MINUTES:-300}
+      - FishAudio__LowLatencyMp3=${FISH_AUDIO_LOW_LATENCY_MP3:-true}
       - FishAudio__ApiKey=${FISH_AUDIO_API_KEY:-}
       - YandexTts__ApiKey=${YANDEX_TTS_API_KEY}
       - YandexTts__Voice=${YANDEX_TTS_VOICE:-marina}
