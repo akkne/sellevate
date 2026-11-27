@@ -9,7 +9,7 @@
 | Владелец | Маршруты и доступ | Тела и параметры |
 | --- | --- | --- |
 | Диалоги, оценка, квоты и голос | [ai](contracts/http/ai.md) | [OpenAPI](contracts/http/ai.json) |
-| Исполнение текстовых промптов, включая реплики звонка с флагом `voice_turn` | [codex](contracts/http/codex.md) | [OpenAPI](contracts/http/codex.json) |
+| Исполнение текстовых промптов | [codex](contracts/http/codex.md) | [OpenAPI](contracts/http/codex.json) |
 | События и метрики | [analytics](contracts/http/analytics.md) | [OpenAPI](contracts/http/analytics.json) |
 | Компании и контакты | [company](contracts/http/company.md) | [OpenAPI](contracts/http/company.json) |
 | Достижения и баллы | [gamification](contracts/http/gamification.md) | [OpenAPI](contracts/http/gamification.json) |
@@ -18,10 +18,6 @@
 | Уведомления | [notification](contracts/http/notification.md) | [OpenAPI](contracts/http/notification.json) |
 | Организации и заявки на демо | [organization](contracts/http/organization.md) | [OpenAPI](contracts/http/organization.json) |
 | Сообщения, друзья и обсуждения | [social](contracts/http/social.md) | [OpenAPI](contracts/http/social.json) |
-
-## Голосовой ответ
-
-Для `POST /dialog/sessions/{sessionId}/voice/stream` браузер с поддержкой MediaSource для MP3 может передать `Accept: application/octet-stream; audio=progressive-mp3`. В этом режиме бит `4` в поле флагов кадра обозначает очередные байты единого MP3. Клиент добавляет их по порядку в один буфер до финального кадра (бит `1`). Кадр с аудио без бита `4` содержит самостоятельный файл для обычного воспроизведения. Сервер отправляет части MP3 только по запросу клиента и при поддержке провайдером.
 
 ## Примеры и ошибки
 

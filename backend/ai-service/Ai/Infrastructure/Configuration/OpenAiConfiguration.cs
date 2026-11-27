@@ -37,18 +37,9 @@ public sealed class OpenAiConfiguration
     public OpenAiProvider Provider { get; init; } = OpenAiProvider.OPENAI_CODEX;
     public string CodexModel { get; init; } = "gpt-6.2-astra";
 
-    public string? CodexVoiceModel { get; init; }
-    public string? VoiceModel { get; init; }
-
     public bool CanSendPrompts => Provider == OpenAiProvider.OPENAI_CODEX || AiSecretPlaceholders.IsRealSecret(ApiKey);
 
     public string ResolvePromptModel(string apiModel) => Provider == OpenAiProvider.OPENAI_CODEX ? CodexModel : apiModel;
-
-    public string ResolveDialogModel(bool voiceTurn)
-    {
-        var voiceModel = Provider == OpenAiProvider.OPENAI_CODEX ? CodexVoiceModel : VoiceModel;
-        return voiceTurn && !string.IsNullOrWhiteSpace(voiceModel) ? voiceModel : ResolvePromptModel(DialogModel);
-    }
 
     public string OpenQuestionModel { get; init; } = "gpt-4.1";
 

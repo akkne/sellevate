@@ -41,8 +41,7 @@ public interface IOpenAiChatService
     IAsyncEnumerable<string> StreamChatMessageAsync(
         string systemPrompt,
         List<DialogMessage> conversationHistory,
-        CancellationToken cancellationToken = default,
-        bool voiceTurn = false);
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Grades a finished conversation and returns the summary, the detailed breakdown, the clamped

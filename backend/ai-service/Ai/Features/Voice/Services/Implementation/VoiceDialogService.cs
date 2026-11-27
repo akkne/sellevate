@@ -14,8 +14,11 @@ namespace Sellevate.Ai.Features.Voice.Services.Implementation;
 /// Turns one learner utterance into an interleaved stream of reply text and synthesized audio.
 ///
 /// <para>
-/// Each voice turn uses the configured dialog provider and synthesizes the complete reply once.
-/// Compatible browsers receive MP3 bytes as they arrive from the speech provider.
+/// <b>Text is yielded before its audio, and synthesis runs ahead of playback.</b> Each extracted
+/// sentence is emitted immediately and its synthesis queued; completed audio is drained whenever the
+/// head of the queue is ready. That ordering is what makes the character start speaking while the
+/// model is still writing — awaiting each synthesis inline would serialise the two and roughly double
+/// the wait before the first sound.
 /// </para>
 ///
 /// <para>
@@ -62,7 +65,7 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         string sessionId,
         Guid userId,
         string transcript,
-        [EnumeratorCancellation] CancellationToken cancellationToken = default, bool progressiveMp3 = false)
+        [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
         var session = await _sessionRepository.FindForUserAsync(sessionId, userId, cancellationToken);
 
@@ -104,11 +107,40 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         chatSystemPrompt = CustomScenarioPromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.CustomScenarioContext);
         chatSystemPrompt = AssignmentPracticePromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.AssignmentPracticeContext);
 
-        chatSystemPrompt += "\nЭто телефонный разговор. Говори естественно и кратко. Если вопрос состоит из двух частей, ответь на обе.";
         var replyParser = new StreamingChatReplyParser();
-        await foreach (var delta in _openAiService.StreamChatMessageAsync(chatSystemPrompt, session.Messages, cancellationToken, voiceTurn: true))
+        var sentenceChunker = new SentenceChunker();
+        var pendingAudio = new Queue<Task<byte[]?>>();
+
+        await foreach (var delta in _openAiService.StreamChatMessageAsync(chatSystemPrompt, session.Messages, cancellationToken))
         {
-            replyParser.Push(delta);
+            var replyText = replyParser.Push(delta);
+            if (replyText.Length == 0)
+            {
+                continue;
+            }
+
+            sentenceChunker.Append(replyText);
+
+            while (sentenceChunker.TryExtractSentence(out var sentence))
+            {
+                var cleanedSentence = sentence.Trim();
+                if (string.IsNullOrWhiteSpace(cleanedSentence))
+                {
+                    continue;
+                }
+
+                yield return new VoiceStreamChunk(cleanedSentence, Array.Empty<byte>(), IsStopSignal: false, IsFinal: false);
+                pendingAudio.Enqueue(TrySynthesizeAsync(cleanedSentence, mode.VoiceId, sessionId, cancellationToken));
+            }
+
+            while (pendingAudio.Count > 0 && pendingAudio.Peek().IsCompleted)
+            {
+                var readyAudio = await pendingAudio.Dequeue();
+                if (readyAudio is { Length: > 0 })
+                {
+                    yield return new VoiceStreamChunk(string.Empty, readyAudio, IsStopSignal: false, IsFinal: false);
+                }
+            }
         }
 
         var parseResult = replyParser.Complete();
@@ -117,27 +149,22 @@ internal sealed class VoiceDialogService : IVoiceDialogService
             _logger.LogWarning(
                 "Chat model ignored the JSON reply contract for session {SessionId}; recovered plain-text reply ({Length} chars)",
                 sessionId, parseResult.Reply.Length);
+            sentenceChunker.Replace(parseResult.Reply);
         }
 
-        var reply = parseResult.Reply.Trim();
-        if (!string.IsNullOrWhiteSpace(reply))
+        var cleanedTail = sentenceChunker.DrainRemaining().Trim();
+        if (!string.IsNullOrWhiteSpace(cleanedTail))
         {
-            yield return new VoiceStreamChunk(reply, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: false);
-            if (progressiveMp3 && _ttsRouter is IProgressiveMp3 { SupportsProgressiveMp3: true } mp3)
+            yield return new VoiceStreamChunk(cleanedTail, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: false);
+            pendingAudio.Enqueue(TrySynthesizeAsync(cleanedTail, mode.VoiceId, sessionId, cancellationToken));
+        }
+
+        while (pendingAudio.Count > 0)
+        {
+            var audio = await pendingAudio.Dequeue();
+            if (audio is { Length: > 0 })
             {
-                await using var audio = mp3.StreamMp3Async(reply, mode.VoiceId, cancellationToken).GetAsyncEnumerator();
-                while (await TryReadAudioAsync(audio, cancellationToken))
-                {
-                    yield return new VoiceStreamChunk(string.Empty, audio.Current, false, false, IsMp3Segment: true);
-                }
-            }
-            else
-            {
-                var audio = await TrySynthesizeAsync(reply, mode.VoiceId, sessionId, cancellationToken);
-                if (audio is { Length: > 0 })
-                {
-                    yield return new VoiceStreamChunk(string.Empty, audio, IsStopSignal: false, IsFinal: false);
-                }
+                yield return new VoiceStreamChunk(string.Empty, audio, IsStopSignal: false, IsFinal: false);
             }
         }
 
@@ -176,19 +203,6 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         {
             _logger.LogWarning(exception, "TTS synthesis failed for session {SessionId} ({TextLength} chars); reply delivered as text only", sessionId, text.Length);
             return null;
-        }
-    }
-
-    private async ValueTask<bool> TryReadAudioAsync(IAsyncEnumerator<byte[]> audio, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await audio.MoveNextAsync();
-        }
-        catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
-        {
-            _logger.LogWarning(exception, "Fish audio stream stopped before completion");
-            return false;
         }
     }
 
