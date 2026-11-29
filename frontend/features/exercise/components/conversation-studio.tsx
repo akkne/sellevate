@@ -6,6 +6,7 @@ import { Wordmark } from "@/shared/components/wordmark";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
 import type { ExerciseData } from "@/features/exercise/hooks/use-lesson";
 import { isLessonPractice } from "@/features/exercise/components/lesson-practice";
+import { CoverArtwork } from "@/features/skills/components/skill-cover";
 
 interface StudioLesson {
     block_title: string;
@@ -29,9 +30,6 @@ const labels = {
     en: { path: "Learning path", studio: "Conversation studio", block: "Block", lesson: "Lesson", outline: "In this lesson", step: "Step", of: "of", review: "Review", done: "Lesson complete", result: "Result", stages: ["The idea", "Example conversation", "Knowledge check", "Your reply to the customer"] },
 };
 const stageIcons: IconName[] = ["book", "message", "layers", "mic"];
-const covers: Record<number, string> = {
-    1: "first-call-receiver", 2: "customer-questions-cover", 3: "first-call-receiver", 4: "next-step-cover",
-};
 export type StudioPhase = "lesson" | "review" | "result";
 
 export function ConversationStudio({ lesson, english, onExit, step, total, phase = "lesson", focusKey, children }: {
@@ -54,7 +52,6 @@ export function ConversationStudio({ lesson, english, onExit, step, total, phase
         window.scrollTo({ top: 0, behavior: "instant" });
     }, [focusKey]);
     const block = lesson.block_number;
-    const cover = covers[block] ?? covers[1];
     const progressLabel = finished ? t.done : `${t.step} ${step + 1} ${t.of} ${total}`;
     return <main className="conversation-studio min-h-dvh bg-bg text-ink" lang={english ? "en" : "ru"}>
         <header className="studio-header mx-auto flex items-center justify-between gap-4">
@@ -67,19 +64,13 @@ export function ConversationStudio({ lesson, english, onExit, step, total, phase
         </header>
         <div className="studio-spread mx-auto grid items-start">
             <aside className="studio-index min-w-0">
-                <div className="studio-cover relative isolate overflow-hidden">
-                    <div className="studio-cover-lines" aria-hidden="true" />
-                    <div className="studio-cover-text relative z-10">
-                        <p className="studio-coordinate">
-                            <span className="studio-led" />{t.block} {String(block).padStart(2, "0")}
-                            <span aria-hidden="true">/</span>{t.lesson} {String(lesson.lesson_number).padStart(2, "0")}
-                        </p>
-                        <h2 lang="ru" className="studio-cover-title">{lesson.block_title}</h2>
-                    </div>
-                    <picture className={'studio-art studio-art-' + block}>
-                        <source media="(max-width: 760px)" srcSet={'/' + cover + '-small.webp'}/>
-                        <img alt="" src={'/' + cover + '.webp'}/>
-                    </picture>
+                <div className="relative isolate flex min-h-30 flex-col justify-between gap-3 overflow-hidden rounded-[17px] bg-path-forest px-5 py-4 text-white min-[761px]:min-h-64 min-[761px]:gap-14 min-[761px]:rounded-[24px] min-[761px]:p-[clamp(24px,2.4vw,36px)]">
+                    <CoverArtwork blockNumber={block} className="w-[60%] min-[761px]:w-[85%]" />
+                    <p className="studio-coordinate">
+                        <span className="studio-led" />{t.block} {String(block).padStart(2, "0")}
+                        <span aria-hidden="true">/</span>{t.lesson} {String(lesson.lesson_number).padStart(2, "0")}
+                    </p>
+                    <h2 lang="ru" className="studio-cover-title">{lesson.block_title}</h2>
                 </div>
                 <div className="studio-outline">
                     <p className="studio-label">{t.outline}</p>

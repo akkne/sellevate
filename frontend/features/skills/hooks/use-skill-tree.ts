@@ -34,10 +34,17 @@ export function useSkillTree() {
     });
 }
 
-export function useSkillTopics(skillId: string) {
+export interface SkillTopic {
+    topicId: string;
+    orderInSkill: number;
+    title: string;
+}
+
+export function useSkillTopics(skillId: string | undefined) {
     return useQuery({
         queryKey: ["skill-topics", skillId],
-        queryFn: () => apiClient.get<{ topicId: string; orderInSkill: number; title: string }[]>(`/skills/${skillId}/topics`),
+        queryFn: () => apiClient.get<SkillTopic[]>(`/skills/${skillId}/topics`),
+        enabled: !!skillId,
     });
 }
 

@@ -12,19 +12,11 @@
 .studio-back:hover { background: var(--bg-2); }
 .studio-spread { grid-template-columns: minmax(260px, .78fr) minmax(0, 1.65fr); gap: clamp(18px, 2.2vw, 36px); padding-top: clamp(20px, 3.4vw, 50px); }
 .studio-index { border-radius: 26px; background: var(--studio-paper); border: 1px solid var(--studio-edge); overflow: hidden; }
-.studio-cover { --cover-lime: #c6ff55; min-height: 338px; border-radius: 24px; background: radial-gradient(ellipse at 68% 77%, #345d41 0%, #18382a 39%, #10291f 78%); color: white; }
-.studio-cover-text { padding: clamp(22px, 2.6vw, 40px); }
 .studio-coordinate, .studio-label, .studio-count { font-feature-settings: "tnum"; }
 .studio-coordinate { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 11px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; color: #dfefdf; }
 .studio-coordinate > span:not(.studio-led) { opacity: .45; }
-.studio-led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--cover-lime); }
-.studio-cover-title { font-size: clamp(28px, 2.5vw, 39px); line-height: 1.05; letter-spacing: -.045em; font-weight: 650; text-wrap: balance; max-width: 100%; margin: 18px 0 0; }
-.studio-cover-lines { position: absolute; width: 160%; aspect-ratio: 1; inset: 26% auto auto -30%; border-radius: 50%; opacity: .4;
-  background: repeating-radial-gradient(ellipse at center, transparent 0 24px, #bdd6bb40 24.5px 25px, transparent 25.5px 53px);
-  transform: scaleY(.58) rotate(-15deg); pointer-events: none; }
-.studio-art { display: block; position: relative; margin: -12px 0 0 auto; height: clamp(145px, 14vw, 200px); width: 92%; pointer-events: none; }
-.studio-art img { width: 100%; height: 100%; object-fit: contain; object-position: right center; filter: drop-shadow(0 15px 13px #04150c6b); }
-.studio-art-2, .studio-art-4 { margin-top: -10px; width: 76%; margin-right: 5%; margin-bottom: 15px; }
+.studio-led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+.studio-cover-title { font-size: clamp(28px, 2.5vw, 39px); line-height: 1.05; letter-spacing: -.035em; font-weight: 650; text-wrap: balance; max-width: 100%; margin: 0; overflow-wrap: anywhere; }
 .studio-outline { padding: 25px clamp(22px, 2.6vw, 40px) 26px; }
 .studio-label { color: var(--studio-quiet); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .095em; margin: 0 0 13px; }
 .studio-outline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
@@ -71,13 +63,8 @@
   .studio-back { min-height: 36px; }
   .studio-spread { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 14px; }
   .studio-index { border-radius: 17px; border: 0; }
-  .studio-cover { min-height: 102px; border-radius: 17px; display: flex; align-items: center; }
-  .studio-cover-text { width: 74%; padding: 15px 10px 15px 18px; }
-  .studio-cover-title { font-size: 21px; margin-top: 8px; text-wrap: initial; }
-  .studio-coordinate { font-size: 9px; }
-  .studio-art { position: absolute; margin: 0; right: 1%; top: 10%; width: 24%; height: 82%; }
-  .studio-art-1, .studio-art-3 { right: -2%; width: 29%; }
-  .studio-cover-lines { inset: -85% auto auto 15%; }
+  .studio-cover-title { font-size: 22px; max-width: 90%; }
+  .studio-coordinate { font-size: 10px; }
   .studio-outline { display: none; }
   .studio-work { border-radius: 18px; padding: 21px 18px; }
   .studio-progress { margin: 12px 0 23px; }

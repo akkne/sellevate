@@ -47,6 +47,14 @@ export function useLessonsForSkill(skillSlug: string | undefined) {
     });
 }
 
+export function useLessonsForTopic(topicId: string | undefined) {
+    return useQuery({
+        queryKey: ["lessons", "topic", topicId],
+        queryFn: () => apiClient.get<LessonSummary[]>(`/topics/${topicId}/lessons`),
+        enabled: !!topicId,
+    });
+}
+
 export function useExercisesForLesson(lessonId: string) {
     return useQuery({
         queryKey: ["exercises", lessonId],

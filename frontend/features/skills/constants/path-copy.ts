@@ -1,7 +1,11 @@
+import { getStageMeta, SKILL_STAGES, type SkillStageMeta } from "./skill-stages";
+
 export const pathCopy = {
     ru: {
         path: "Путь обучения", skills: "Мои навыки", mastered: "Освоено навыков",
         choose: "Выбрать навык", close: "Закрыть", lessons: "Уроки навыка", lesson: "Урок",
+        blocks: "Блоки", block: "Блок", chooseBlock: "Выбрать блок", intro: "Введение",
+        blockLessons: "Уроки блока", introLessons: "Вводные уроки", blockError: "Не удалось загрузить блоки навыка",
         progress: "Прогресс", accuracy: "Точность", complete: "Пройдено", remaining: "Осталось",
         theory: "Теория", practice: "Практика", result: "Результат",
         available: "Доступен", in_progress: "В процессе", completed: "Завершён", locked: "Заблокирован",
@@ -17,6 +21,8 @@ export const pathCopy = {
     en: {
         path: "Learning path", skills: "My skills", mastered: "Skills mastered",
         choose: "Choose a skill", close: "Close", lessons: "Skill lessons", lesson: "Lesson",
+        blocks: "Blocks", block: "Block", chooseBlock: "Choose a block", intro: "Introduction",
+        blockLessons: "Block lessons", introLessons: "Introductory lessons", blockError: "Couldn’t load the skill’s blocks",
         progress: "Progress", accuracy: "Accuracy", complete: "Completed", remaining: "Remaining",
         theory: "Theory", practice: "Practice", result: "Score",
         available: "Available", in_progress: "In progress", completed: "Completed", locked: "Locked",
@@ -32,3 +38,9 @@ export const pathCopy = {
 };
 
 export type PathCopy = typeof pathCopy.ru;
+
+export function pathStageLabel(key: string, stages: readonly SkillStageMeta[], copy: PathCopy) {
+    const stage = getStageMeta(key, stages);
+    if (stages.includes(stage) && !SKILL_STAGES.includes(stage)) return stage.label;
+    return copy.stages[stage.key as keyof PathCopy["stages"]] ?? copy.stages.general;
+}
