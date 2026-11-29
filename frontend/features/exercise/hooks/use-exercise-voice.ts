@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { EnvironmentConfiguration } from "@/config/environment";
 import { WebSpeechClient, isWebSpeechSupported } from "@/features/voice/services/web-speech-client";
 import type { WebSpeechState } from "@/features/voice/services/web-speech-client";
-import { AudioPlayer } from "@/features/voice/services/audio-player";
+import { CallAudioPlayer } from "@/features/voice/services/call-audio-player";
 import type { AudioPlayerState } from "@/features/voice/services/audio-player";
 import { SpeechEndpointer } from "@/features/voice/services/speech-endpointer";
 import { VoiceStreamReader } from "@/features/voice/services/voice-stream-reader";
@@ -31,7 +31,7 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
     const [isVoiceAvailable, setIsVoiceAvailable] = useState(false);
 
     const speechClientRef = useRef<WebSpeechClient | null>(null);
-    const audioPlayerRef = useRef<AudioPlayer | null>(null);
+    const audioPlayerRef = useRef<CallAudioPlayer | null>(null);
     const endpointerRef = useRef<SpeechEndpointer | null>(null);
     const isProcessingRef = useRef(false);
     const stateRef = useRef<VoicePipelineState>("idle");
@@ -48,7 +48,7 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
     }, [voiceConfig]);
 
     useEffect(() => {
-        audioPlayerRef.current = new AudioPlayer({
+        audioPlayerRef.current = new CallAudioPlayer({
             onStateChange: (playerState: AudioPlayerState) => {
                 if (playerState === "playing") {
                     setState("playing");
@@ -165,6 +165,7 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
         setState("initializing");
 
         try {
+            await audioPlayerRef.current?.preparePlayback();
             endpointerRef.current = new SpeechEndpointer({
                 silenceMs: voiceConfig?.vadSilenceMs ?? 600,
                 onUtterance: (utterance: string) => {

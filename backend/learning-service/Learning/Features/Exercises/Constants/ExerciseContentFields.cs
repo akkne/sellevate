@@ -52,6 +52,8 @@ public static class ExerciseContentFields
     public const string Name = "name";
     public const string Description = "description";
 
+    public const string PartnerVoice = "partner_voice";
+
     public const string Persona = "persona";
     public const string Scenario = "scenario";
     public const string Context = "context";

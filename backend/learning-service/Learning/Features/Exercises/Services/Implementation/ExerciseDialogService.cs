@@ -176,7 +176,6 @@ internal sealed class ExerciseDialogService : IExerciseDialogService
 
         var replyParser = new StreamingChatReplyParser();
         var sentenceChunker = new SentenceChunker();
-        var pendingAudio = new Queue<Task<byte[]?>>();
 
         await foreach (var delta in _openAiChatService.StreamChatMessageAsync(chatContext.SystemPrompt, dialogHistory, cancellationToken))
         {
@@ -197,16 +196,6 @@ internal sealed class ExerciseDialogService : IExerciseDialogService
                 }
 
                 yield return new VoiceStreamChunk(cleaned, Array.Empty<byte>(), IsStopSignal: false, IsFinal: false);
-                pendingAudio.Enqueue(TrySynthesizeAsync(cleaned, cancellationToken));
-            }
-
-            while (pendingAudio.Count > 0 && pendingAudio.Peek().IsCompleted)
-            {
-                var readyAudio = await pendingAudio.Dequeue();
-                if (readyAudio is { Length: > 0 })
-                {
-                    yield return new VoiceStreamChunk(string.Empty, readyAudio, IsStopSignal: false, IsFinal: false);
-                }
             }
         }
 
@@ -220,12 +209,11 @@ internal sealed class ExerciseDialogService : IExerciseDialogService
         if (!string.IsNullOrWhiteSpace(tailCleaned))
         {
             yield return new VoiceStreamChunk(tailCleaned, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: false);
-            pendingAudio.Enqueue(TrySynthesizeAsync(tailCleaned, cancellationToken));
         }
 
-        while (pendingAudio.Count > 0)
+        if (!string.IsNullOrWhiteSpace(parseResult.Reply))
         {
-            var audio = await pendingAudio.Dequeue();
+            var audio = await TrySynthesizeAsync(parseResult.Reply.Trim(), chatContext.PartnerVoice, cancellationToken);
             if (audio is { Length: > 0 })
             {
                 yield return new VoiceStreamChunk(string.Empty, audio, IsStopSignal: false, IsFinal: false);
@@ -243,11 +231,11 @@ internal sealed class ExerciseDialogService : IExerciseDialogService
             IsFinal: true);
     }
 
-    private async Task<byte[]?> TrySynthesizeAsync(string text, CancellationToken cancellationToken)
+    private async Task<byte[]?> TrySynthesizeAsync(string text, string? partnerVoice, CancellationToken cancellationToken)
     {
         try
         {
-            var stream = await _ttsRouter.SynthesizeSpeechAsync(text, null, cancellationToken);
+            var stream = await _ttsRouter.SynthesizeSpeechAsync(text, partnerVoice, cancellationToken);
             await using (stream)
             {
                 using var memoryStream = new MemoryStream();
@@ -305,7 +293,16 @@ internal sealed class ExerciseDialogService : IExerciseDialogService
             ? aiPrompt
             : $"Ты играешь роль: {persona}. Сценарий: {scenario}. {authoredContext}\n\nОтвечай кратко, в 1-3 предложения. Веди себя естественно для своей роли. Пользователь звонит первым.";
 
-        return new ExerciseChatContext(systemPrompt, maximumTurns);
+        var partnerVoice = content.TryGetProperty(ExerciseContentFields.PartnerVoice, out var speaker)
+            && speaker.ValueKind == JsonValueKind.String ? speaker.GetString() : null;
+        systemPrompt += partnerVoice switch
+        {
+            "male" => "\nГовори о себе в мужском роде.",
+            "female" => "\nГовори о себе в женском роде.",
+            _ => string.Empty
+        };
+
+        return new ExerciseChatContext(systemPrompt, maximumTurns, partnerVoice is "male" or "female" ? partnerVoice : null);
     }
 
     /// <summary>
@@ -426,7 +423,7 @@ internal sealed class ExerciseDialogService : IExerciseDialogService
         }
     }
 
-    private sealed record ExerciseChatContext(string SystemPrompt, int MaxTurns);
+    private sealed record ExerciseChatContext(string SystemPrompt, int MaxTurns, string? PartnerVoice);
 
     private record ChatMessage(string Role, string Content);
 

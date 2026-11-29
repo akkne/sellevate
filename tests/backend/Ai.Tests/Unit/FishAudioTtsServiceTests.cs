@@ -12,6 +12,8 @@ namespace Sellevate.Ai.Tests.Unit;
 [TestFixture]
 public class FishAudioTtsServiceTests
 {
+    [TestCase("male", "c0ef3e40b2594095b5712a8007367f76")]
+    [TestCase("female", "9cc4883d4bbe4276bb67584db3cd117b")]
     [TestCase(null, "9cc4883d4bbe4276bb67584db3cd117b")]
     [TestCase("alena", "9cc4883d4bbe4276bb67584db3cd117b")]
     [TestCase("aabbccddeeff00112233445566778899", "aabbccddeeff00112233445566778899")]

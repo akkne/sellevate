@@ -1,5 +1,6 @@
 "use client";
 
+import { useHydrated } from "@/shared/hooks/use-hydrated";
 import { AiDialogueContent, inputCls, labelCls, textareaCls } from "./types";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function AiDialogEditor({ content, onChange }: Props) {
+    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
     const criteria = content.success_criteria ?? [];
 
     function addCriterion() {
@@ -33,6 +35,19 @@ export function AiDialogEditor({ content, onChange }: Props) {
                     onChange={(e) => onChange({ ...content, persona: e.target.value })}
                     placeholder="Sceptical IT director, responds briefly and is in a hurry…"
                 />
+            </label>
+
+            <label className="block">
+                <span className={labelCls}>{english ? "Character voice" : "Голос собеседника"}</span>
+                <select className={inputCls} value={content.partner_voice ?? ""}
+                    onChange={(event) => {
+                        const voice = event.target.value;
+                        onChange({ ...content, partner_voice: voice === "male" || voice === "female" ? voice : undefined });
+                    }}>
+                    <option value="">{english ? "Default voice" : "Голос по умолчанию"}</option>
+                    <option value="male">{english ? "Male" : "Мужской"}</option>
+                    <option value="female">{english ? "Female" : "Женский"}</option>
+                </select>
             </label>
 
             <label className="block">

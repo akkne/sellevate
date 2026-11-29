@@ -1,0 +1,20 @@
+# Apply after compose.yaml and docker-compose.local.yml for the voice practice setup.
+services:
+  ai:
+    environment:
+      OpenAI__CodexModel: gpt-6.2-astra
+      OpenAI__CodexStreamingDialogModel: gpt-6.2-sol
+      CodexService__BaseUrl: ${PRACTICE_CODEX_URL:-http://codex:8080/}
+      Voice__Enabled: "true"
+      Voice__TtsProvider: fish
+      Whisper__SelfHosted: "true"
+      Whisper__ApiUrl: http://host.docker.internal:15011/v1/audio/transcriptions
+      Whisper__Model: base
+  codex:
+    environment:
+      Codex__ReasoningEffort: low
+  kafka:
+    healthcheck:
+      interval: 2m
+      start_period: 45s
+      start_interval: 5s

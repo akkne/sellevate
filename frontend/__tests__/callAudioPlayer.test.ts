@@ -35,6 +35,7 @@ it("plays streamed sentences on the element authorized at pickup and waits for t
     player.enqueue(new ArrayBuffer(8));
     player.markQueueComplete();
     expect(media.getAttribute("src")).toBe("blob:voice-1");
+    expect(media.playbackRate).toBe(1.05);
     media.dispatchEvent(new Event("ended"));
     expect(complete).not.toHaveBeenCalled();
     expect(media.getAttribute("src")).toBe("blob:voice-2");

@@ -37,6 +37,9 @@ public sealed class OpenAiConfiguration
     public OpenAiProvider Provider { get; init; } = OpenAiProvider.OPENAI_CODEX;
     public string CodexModel { get; init; } = "gpt-6.2-astra";
 
+    /// <summary>Codex override for streaming dialog replies used by calls and spoken exercises.</summary>
+    public string? CodexStreamingDialogModel { get; init; }
+
     public bool CanSendPrompts => Provider == OpenAiProvider.OPENAI_CODEX || AiSecretPlaceholders.IsRealSecret(ApiKey);
 
     public string ResolvePromptModel(string apiModel) => Provider == OpenAiProvider.OPENAI_CODEX ? CodexModel : apiModel;

@@ -18,6 +18,8 @@ internal sealed class FishAudioTtsService(
     private const string Model = "s2.1-pro-free";
     private const string DefaultVoiceId = "9cc4883d4bbe4276bb67584db3cd117b";
 
+    private const string MaleVoiceId = "c0ef3e40b2594095b5712a8007367f76";
+
     private const int SampleRate = 44100;
 
     public bool IsConfigured => AiSecretPlaceholders.IsRealSecret(options.Value.ApiKey);
@@ -37,7 +39,12 @@ internal sealed class FishAudioTtsService(
             text,
             format = "pcm",
             sample_rate = SampleRate,
-            reference_id = Guid.TryParseExact(modeVoiceId, "N", out var voiceId) ? voiceId.ToString("N") : DefaultVoiceId,
+            reference_id = modeVoiceId switch
+            {
+                "male" => MaleVoiceId,
+                _ when Guid.TryParseExact(modeVoiceId, "N", out var voiceId) => voiceId.ToString("N"),
+                _ => DefaultVoiceId
+            },
         });
 
         var client = httpClientFactory.CreateClient(AiProviderHttpConstants.FishAudioClientName);

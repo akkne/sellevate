@@ -203,6 +203,7 @@ internal sealed class DialogService : IDialogService
             throw new InvalidOperationException(DialogMessages.ScenarioDescriptionRequired);
         }
 
+        string? scenarioVoice = null;
         if (customScenarioContext != null)
         {
             var verdict = await _scenarioValidationService.ValidateAsync(
@@ -214,6 +215,7 @@ internal sealed class DialogService : IDialogService
                     verdict.RejectionReason ?? DialogMessages.ScenarioNotAboutSales);
             }
 
+            scenarioVoice = verdict.PartnerVoice;
             customScenarioContext.Scenario = customScenarioContext.Scenario.Trim();
         }
 
@@ -232,10 +234,57 @@ internal sealed class DialogService : IDialogService
             AssignmentPracticeContext = assignmentPracticeContext
         };
 
+        if (mode.VoiceEnabled)
+        {
+            session.PartnerVoice = await ResolvePartnerVoiceAsync(mode, session, scenarioVoice, cancellationToken);
+        }
+
         await _sessionRepository.InsertAsync(session, cancellationToken);
         _logger.LogInformation("Started dialog session {SessionId} for user {UserId}", session.Id, userId);
 
         return session;
+    }
+
+    private async Task<string?> ResolvePartnerVoiceAsync(
+        DialogMode mode, DialogSession session, string? scenarioVoice, CancellationToken cancellationToken)
+    {
+        var fallback = string.IsNullOrWhiteSpace(mode.VoiceId) ? "female" : mode.VoiceId;
+        string brief;
+        if (!string.IsNullOrWhiteSpace(session.AssignmentPracticeContext?.PersonaName))
+        {
+            brief = AssignmentPracticePromptBuilder.BuildChatSystemPrompt(string.Empty, session.AssignmentPracticeContext);
+        }
+        else if (session.CustomScenarioContext != null)
+        {
+            return scenarioVoice ?? fallback;
+        }
+        else if (session.CompanyCallContext != null)
+        {
+            brief = CompanyContextPromptBuilder.BuildChatSystemPrompt(string.Empty, session.CompanyCallContext);
+        }
+        else if (!string.IsNullOrWhiteSpace(mode.VoiceId)
+            && (mode.ParentModeId == null || PartnerVoice.Parse(mode.VoiceId) == null))
+        {
+            return mode.VoiceId;
+        }
+        else
+        {
+            brief = mode.ChatSystemPrompt;
+        }
+
+        try
+        {
+            var answer = await _openAiChatService.GenerateTextAsync(
+                PartnerVoice.ClassificationInstruction + " Верни одно слово: male, female или unknown.",
+                brief, cancellationToken, maxTokens: 16);
+            return PartnerVoice.Parse(answer) ?? fallback;
+        }
+        catch (Exception exception) when (exception is OpenAiException or HttpRequestException
+            || exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            _logger.LogWarning("Could not determine the role voice for mode {ModeId}", mode.Id);
+            return fallback;
+        }
     }
 
     public async Task<DialogSession?> GetSessionForUserAsync(
@@ -288,6 +337,7 @@ internal sealed class DialogService : IDialogService
         var chatSystemPrompt = CompanyContextPromptBuilder.BuildChatSystemPrompt(modeChatPrompt, session.CompanyCallContext);
         chatSystemPrompt = CustomScenarioPromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.CustomScenarioContext);
         chatSystemPrompt = AssignmentPracticePromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.AssignmentPracticeContext);
+        chatSystemPrompt = PartnerVoice.ApplyToPrompt(chatSystemPrompt, session.PartnerVoice);
         chatSystemPrompt += OrganizationProfilePromptBuilder.BuildContextBlock(organizationProfile);
         chatSystemPrompt += OrganizationProfilePromptBuilder.BuildPersonaBannedClaimsBlock(organizationProfile);
         var chatResult = await _openAiChatService.SendChatMessageAsync(chatSystemPrompt, session.Messages, cancellationToken);

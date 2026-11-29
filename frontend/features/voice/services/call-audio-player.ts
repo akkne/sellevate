@@ -52,7 +52,9 @@ export class CallAudioPlayer {
 
         const url = URL.createObjectURL(next);
         this.currentUrl = url;
+        this.audio.defaultPlaybackRate = 1.05;
         this.audio.src = url;
+        this.audio.playbackRate = this.audio.defaultPlaybackRate;
         this.audio.onplaying = () => {
             if (this.currentUrl === url) this.options.onStateChange?.("playing");
         };

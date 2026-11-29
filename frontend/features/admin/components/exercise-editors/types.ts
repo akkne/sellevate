@@ -130,6 +130,7 @@ export interface RewriteContent {
 }
 
 export interface AiDialogueContent {
+    partner_voice?: "male" | "female";
     persona: string;
     scenario: string;
     context?: string;

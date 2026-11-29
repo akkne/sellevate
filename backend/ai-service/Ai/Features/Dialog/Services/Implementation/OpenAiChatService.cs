@@ -235,7 +235,10 @@ endCall: false ЗАПРЕЩЕНО.
             throw new InvalidOperationException("OpenAI API is not configured");
         }
 
-        var chatModel = _openAiOptions.Value.ResolvePromptModel(_openAiOptions.Value.DialogModel);
+        var options = _openAiOptions.Value;
+        var chatModel = options.Provider == OpenAiProvider.OPENAI_CODEX && !string.IsNullOrWhiteSpace(options.CodexStreamingDialogModel)
+            ? options.CodexStreamingDialogModel
+            : options.ResolvePromptModel(options.DialogModel);
         var maxTokens = _openAiOptions.Value.MaximumDialogTokenCount;
 
         await _spendMeter.EnsureLlmAllowanceAsync($"streaming chat ({chatModel})", cancellationToken);
