@@ -6,6 +6,8 @@ import { useKeyboardControls } from "@/shared/hooks/use-keyboard-controls";
 import { Icon } from "@/shared/components/icon";
 import { ExerciseResultBanner } from "./exercise-result-banner";
 import { ExerciseActionFooter } from "./exercise-action-footer";
+import { StudioExercisePrompt } from "./studio-exercise-prompt";
+import styles from "./studio-exercises.module.css";
 
 interface ChooseOptionContent {
     situation: string;
@@ -15,6 +17,8 @@ interface ChooseOptionContent {
 
 interface ChooseOptionExerciseProps {
     content: ChooseOptionContent;
+    studio?: boolean;
+    english?: boolean;
     onSubmit: (answer: { selectedOptionIndex: number }) => void;
     onSkip?: () => void;
     onContinue?: () => void;
@@ -25,6 +29,8 @@ interface ChooseOptionExerciseProps {
 
 export function ChooseOptionExercise({
     content,
+    studio = false,
+    english = false,
     onSubmit,
     onSkip,
     onContinue,
@@ -53,22 +59,24 @@ export function ChooseOptionExercise({
         onContinue: () => onContinue?.(),
         isAnswered,
         disabled: isSubmitting,
+        selectionShortcutsOnly: studio,
     });
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-            {/* Exercise type chip */}
-            <div><span className="ex-chip ex-chip--choice">Выбери ответ</span></div>
-
-            {content.situation && (
-                <p className="m-0 whitespace-pre-line rounded-2xl border border-line bg-surface px-5 py-4 leading-relaxed text-ink">
-                    {content.situation}
-                </p>
+        <div className={studio ? styles.exercise : undefined} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+            {studio ? (
+                <StudioExercisePrompt text={content.situation} english={english} />
+            ) : (
+                <>
+                    <div><span className="ex-chip ex-chip--choice">Выбери ответ</span></div>
+                    {content.situation && (
+                        <p className="m-0 whitespace-pre-line rounded-2xl border border-line bg-surface px-5 py-4 leading-relaxed text-ink">
+                            {content.situation}
+                        </p>
+                    )}
+                    <h2 className="h3" style={{ margin: 0, lineHeight: 1.3 }}>Выбери лучший ответ:</h2>
+                </>
             )}
-
-            <h2 className="h3" style={{ margin: 0, lineHeight: 1.3 }}>
-                Выбери лучший ответ:
-            </h2>
 
             <div className="col gap-3">
                 {content.options.map((option, optionIndex) => {
@@ -91,9 +99,10 @@ export function ChooseOptionExercise({
                             onClick={() => {
                                 if (!isAnswered) setSelectedOptionIndex(optionIndex);
                             }}
-                            disabled={isAnswered}
+                            aria-pressed={studio ? isSelected : undefined}
+                            disabled={isAnswered || (studio && isSubmitting)}
                         >
-                            <span className="opt-key">{String.fromCharCode(1040 + optionIndex)}</span>
+                            <span className="opt-key" aria-hidden={studio || undefined}>{studio ? optionIndex + 1 : String.fromCharCode(1040 + optionIndex)}</span>
                             <span className="opt-text">{option.text}</span>
                             {(showSuccess || showCorrect) && (
                                 <Icon name="check" size={20} style={{ color: "var(--success)", flex: "none" }} />
@@ -109,6 +118,7 @@ export function ChooseOptionExercise({
             {/* Footer */}
             {isAnswered ? (
                 <ExerciseResultBanner
+                    english={english}
                     isCorrect={submittedResult.isCorrect}
                     score={submittedResult.score}
                     explanation={submittedResult.explanation ?? null}
@@ -119,6 +129,7 @@ export function ChooseOptionExercise({
                 />
             ) : (
                 <ExerciseActionFooter
+                    english={english}
                     onSkip={onSkip}
                     onSubmit={() => {
                         if (selectedOptionIndex !== null) onSubmit({ selectedOptionIndex });
@@ -126,7 +137,9 @@ export function ChooseOptionExercise({
                     canSubmit={selectedOptionIndex !== null}
                     isSubmitting={isSubmitting}
                     submitError={submitError}
-                    keyboardHint="1–4 выбор · Enter — проверить"
+                    keyboardHint={studio
+                        ? `1–${content.options.length} ${english ? "to choose · Enter to check" : "выбор · Enter — проверить"}`
+                        : "1–4 выбор · Enter — проверить"}
                 />
             )}
         </div>

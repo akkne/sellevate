@@ -250,6 +250,8 @@ services:
       - OpenAI__MaximumDialogTokenCount=${OPENAI_MAX_TOKENS_DIALOG:-500}
       - OpenAI__MaximumFeedbackTokenCount=${OPENAI_MAX_TOKENS_FEEDBACK:-1500}
       - OpenAI__MaximumOpenQuestionTokenCount=${OPENAI_MAX_TOKENS_OPEN_QUESTION:-300}
+      - Whisper__SelfHosted=${WHISPER_SELF_HOSTED:-false}
+      - Whisper__ApiUrl=${WHISPER_API_URL:-https://api.openai.com/v1/audio/transcriptions}
       - Whisper__Model=${WHISPER_MODEL:-whisper-1}
       - Whisper__Language=${WHISPER_LANGUAGE:-ru}
       - Voice__TtsProvider=${TTS_PROVIDER:-yandex}

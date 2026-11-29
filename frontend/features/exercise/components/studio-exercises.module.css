@@ -1,0 +1,79 @@
+.exercise { container-type: inline-size; }
+
+@container (max-width: 32rem) {
+    .exercise :global([data-keyboard-hint]) { display: none !important; }
+}
+
+.prompt {
+    display: grid;
+    gap: .85rem;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+.prompt h2 {
+    margin: 0;
+    color: var(--ink-heading);
+    font-size: clamp(1.5rem, 2.2vw, 2.15rem);
+    line-height: 1.18;
+    letter-spacing: -.025em;
+    text-wrap: balance;
+}
+
+.prompt p {
+    max-width: 66ch;
+    margin: 0;
+    color: var(--ink-2);
+    font-size: 1rem;
+    line-height: 1.55;
+    white-space: pre-line;
+}
+
+.prompt p + h2 { margin-top: .35rem; }
+.prompt .hint { font-size: .875rem; color: var(--ink-3); }
+
+.groups {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.group {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.group legend {
+    max-width: 100%;
+    margin: 0 0 .55rem;
+    padding: 0;
+    color: var(--ink-heading);
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+.options { display: flex; flex-wrap: wrap; gap: .45rem; }
+
+.option {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    min-height: 44px;
+    max-width: 100%;
+    padding: .5rem .6rem;
+    border: 1px solid var(--line-2);
+    border-radius: .7rem;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: .925rem;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.option:has(:checked) { border-color: var(--ink); background: var(--bg-2); }
+.option:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+.option input { flex: none; width: 1rem; height: 1rem; margin: 0; accent-color: var(--ink); }
+.group:disabled .option { cursor: default; }

@@ -13,14 +13,9 @@ using Sellevate.Ai.Infrastructure.Configuration;
 namespace Sellevate.Ai.Features.Transcription.Services.Implementation;
 
 /// <summary>
-/// Transcription against Whisper. Authenticates with <c>OpenAI:ApiKey</c> — there is no separate
-/// Whisper credential, which is why the section carries a full URL rather than a base address.
-///
-/// <para>
-/// <b>An unconfigured key returns a stub transcript, not an error.</b> Transcription is an input
-/// method rather than a feature of its own, so a deployment without a provider key should let the
-/// learner type instead of failing the page.
-/// </para>
+/// Transcribes audio using the configured Whisper endpoint. Managed deployments use the OpenAI key.
+/// A self-hosted endpoint receives no provider credential. A failed transcription leaves the user's
+/// draft editable so they can type or record again.
 ///
 /// <para>
 /// <b>Usage is recorded and deliberately not gated</b> (Phase 40.33). Whisper bills per second of
@@ -55,18 +50,20 @@ internal sealed class WhisperTranscriptionService(
         string fileName,
         CancellationToken cancellationToken = default)
     {
+        var configuration = whisperOptions.Value;
         var apiKey = openAiOptions.Value.ApiKey;
-        if (!AiSecretPlaceholders.IsRealSecret(apiKey))
+        if (!configuration.SelfHosted && !AiSecretPlaceholders.IsRealSecret(apiKey))
         {
-            logger.LogWarning("OpenAI API key is not configured. Returning stub transcription.");
-            return new TranscriptionResult(TranscriptionMessages.NotConfiguredTranscript, null);
+            throw new InvalidOperationException("Speech transcription is not configured.");
         }
 
-        var configuration = whisperOptions.Value;
         var httpClient = httpClientFactory.CreateClient(AiProviderHttpConstants.OpenAiClientName);
         httpClient.DefaultRequestHeaders.Remove(AiProviderHttpConstants.AuthorizationHeaderName);
-        httpClient.DefaultRequestHeaders.Authorization =
-            new AuthenticationHeaderValue(AiProviderHttpConstants.BearerScheme, apiKey);
+        if (!configuration.SelfHosted)
+        {
+            httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue(AiProviderHttpConstants.BearerScheme, apiKey);
+        }
 
         using var form = new MultipartFormDataContent();
 

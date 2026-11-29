@@ -26,6 +26,8 @@ public sealed class WhisperConfiguration
     private const int BytesPerMegabyte = 1024 * 1024;
 
     public string Model { get; init; } = "whisper-1";
+    /// <summary>Explicitly use a self-hosted Whisper endpoint without forwarding OpenAI credentials.</summary>
+    public bool SelfHosted { get; init; }
     public string ApiUrl { get; init; } = "https://api.openai.com/v1/audio/transcriptions";
 
     /// <summary>

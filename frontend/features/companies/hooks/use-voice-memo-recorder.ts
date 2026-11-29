@@ -65,6 +65,7 @@ export function useVoiceMemoRecorder({ onTranscript }: UseVoiceMemoRecorderOptio
         }
 
         setError(null);
+        stateRef.current = "requesting-permission";
         setState("requesting-permission");
 
         let stream: MediaStream;
@@ -86,7 +87,15 @@ export function useVoiceMemoRecorder({ onTranscript }: UseVoiceMemoRecorderOptio
         streamRef.current = stream;
         chunksRef.current = [];
 
-        const recorder = new MediaRecorder(stream);
+        let recorder: MediaRecorder;
+        try {
+            recorder = new MediaRecorder(stream);
+        } catch {
+            stopStream();
+            setError("Не удалось начать запись");
+            setState("error");
+            return;
+        }
         mediaRecorderRef.current = recorder;
 
         recorder.ondataavailable = (event: BlobEvent) => {
@@ -95,7 +104,7 @@ export function useVoiceMemoRecorder({ onTranscript }: UseVoiceMemoRecorderOptio
 
         recorder.onstop = () => {
             stopStream();
-            const blob = new Blob(chunksRef.current, { type: "audio/webm" });
+            const blob = new Blob(chunksRef.current, { type: recorder.mimeType || chunksRef.current[0]?.type || "audio/webm" });
             chunksRef.current = [];
 
             // Discard an in-flight recording that ended because we unmounted,
@@ -122,8 +131,15 @@ export function useVoiceMemoRecorder({ onTranscript }: UseVoiceMemoRecorderOptio
             });
         };
 
-        recorder.start();
-        setState("recording");
+        try {
+            recorder.start();
+            setState("recording");
+        } catch {
+            recorder.onstop = null;
+            stopStream();
+            setError("Не удалось начать запись");
+            setState("error");
+        }
     }, [isSupported, onTranscript, stopStream, transcribeAudio]);
 
     const stopRecording = useCallback(() => {

@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useId } from "react";
 import type { ExerciseSubmissionResult } from "@/features/exercise/hooks/use-lesson";
 import { ExerciseResultBanner } from "./exercise-result-banner";
 import { ExerciseActionFooter } from "./exercise-action-footer";
+import { StudioExercisePrompt } from "./studio-exercise-prompt";
+import styles from "./studio-exercises.module.css";
 
 interface CategorizeItem {
     text: string;
@@ -19,6 +21,8 @@ interface CategorizeContent {
 
 interface CategorizeExerciseProps {
     content: CategorizeContent;
+    studio?: boolean;
+    english?: boolean;
     onSubmit: (answer: { mapping: Record<number, string> }) => void;
     onSkip?: () => void;
     onContinue?: () => void;
@@ -35,6 +39,8 @@ const CATEGORY_COLORS = [
 
 export function CategorizeExercise({
     content,
+    studio = false,
+    english = false,
     onSubmit,
     onSkip,
     onContinue,
@@ -42,6 +48,7 @@ export function CategorizeExercise({
     submittedResult,
     submitError,
 }: CategorizeExerciseProps) {
+    const groupId = useId();
     const [mapping, setMapping] = useState<Record<number, string>>({});
     const [draggedItemIndex, setDraggedItemIndex] = useState<number | null>(null);
     // tap-to-place fallback: HTML5 drag-and-drop does not fire on touch screens
@@ -106,6 +113,57 @@ export function CategorizeExercise({
     }
 
     const canSubmit = Object.keys(mapping).length === content.items.length;
+
+    const footer = isAnswered ? (
+        <ExerciseResultBanner
+            english={english}
+            isCorrect={submittedResult.isCorrect}
+            score={submittedResult.score}
+            explanation={submittedResult.explanation ?? null}
+            aiFeedback={submittedResult.aiFeedback ?? null}
+            onContinue={onContinue ?? (() => {})}
+        />
+    ) : (
+        <ExerciseActionFooter
+            english={english}
+            onSkip={onSkip}
+            onSubmit={() => onSubmit({ mapping })}
+            canSubmit={canSubmit}
+            isSubmitting={isSubmitting}
+            submitError={submitError}
+            keyboardHint={english ? "Enter to check" : "Enter — проверить"}
+        />
+    );
+
+    if (studio) {
+        return (
+            <div className={`col gap-6 ${styles.exercise}`}>
+                <StudioExercisePrompt text={content.instruction} categorize english={english} />
+                <div className={styles.groups}>
+                    {content.items.map((item, index) => (
+                        <fieldset key={index} className={styles.group} disabled={isAnswered || isSubmitting}>
+                            <legend>{item.text}</legend>
+                            <div className={styles.options}>
+                                {content.categories.map(category => (
+                                    <label key={category} className={styles.option}>
+                                        <input
+                                            type="radio"
+                                            name={`${groupId}-${index}`}
+                                            value={category}
+                                            checked={mapping[index] === category}
+                                            onChange={() => assignToCategory(index, category)}
+                                        />
+                                        {category}
+                                    </label>
+                                ))}
+                            </div>
+                        </fieldset>
+                    ))}
+                </div>
+                {footer}
+            </div>
+        );
+    }
 
     return (
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
@@ -289,25 +347,7 @@ export function CategorizeExercise({
                 })}
             </div>
 
-            {/* Footer */}
-            {isAnswered ? (
-                <ExerciseResultBanner
-                    isCorrect={submittedResult.isCorrect}
-                    score={submittedResult.score}
-                    explanation={submittedResult.explanation ?? null}
-                    aiFeedback={submittedResult.aiFeedback ?? null}
-                    onContinue={onContinue ?? (() => {})}
-                />
-            ) : (
-                <ExerciseActionFooter
-                    onSkip={onSkip}
-                    onSubmit={() => onSubmit({ mapping })}
-                    canSubmit={canSubmit}
-                    isSubmitting={isSubmitting}
-                    submitError={submitError}
-                    keyboardHint="Enter — проверить"
-                />
-            )}
+            {footer}
         </div>
     );
 }

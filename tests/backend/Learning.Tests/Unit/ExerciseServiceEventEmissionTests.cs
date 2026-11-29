@@ -6,6 +6,7 @@ using NSubstitute;
 using NUnit.Framework;
 using Sellevate.Learning.Common.Constants;
 using Sellevate.Learning.Eventing;
+using Sellevate.Learning.Features.Exercises.Models;
 using Sellevate.Learning.Features.Exercises.Services.Abstract;
 using Sellevate.Learning.Features.Exercises.Services.Implementation;
 using Sellevate.Learning.Features.Lessons.Models;
@@ -112,6 +113,52 @@ public sealed class ExerciseServiceEventEmissionTests
 
         lesson2Progress.Should().NotBeNull("finishing the last lesson of topic 1 should unlock topic 2");
         lesson2Progress!.Status.Should().Be(LessonProgressStatuses.Available);
+    }
+
+    [TestCase(true, """{"text":"Реплика"}""")]
+    [TestCase(false, """{"text":"   "}""")]
+    [TestCase(false, """{"text":null}""")]
+    [TestCase(false, """{}""")]
+    public async Task RequiredPracticeCannotBeSkippedOrCompletedWithoutText(bool skipped, string answer)
+    {
+        await using var databaseContext = LearningDbContextFactory.CreateInMemory();
+        var (_, lessonId, exerciseId) = await SeedSingleLessonSkillAsync(databaseContext);
+        var exercise = databaseContext.Exercises.Single();
+        exercise.Type = ExerciseTypes.FreeText;
+        exercise.SerializedContent = """{"practice_mode":"voice_or_text","instruction":"Ответьте","ai_prompt":"private","evaluation_criteria":["Уточняет срок"]}""";
+        await databaseContext.SaveChangesAsync();
+        var service = new ExerciseService(databaseContext, CreateFactory(databaseContext),
+            Substitute.For<ILearningEventPublisher>(), Substitute.For<IExerciseDialogService>(),
+            new LessonVersionService(databaseContext), new StubOrganizationProfileProvider(), NullLogger<ExerciseService>.Instance);
+
+        using var payload = JsonDocument.Parse(answer);
+        var submit = () => service.SubmitExerciseAnswerAsync(Guid.NewGuid(), exerciseId, payload.RootElement, skipped);
+        await submit.Should().ThrowAsync<ExerciseAnswerValidationException>();
+        databaseContext.UserExerciseAttempts.Should().BeEmpty();
+        databaseContext.UserLessonProgressRecords.Should().BeEmpty();
+
+        var learnerExercises = await service.GetExercisesForLessonAsync(lessonId);
+        var learnerContent = learnerExercises!.Single().Content;
+        learnerContent.TryGetProperty("ai_prompt", out _).Should().BeFalse();
+        learnerContent.GetProperty("evaluation_criteria")[0].GetString().Should().Be("Уточняет срок");
+    }
+
+    [Test]
+    public async Task LegacyFreeTextCanStillBeSkipped()
+    {
+        await using var databaseContext = LearningDbContextFactory.CreateInMemory();
+        var (_, _, exerciseId) = await SeedSingleLessonSkillAsync(databaseContext);
+        var exercise = databaseContext.Exercises.Single();
+        exercise.Type = ExerciseTypes.FreeText;
+        exercise.SerializedContent = """{"instruction":"Ответьте"}""";
+        await databaseContext.SaveChangesAsync();
+        var service = new ExerciseService(databaseContext, CreateFactory(databaseContext),
+            Substitute.For<ILearningEventPublisher>(), Substitute.For<IExerciseDialogService>(),
+            new LessonVersionService(databaseContext), new StubOrganizationProfileProvider(), NullLogger<ExerciseService>.Instance);
+
+        using var payload = JsonDocument.Parse("{}");
+        await service.SubmitExerciseAnswerAsync(Guid.NewGuid(), exerciseId, payload.RootElement, isSkipped: true);
+        databaseContext.UserExerciseAttempts.Should().ContainSingle();
     }
 
     [Test]
