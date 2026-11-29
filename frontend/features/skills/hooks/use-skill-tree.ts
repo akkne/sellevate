@@ -34,6 +34,13 @@ export function useSkillTree() {
     });
 }
 
+export function useSkillTopics(skillId: string) {
+    return useQuery({
+        queryKey: ["skill-topics", skillId],
+        queryFn: () => apiClient.get<{ topicId: string; orderInSkill: number; title: string }[]>(`/skills/${skillId}/topics`),
+    });
+}
+
 /**
  * Returns the admin-configured funnel stages (label/accent/order) for grouping
  * skills on the tree. Falls back to the built-in {@link SKILL_STAGES} defaults

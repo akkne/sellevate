@@ -4,7 +4,7 @@ import Link from "next/link";
 import { SkillCover } from "./skill-cover";
 import { useEffect, useRef, useState } from "react";
 import { useLessonsForSkill, type LessonSummary } from "@/features/exercise/hooks/use-lesson";
-import type { SkillTreeNode } from "@/features/skills/hooks/use-skill-tree";
+import { useSkillTopics, type SkillTreeNode } from "@/features/skills/hooks/use-skill-tree";
 import type { PathCopy } from "@/features/skills/constants/path-copy";
 import { Icon } from "@/shared/components/icon";
 import { ErrorState } from "@/shared/components/error-state";
@@ -53,20 +53,27 @@ function LessonRow({ lesson, index, next, copy }: {
 
 export function SkillLessons({ skill, stage, copy }: { skill: SkillTreeNode; stage: string; copy: PathCopy }) {
     const { data, isLoading, isLoadingError, refetch } = useLessonsForSkill(skill.slug);
+    const { data: topics } = useSkillTopics(skill.skillId);
     const lessons = [...(data ?? [])].sort((a, b) => a.topicOrder - b.topicOrder || a.orderInTopic - b.orderInTopic);
+    const groups = new Map<number, LessonSummary[]>();
+    for (const lesson of lessons) {
+        const group = groups.get(lesson.topicOrder);
+        if (group) group.push(lesson);
+        else groups.set(lesson.topicOrder, [lesson]);
+    }
     const completed = lessons.filter((lesson) => lesson.status === "completed");
     const count = data ? lessons.length : skill.totalLessonCount;
     const done = data ? completed.length : skill.completedLessonCount;
     const pct = count > 0 ? Math.round(done / count * 100) : 0;
     const accuracy = completed.length ? Math.round(completed.reduce((sum, l) => sum + l.bestScore, 0) / completed.length) : null;
     const next = lessons.find((l) => l.status === "in_progress" || l.status === "available");
-    const list = useRef<HTMLOListElement>(null);
+    const list = useRef<HTMLDivElement>(null);
     const [nextOffscreen, setNextOffscreen] = useState(false);
 
     useEffect(() => {
         const target = list.current?.querySelector<HTMLElement>('[data-next]');
         if (!target) return;
-        if (target.previousElementSibling && target.getBoundingClientRect().top > window.innerHeight) {
+        if (target !== list.current?.querySelector("li") && target.getBoundingClientRect().top > window.innerHeight) {
             target.scrollIntoView({ block: "center" });
         }
         const observer = new IntersectionObserver(([entry]) => setNextOffscreen(!entry.isIntersecting));
@@ -89,9 +96,18 @@ export function SkillLessons({ skill, stage, copy }: { skill: SkillTreeNode; sta
                         <p className="text-sm text-ink-3">{copy.complete} <strong className="font-semibold text-ink-2">{done} / {count}</strong></p>
                     </div>
                     {count > 0 ? (
-                        <ol ref={list} className="path-lessons-enter relative m-0 grid list-none gap-2.5 p-0 before:absolute before:top-8 before:bottom-8 before:left-3.5 before:border-l before:border-line-strong sm:before:left-[18px]">
-                            {lessons.map((lesson, index) => <LessonRow key={lesson.lessonId} lesson={lesson} index={index} next={next?.lessonId === lesson.lessonId} copy={copy} />)}
-                        </ol>
+                        <div ref={list} className="path-lessons-enter grid gap-6">
+                            {[...groups].map(([order, items]) => {
+                                const matchingTopics = topics?.filter(topic => topic.orderInSkill === order);
+                                const title = groups.size > 1 && matchingTopics?.length === 1 ? matchingTopics[0].title : undefined;
+                                return <div key={order}>
+                                    {title && <h3 className="mb-3 text-lg font-bold text-ink-heading sm:text-xl">{title}</h3>}
+                                    <ol aria-label={title} className="relative m-0 grid list-none gap-2.5 p-0 before:absolute before:top-8 before:bottom-8 before:left-3.5 before:border-l before:border-line-strong sm:before:left-[18px]">
+                                        {items.map((lesson, index) => <LessonRow key={lesson.lessonId} lesson={lesson} index={index} next={next?.lessonId === lesson.lessonId} copy={copy} />)}
+                                    </ol>
+                                </div>;
+                            })}
+                        </div>
                     ) : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-ink-3">{copy.noLessons}</p>}
                     {count > 0 && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 ps-10 text-xs text-ink-3 sm:ps-13">
                         <span>{copy.remaining} · {count - done}</span>

@@ -20,6 +20,9 @@ import { AiDialogueExercise } from "@/features/exercise/components/ai-dialogue-e
 import { EvaluateCallExercise } from "@/features/exercise/components/evaluate-call-exercise";
 import { FreeTextExercise } from "@/features/exercise/components/free-text-exercise";
 import { TheoryLessonPlayer } from "@/features/exercise/components/theory-lesson-player";
+import { TheoryCardView } from "@/features/exercise/components/theory-card-view";
+import { ExerciseActionFooter } from "@/features/exercise/components/exercise-action-footer";
+import { useHydrated } from "@/shared/hooks/use-hydrated";
 import type { TheoryCardContent } from "@/features/exercise/types/theory-card";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
 import { Icon } from "@/shared/components/icon";
@@ -66,6 +69,7 @@ function formatSessionDuration(totalSeconds: number): string {
 
 function SessionFlow({ lessonId, exitHref }: SessionFlowProps) {
     const router = useRouter();
+    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
     const { data: exercises, isLoading } = useExercisesForLesson(lessonId);
     const submitExerciseMutation = useSubmitExercise();
     const [sessionStartTime] = useState(Date.now);
@@ -91,7 +95,7 @@ function SessionFlow({ lessonId, exitHref }: SessionFlowProps) {
     const activeQueue = phase === "review" ? reviewQueue : exerciseQueue;
     const currentQueued = activeQueue[currentQueueIndex];
     const currentExercise = currentQueued?.exercise;
-    const originalExerciseCount = exercises?.length ?? 0;
+    const originalExerciseCount = exercises?.filter(exercise => exercise.type !== ExerciseTypes.TheoryCard).length ?? 0;
     const progressPercent = activeQueue.length > 0 ? Math.round((currentQueueIndex / activeQueue.length) * 100) : 0;
 
     function handleExerciseSubmit(answer: unknown) {
@@ -318,6 +322,22 @@ function SessionFlow({ lessonId, exitHref }: SessionFlowProps) {
                 }}
             >
                 <div className="exercise" style={{ maxWidth: 900 }}>
+                    {currentExercise.type === ExerciseTypes.TheoryCard && (
+                        <>
+                            <TheoryCardView content={currentExercise.content as TheoryCardContent} />
+                            <ExerciseActionFooter
+                                canSubmit
+                                isSubmitting={submitExerciseMutation.isPending}
+                                submitLabel={english ? "Continue" : "Дальше"}
+                                submitError={submitExerciseMutation.error}
+                                errorMessage={english ? "Couldn’t save your progress. Try again." : "Не удалось сохранить прогресс. Попробуй ещё раз."}
+                                onSubmit={() => submitExerciseMutation.mutate(
+                                    { exerciseId: currentExercise.exerciseId, answer: {} },
+                                    { onSuccess: advanceToNext },
+                                )}
+                            />
+                        </>
+                    )}
                     {currentExercise.type === ExerciseTypes.ChooseOption && (
                         <ChooseOptionExercise
                             key={currentQueued.queueKey}

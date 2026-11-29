@@ -4,7 +4,6 @@ import { useState } from "react";
 import type { ExerciseSubmissionResult } from "@/features/exercise/hooks/use-lesson";
 import { useKeyboardControls } from "@/shared/hooks/use-keyboard-controls";
 import { Icon } from "@/shared/components/icon";
-import { GeoAvatar } from "@/shared/components/geo-avatar";
 import { ExerciseResultBanner } from "./exercise-result-banner";
 import { ExerciseActionFooter } from "./exercise-action-footer";
 
@@ -61,19 +60,10 @@ export function ChooseOptionExercise({
             {/* Exercise type chip */}
             <div><span className="ex-chip ex-chip--choice">Выбери ответ</span></div>
 
-            {/* Context bubble — client speech (white bordered, left-tail) */}
             {content.situation && (
-                <div style={{ display: "flex", gap: 14, marginBottom: 4 }}>
-                    <GeoAvatar seed="prospect" size={48} />
-                    <div style={{ flex: 1 }}>
-                        <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginBottom: 5 }}>
-                            <span style={{ fontSize: 13, fontWeight: 600, color: "var(--ink-2)" }}>Клиент</span>
-                        </div>
-                        <div className="ex-bubble-client">
-                            {content.situation}
-                        </div>
-                    </div>
-                </div>
+                <p className="m-0 whitespace-pre-line rounded-2xl border border-line bg-surface px-5 py-4 leading-relaxed text-ink">
+                    {content.situation}
+                </p>
             )}
 
             <h2 className="h3" style={{ margin: 0, lineHeight: 1.3 }}>
