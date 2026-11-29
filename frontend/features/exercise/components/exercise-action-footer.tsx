@@ -4,6 +4,7 @@ import { Icon } from "@/shared/components/icon";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
 
 interface ExerciseActionFooterProps {
+    english?: boolean;
     onSkip?: () => void;
     onSubmit: () => void;
     submitLabel?: string;
@@ -18,6 +19,7 @@ interface ExerciseActionFooterProps {
      * needing its own copy (docs/AUDIT_SILENT_WRITES.md W-2).
      */
     submitError?: Error | null;
+    errorMessage?: string;
 }
 
 /**
@@ -25,13 +27,15 @@ interface ExerciseActionFooterProps {
  * Renders an optional "Skip" ghost button and the primary submit button.
  */
 export function ExerciseActionFooter({
+    english = false,
     onSkip,
     onSubmit,
-    submitLabel = "Проверить",
+    submitLabel = english ? "Check answer" : "Проверить",
     canSubmit,
     isSubmitting,
     keyboardHint,
     submitError,
+    errorMessage = english ? "Couldn’t check your answer. Try again." : "Произошла ошибка при проверке. Попробуй ещё раз.",
 }: ExerciseActionFooterProps) {
     const disabled = !canSubmit || isSubmitting;
 
@@ -52,14 +56,14 @@ export function ExerciseActionFooter({
             {submitError && (
                 <div className="session-foot-inner" style={{ paddingBottom: 10 }}>
                     <p style={{ margin: 0, fontSize: 13, color: "var(--heart)" }} role="alert">
-                        Произошла ошибка при проверке. Попробуй ещё раз.
+                        {errorMessage}
                     </p>
                 </div>
             )}
             <div className="session-foot-inner between grow">
                 {onSkip ? (
                     <button className="btn btn-ghost" onClick={onSkip} disabled={isSubmitting}>
-                        Пропустить
+                        {english ? "Skip" : "Пропустить"}
                     </button>
                 ) : (
                     <span />

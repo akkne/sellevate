@@ -47,6 +47,14 @@ export function useLessonsForSkill(skillSlug: string | undefined) {
     });
 }
 
+export function useLessonsForTopic(topicId: string | undefined) {
+    return useQuery({
+        queryKey: ["lessons", "topic", topicId],
+        queryFn: () => apiClient.get<LessonSummary[]>(`/topics/${topicId}/lessons`),
+        enabled: !!topicId,
+    });
+}
+
 export function useExercisesForLesson(lessonId: string) {
     return useQuery({
         queryKey: ["exercises", lessonId],
@@ -85,7 +93,9 @@ export function useTranscribeAudio() {
     return useMutation({
         mutationFn: (blob: Blob) => {
             const formData = new FormData();
-            formData.append("file", blob, "recording.webm");
+            const format = blob.type.split(";")[0];
+            const extension = format === "audio/mp4" ? "mp4" : format === "audio/ogg" ? "ogg" : "webm";
+            formData.append("file", blob, `recording.${extension}`);
             return apiClient.postFile<{ text: string; language: string | null }>(
                 "/transcription/transcribe",
                 formData

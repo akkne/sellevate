@@ -1,0 +1,27 @@
+.lesson-practice-panel { display: grid; gap: 1rem; color: var(--ink); }
+.lesson-practice-customer { padding: clamp(16px, 2vw, 28px); border-radius: 20px 20px 20px 3px; background: color-mix(in srgb, var(--primary) 7%, var(--surface-3)); }
+.lesson-practice-speaker { display: flex; align-items: center; gap: 7px; margin: 0 0 .7rem; font-size: .82rem; font-weight: 650; color: var(--ink-2); }
+.lesson-practice-customer blockquote { margin: 0; font-size: clamp(1.25rem, 2vw, 1.85rem); line-height: 1.25; font-weight: 650; letter-spacing: -.032em; color: var(--ink-heading); overflow-wrap: anywhere; }
+.lesson-practice-instruction, .lesson-practice-feedback p { margin: 0; line-height: 1.55; white-space: pre-line; }
+.lesson-practice-instruction { color: var(--ink-2); }
+.lesson-practice-criteria summary { width: fit-content; cursor: pointer; font-weight: 600; }
+.lesson-practice-criteria ul { margin: .6rem 0 0; padding-left: 1.35rem; list-style: disc; color: var(--ink-2); }
+.lesson-practice-form, .lesson-practice-feedback { display: grid; gap: .8rem; }
+.lesson-practice-form { margin-top: .25rem; padding-top: 1.15rem; border-top: 1px solid var(--line); }
+.lesson-practice-modes { display: flex; width: fit-content; max-width: 100%; gap: .25rem; margin: 0; padding: .25rem; background: var(--surface-3); border: 1px solid var(--line); border-radius: .85rem; }
+.lesson-practice-modes button, .lesson-practice-record, .lesson-practice-submit, .lesson-practice-secondary { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 44px; border-radius: .65rem; padding: .5rem .85rem; font-weight: 650; cursor: pointer; }
+.lesson-practice-modes button[aria-pressed=true] { background: var(--path-forest); color: white; }
+.lesson-practice-voice { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem; color: var(--ink-2); font-size: .9rem; }
+.lesson-practice-voice p { margin: 0; }
+.lesson-practice-record, .lesson-practice-secondary { border: 1px solid var(--line-strong); color: var(--ink); background: var(--surface); }
+.lesson-practice-label, .lesson-practice-feedback-title { font-weight: 700; color: var(--ink-heading); }
+.lesson-practice-field-head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.lesson-practice-field-head span { color: var(--ink-3); font-size: .8rem; }
+.lesson-practice-answer { width: 100%; min-height: 6.5rem; resize: vertical; border: 1px solid var(--line-strong); border-radius: .85rem; padding: .85rem 1rem; line-height: 1.5; color: var(--ink); background: var(--surface); }
+.lesson-practice-panel :is(button, textarea, summary):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.lesson-practice-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; }
+.lesson-practice-submit { background: var(--primary); color: var(--on-primary); }
+.lesson-practice-panel button:disabled { cursor: default; opacity: .55; }
+.lesson-practice-feedback blockquote { margin: 0; border-inline-start: 2px solid var(--line-strong); padding-inline-start: 1rem; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--ink-2); }
+.lesson-practice-error, .lesson-practice-voice [role=alert] { color: var(--danger, var(--ink)); }
+@media (max-width: 480px) { .lesson-practice-actions > button { flex: 1 1 auto; } }

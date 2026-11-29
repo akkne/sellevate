@@ -41,7 +41,6 @@ public sealed class ExerciseAnswerKeyStrippingTests
     [
         ExerciseTypes.MatchPairs,
         ExerciseTypes.Rewrite,
-        ExerciseTypes.FreeText,
         ExerciseTypes.EvaluateCall,
         ExerciseTypes.TheoryCard,
     ];
@@ -55,6 +54,7 @@ public sealed class ExerciseAnswerKeyStrippingTests
         (ExerciseTypes.Categorize, ExerciseContentFields.Items, ExerciseContentFields.Category),
         (ExerciseTypes.SpotMistake, ExerciseContentFields.Dialogue, ExerciseContentFields.IsMistake),
         (ExerciseTypes.AiDialogue, ContainerField: null!, ExerciseContentFields.AiPrompt),
+        (ExerciseTypes.FreeText, ContainerField: null!, ExerciseContentFields.AiPrompt),
     ];
 
     private static readonly MethodInfo StripAnswerKeyFields =
