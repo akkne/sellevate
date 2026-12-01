@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PathNavigation } from "./path-navigation";
 import { SkillCover } from "./skill-cover";
 import { useEffect, useRef, useState } from "react";
 import type { LessonSummary } from "@/features/exercise/hooks/use-lesson";
@@ -26,9 +27,9 @@ function LessonRow({ lesson, index, next, copy, exitPath }: {
         : next ? "rounded-2xl border border-line-strong bg-surface" : "border-b border-line-strong";
 
     return (
-        <li data-next={next || undefined} className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-2.5 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:gap-4">
+        <li data-next={next || undefined} className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-2.5 before:pointer-events-none before:absolute before:-inset-y-[5px] before:left-3.5 before:w-[3px] before:-translate-x-1/2 before:bg-ink-3/60 first:before:top-1/2 last:before:bottom-1/2 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:gap-4 sm:before:left-[18px]">
             <span aria-hidden="true" className={`relative z-1 grid size-7 place-items-center justify-self-center rounded-full border-4 border-path-canvas sm:size-8 ${next || done ? "bg-ink-heading text-surface" : "bg-path-canvas text-ink-3"}`}>
-                {done ? <Icon name="check" size={15} /> : next ? <Icon name="play" size={13} /> : <span className="size-2 rounded-full border border-current bg-path-canvas" />}
+                {done ? <Icon name="check" size={15} /> : next ? <Icon name="play" size={13} /> : <span className="size-3 rounded-full border-2 border-current bg-surface" />}
             </span>
             <div className={`path-tl-card flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5 sm:py-5 ${frame}`}>
                 <div className="min-w-0 flex-1 basis-44">
@@ -60,6 +61,7 @@ interface SkillLessonsProps {
     skill: SkillTreeNode;
     stage: string;
     block?: PathBlock;
+    blocks: PathBlock[];
     data?: LessonSummary[];
     isLoading: boolean;
     isLoadingError: boolean;
@@ -67,7 +69,7 @@ interface SkillLessonsProps {
     copy: PathCopy;
 }
 
-export function SkillLessons({ skill, stage, block, data, isLoading, isLoadingError, refetch, copy }: SkillLessonsProps) {
+export function SkillLessons({ skill, stage, block, blocks, data, isLoading, isLoadingError, refetch, copy }: SkillLessonsProps) {
     const lessons = [...(data ?? [])].sort((a, b) => a.topicOrder - b.topicOrder || a.orderInTopic - b.orderInTopic);
     const completed = lessons.filter(lesson => lesson.status === "completed");
     const count = block || data ? lessons.length : skill.totalLessonCount;
@@ -76,7 +78,7 @@ export function SkillLessons({ skill, stage, block, data, isLoading, isLoadingEr
     const accuracy = completed.length ? Math.round(completed.reduce((sum, l) => sum + l.bestScore, 0) / completed.length) : null;
     const exitPath = block ? pathHref(skill.slug, block) : undefined;
     const sectionLabel = block?.number ? copy.blockLessons : block ? copy.introLessons : copy.lessons;
-    const coverLabel = block?.number ? `${skill.title} · ${copy.block} ${String(block.number).padStart(2, "0")}` : block ? copy.intro : stage;
+    const coverLabel = block?.number ? skill.title : block ? copy.intro : stage;
     const next = lessons.find((l) => l.status === "in_progress" || l.status === "available");
     const list = useRef<HTMLOListElement>(null);
     const [nextOffscreen, setNextOffscreen] = useState(false);
@@ -94,6 +96,7 @@ export function SkillLessons({ skill, stage, block, data, isLoading, isLoadingEr
 
     return (
         <section className="min-w-0">
+            <PathNavigation skillSlug={skill.slug} blocks={blocks} selected={block} copy={copy} />
             <SkillCover slug={skill.slug} blockNumber={block?.number} title={block?.title ?? skill.title} stage={coverLabel} progress={pct} progressLabel={copy.progress} heading="h2" />
 
             {isLoadingError ? (
@@ -107,16 +110,13 @@ export function SkillLessons({ skill, stage, block, data, isLoading, isLoadingEr
                         <p className="text-sm text-ink-3">{copy.complete} <strong className="font-semibold text-ink-2">{done} / {count}</strong></p>
                     </div>
                     {count > 0 ? (
-                        <ol ref={list} aria-label={block?.title ?? sectionLabel} className="path-lessons-enter relative m-0 grid list-none gap-2.5 p-0 before:absolute before:top-8 before:bottom-8 before:left-3.5 before:border-l before:border-line-strong sm:before:left-[18px]">
+                        <ol ref={list} aria-label={block?.title ?? sectionLabel} className="path-lessons-enter relative m-0 grid list-none gap-2.5 p-0">
                             {lessons.map((lesson, index) =>
                                 <LessonRow key={lesson.lessonId} lesson={lesson} index={index} next={next?.lessonId === lesson.lessonId} copy={copy} exitPath={exitPath} />
                             )}
                         </ol>
                     ) : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-ink-3">{copy.noLessons}</p>}
-                    {count > 0 && <div className="mt-4 flex flex-wrap gap-x-5 gap-y-1 ps-10 text-xs text-ink-3 sm:ps-13">
-                        <span>{copy.remaining} · {count - done}</span>
-                        {accuracy !== null && <span>{copy.accuracy} · {accuracy}%</span>}
-                    </div>}
+                    {accuracy !== null && <p className="mt-4 ps-10 text-xs text-ink-3 sm:ps-13">{copy.accuracy} · {accuracy}%</p>}
                 </>
             )}
             {next && nextOffscreen && (

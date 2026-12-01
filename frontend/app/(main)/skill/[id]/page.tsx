@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { use } from "react";
 import { useLessonsForSkill } from "@/features/exercise/hooks/use-lesson";
+import { pathHref } from "@/features/skills/path-blocks";
 import { useSkills } from "@/features/skills/hooks/use-skill-tree";
 import { Icon } from "@/shared/components/icon";
 import { ErrorState } from "@/shared/components/error-state";
@@ -151,7 +152,7 @@ export default function SkillPage({ params }: SkillPageProps) {
             <div className="skill-page-scroll">
                 {/* Back link */}
                 <Link
-                    href="/tree"
+                    href={pathHref(skillSlug)}
                     className="skill-back-link"
                 >
                     <Icon name="arrow-left" size={14} />

@@ -62,12 +62,19 @@ public sealed class LessonOrderingTests
 
         var service = CreateService(databaseContext);
 
-        var lessons = await service.GetLessonsForSkillAsync(Guid.NewGuid(), "cold-calling");
+        var userId = Guid.NewGuid();
+        var lessons = await service.GetLessonsForSkillAsync(userId, "cold-calling");
 
         lessons.Should().NotBeNull();
         lessons!.Select(lesson => lesson.Title).Should()
             .ContainInOrder("T1-L1", "T1-L2", "T2-L1", "T2-L2");
         lessons!.Select(lesson => lesson.TopicOrder).Should()
             .ContainInOrder(1, 1, 2, 2);
+
+        lessons!.Select(lesson => lesson.Status).Should().Equal("available", "locked", "available", "locked");
+        var secondTopic = await service.GetLessonsForTopicAsync(userId, topicTwo);
+        secondTopic.Select(lesson => lesson.Status).Should().Equal("available", "locked");
+        var catalog = await service.GetAllLessonsAsync(userId);
+        catalog.Select(lesson => lesson.Status).Should().Equal("available", "locked", "available", "locked");
     }
 }

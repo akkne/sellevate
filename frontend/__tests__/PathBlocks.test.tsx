@@ -2,10 +2,8 @@ import { render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { LessonSummary } from "@/features/exercise/hooks/use-lesson";
 import type { SkillTreeNode } from "@/features/skills/hooks/use-skill-tree";
-import { SKILL_STAGES } from "@/features/skills/constants/skill-stages";
 import { pathCopy } from "@/features/skills/constants/path-copy";
 import { getPathBlocks } from "@/features/skills/path-blocks";
-import { PathNavigation } from "@/features/skills/components/path-navigation";
 import { SkillLessons } from "@/features/skills/components/skill-lessons";
 
 const skill: SkillTreeNode = {
@@ -24,25 +22,21 @@ const lessons: LessonSummary[] = topics.map((topic, i) => ({
 }));
 afterEach(() => vi.unstubAllGlobals());
 
-it.each(["ru", "en"] as const)("shows numbered blocks alongside the introduction and links a lesson back to its own block (%s)", lang => {
+it.each(["ru", "en"] as const)("shows only numbered blocks above the lessons and links a lesson back to its own block (%s)", lang => {
     vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
     const copy = pathCopy[lang];
     const blocks = getPathBlocks(skill.title, topics, lessons);
     const selected = blocks[2];
-    render(<>
-        <PathNavigation skills={[skill]} current={skill} blocks={blocks} selected={selected} stages={SKILL_STAGES} copy={copy} />
-        <SkillLessons skill={skill} stage="" block={selected} data={selected.lessons} copy={copy}
-            isLoading={false} isLoadingError={false} refetch={vi.fn()} />
-    </>);
+    render(<SkillLessons skill={skill} stage="" block={selected} blocks={blocks} data={selected.lessons} copy={copy}
+        isLoading={false} isLoadingError={false} refetch={vi.fn()} />);
 
-    const nav = within(screen.getByRole("complementary"));
-    const menu = within(nav.getByRole("list", { name: copy.blocks + " · " + skill.title }));
+    const menu = within(screen.getByRole("navigation", { name: copy.blocks }));
     const links = menu.getAllByRole("link");
     expect(links).toHaveLength(2);
     expect(links[0]).toHaveAccessibleName(new RegExp(copy.block + " 01.*Выяснить потребность"));
     expect(links[1]).toHaveAttribute("aria-current", "page");
     expect(links[1]).toHaveAttribute("href", "/tree?skill=sales-basics&block=next");
-    expect(nav.getByRole("link", { name: new RegExp(skill.title) })).toHaveAttribute("href", "/tree?skill=sales-basics&block=intro");
+    expect(menu.queryByRole("link", { name: new RegExp(skill.title) })).toBeNull();
     expect(screen.getByRole("heading", { name: selected.title })).toBeVisible();
     const list = within(screen.getByRole("list", { name: selected.title }));
     expect(list.getAllByRole("listitem")).toHaveLength(1);

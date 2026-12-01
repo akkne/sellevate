@@ -14,7 +14,6 @@ export default function MainLayout({
             {/* Left nav rail — desktop only (hidden on mobile via CSS) */}
             <NavRail />
 
-            {/* Mobile top bar — guidebook/discuss/settings/notifications (rail-only links) */}
             <MobileTopbar />
 
             {/* Scrollable content area */}

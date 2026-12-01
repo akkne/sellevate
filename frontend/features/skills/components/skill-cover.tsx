@@ -31,11 +31,11 @@ export function SkillCover({ slug, blockNumber, title, stage, progress, progress
                     <span className="size-2 shrink-0 rounded-full bg-primary" />{stage}
                 </span>}
                 <Heading className="max-w-full text-[clamp(2.15rem,4.1vw,4.25rem)] leading-[1.02] font-bold tracking-[-.045em] text-balance [overflow-wrap:anywhere] sm:max-w-[72%]">{title}</Heading>
-                {progress !== null && <div className="w-[46%] max-w-72 sm:w-[56%]">
+                {progress !== null && <div className="w-full -translate-y-2 sm:w-2/3 sm:-translate-y-3">
                     <div className="mb-2 flex items-baseline justify-between gap-2 text-xs font-semibold">
                         <span className="text-white/80">{progressLabel}</span><span>{progress}%</span>
                     </div>
-                    <progress aria-label={progressLabel} className="path-cover-progress block h-1.5 w-full overflow-hidden rounded-full" max="100" value={progress} />
+                    <progress aria-label={progressLabel} className="path-cover-progress block h-2 w-full overflow-hidden rounded-full" max="100" value={progress} />
                 </div>}
             </div>
         </header>

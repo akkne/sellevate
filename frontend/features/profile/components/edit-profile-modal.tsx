@@ -1,28 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Icon } from "@/shared/components/icon";
+import { useState, type ChangeEvent, type FormEvent, type RefObject } from "react";
+import { Button } from "@/shared/components/button";
+import { Modal } from "@/shared/components/modal";
+import { ProfileAvatar } from "./profile-avatar";
 
-/** Persona slug → human label, in dropdown order. Mirrors the backend allow-list. */
-const PERSONA_OPTIONS: { value: string; label: string }[] = [
-    { value: "sdr", label: "SDR" },
-    { value: "account_executive", label: "Account Executive" },
-    { value: "account_manager", label: "Account Manager" },
-    { value: "founder", label: "Основатель" },
-    { value: "other", label: "Другое" },
-];
+const copy = {
+    ru: {
+        title: "Редактировать профиль", close: "Закрыть", changePhoto: "Изменить фото",
+        uploading: "Загрузка…", photoHint: "PNG, JPG или WebP до 5 МБ",
+        uploadFailed: "Не удалось загрузить фото. Проверь файл и попробуй ещё раз.",
+        name: "Имя", namePlaceholder: "Твоё имя", position: "Должность", unspecified: "Не указано",
+        founder: "Основатель", other: "Другое", cancel: "Отмена", save: "Сохранить",
+        saving: "Сохранение…", saveFailed: "Не удалось сохранить профиль. Попробуй ещё раз.",
+    },
+    en: {
+        title: "Edit profile", close: "Close", changePhoto: "Change photo",
+        uploading: "Uploading…", photoHint: "PNG, JPG or WebP up to 5 MB",
+        uploadFailed: "Couldn’t upload your photo. Check the file and try again.",
+        name: "Name", namePlaceholder: "Your name", position: "Job title", unspecified: "Not specified",
+        founder: "Founder", other: "Other", cancel: "Cancel", save: "Save",
+        saving: "Saving…", saveFailed: "Couldn’t save your profile. Try again.",
+    },
+};
+
+const fieldStyle = "mt-1.5 block min-h-11 w-full rounded-xl border border-line-strong bg-surface-2 px-3 text-base font-normal text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 interface EditProfileModalProps {
+    language?: keyof typeof copy;
     initialName: string;
     initialPersona: string | null;
-    /** Current avatar image URL (already cache-busted), or null to show initials. */
     avatarSrc?: string | null;
     avatarInitials: string;
     uploading: boolean;
     uploadError: string | null;
-    fileInputRef: React.RefObject<HTMLInputElement | null>;
+    fileInputRef: RefObject<HTMLInputElement | null>;
     onPickPhoto: () => void;
-    onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    onFileChange: (event: ChangeEvent<HTMLInputElement>) => void;
     isSaving: boolean;
     isError: boolean;
     onSave: (displayName: string, persona: string | null) => void;
@@ -30,158 +44,61 @@ interface EditProfileModalProps {
 }
 
 export function EditProfileModal({
-    initialName,
-    initialPersona,
-    avatarSrc,
-    avatarInitials,
-    uploading,
-    uploadError,
-    fileInputRef,
-    onPickPhoto,
-    onFileChange,
-    isSaving,
-    isError,
-    onSave,
-    onClose,
+    language = "ru", initialName, initialPersona, avatarSrc, avatarInitials, uploading, uploadError,
+    fileInputRef, onPickPhoto, onFileChange, isSaving, isError, onSave, onClose,
 }: EditProfileModalProps) {
+    const t = copy[language];
     const [name, setName] = useState(initialName);
     const [persona, setPersona] = useState(initialPersona ?? "");
-
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") onClose();
-        };
-        document.addEventListener("keydown", handleKeyDown);
-        return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [onClose]);
-
     const trimmedName = name.trim();
     const canSave = trimmedName.length > 0 && trimmedName.length <= 100 && !isSaving;
+    const personaLabels: Record<string, string> = {
+        sdr: "SDR", account_executive: "Account Executive", account_manager: "Account Manager",
+        founder: t.founder, other: t.other,
+    };
 
-    function handleSubmit(event: React.FormEvent) {
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (!canSave) return;
-        onSave(trimmedName, persona === "" ? null : persona);
+        if (canSave) onSave(trimmedName, persona || null);
     }
 
     return (
-        <div
-            className="modal-overlay"
-            onClick={onClose}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Редактировать профиль"
-        >
-            <form
-                className="modal fade-up"
-                style={{ maxWidth: 460 }}
-                onClick={(e) => e.stopPropagation()}
-                onSubmit={handleSubmit}
-            >
-                <div className="modal-head">
-                    <h3 className="h3" style={{ margin: 0 }}>Редактировать профиль</h3>
-                    <button
-                        type="button"
-                        className="icon-btn"
-                        onClick={onClose}
-                        aria-label="Закрыть"
-                    >
-                        <Icon name="close" size="md" />
-                    </button>
-                </div>
-
-                <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-                    {/* Photo */}
-                    <div className="epm-photo-row">
-                        <div className="pv2-avatar-ring epm-photo-avatar">
-                            <div className="pv2-avatar-inner">
-                                {avatarSrc ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={avatarSrc} alt={initialName} />
-                                ) : (
-                                    avatarInitials
-                                )}
-                                {uploading && (
-                                    <div className="pv2-avatar-overlay">
-                                        <div className="pv2-spinner" />
-                                    </div>
-                                )}
-                            </div>
-                        </div>
-                        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                            <button
-                                type="button"
-                                className="btn btn-outline btn-sm"
-                                onClick={uploading ? undefined : onPickPhoto}
-                                disabled={uploading}
-                            >
-                                {uploading ? "Загрузка…" : "Изменить фото"}
-                            </button>
-                            <span style={{ fontSize: 11.5, color: "var(--ink-4)" }}>
-                                PNG, JPG или WebP · до 5 МБ
-                            </span>
-                            {uploadError && (
-                                <span style={{ fontSize: 11.5, color: "var(--heart)" }}>
-                                    {uploadError}
-                                </span>
-                            )}
-                        </div>
-                        <input
-                            ref={fileInputRef}
-                            type="file"
-                            accept="image/png,image/jpeg,image/webp"
-                            style={{ display: "none" }}
-                            onChange={onFileChange}
-                        />
+        <Modal open title={t.title} closeLabel={t.close} onClose={onClose}>
+            <form onSubmit={handleSubmit} className="grid gap-4">
+                <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-surface-3 p-4">
+                    <ProfileAvatar src={avatarSrc} initials={avatarInitials} className="size-[60px] shrink-0 rounded-[18px] text-xl" />
+                    <div className="min-w-0">
+                        <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={onPickPhoto}>
+                            {uploading ? t.uploading : t.changePhoto}
+                        </Button>
+                        <p className="mt-1.5 text-xs text-ink-3">{t.photoHint}</p>
                     </div>
-
-                    {/* Name */}
-                    <label className="epm-field-label">
-                        Имя
-                        <input
-                            className="field"
-                            type="text"
-                            value={name}
-                            maxLength={100}
-                            placeholder="Твоё имя"
-                            onChange={(e) => setName(e.target.value)}
-                            autoFocus
-                        />
-                    </label>
-
-                    {/* Position / persona */}
-                    <label className="epm-field-label">
-                        Должность
-                        <select
-                            className="field"
-                            value={persona}
-                            onChange={(e) => setPersona(e.target.value)}
-                        >
-                            <option value="">Не указано</option>
-                            {PERSONA_OPTIONS.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                    {option.label}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    {isError && (
-                        <p style={{ fontSize: 12, color: "var(--heart)", margin: 0, textAlign: "center" }}>
-                            Не удалось сохранить. Попробуй ещё раз.
-                        </p>
-                    )}
+                    <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp"
+                        aria-label={t.changePhoto} className="hidden" onChange={onFileChange} />
+                    {uploadError && <p role="alert" className="w-full text-sm text-ink">{t.uploadFailed}</p>}
                 </div>
-
-                <div className="modal-foot" style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
-                    <button type="button" className="btn btn-ghost" onClick={onClose}>
-                        Отмена
-                    </button>
-                    <button type="submit" className="btn btn-primary" disabled={!canSave}>
-                        {isSaving ? "Сохранение…" : "Сохранить"}
-                    </button>
+                <label className="block text-sm font-semibold text-ink">
+                    {t.name}
+                    <input className={fieldStyle} type="text" value={name} required maxLength={100}
+                        autoComplete="name" placeholder={t.namePlaceholder} onChange={event => setName(event.target.value)} />
+                </label>
+                <label className="block text-sm font-semibold text-ink">
+                    {t.position}
+                    <select className={fieldStyle} value={persona} onChange={event => setPersona(event.target.value)}>
+                        <option value="">{t.unspecified}</option>
+                        {initialPersona && !Object.hasOwn(personaLabels, initialPersona) &&
+                            <option value={initialPersona}>{initialPersona}</option>}
+                        {Object.entries(personaLabels).map(([value, label]) =>
+                            <option key={value} value={value}>{label}</option>
+                        )}
+                    </select>
+                </label>
+                {isError && <p role="alert" className="text-sm text-ink">{t.saveFailed}</p>}
+                <div className="flex flex-wrap justify-end gap-2 border-t border-line pt-4">
+                    <Button type="button" variant="ghost" onClick={onClose}>{t.cancel}</Button>
+                    <Button type="submit" disabled={!canSave}>{isSaving ? t.saving : t.save}</Button>
                 </div>
             </form>
-        </div>
+        </Modal>
     );
 }

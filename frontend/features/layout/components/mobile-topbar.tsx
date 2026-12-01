@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
 import { Wordmark } from "@/shared/components/wordmark";
-import { NotificationBell } from "@/features/notifications/components/notification-bell";
 
 /// Rail-only destinations that have no slot in the bottom nav. Discuss is deliberately
 /// absent — see the note on <c>RAIL_ITEMS</c> in <c>NavRail</c>.
@@ -34,7 +33,6 @@ export function MobileTopbar() {
                         <Icon name={topbarLink.icon} size={18} />
                     </Link>
                 ))}
-                <NotificationBell />
             </div>
         </header>
     );

@@ -6,7 +6,6 @@ import { Icon } from "@/shared/components/icon";
 import type { IconName } from "@/shared/components/icon";
 import { isOrganizationStaff, useAuthStore } from "@/shared/stores/auth-store";
 import { useFriendRequests } from "@/features/friends/hooks/use-friends";
-import { NotificationBell } from "@/features/notifications/components/notification-bell";
 
 interface RailItem {
     href: string;
@@ -60,7 +59,7 @@ export function NavRail() {
             <Link
                 href="/profile"
                 className="rail-avatar"
-                data-active={onProfile}
+                aria-current={onProfile ? "page" : undefined}
                 title="Профиль"
                 aria-label="Профиль"
             >
@@ -83,7 +82,7 @@ export function NavRail() {
                         aria-label={item.label}
                         aria-current={isActive ? "page" : undefined}
                     >
-                        <Icon name={item.icon} size={20} />
+                        <Icon name={item.icon} size={28} />
                         {isFriends && incomingRequestCount > 0 && (
                             <span className="rail-badge" aria-label={`Заявок в друзья: ${incomingRequestCount}`}>
                                 {incomingRequestCount > 9 ? "9+" : incomingRequestCount}
@@ -96,11 +95,6 @@ export function NavRail() {
             {/* Spacer */}
             <span className="rail-spacer" aria-hidden="true" />
 
-            {/* Notifications bell (preserved, above settings) */}
-            <span className="rail-bell" title="Уведомления">
-                <NotificationBell />
-            </span>
-
             {canOpenOrganizationPanel && (
                 <Link
                     href="/org"
@@ -109,7 +103,7 @@ export function NavRail() {
                     aria-label="Управление"
                     aria-current={pathname.startsWith("/org") ? "page" : undefined}
                 >
-                    <Icon name="briefcase" size={19} />
+                    <Icon name="briefcase" size={28} />
                 </Link>
             )}
 
@@ -121,7 +115,7 @@ export function NavRail() {
                 aria-label="Настройки"
                 aria-current={pathname.startsWith("/settings") ? "page" : undefined}
             >
-                <Icon name="settings" size={19} />
+                <Icon name="settings" size={28} />
             </Link>
         </aside>
     );

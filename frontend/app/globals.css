@@ -926,16 +926,12 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
 
 /* ── Left nav rail (desktop) ── */
 .rail {
-  width: 72px;
+  width: clamp(80px, 8vw, 96px);
   flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Every rail child is flex-shrink: 0, so the rail needs a hard ~516px of vertical
-     space. On short viewports (landscape phones report >=768px wide but only 375-430px
-     tall) the bell and settings gear rendered below the fold with no way to scroll to
-     them. Compressing padding, gap and item size with vh keeps the whole rail on screen;
-     above ~820px tall every clamp sits at its max, so desktop is visually unchanged. */
+  /* Keep the navigation compact on shorter desktop windows. */
   padding: clamp(8px, 1.6vh, 16px) 0 clamp(8px, 1.8vh, 18px);
   gap: clamp(3px, 0.9vh, 9px);
   background: #FCFCFD;
@@ -945,9 +941,6 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
   position: sticky;
   top: 0;
   overflow: visible;
-  /* Sticky creates a stacking context; without an explicit z-index the rail
-     (and the notification panel that escapes to its right) paints below
-     .shell-content. Lift it above all in-content layers. */
   z-index: 50;
 }
 
@@ -969,10 +962,10 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
   flex-shrink: 0;
   transition: border-color 0.15s;
 }
-.rail-avatar[data-active="true"] {
-  border-color: var(--primary);
+.rail-avatar[aria-current="page"] {
+  border-color: var(--line-2);
 }
-.rail-avatar:hover:not([data-active="true"]) {
+.rail-avatar:hover:not([aria-current="page"]) {
   border-color: var(--line);
 }
 .rail-avatar-inner {
@@ -1005,8 +998,8 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
 /* Nav item */
 .rail-item {
   position: relative;
-  width: clamp(34px, 5.2vh, 42px);
-  height: clamp(34px, 5.2vh, 42px);
+  width: clamp(36px, 6vh, 48px);
+  height: clamp(36px, 6vh, 48px);
   border-radius: 12px;
   display: flex;
   align-items: center;
@@ -1066,22 +1059,6 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
   display: block;
 }
 
-/* Notification bell wrapper — same size/feel as a rail item */
-.rail-bell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: clamp(34px, 5.2vh, 42px);
-  height: clamp(34px, 5.2vh, 42px);
-  flex-shrink: 0;
-}
-/* override icon-btn inside the rail to match rail sizing */
-.rail-bell .icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-}
-
 /* Shell row: rail + content */
 .shell {
   display: flex;
@@ -1106,7 +1083,7 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
 }
 
 /* Landscape phones report >=768px wide and get the desktop shell, but they are far too
-   short for a 72px vertical rail. Fall back to mobile chrome there. Scoped to <1024px so
+   short for the vertical rail. Fall back to mobile chrome there. Scoped to <1024px so
    a short-but-wide desktop window keeps the rail (which now compresses via clamp). */
 @media (max-height: 520px) and (max-width: 1023.98px) {
   .rail { display: none; }
@@ -1308,6 +1285,27 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
   .assignment-strip { max-height: none; overflow: visible; padding: 12px 16px 0; }
 }
 
+/* Keep the path pattern inside the gutters around the 1200px content column. */
+.path-canvas {
+  --path-gutter: calc(max(0px, (100% - 1200px) / 2) + var(--path-padding) - 4px);
+  --wave-width: min(96px, calc(var(--path-gutter) - 4px));
+  --wave-inset: calc(var(--path-gutter) - var(--wave-width));
+}
+.path-canvas::before,
+.path-canvas::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  width: var(--wave-width);
+  z-index: -1;
+  pointer-events: none;
+  background: var(--primary-strong);
+  opacity: .48;
+  mask: url("/skill-covers/path-waves.svg") center top / 100% clamp(192px, 32vw, 448px) repeat-y;
+}
+.path-canvas::before { left: var(--wave-inset); }
+.path-canvas::after { right: var(--wave-inset); transform: scaleX(-1); }
+
 /* Entry motion for the learning path. The cover stays anchored as the artwork settles. */
 @keyframes path-rise {
   from { opacity: 0; transform: translateY(8px); }
@@ -1316,10 +1314,6 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
 @keyframes path-art-in {
   from { opacity: 0; transform: translateX(14px) scale(1.045); }
   to { opacity: 1; transform: translateX(0) scale(1); }
-}
-@keyframes path-sheet-in {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .path-enter, .path-cover-copy, .path-lessons-enter > :nth-child(-n+4 of :is(li, [role="listitem"])) {
@@ -1333,14 +1327,12 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
   .path-lessons-enter > :nth-child(2 of :is(li, [role="listitem"])) { animation-delay: 30ms; }
   .path-lessons-enter > :nth-child(3 of :is(li, [role="listitem"])) { animation-delay: 60ms; }
   .path-lessons-enter > :nth-child(4 of :is(li, [role="listitem"])) { animation-delay: 90ms; }
-  .path-picker-sheet[open] { animation: path-sheet-in 220ms cubic-bezier(.22, 1, .36, 1); }
 }
 
-.path-cover-progress, .path-nav-progress { appearance: none; background: var(--bg-2); }
+.path-cover-progress { appearance: none; }
 .path-cover-progress, .path-cover-progress::-webkit-progress-bar { background: rgb(255 255 255 / 22%); }
-.path-nav-progress::-webkit-progress-bar { background: var(--bg-2); }
-.path-cover-progress::-webkit-progress-value, .path-nav-progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; }
-.path-cover-progress::-moz-progress-bar, .path-nav-progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
+.path-cover-progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; }
+.path-cover-progress::-moz-progress-bar { background: var(--primary); border-radius: 999px; }
 
 /* lesson path serpentine (kept for LessonPath component used in other contexts) */
 .lesson-path { display: flex; flex-direction: column; gap: 8px; position: relative; max-width: 680px; margin: 0 auto; }
