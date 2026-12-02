@@ -1289,9 +1289,9 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
 
 /* Keep the path pattern inside the gutters around the 1200px content column. */
 .path-canvas {
-  --path-gutter: calc(max(0px, (100% - 1200px) / 2) + var(--path-padding) - 4px);
-  --raster-width: min(92px, calc(var(--path-gutter) - 4px));
-  --raster-inset: calc(var(--path-gutter) - var(--raster-width));
+  --path-gutter: calc(max(0px, (100% - 1200px) / 2) + var(--path-padding));
+  --raster-width: min(92px, calc(var(--path-gutter) - 8px));
+  --raster-inset: calc((var(--path-gutter) - var(--raster-width)) / 2);
 }
 .path-canvas::before,
 .path-canvas::after {
