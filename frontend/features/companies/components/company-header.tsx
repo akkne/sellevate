@@ -47,7 +47,7 @@ export function CompanyHeader({
                 {abbr}
             </div>
             <div className="co-header-body">
-                <div className="co-header-name">
+                <div className="co-header-name max-w-full flex-wrap wrap-anywhere">
                     <h1 className="h3">{company.name}</h1>
                     <CompanyStatusMenu
                         status={company.status}
