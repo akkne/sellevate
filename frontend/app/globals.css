@@ -11,6 +11,7 @@
      on a light surface, and --on-primary for anything drawn on top of a
      --primary fill. */
   --path-canvas: #f6f7f4;
+  --path-raster: #648a3c;
   --path-locked: #f0f3ee;
   --path-locked-border: #c3cec0;
   --path-forest: #10261c;
@@ -168,6 +169,7 @@
 html[data-theme="dark"] {
   color-scheme: dark;
   --path-canvas: #191c1b;
+  --path-raster: #a1bc80;
   --path-locked: #222925;
   --path-locked-border: #48554b;
   --path-forest: #10261c;
@@ -1288,23 +1290,23 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
 /* Keep the path pattern inside the gutters around the 1200px content column. */
 .path-canvas {
   --path-gutter: calc(max(0px, (100% - 1200px) / 2) + var(--path-padding) - 4px);
-  --wave-width: min(96px, calc(var(--path-gutter) - 4px));
-  --wave-inset: calc(var(--path-gutter) - var(--wave-width));
+  --raster-width: min(84px, calc(var(--path-gutter) - 4px));
+  --raster-inset: calc(var(--path-gutter) - var(--raster-width));
 }
 .path-canvas::before,
 .path-canvas::after {
   content: "";
   position: absolute;
   inset-block: 0;
-  width: var(--wave-width);
+  width: var(--raster-width);
   z-index: -1;
   pointer-events: none;
-  background: var(--primary-strong);
-  opacity: .48;
-  mask: url("/skill-covers/path-waves.svg") center top / 100% clamp(192px, 32vw, 448px) repeat-y;
+  background: repeating-linear-gradient(to bottom, var(--path-raster), transparent 44%, var(--path-raster)) 0 0 / 100% 720px;
+  background-color: color-mix(in srgb, var(--path-raster) 45%, transparent);
+  mask: url("/skill-covers/path-raster.svg") left top / 84px 14px repeat-y;
 }
-.path-canvas::before { left: var(--wave-inset); }
-.path-canvas::after { right: var(--wave-inset); transform: scaleX(-1); }
+.path-canvas::before { left: var(--raster-inset); }
+.path-canvas::after { right: var(--raster-inset); background-position-y: -160px; transform: scaleX(-1); }
 
 /* Entry motion for the learning path. The cover stays anchored as the artwork settles. */
 @keyframes path-rise {
