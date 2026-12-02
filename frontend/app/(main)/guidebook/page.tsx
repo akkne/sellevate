@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useState } from "react";
+import { useDeferredValue, useRef, useState } from "react";
 import { MasteryRing, TechniqueBadges } from "@/features/skills/components/technique-indicators";
 import { TechniqueReader } from "@/features/skills/components/technique-reader";
 import { useGuidebookCopy, type GuidebookCopy } from "@/features/skills/constants/guidebook-copy";
@@ -17,6 +17,7 @@ export default function GuidebookPage() {
     const [filter, setFilter] = useState<Filter>({ kind: "all" });
     const [tags, setTags] = useState<string[]>([]);
     const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+    const opener = useRef<HTMLButtonElement>(null);
     const query = useDeferredValue(search.trim());
     const meta = useTechniquesMeta();
     const list = useTechniques({ skill: filter.kind === "skill" ? filter.skill : undefined, search: query || undefined, tags });
@@ -95,18 +96,24 @@ export default function GuidebookPage() {
                         <div className="ref-grid">
                             {cards.map((card) => <GuidebookCard key={card.id} card={card} copy={copy} tags={tags}
                                 selected={selected?.slug === card.slug} onTag={toggleTag}
-                                onOpen={() => setSelectedSlug(selected?.slug === card.slug ? null : card.slug)} />)}
+                                onOpen={(button) => {
+                                    opener.current = button;
+                                    setSelectedSlug(selected?.slug === card.slug ? null : card.slug);
+                                }} />)}
                         </div>
                     )}
                 </div>
             </div>
-            {selected && <TechniqueReader key={selected.slug} card={selected} copy={copy} onClose={() => setSelectedSlug(null)} />}
+            {selected && <TechniqueReader key={selected.slug} card={selected} copy={copy} onClose={() => {
+                setSelectedSlug(null);
+                opener.current?.focus({ preventScroll: true });
+            }} />}
         </div>
     );
 }
 
 function GuidebookCard({ card, copy, tags, selected, onOpen, onTag }: {
-    card: TechniqueCard; copy: GuidebookCopy; tags: string[]; selected: boolean; onOpen: () => void; onTag: (tag: string) => void;
+    card: TechniqueCard; copy: GuidebookCopy; tags: string[]; selected: boolean; onOpen: (button: HTMLButtonElement) => void; onTag: (tag: string) => void;
 }) {
     return (
         <article className={`ref-card relative wrap-anywhere${selected ? " selected" : ""}`}>
@@ -117,7 +124,7 @@ function GuidebookCard({ card, copy, tags, selected, onOpen, onTag }: {
                 </div>
                 <h2 className="ref-card-name">
                     <button className="text-left after:absolute after:inset-0" aria-haspopup="dialog" aria-expanded={selected}
-                        onClick={onOpen}>{card.name}</button>
+                        onClick={(event) => onOpen(event.currentTarget)}>{card.name}</button>
                 </h2>
                 <p className="ref-card-desc">{card.summary}</p>
                 {card.tags.length > 0 && <div className="ref-card-hashtags">

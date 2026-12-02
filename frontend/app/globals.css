@@ -2557,7 +2557,7 @@ html[data-theme="dark"] .dc-status-bar { background: var(--surface-2); }
 .ref-empty span { font-size: 13px; color: var(--ink-4); }
 
 /* ── Detail Panel ── */
-.ref-panel { position: static; margin: 0; padding: 0; max-width: none; max-height: none; color: var(--ink); width: clamp(440px, 36vw, 560px); flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--line-2); background: var(--surface); overflow: hidden; box-shadow: -18px 0 40px -28px rgba(24,20,55,.28); animation: refPanelIn .24s cubic-bezier(.22,1,.36,1); }
+.ref-panel { position: static; height: 100%; min-height: 0; margin: 0; padding: 0; max-width: none; max-height: none; color: var(--ink); width: clamp(440px, 36vw, 560px); flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--line-2); background: var(--surface); overflow: hidden; box-shadow: -18px 0 40px -28px rgba(24,20,55,.28); animation: refPanelIn .24s cubic-bezier(.22,1,.36,1); }
 @keyframes refPanelIn { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: translateX(0); } }
 @media (prefers-reduced-motion: reduce) { .ref-panel { animation: none; } }
 

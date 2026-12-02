@@ -36,7 +36,6 @@ export function TechniqueReader({ card, copy, onClose }: { card: TechniqueCard; 
     useEffect(() => {
         const panel = dialog.current;
         if (!panel) return;
-        const opener = document.activeElement;
         const narrow = window.matchMedia("(max-width: 900px)");
         function showPanel() {
             if (!panel) return;
@@ -48,9 +47,7 @@ export function TechniqueReader({ card, copy, onClose }: { card: TechniqueCard; 
         narrow.addEventListener("change", showPanel);
         return () => {
             narrow.removeEventListener("change", showPanel);
-            const returnFocus = panel.contains(document.activeElement);
             panel.close();
-            if (returnFocus && opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true });
         };
     }, []);
 
@@ -61,18 +58,23 @@ export function TechniqueReader({ card, copy, onClose }: { card: TechniqueCard; 
         }
     }, [card.isNew, card.slug, detail.data, markSeen]);
 
+    function dismiss() {
+        dialog.current?.close();
+        onClose();
+    }
+
     return (
         <dialog ref={dialog} className="ref-panel wrap-anywhere" aria-labelledby="guide-reader-title"
-            onCancel={(event) => { event.preventDefault(); onClose(); }}
+            onCancel={(event) => { event.preventDefault(); dismiss(); }}
             onKeyDown={(event) => {
-                if (event.key === "Escape") { event.preventDefault(); onClose(); }
+                if (event.key === "Escape") { event.preventDefault(); dismiss(); }
             }}
             onClick={(event) => {
-                if (event.target === event.currentTarget && event.clientX < event.currentTarget.getBoundingClientRect().left) onClose();
+                if (event.target === event.currentTarget && event.clientX < event.currentTarget.getBoundingClientRect().left) dismiss();
             }}>
             <header className="ref-panel-head">
                 <span className="ref-panel-eyebrow">{copy.technique}</span>
-                <button className="ref-panel-close" onClick={onClose} aria-label={copy.close}><Icon name="close" size="sm" /></button>
+                <button className="ref-panel-close" onClick={dismiss} aria-label={copy.close}><Icon name="close" size="sm" /></button>
             </header>
             <div className="ref-panel-scroll">
                 <div className="ref-panel-pills">
