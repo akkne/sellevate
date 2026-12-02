@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useDialogBundles, useDialogModes } from "@/features/dialog/hooks/use-dialog";
 import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 import { Icon } from "@/shared/components/icon";
+import { PracticeLoadError } from "@/features/dialog/components/practice-load-error";
 import { Skeleton } from "@/shared/components";
 import { trackEvent } from "@/shared/analytics/track";
 
@@ -46,7 +47,7 @@ export default function BundleModesPage() {
     const bundleId = params.bundleId as string;
 
     const { data: bundles } = useDialogBundles();
-    const { data: modes, isLoading, error } = useDialogModes(bundleId);
+    const { data: modes, isLoading, error, refetch } = useDialogModes(bundleId);
 
     const currentBundle = bundles?.find((b) => b.id === bundleId);
     const bundleColors = ava(bundleId);
@@ -71,21 +72,6 @@ export default function BundleModesPage() {
                             <Skeleton key={i} height={160} rounded={14} />
                         ))}
                     </div>
-                </div>
-            </div>
-        );
-    }
-
-    // ── Error ─────────────────────────────────────────────────────────────────
-    if (error) {
-        return (
-            <div className="page container">
-                <div className="empty" style={{ paddingTop: 100 }}>
-                    <div className="ic" style={{ background: "var(--heart-soft)", color: "var(--heart)" }}>
-                        <Icon name="close" size="lg" />
-                    </div>
-                    <h1 className="h3" style={{ marginBottom: 8 }}>{english ? "Could not load practices" : "Не удалось загрузить практики"}</h1>
-                    <p className="small">{error.message}</p>
                 </div>
             </div>
         );
@@ -127,7 +113,9 @@ export default function BundleModesPage() {
                 </div>
 
                 {/* ── Modes grid ── */}
-                {(!modes || modes.length === 0) ? (
+                {error && !modes ? (
+                    <PracticeLoadError error={error} onRetry={() => refetch()} />
+                ) : (!modes || modes.length === 0) ? (
                     <div className="empty">
                         <div className="ic">
                             <Icon name="message" size="lg" />

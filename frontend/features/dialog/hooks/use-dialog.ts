@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ApiError, apiClient } from "@/shared/api/api-client";
+import { ApiError, apiClient, RequestTimeoutError } from "@/shared/api/api-client";
 
 export interface DialogBundle {
     id: string;
@@ -64,9 +64,19 @@ export interface DialogSessionSummary {
     completedAt: string | null;
 }
 
+export function isPracticeServiceUnavailable(error: Error | null) {
+    return error instanceof TypeError || error instanceof RequestTimeoutError
+        || (error instanceof ApiError && [502, 503, 504].includes(error.status));
+}
+
+function practiceRefetchInterval(query: { state: { error: Error | null } }) {
+    return isPracticeServiceUnavailable(query.state.error) ? 5_000 : false;
+}
+
 export function useDialogBundles() {
     return useQuery({
         queryKey: ["dialog", "bundles"],
+        refetchInterval: practiceRefetchInterval,
         queryFn: () => apiClient.get<DialogBundle[]>("/dialog/bundles"),
     });
 }
@@ -74,6 +84,7 @@ export function useDialogBundles() {
 export function useDialogModes(bundleId: string) {
     return useQuery({
         queryKey: ["dialog", "bundles", bundleId, "modes"],
+        refetchInterval: practiceRefetchInterval,
         queryFn: () => apiClient.get<DialogMode[]>(`/dialog/bundles/${bundleId}/modes`),
         enabled: !!bundleId,
     });

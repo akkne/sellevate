@@ -4,7 +4,8 @@ import { useDialogBundles, useDialogSessions } from "@/features/dialog/hooks/use
 import type { DialogBundle, DialogSessionSummary } from "@/features/dialog/hooks/use-dialog";
 import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 import { Icon } from "@/shared/components/icon";
-import { Skeleton, ErrorState } from "@/shared/components";
+import { PracticeLoadError } from "@/features/dialog/components/practice-load-error";
+import { Skeleton } from "@/shared/components";
 import Link from "next/link";
 import { useState } from "react";
 import { useCustomScenarioMode } from "@/features/dialog/hooks/use-custom-scenario";
@@ -122,14 +123,10 @@ export default function DialogPage() {
     }
 
     // ── Error state ───────────────────────────────────────────────────────────
-    if (bundlesError) {
+    if (bundlesError && !bundles) {
         return (
             <div className="page" style={{ padding: "60px 24px" }}>
-                <ErrorState
-                    title="Не удалось загрузить"
-                    message={bundlesError.message}
-                    onRetry={() => refetch()}
-                />
+                <PracticeLoadError error={bundlesError} onRetry={() => refetch()} />
             </div>
         );
     }
