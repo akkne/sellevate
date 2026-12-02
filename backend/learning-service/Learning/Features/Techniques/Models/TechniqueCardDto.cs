@@ -16,5 +16,6 @@ public sealed record TechniqueCardDto(
     bool HasDialog,
     bool HasCase,
     bool HasCoach,
-    bool IsNew
+    bool IsNew,
+    string? TeamSource = null
 );

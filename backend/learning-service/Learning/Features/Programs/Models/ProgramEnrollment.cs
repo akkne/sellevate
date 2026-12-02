@@ -37,13 +37,12 @@ public sealed class ProgramEnrollment : ITenantScoped
     public Guid ProgramVersionId { get; set; }
 
     /// <summary>
-    /// Where the learner was before their last explicit switch, or null if they have never
-    /// switched. Kept as one column rather than a history table because the question it answers —
-    /// "did this person's programme move, and from what" — is asked about the last move only; a
-    /// full audit trail of curriculum moves is a reporting feature nobody has asked for and would
-    /// be a second table to keep in step with the pin.
+    /// The programme immediately before the last switch, for the programme comparison screen.
     /// </summary>
     public Guid? PreviousProgramVersionId { get; set; }
+
+    /// <summary>Earlier programme pins whose published teaching material the learner keeps in the guidebook.</summary>
+    public Guid[] GuidebookProgramVersionIds { get; set; } = [];
 
     public DateTime EnrolledAt { get; set; }
 

@@ -353,6 +353,7 @@ CREATE TABLE "ProgramEnrollments" (
     "UserId" uuid NOT NULL,
     "ProgramVersionId" uuid NOT NULL,
     "PreviousProgramVersionId" uuid,
+    "GuidebookProgramVersionIds" uuid[] NOT NULL DEFAULT ('{}'::uuid[]),
     "EnrolledAt" timestamp with time zone NOT NULL,
     "SwitchedAt" timestamp with time zone,
     CONSTRAINT "PK_ProgramEnrollments" PRIMARY KEY ("Id"),

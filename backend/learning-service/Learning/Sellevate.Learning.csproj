@@ -9,6 +9,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Infrastructure/Data/Migrations/PhoneCourseTechniques.json" LogicalName="PhoneCourseTechniques.json" />
     <InternalsVisibleTo Include="Sellevate.Learning.Tests" />
   </ItemGroup>
 
