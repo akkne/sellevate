@@ -64,9 +64,9 @@ export function CompanyTimeline({
 
     return (
         <div className="co-card co-timeline">
-            <div className="co-card-head">
+            <div className="co-card-head flex-wrap">
                 <span className="eyebrow">ИСТОРИЯ</span>
-                <div className="co-seg" role="tablist" aria-label="Фильтр истории">
+                <div className="co-seg flex-wrap" role="tablist" aria-label="Фильтр истории">
                     {SEGMENTS.map((segment) => (
                         <button
                             key={segment.key}

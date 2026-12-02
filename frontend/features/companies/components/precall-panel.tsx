@@ -104,7 +104,7 @@ export function PrecallPanel({
 
             <div className="co-cta-row">
                 <input
-                    className="field co-goal-input"
+                    className="field min-w-0 md:flex-1"
                     value={goal}
                     onChange={(event) => setGoal(event.target.value)}
                     placeholder="Цель звонка: напр. договориться о встрече с ЛПР"

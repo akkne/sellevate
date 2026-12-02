@@ -3788,7 +3788,7 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
   cursor: pointer; transition: border-color var(--transition), color var(--transition), background var(--transition);
 }
 .co-status-filter-chip:hover { border-color: var(--primary-tint-border); }
-.co-status-filter-chip.active { border-color: transparent; color: var(--ink); background: var(--dark-surface); }
+.co-status-filter-chip.active { border-color: transparent; color: var(--on-dark); background: var(--dark-surface); }
 /* Tone overrides are scoped under .co-status-filters (4 class selectors) so they
    always outrank the 2-class .co-status-filter-chip.active rule above on specificity
    alone — correctness does not depend on these rules appearing after it in the file. */
@@ -3810,7 +3810,6 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
 .co-status--meeting   { background: var(--violet-soft); color: var(--violet); }
 .co-status--won        { background: var(--success-soft); color: var(--success); }
 .co-status--lost        { background: var(--heart-soft); color: var(--heart); }
-.co-row-status { margin-left: auto; }
 
 .co-status-badge--interactive {
   border: 1px solid transparent; cursor: pointer;
@@ -3901,7 +3900,6 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
 /* ── Pre-call panel ── */
 .co-cta { background: var(--primary-softer); border: 1px solid var(--primary-tint-border-2); border-radius: var(--r-lg); padding: 18px 20px; }
 .co-cta-row { display: flex; gap: 10px; margin: 12px 0 10px; }
-.co-goal-input { flex: 1; }
 .co-cta .btn { flex: none; }
 .co-recent-label { font-size: 11.5px; font-weight: 600; letter-spacing: 0.02em; color: var(--ink-4); margin-bottom: 6px; }
 .co-recent-goals { display: flex; flex-wrap: wrap; gap: 8px; }

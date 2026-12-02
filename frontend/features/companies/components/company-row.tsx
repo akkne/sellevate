@@ -30,7 +30,7 @@ export function CompanyRow({ company }: CompanyRowProps) {
     return (
         <Link
             href={`/companies/${company.id}`}
-            className="co-row"
+            className="co-row max-md:grid! max-md:grid-cols-[auto_minmax(0,1fr)_auto] max-md:gap-y-2!"
             aria-label={company.name}
         >
             <div
@@ -44,9 +44,11 @@ export function CompanyRow({ company }: CompanyRowProps) {
                 <p className="co-row-name">{company.name}</p>
                 <p className="co-row-meta">{metaParts.join(" · ")}</p>
             </div>
-            <CompanyFollowUpBadge nextActionAt={company.nextActionAt} />
-            <CompanyStatusBadge status={company.status} className="co-row-status" />
-            <Icon name="chevron-right" size={18} className="co-row-chev" />
+            <div className="col-start-2 flex flex-wrap items-center gap-2">
+                <CompanyFollowUpBadge nextActionAt={company.nextActionAt} />
+                <CompanyStatusBadge status={company.status} />
+            </div>
+            <Icon name="chevron-right" size={18} className="co-row-chev col-start-3 row-start-1" />
         </Link>
     );
 }
