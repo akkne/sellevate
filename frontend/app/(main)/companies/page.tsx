@@ -32,7 +32,7 @@ export default function CompaniesPage() {
             <div className="page">
                 <div className="container">
                     <div className="practice-header co-list-head">
-                        <div>
+                        <div className="max-w-full">
                             <Skeleton width={120} height={20} />
                             <Skeleton width={280} height={14} style={{ marginTop: 6 }} />
                         </div>
