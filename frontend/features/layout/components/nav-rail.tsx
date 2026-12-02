@@ -116,7 +116,7 @@ export function NavRail() {
             {/* Settings pinned at bottom */}
             <Link
                 href="/settings"
-                className={`rail-item${pathname.startsWith("/settings") ? " active" : ""}`}
+                className={`rail-item bottom-1${pathname.startsWith("/settings") ? " active" : ""}`}
                 title="Настройки"
                 aria-label="Настройки"
                 aria-current={pathname.startsWith("/settings") ? "page" : undefined}
