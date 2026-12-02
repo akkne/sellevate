@@ -921,6 +921,12 @@ namespace Sellevate.Learning.Infrastructure.Data.Migrations
                     b.Property<DateTime>("EnrolledAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.PrimitiveCollection<Guid[]>("GuidebookProgramVersionIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid[]")
+                        .HasDefaultValueSql("'{}'::uuid[]");
+
                     b.Property<Guid>("OrganizationId")
                         .HasColumnType("uuid");
 

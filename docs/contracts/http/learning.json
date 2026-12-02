@@ -9606,6 +9606,10 @@
           },
           "isNew": {
             "type": "boolean"
+          },
+          "teamSource": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

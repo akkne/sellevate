@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Sellevate.Learning.Features.Content;
 using Sellevate.Learning.Features.SkillTree.Models;
 using Sellevate.Learning.Features.Techniques.Models;
@@ -36,6 +37,7 @@ namespace Sellevate.Learning.Features.Techniques.Services.Implementation;
 /// </summary>
 internal sealed class TechniqueService(LearningDbContext databaseContext) : ITechniqueService
 {
+    private readonly ReceivedTechniqueReader _receivedReader = new(databaseContext);
     private static readonly JsonSerializerOptions DefaultJsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<IReadOnlyList<TechniqueCardDto>> GetTechniqueCardsAsync(
@@ -49,54 +51,37 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
 
         var techniquesQuery = databaseContext.Techniques.AsNoTracking().ResolveOverrides(databaseContext);
 
+        var received = await _receivedReader.ReadAsync(currentUserId, cancellationToken);
+        IEnumerable<GuidebookEntry> matchingReceived = received;
+
         if (!string.IsNullOrWhiteSpace(skillIconicName))
         {
-            var matchingSkillId = await databaseContext.Skills.AsNoTracking()
+            var skillIds = await databaseContext.Skills.AsNoTracking()
                 .Where(skill => skill.IconicName == skillIconicName)
-                .Select(skill => (Guid?)skill.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-
-            if (matchingSkillId is null)
-            {
-                return Array.Empty<TechniqueCardDto>();
-            }
-
+                .Select(skill => skill.Id)
+                .ToArrayAsync(cancellationToken);
             techniquesQuery = techniquesQuery.Where(technique =>
-                technique.PrimarySkillId == matchingSkillId
-                || technique.AdditionalSkills.Any(link => link.SkillId == matchingSkillId));
+                (technique.PrimarySkillId.HasValue && skillIds.Contains(technique.PrimarySkillId.Value))
+                || technique.AdditionalSkills.Any(link => skillIds.Contains(link.SkillId)));
+            matchingReceived = matchingReceived.Where(entry => entry.Article.PrimarySkillId is { } id && skillIds.Contains(id));
         }
 
-        if (tags is { Count: > 0 })
+        foreach (var tag in tags?.Where(tag => !string.IsNullOrWhiteSpace(tag)) ?? [])
         {
-            foreach (var tagValue in tags)
-            {
-                if (string.IsNullOrWhiteSpace(tagValue))
-                {
-                    continue;
-                }
-
-                var capturedTag = tagValue;
-                techniquesQuery = techniquesQuery.Where(technique => technique.Tags.Contains(capturedTag));
-            }
+            techniquesQuery = techniquesQuery.Where(technique => technique.Tags.Contains(tag));
+            matchingReceived = matchingReceived.Where(entry => entry.Article.Tags.Contains(tag));
         }
 
-        var techniques = await techniquesQuery
-            .Include(technique => technique.Coach)
-            .OrderBy(technique => technique.SortOrder)
-            .ThenBy(technique => technique.Name)
-            .ToListAsync(cancellationToken);
-
+        var library = await techniquesQuery.Include(technique => technique.Coach).ToListAsync(cancellationToken);
+        var entries = library.Select(technique => new GuidebookEntry(technique)).Concat(matchingReceived);
         if (!string.IsNullOrWhiteSpace(searchTerm))
         {
-            var searchLower = searchTerm.Trim().ToLowerInvariant();
-            techniques = techniques.Where(technique =>
-                technique.Name.ToLowerInvariant().Contains(searchLower) ||
-                technique.Summary.ToLowerInvariant().Contains(searchLower) ||
-                technique.Body.ToLowerInvariant().Contains(searchLower) ||
-                technique.Tags.Any(existingTag => existingTag.ToLowerInvariant().Contains(searchLower)))
-                .ToList();
+            var term = searchTerm.Trim();
+            entries = entries.Where(entry => MatchesSearch(entry, term));
         }
 
+        var sorted = entries.OrderBy(entry => entry.Article.SortOrder).ThenBy(entry => entry.Article.Name).ToList();
+        var techniques = sorted.Select(entry => entry.Article).ToArray();
         var skillLookup = await LoadSkillLookupAsync(
             techniques.Where(technique => technique.PrimarySkillId.HasValue)
                 .Select(technique => technique.PrimarySkillId!.Value)
@@ -109,10 +94,15 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
             techniques.Select(technique => technique.Id).ToArray(),
             cancellationToken);
 
-        return techniques.Select(technique => BuildCardDto(
-            technique,
-            skillLookup,
-            progressByTechniqueId)).ToList();
+        return sorted.Select(entry => BuildCardDto(entry, skillLookup, progressByTechniqueId)).ToList();
+    }
+
+    private static bool MatchesSearch(GuidebookEntry entry, string term)
+    {
+        bool Contains(string? value) => value?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
+        var article = entry.Article;
+        return Contains(article.Name) || Contains(article.Summary) || Contains(article.Body)
+            || Contains(entry.TeamSource) || article.Tags.Any(Contains);
     }
 
     /// <summary>
@@ -131,16 +121,13 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
     {
         await using var tenantScope = await TenantTransactionScope.BeginReadAsync(databaseContext, cancellationToken);
 
-        var technique = await databaseContext.Techniques.AsNoTracking().ResolveOverrides(databaseContext)
-            .Include(loadedTechnique => loadedTechnique.Coach)
-            .Include(loadedTechnique => loadedTechnique.AdditionalSkills)
-            .FirstOrDefaultAsync(candidate => candidate.Slug == slug, cancellationToken);
-
-        if (technique is null)
+        var entry = await FindEntryAsync(slug, currentUserId, cancellationToken);
+        if (entry is null)
         {
             return null;
         }
 
+        var technique = entry.Article;
         var skillIds = technique.AdditionalSkills.Select(link => link.SkillId).ToList();
         if (technique.PrimarySkillId.HasValue)
         {
@@ -154,7 +141,7 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
             new[] { technique.Id },
             cancellationToken);
 
-        var card = BuildCardDto(technique, skillLookup, progressByTechniqueId);
+        var card = BuildCardDto(entry, skillLookup, progressByTechniqueId);
 
         var skillIconicNames = skillIds
             .Select(skillId => skillLookup.GetValueOrDefault(skillId)?.IconicName)
@@ -188,10 +175,19 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
         var techniqueSkillRows = await databaseContext.Techniques.AsNoTracking().ResolveOverrides(databaseContext)
             .Select(technique => new
             {
+                technique.Id,
                 technique.PrimarySkillId,
                 AdditionalSkillIds = technique.AdditionalSkills.Select(link => link.SkillId).ToArray(),
             })
             .ToListAsync(cancellationToken);
+
+        var received = await _receivedReader.ReadAsync(currentUserId, cancellationToken);
+        techniqueSkillRows.AddRange(received.Select(entry => new
+        {
+            entry.Article.Id,
+            entry.Article.PrimarySkillId,
+            AdditionalSkillIds = Array.Empty<Guid>(),
+        }));
 
         var techniqueCountsBySkill = techniqueSkillRows
             .SelectMany(row => (row.PrimarySkillId.HasValue
@@ -215,15 +211,14 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
                 techniqueCountsBySkill.GetValueOrDefault(skill.Id)))
             .ToArray();
 
-        var totalCount = await databaseContext.Techniques.ResolveOverrides(databaseContext).CountAsync(cancellationToken);
+        var totalCount = techniqueSkillRows.Count;
 
         var userCounts = new TechniqueUserCountsDto(0, 0, totalCount);
 
         if (currentUserId.HasValue)
         {
-            var progressRecords = await databaseContext.UserTechniqueProgressRecords.AsNoTracking()
-                .Where(progress => progress.UserId == currentUserId.Value)
-                .ToListAsync(cancellationToken);
+            var progressRecords = (await LoadProgressAsync(
+                currentUserId, techniqueSkillRows.Select(row => row.Id).ToArray(), cancellationToken)).Values.ToList();
 
             var masteredCount = progressRecords.Count(progress => progress.Level >= TechniqueLevels.MasteredThresholdLevel);
             var masterCount = progressRecords.Count(progress => progress.Level >= TechniqueLevels.MasterThresholdLevel);
@@ -243,14 +238,13 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
     {
         await using var tenantScope = await TenantTransactionScope.BeginWriteAsync(databaseContext, cancellationToken);
 
-        var technique = await databaseContext.Techniques.ResolveOverrides(databaseContext)
-            .FirstOrDefaultAsync(candidate => candidate.Slug == slug, cancellationToken);
-
-        if (technique is null)
+        var entry = await FindEntryAsync(slug, currentUserId, cancellationToken);
+        if (entry is null)
         {
             return;
         }
 
+        var technique = entry.Article;
         var existingProgress = await databaseContext.UserTechniqueProgressRecords
             .FirstOrDefaultAsync(
                 progress => progress.UserId == currentUserId && progress.TechniqueId == technique.Id,
@@ -261,7 +255,7 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
             return;
         }
 
-        databaseContext.UserTechniqueProgressRecords.Add(new UserTechniqueProgress
+        var added = databaseContext.UserTechniqueProgressRecords.Add(new UserTechniqueProgress
         {
             Id = Guid.NewGuid(),
             UserId = currentUserId,
@@ -272,8 +266,49 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
             FirstSeenAt = DateTime.UtcNow,
         });
 
-        await databaseContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await databaseContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException error) when (error.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_UserTechniqueProgress_OrganizationId_UserId_TechniqueId"
+        })
+        {
+            added.State = EntityState.Detached;
+        }
         await tenantScope.CommitAsync(cancellationToken);
+    }
+
+    private async Task<GuidebookEntry?> FindEntryAsync(string slug, Guid? userId, CancellationToken cancellationToken)
+    {
+        var technique = await databaseContext.Techniques.AsNoTracking().ResolveOverrides(databaseContext)
+            .Include(article => article.Coach)
+            .Include(article => article.AdditionalSkills)
+            .FirstOrDefaultAsync(article => article.Slug == slug, cancellationToken);
+        if (technique is not null)
+        {
+            return new GuidebookEntry(technique);
+        }
+
+        if (!slug.StartsWith(ReceivedTechniqueReader.SlugPrefix, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var parts = slug.Split('-');
+        if (parts.Length < 3 || !Guid.TryParseExact(parts[2], "N", out var sourceId))
+        {
+            return null;
+        }
+
+        IReadOnlyList<GuidebookEntry> entries = parts switch
+        {
+            [_, "exercise", _, _] => await _receivedReader.ReadAsync(userId, cancellationToken, versionId: sourceId),
+            [_, "reference", _] => await _receivedReader.ReadAsync(userId, cancellationToken, materialId: sourceId),
+            _ => [],
+        };
+        return entries.FirstOrDefault(entry => entry.Article.Slug == slug);
     }
 
     private async Task<IReadOnlyDictionary<Guid, Skill>> LoadSkillLookupAsync(
@@ -307,10 +342,11 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
     }
 
     private static TechniqueCardDto BuildCardDto(
-        Technique technique,
+        GuidebookEntry entry,
         IReadOnlyDictionary<Guid, Skill> skillLookup,
         IReadOnlyDictionary<Guid, UserTechniqueProgress> progressByTechniqueId)
     {
+        var technique = entry.Article;
         string? primarySkillIconicName = null;
         string? primarySkillTitle = null;
         if (technique.PrimarySkillId.HasValue &&
@@ -341,7 +377,8 @@ internal sealed class TechniqueService(LearningDbContext databaseContext) : ITec
             HasDialog: !string.IsNullOrWhiteSpace(technique.DialogJson),
             HasCase: !string.IsNullOrWhiteSpace(technique.CaseJson),
             HasCoach: technique.Coach is not null,
-            IsNew: isNew);
+            IsNew: isNew,
+            TeamSource: entry.TeamSource);
     }
 
     /// <summary>

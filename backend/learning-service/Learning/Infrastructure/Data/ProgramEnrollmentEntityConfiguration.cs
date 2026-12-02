@@ -32,6 +32,7 @@ public sealed class ProgramEnrollmentEntityConfiguration : IEntityTypeConfigurat
         builder.Property(enrollment => enrollment.UserId).IsRequired();
         builder.Property(enrollment => enrollment.ProgramVersionId).IsRequired();
         builder.Property(enrollment => enrollment.PreviousProgramVersionId);
+        builder.Property(enrollment => enrollment.GuidebookProgramVersionIds).HasDefaultValueSql("'{}'::uuid[]");
         builder.Property(enrollment => enrollment.EnrolledAt).IsRequired();
         builder.Property(enrollment => enrollment.SwitchedAt);
 
