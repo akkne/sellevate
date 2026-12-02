@@ -737,6 +737,12 @@ internal sealed class CompanyService(
             return null;
         }
 
+        var latestGoal = await databaseContext.PracticeCalls
+            .Where(practiceCall => practiceCall.CompanyId == companyId && practiceCall.UserId == userId && practiceCall.Goal != string.Empty)
+            .OrderByDescending(practiceCall => practiceCall.CreatedAt)
+            .Select(practiceCall => practiceCall.Goal)
+            .FirstOrDefaultAsync(cancellationToken);
+
         var recentCalls = await databaseContext.CallLogEntries
             .Where(entry => entry.CompanyId == companyId && entry.UserId == userId)
             .OrderByDescending(entry => entry.OccurredAt)
@@ -744,8 +750,7 @@ internal sealed class CompanyService(
             .Select(entry => new BriefingCallLogItem(entry.ContactName, entry.Subject, entry.Outcome, entry.OccurredAt))
             .ToListAsync(cancellationToken);
 
-        var nextAction = string.IsNullOrWhiteSpace(company.NextActionNote) ? null : company.NextActionNote;
-        var aiRequest = new BriefingAiRequest(company.Description, nextAction, recentCalls, []);
+        var aiRequest = new BriefingAiRequest(company.Description, latestGoal, recentCalls, []);
         var aiResult = await briefingAiClient.GenerateBriefingAsync(aiRequest, cancellationToken);
 
         company.BriefingContent = aiResult.Content;
