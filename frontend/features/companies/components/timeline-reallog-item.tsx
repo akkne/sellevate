@@ -19,10 +19,10 @@ export function TimelineReallogItem({ log, contactPosition, onEdit, onDelete }: 
                 <div className="co-tl-top">
                     <span className="co-pill-real">Реальный звонок</span>
                     <span className="co-tl-time">{formatCalendarDateRu(log.occurredAt)}</span>
-                    <button className="icon-btn co-edit-action" onClick={onEdit} aria-label="Редактировать запись">
+                    <button className="icon-btn" onClick={onEdit} aria-label="Редактировать запись">
                         <Icon name="edit" size="sm" />
                     </button>
-                    <button className="icon-btn co-delete-action" onClick={onDelete} aria-label="Удалить запись">
+                    <button className="icon-btn" onClick={onDelete} aria-label="Удалить запись">
                         <Icon name="delete" size="sm" />
                     </button>
                 </div>

@@ -39,7 +39,6 @@ export function CompanyListToolbar({
                 <button
                     type="button"
                     className={`co-status-filter-chip ${statusFilter === null ? "active" : ""}`}
-                    aria-pressed={statusFilter === null}
                     onClick={() => onStatusFilterChange(null)}
                 >
                     Все
@@ -51,7 +50,6 @@ export function CompanyListToolbar({
                             key={status}
                             type="button"
                             className={`co-status-filter-chip ${meta.toneClassName} ${statusFilter === status ? "active" : ""}`}
-                            aria-pressed={statusFilter === status}
                             onClick={() => onStatusFilterChange(statusFilter === status ? null : status)}
                         >
                             {meta.label}

@@ -898,14 +898,12 @@ public sealed class CompanyServiceTests
         result.GeneratedAt.Should().Be(generatedAt);
     }
 
-    [TestCase(null)]
-    [TestCase("Отправить смету")]
-    public async Task GenerateBriefingAsync_uses_the_planned_next_action_instead_of_a_practice_goal(string? nextAction)
+    [Test]
+    public async Task GenerateBriefingAsync_passes_company_description_and_latest_goal_to_ai_client()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company", "Продаёт виджеты");
-        await TestCompanyDatabaseFactory.SeedPracticeCallAsync(_databaseContext, FirstUserId, company.Id, "Спросить про ассортимент мяса", DateTime.UtcNow);
-        await _companyService.UpdateCompanyFollowUpAsync(FirstUserId, company.Id,
-            new UpdateCompanyFollowUpRequestDto(DateTime.UtcNow.AddDays(1), nextAction));
+        await TestCompanyDatabaseFactory.SeedPracticeCallAsync(_databaseContext, FirstUserId, company.Id, "Older goal", DateTime.UtcNow.AddDays(-2));
+        await TestCompanyDatabaseFactory.SeedPracticeCallAsync(_databaseContext, FirstUserId, company.Id, "Newest goal", DateTime.UtcNow.AddDays(-1));
         _briefingAiClient
             .GenerateBriefingAsync(Arg.Any<BriefingAiRequest>(), Arg.Any<CancellationToken>())
             .Returns(new BriefingAiResult("content", DateTime.UtcNow));
@@ -915,7 +913,7 @@ public sealed class CompanyServiceTests
         await _briefingAiClient.Received(1).GenerateBriefingAsync(
             Arg.Is<BriefingAiRequest>(request =>
                 request.CompanyDescription == "Продаёт виджеты" &&
-                request.Goal == nextAction),
+                request.Goal == "Newest goal"),
             Arg.Any<CancellationToken>());
     }
 
