@@ -1,6 +1,7 @@
 "use client";
 
 import ReactMarkdown from "react-markdown";
+import { useHydrated } from "@/shared/hooks/use-hydrated";
 import { relativeTimeRu } from "@/features/companies/lib/format";
 import type { CompanyBriefing } from "@/features/companies/hooks/use-company-briefing";
 
@@ -19,6 +20,8 @@ export function CompanyBriefingCard({
     errorMessage,
     onGenerate,
 }: CompanyBriefingCardProps) {
+    const hydrated = useHydrated();
+    const english = hydrated && navigator.language.toLowerCase().startsWith("en");
     const hasContent = !!briefing?.content;
 
     return (
@@ -36,7 +39,7 @@ export function CompanyBriefingCard({
                 <p className="small">Загрузка…</p>
             ) : hasContent ? (
                 <>
-                    <div style={{ fontSize: 13.5, color: "var(--ink-2)", lineHeight: 1.6 }}>
+                    <div className="space-y-2 wrap-anywhere text-sm leading-relaxed text-ink-2 [&_h2]:mt-4 [&_h2]:font-bold [&_h2:first-child]:mt-0 [&_ul]:list-disc [&_ul]:pl-5">
                         <ReactMarkdown>{briefing!.content}</ReactMarkdown>
                     </div>
                     {briefing!.generatedAt && (
@@ -51,8 +54,9 @@ export function CompanyBriefingCard({
             ) : (
                 <div className="co-desc-empty">
                     <span>
-                        Сгенерируйте краткую справку перед звонком: кто они, о чём договаривались,
-                        возможные возражения и следующий шаг.
+                        {english
+                            ? "Prepare questions for the call using the company description, past conversations and the planned next step."
+                            : "Подготовьте вопросы для звонка по описанию компании, записям прошлых разговоров и планам на следующий контакт."}
                     </span>
                     <button className="btn btn-soft" onClick={onGenerate} disabled={isGenerating}>
                         {isGenerating ? "Генерируем…" : "Сгенерировать"}

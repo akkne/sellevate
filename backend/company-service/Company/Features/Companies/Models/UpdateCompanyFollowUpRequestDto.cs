@@ -9,6 +9,10 @@ namespace Sellevate.Company.Features.Companies.Models;
 /// rescheduled due date notifies again; a null <see cref="NextActionAt"/> clears the follow-up
 /// entirely (note and notified-at are cleared with it).
 /// </summary>
-public sealed record UpdateCompanyFollowUpRequestDto(
-    DateTime? NextActionAt,
-    [property: MaxLength(CompanyFieldLengths.NextActionNote)] string? NextActionNote);
+public sealed class UpdateCompanyFollowUpRequestDto(DateTime? nextActionAt, string? nextActionNote)
+{
+    public DateTime? NextActionAt { get; init; } = nextActionAt;
+
+    [MaxLength(CompanyFieldLengths.NextActionNote)]
+    public string? NextActionNote { get; init; } = nextActionNote;
+}

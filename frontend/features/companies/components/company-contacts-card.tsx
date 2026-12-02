@@ -91,14 +91,14 @@ export function CompanyContactsCard({
                                 </button>
                                 <div className="co-contact-actions">
                                     <button
-                                        className="icon-btn"
+                                        className="icon-btn co-edit-action"
                                         onClick={() => onStartEditContact(contact)}
                                         aria-label="Редактировать контакт"
                                     >
                                         <Icon name="edit" size="sm" />
                                     </button>
                                     <button
-                                        className="icon-btn"
+                                        className="icon-btn co-delete-action"
                                         onClick={() => onDeleteContact(contact)}
                                         aria-label="Удалить контакт"
                                     >
