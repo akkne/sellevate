@@ -50,13 +50,13 @@ public class BriefingServiceTests
     }
 
     [Test]
-    public async Task GenerateBriefingAsync_SystemPromptIncludesCompanyDescriptionAndGoal()
+    public async Task GenerateBriefingAsync_UserMessageIncludesCompanyDescriptionAndGoal()
     {
-        string? capturedSystemPrompt = null;
+        string? capturedUserMessage = null;
         _openAiChatService
             .GenerateTextAsync(
-                Arg.Do<string>(prompt => capturedSystemPrompt = prompt),
                 Arg.Any<string>(),
+                Arg.Do<string>(message => capturedUserMessage = message),
                 Arg.Any<CancellationToken>(),
                 Arg.Any<string?>(),
                 Arg.Any<int?>())
@@ -66,18 +66,18 @@ public class BriefingServiceTests
 
         await _briefingService.GenerateBriefingAsync(request);
 
-        capturedSystemPrompt.Should().Contain("Продаёт виджеты");
-        capturedSystemPrompt.Should().Contain("Договориться о демо");
+        capturedUserMessage.Should().Contain("Продаёт виджеты");
+        capturedUserMessage.Should().Contain("Договориться о демо");
     }
 
     [Test]
-    public async Task GenerateBriefingAsync_SystemPromptIncludesRecentCallsAndFeedbackSummaries()
+    public async Task GenerateBriefingAsync_UserMessageIncludesRecentCallsAndFeedbackSummaries()
     {
-        string? capturedSystemPrompt = null;
+        string? capturedUserMessage = null;
         _openAiChatService
             .GenerateTextAsync(
-                Arg.Do<string>(prompt => capturedSystemPrompt = prompt),
                 Arg.Any<string>(),
+                Arg.Do<string>(message => capturedUserMessage = message),
                 Arg.Any<CancellationToken>(),
                 Arg.Any<string?>(),
                 Arg.Any<int?>())
@@ -91,9 +91,9 @@ public class BriefingServiceTests
 
         await _briefingService.GenerateBriefingAsync(request);
 
-        capturedSystemPrompt.Should().Contain("Иван Петров");
-        capturedSystemPrompt.Should().Contain("Обсудили условия");
-        capturedSystemPrompt.Should().Contain("Уверенно закрыл возражение по цене");
+        capturedUserMessage.Should().Contain("Иван Петров");
+        capturedUserMessage.Should().Contain("Обсудили условия");
+        capturedUserMessage.Should().Contain("Уверенно закрыл возражение по цене");
     }
 
     [Test]

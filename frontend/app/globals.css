@@ -3788,7 +3788,7 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
   cursor: pointer; transition: border-color var(--transition), color var(--transition), background var(--transition);
 }
 .co-status-filter-chip:hover { border-color: var(--primary-tint-border); }
-.co-status-filter-chip.active { border-color: transparent; color: var(--on-dark); background: var(--dark-surface); }
+.co-status-filter-chip.active { border-color: transparent; color: var(--on-primary); background: var(--primary); }
 /* Tone overrides are scoped under .co-status-filters (4 class selectors) so they
    always outrank the 2-class .co-status-filter-chip.active rule above on specificity
    alone — correctness does not depend on these rules appearing after it in the file. */
@@ -3892,6 +3892,16 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
 .co-header-name { display: inline-flex; align-items: center; gap: 8px; }
 .co-header-meta { font-size: 12.5px; font-weight: 500; color: var(--ink-4); margin: 4px 0 0; }
 .co-header-actions { display: flex; gap: 8px; flex: none; }
+
+.co-edit-action { --action-color: var(--primary); --action-ink: var(--primary-ink); --action-soft: var(--primary-soft); }
+.co-delete-action { --action-color: var(--heart); --action-ink: var(--heart); --action-soft: var(--heart-soft); }
+:is(.co-edit-action, .co-delete-action):is(:hover, :focus-visible) {
+  color: var(--action-ink); background: var(--action-soft); border-color: var(--action-color);
+}
+:is(.co-edit-action, .co-delete-action):active {
+  color: var(--on-primary); background: var(--action-color); border-color: var(--action-color);
+  transition-duration: 0s;
+}
 
 /* ── Card primitive (companies) ── */
 .co-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--sh-1); padding: 18px 20px; }
