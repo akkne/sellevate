@@ -3948,7 +3948,7 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
 /* ── Timeline ── */
 .co-seg { display: inline-flex; gap: 4px; background: var(--surface-3); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
 .co-seg button { border: none; background: transparent; color: var(--ink-3); font-size: 12.5px; font-weight: 700; padding: 6px 13px; border-radius: 7px; cursor: pointer; transition: background var(--transition), color var(--transition); }
-.co-seg button.active { background: var(--dark-surface); color: #fff; }
+.co-seg button.active { background: var(--primary); color: var(--on-primary); }
 
 .co-add-log { width: 100%; border: 1px dashed var(--primary-tint-border-2); background: var(--primary-softer); color: var(--primary-ink); justify-content: center; margin-bottom: 16px; }
 
