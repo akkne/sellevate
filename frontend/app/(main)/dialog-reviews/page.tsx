@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/button";
 import { Skeleton, ErrorState } from "@/shared/components";
@@ -26,17 +28,26 @@ import {
  * </p>
  */
 export default function DialogReviewsPage() {
+    const english = usePracticeLanguage() === "en";
     const { data: notes, isLoading, error, refetch } = useDialogReviews();
 
     return (
         <div className="page">
             <div className="container">
-                <div className="col" style={{ gap: 4, paddingBottom: 20 }}>
-                    <h1 className="h2">Разбор разговоров</h1>
-                    <p style={{ color: "var(--ink-3)", fontSize: 14 }}>
-                        Комментарии руководителя к вашим звонкам и судьба оспоренных оценок
-                    </p>
-                </div>
+                <header className="flex flex-col items-start gap-4 pt-5 pb-6">
+                    <Link href="/dialog" className="back-link" aria-label={english ? "Back to practice" : "Назад к практике"}>
+                        <Icon name="chevron-left" size={18} />
+                        {english ? "Back" : "Назад"}
+                    </Link>
+                    <div className="flex flex-col gap-1">
+                        <h1 className="h2">{english ? "Conversation reviews" : "Разбор разговоров"}</h1>
+                        <p className="text-sm text-ink-3">
+                            {english
+                                ? "Your manager’s feedback on your calls and decisions on disputed scores."
+                                : "Комментарии руководителя к вашим звонкам и решения по оспоренным оценкам."}
+                        </p>
+                    </div>
+                </header>
 
                 {isLoading && (
                     <div className="col" style={{ gap: 10 }}>
