@@ -120,6 +120,25 @@ public sealed class MembershipsControllerListTests
         row.Status.Should().Be("Active");
     }
 
+    [Test]
+    public async Task Team_directory_requires_active_membership_and_returns_only_current_teammates()
+    {
+        var viewer = Person("member@example.com", "Member");
+        var lead = Person("lead@example.com", "Lead");
+        var departed = Person("former@example.com", "Former");
+        var other = Person("other@example.com", "Other");
+        await SeedAsync((viewer, Member(MembershipStatus.Active)),
+            (lead, Member(MembershipStatus.Active, role: OrgRole.TenancyAdmin)),
+            (departed, Member(MembershipStatus.Deactivated)),
+            (other, Member(MembershipStatus.Active, OtherOrganizationId)));
+        var directory = new Sellevate.Identity.Features.Membership.TeamDirectory(_databaseContext, _tenantContext);
+
+        (await directory.ReadAsync(viewer.Id, default)).Should().BeEquivalentTo(
+            new[] { new TeamMemberDto(viewer.Id, viewer.DisplayName, false), new TeamMemberDto(lead.Id, lead.DisplayName, true) });
+        (await directory.ReadAsync(departed.Id, default)).Should().BeNull();
+        (await directory.ReadAsync(other.Id, default)).Should().BeNull();
+    }
+
     private async Task<IReadOnlyList<MembershipDto>> ListAsync(
         MembershipStatusFilter status = MembershipStatusFilter.Active)
     {

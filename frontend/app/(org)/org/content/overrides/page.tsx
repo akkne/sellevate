@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Chip } from "@/shared/components/chip";
@@ -15,6 +16,7 @@ import {
     useDialogModeOverrides,
 } from "@/features/org-content-overrides/hooks/use-content-overrides";
 import {
+    buildOverrideHref,
     mergeOverrideRows,
     selectStaleRows,
     type OverrideRow,
@@ -37,6 +39,7 @@ const SUBTITLE =
  * «редактировать» on a specific material, which is the whole of docs/product/generation.md §1.
  */
 export default function OrganizationContentOverridesPage() {
+    const workspace = useOrganizationWorkspace();
     const [filter, setFilter] = useState<OverridesFilter>("stale");
 
     const learningQuery = useContentOverrides();
@@ -55,7 +58,7 @@ export default function OrganizationContentOverridesPage() {
             key: "title",
             header: "Материал",
             render: (row) => (
-                <Link href={row.href} className="text-sm text-ink hover:underline">
+                <Link href={buildOverrideHref(row.kind, row.overrideId, workspace)} className="text-sm text-ink hover:underline">
                     {row.title}
                 </Link>
             ),
@@ -78,7 +81,7 @@ export default function OrganizationContentOverridesPage() {
             width: "140px",
             align: "right",
             render: (row) => (
-                <Link href={row.href} className="text-sm text-ink-3 hover:text-ink">
+                <Link href={buildOverrideHref(row.kind, row.overrideId, workspace)} className="text-sm text-ink-3 hover:text-ink">
                     {row.isStale ? "Разобрать" : "Открыть"}
                 </Link>
             ),
@@ -93,7 +96,7 @@ export default function OrganizationContentOverridesPage() {
                 <PageHeader
                     title="Свои версии материалов"
                     subtitle={SUBTITLE}
-                    backHref="/org/content"
+                    backHref={`${workspace}/content`}
                     backLabel="Контент"
                 />
                 <ErrorState
@@ -114,7 +117,7 @@ export default function OrganizationContentOverridesPage() {
             <PageHeader
                 title="Свои версии материалов"
                 subtitle={SUBTITLE}
-                backHref="/org/content"
+                backHref={`${workspace}/content`}
                 backLabel="Контент"
             />
 

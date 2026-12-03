@@ -31,6 +31,7 @@
 | POST | `/invites` | RequireOrgAdmin, RequireOrgSuperAdmin, Контекст организации |
 | DELETE | `/invites/{inviteId}` | RequireOrgAdmin, RequireOrgSuperAdmin, Контекст организации |
 | GET | `/memberships` | RequireOrgAdmin, Контекст организации |
+| GET | `/memberships/team` | JWT, Контекст организации |
 | DELETE | `/memberships/{userId}` | RequireOrgAdmin, RequireOrgSuperAdmin, Контекст организации |
 | POST | `/onboarding` | JWT |
 | GET | `/profile` | JWT |

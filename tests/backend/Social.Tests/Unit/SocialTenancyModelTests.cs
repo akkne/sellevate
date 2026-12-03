@@ -178,7 +178,7 @@ public class SocialTenancyModelTests
         var chatService = new ChatService(
             conversations: Substitute.For<IChatConversationRepository>(),
             organizationBContext,
-            new RecordingSocialEventPublisher());
+            new RecordingSocialEventPublisher(), Substitute.For<ITeamChatAccess>());
 
         var act = async () => await chatService.GetOrCreateConversationAsync(userId, friendUserId);
 

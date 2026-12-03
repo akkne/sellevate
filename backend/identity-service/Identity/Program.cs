@@ -13,6 +13,7 @@ using Sellevate.Identity.Eventing;
 using Sellevate.Identity.Features.Auth;
 using Sellevate.Identity.Features.Avatars;
 using Sellevate.Identity.Features.Invites;
+using Sellevate.Identity.Features.Membership;
 using Sellevate.Identity.Features.Onboarding;
 using Sellevate.Identity.Features.Organizations;
 using Sellevate.Identity.Features.PlatformAdmin;
@@ -109,6 +110,7 @@ builder.Services
     .AddPlatformAdminFeatureServices(builder.Configuration)
     .AddProfileFeatureServices();
 
+builder.Services.AddScoped<TeamDirectory>();
 builder.Services.AddScoped<InternalServiceAuthFilter>();
 
 builder.Services.AddProblemDetails();

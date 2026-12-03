@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button } from "@/shared/components/button";
@@ -41,6 +42,7 @@ const HEAT_MAP_SKELETON_ROW_COUNT = 8;
  * thirty would be a contradiction with nothing on screen able to explain it.
  */
 export default function OrganizationTeamPage() {
+    const workspace = useOrganizationWorkspace();
     const [windowDays, setWindowDays] = useState<TeamWindowDays>(DEFAULT_TEAM_WINDOW_DAYS);
     const [heatMapAxis, setHeatMapAxis] = useState<HeatMapAxis>("stages");
 
@@ -133,7 +135,7 @@ export default function OrganizationTeamPage() {
                             : "Тепловая карта появится после первых попыток — обычно это первая неделя после выдачи задания."
                     }
                     action={
-                        <Link href="/org/assignments/new">
+                        <Link href={`${workspace}/assignments/new`}>
                             <Button variant="primary">Создать задание</Button>
                         </Link>
                     }

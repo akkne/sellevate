@@ -79,10 +79,12 @@ export function useSubmitExercise() {
                 `/exercises/${exerciseId}/submit`,
                 { answer, skipped }
             ),
-        // Progress may have changed (lesson completed / next lesson unlocked), so drop
-        // the cached lesson lists — the path/tree/skill views refetch fresh statuses.
+        // A previous visit may have cached an unfinished lesson. Discard that snapshot before
+        // the player can navigate back. Mounted views refetch and inactive views reload on entry.
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["lessons"] });
+            for (const queryKey of [["lessons"], ["skills"], ["skill-tree"], ["assignments", "active"]]) {
+                void queryClient.resetQueries({ queryKey });
+            }
         },
     });
 }

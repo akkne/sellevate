@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
@@ -250,6 +251,7 @@ interface PickerProps {
 }
 
 function LessonVersionPicker({ items, onPick }: PickerProps) {
+    const workspace = useOrganizationWorkspace();
     const lessonsQuery = useAssignableLessons();
     const [expandedLesson, setExpandedLesson] = useState<LessonChoice | null>(null);
     const versionsQuery = useLessonVersions(expandedLesson?.id ?? null);
@@ -295,7 +297,7 @@ function LessonVersionPicker({ items, onPick }: PickerProps) {
                                             редакторе
                                         </span>
                                         <Link
-                                            href={`/org/content/lessons/${lesson.id}`}
+                                            href={`${workspace}/content/lessons/${lesson.id}`}
                                             className="text-primary-ink underline"
                                         >
                                             Открыть редактор

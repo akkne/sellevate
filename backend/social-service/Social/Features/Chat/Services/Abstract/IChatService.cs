@@ -4,9 +4,8 @@ using Sellevate.Social.Features.Chat.Models;
 namespace Sellevate.Social.Features.Chat.Services.Abstract;
 
 /// <summary>
-/// One-to-one chat between two people who are already accepted friends. That precondition is the
-/// tenant boundary as much as it is a product rule: friendships cannot cross an organization, so a
-/// conversation cannot either.
+/// One-to-one conversations within an organization, opened through an accepted friendship
+/// or an active membership relationship with a team lead.
 ///
 /// <para>
 /// Every method here identifies the caller by <c>userId</c> and refuses a conversation the caller is
@@ -20,6 +19,8 @@ public interface IChatService
     /// accepted friends.
     /// </summary>
     Task<ChatConversationSummaryDto> GetOrCreateConversationAsync(Guid userId, Guid friendUserId, CancellationToken cancellationToken = default);
+
+    Task<ChatConversationSummaryDto> GetOrCreateTeamConversationAsync(Guid userId, Guid colleagueId, CancellationToken cancellationToken);
 
     Task<ChatMessageDto> SendMessageAsync(Guid senderId, string conversationId, string content, CancellationToken cancellationToken = default);
 

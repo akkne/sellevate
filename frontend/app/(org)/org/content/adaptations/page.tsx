@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/components/button";
@@ -51,6 +52,7 @@ const EMPTY_STATE_COPY: Record<ContentAdaptationMode, { title: string; descripti
  * about how many batches exist.
  */
 export default function ContentAdaptationsPage() {
+    const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const { stages } = useSkillStages();
     const jobsQuery = useContentAdaptationJobs();
@@ -127,7 +129,7 @@ export default function ContentAdaptationsPage() {
             <>
                 <PageHeader
                     title="Массовая правка и ревью"
-                    backHref="/org/content"
+                    backHref={`${workspace}/content`}
                     backLabel="Контент"
                 />
                 <ErrorState
@@ -144,7 +146,7 @@ export default function ContentAdaptationsPage() {
             <PageHeader
                 title="Массовая правка и ревью"
                 subtitle="Пакет — это один этап воронки. Модель предлагает, отвечаете вы: по одному упражнению за раз."
-                backHref="/org/content"
+                backHref={`${workspace}/content`}
                 backLabel="Контент"
                 action={
                     <Button variant="primary" onClick={() => setIsStartDialogOpen(true)}>
@@ -171,7 +173,7 @@ export default function ContentAdaptationsPage() {
                 rows={visibleJobs}
                 rowKey={(job) => job.id}
                 isLoading={jobsQuery.isLoading}
-                onRowClick={(job) => router.push(`/org/content/adaptations/${job.id}`)}
+                onRowClick={(job) => router.push(`${workspace}/content/adaptations/${job.id}`)}
                 empty={
                     <EmptyState
                         icon="layers"
@@ -203,7 +205,7 @@ export default function ContentAdaptationsPage() {
                     onClose={() => setIsStartDialogOpen(false)}
                     onStarted={(jobId) => {
                         setIsStartDialogOpen(false);
-                        router.push(`/org/content/adaptations/${jobId}`);
+                        router.push(`${workspace}/content/adaptations/${jobId}`);
                     }}
                 />
             )}

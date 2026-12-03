@@ -32,8 +32,8 @@ export interface OverrideRow {
     href: string;
 }
 
-export function buildOverrideHref(kind: OverrideKind, overrideId: string): string {
-    return `/org/content/overrides/${kind}/${overrideId}`;
+export function buildOverrideHref(kind: OverrideKind, overrideId: string, workspace = "/org"): string {
+    return `${workspace}/content/overrides/${kind}/${overrideId}`;
 }
 
 export function toLearningOverrideRow(summary: ContentOverrideSummary): OverrideRow {

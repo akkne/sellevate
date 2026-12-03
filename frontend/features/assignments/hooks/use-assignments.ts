@@ -53,9 +53,7 @@ export function useActiveAssignments() {
     return useQuery<ActiveAssignment[]>({
         queryKey: ["assignments", "active"],
         queryFn: () => apiClient.get<ActiveAssignment[]>("/assignments/active"),
-        // Progress moves on Kafka events a moment after the work (40.22), never in the response to
-        // the submit itself, so a fresh-on-focus read is what makes the strip catch up after
-        // somebody finishes a lesson in another tab.
-        staleTime: 30_000,
+        refetchOnMount: "always",
+        refetchOnWindowFocus: "always",
     });
 }

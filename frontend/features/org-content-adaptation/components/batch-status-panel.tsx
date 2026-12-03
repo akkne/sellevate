@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { Button } from "@/shared/components/button";
 import { Progress } from "@/shared/components/progress";
@@ -39,6 +40,7 @@ export function BatchStatusPanel({
     isRetrying,
     retryFailureMessage,
 }: BatchStatusPanelProps) {
+    const workspace = useOrganizationWorkspace();
     const isPreparing = shouldPollJob(summary.status);
     const answeredByModel = countItemsAnsweredByModel(summary);
     const isFullyAnswered = summary.awaitingReviewCount === 0 && !isPreparing;
@@ -111,7 +113,7 @@ export function BatchStatusPanel({
                                 {lessonsToPublish.map((lesson) => (
                                     <li key={lesson.lessonId}>
                                         <Link
-                                            href={`/org/content/lessons/${lesson.lessonId}`}
+                                            href={`${workspace}/content/lessons/${lesson.lessonId}`}
                                             className="text-sm underline text-ink-2"
                                         >
                                             {lesson.lessonTitle} · принято {lesson.acceptedCount}

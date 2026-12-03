@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { Button } from "@/shared/components/button";
 import { Card } from "@/shared/components/card";
@@ -37,6 +38,7 @@ export function CompletedRunPanel({
     wasShownToTeam,
     showToTeamErrorMessage,
 }: CompletedRunPanelProps) {
+    const workspace = useOrganizationWorkspace();
     return (
         <Card padding={24}>
             <div className="flex items-start gap-3">
@@ -64,7 +66,7 @@ export function CompletedRunPanel({
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                         {producedLessonId && (
-                            <Link href={`/org/content/lessons/${producedLessonId}`}>
+                            <Link href={`${workspace}/content/lessons/${producedLessonId}`}>
                                 <Button variant="outline" size="md">
                                     Открыть урок
                                 </Button>
@@ -82,7 +84,7 @@ export function CompletedRunPanel({
                             </Button>
                         )}
 
-                        <Link href={`/org/assignments/new?contentGenerationJobId=${jobId}`}>
+                        <Link href={`${workspace}/assignments/new?contentGenerationJobId=${jobId}`}>
                             <Button variant="ghost" size="md">
                                 Создать задание по этому уроку
                             </Button>

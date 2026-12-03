@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/shared/components/card";
@@ -37,6 +38,7 @@ interface ReviewNoteCardProps {
  * between a queue that can be scanned and a wall of transcript fragments.
  */
 export function ReviewNoteCard({ note, context, isHighlighted }: ReviewNoteCardProps) {
+    const workspace = useOrganizationWorkspace();
     const [isQuoteVisible, setIsQuoteVisible] = useState(isHighlighted);
     const cardElementRef = useRef<HTMLDivElement | null>(null);
 
@@ -100,7 +102,7 @@ export function ReviewNoteCard({ note, context, isHighlighted }: ReviewNoteCardP
 
                     <div className="mt-3">
                         <Link
-                            href={`/org/dialogs/${encodeURIComponent(note.sessionId)}`}
+                            href={`${workspace}/dialogs/${encodeURIComponent(note.sessionId)}`}
                             className="inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink transition-colors"
                         >
                             Открыть разговор

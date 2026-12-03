@@ -42,8 +42,8 @@ public interface IChatConversationRepository
         Guid participantUserId,
         CancellationToken cancellationToken = default);
 
-    /// <summary>Creates a conversation, stamping it with the current organization.</summary>
-    Task InsertAsync(ChatConversation conversation, CancellationToken cancellationToken = default);
+    /// <summary>Opens the same thread for simultaneous first contacts in the same organization.</summary>
+    Task<ChatConversation> OpenAsync(IReadOnlyList<Guid> sortedParticipantIds, CancellationToken cancellationToken = default);
 
     /// <summary>Appends a message, and only to a conversation this participant belongs to.</summary>
     Task AppendMessageAsync(

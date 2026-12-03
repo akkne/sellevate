@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
 import type { IconName } from "@/shared/components/icon";
-import { isOrganizationStaff, useAuthStore } from "@/shared/stores/auth-store";
+import { useTeamCopy } from "@/features/team/hooks/use-team-copy";
+import { useAuthStore } from "@/shared/stores/auth-store";
 import { useFriendRequests } from "@/features/friends/hooks/use-friends";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 
@@ -44,10 +45,10 @@ export function NavRail() {
 
     const onProfile = pathname.startsWith("/profile");
 
-    /// The РОП's way into the organization panel (docs/product/team.md §1.2). The
-    /// mobile bottom-nav deliberately stays as it is: managing a team on a phone is the
-    /// "check the funnel on the road" case, and that is served by the address alone.
-    const canOpenOrganizationPanel = isOrganizationStaff(authenticatedUser?.orgRole);
+    const t = useTeamCopy();
+    const items = authenticatedUser?.orgId
+        ? [...RAIL_ITEMS, { href: "/team", icon: "team" as const, label: t.team }]
+        : RAIL_ITEMS;
 
     return (
         <aside className="rail" aria-label="Навигация">
@@ -73,7 +74,7 @@ export function NavRail() {
             <span className="rail-divider" aria-hidden="true" />
 
             {/* Main nav items */}
-            {RAIL_ITEMS.map((item) => {
+            {items.map((item) => {
                 const isActive = pathname.startsWith(item.href);
                 const isFriends = item.href === "/friends";
                 return (
@@ -102,18 +103,6 @@ export function NavRail() {
             <span className="rail-bell" title="Уведомления">
                 <NotificationBell />
             </span>
-
-            {canOpenOrganizationPanel && (
-                <Link
-                    href="/org"
-                    className={`rail-item${pathname.startsWith("/org") ? " active" : ""}`}
-                    title="Управление"
-                    aria-label="Управление"
-                    aria-current={pathname.startsWith("/org") ? "page" : undefined}
-                >
-                    <Icon name="briefcase" size={19} />
-                </Link>
-            )}
 
             {/* Settings pinned at bottom */}
             <Link

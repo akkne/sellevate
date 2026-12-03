@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NUnit.Framework;
 using Sellevate.Learning.Eventing;
+using Sellevate.Learning.Features.Assignments.Services.Implementation;
 using Sellevate.Learning.Features.Exercises.Services.Abstract;
 using Sellevate.Learning.Features.Exercises.Services.Implementation;
 using Sellevate.Learning.Features.Lessons.Models;
@@ -26,13 +27,15 @@ public sealed class LessonOrderingTests
             databaseContext,
             new StubOrganizationProfileProvider());
 
+        var publisher = Substitute.For<ILearningEventPublisher>();
         return new ExerciseService(
             databaseContext,
             factory,
-            Substitute.For<ILearningEventPublisher>(),
+            publisher,
             Substitute.For<IExerciseDialogService>(),
             new LessonVersionService(databaseContext),
             new StubOrganizationProfileProvider(),
+            new AssignmentThresholdEvaluator(databaseContext, publisher, NullLogger<AssignmentThresholdEvaluator>.Instance),
             NullLogger<ExerciseService>.Instance);
     }
 

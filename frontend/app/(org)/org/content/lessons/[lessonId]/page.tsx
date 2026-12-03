@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { ApiError } from "@/shared/api/api-client";
@@ -46,7 +47,6 @@ import {
     resolveLessonVersionState,
 } from "@/features/org-content-overrides/utils/lesson-draft";
 
-const BACK_HREF = "/org/content";
 const BACK_LABEL = "Контент";
 
 /**
@@ -65,6 +65,8 @@ const BACK_LABEL = "Контент";
  * halves are written down in docs/TESTING/ORG_PANEL.md.
  */
 export default function OrganizationLessonEditorPage() {
+    const workspace = useOrganizationWorkspace();
+    const workspaceBackHref = `${workspace}/content`;
     const routeParameters = useParams<{ lessonId: string }>();
     const lessonId = routeParameters?.lessonId ?? "";
     const router = useRouter();
@@ -135,7 +137,7 @@ export default function OrganizationLessonEditorPage() {
         return () => window.removeEventListener("beforeunload", warnBeforeUnload);
     }, [versionState.hasUnpublishedDraft]);
 
-    const leave = () => router.push(BACK_HREF);
+    const leave = () => router.push(workspaceBackHref);
 
     const goBack = () => {
         if (versionState.hasUnpublishedDraft) {
@@ -219,7 +221,7 @@ export default function OrganizationLessonEditorPage() {
         createOverride.mutate(
             { kind: "lessons", baseId: lessonId },
             {
-                onSuccess: (created) => router.replace(`/org/content/lessons/${created.overrideId}`),
+                onSuccess: (created) => router.replace(`${workspace}/content/lessons/${created.overrideId}`),
                 onError: (error) => {
                     // 409 here means the lesson already belongs to this organization — a generated
                     // one, most likely. That is not a failure, it is the answer that unlocks editing.
@@ -236,7 +238,7 @@ export default function OrganizationLessonEditorPage() {
     if (lessonsQuery.isLoading || versionsQuery.isLoading || exercisesQuery.isLoading) {
         return (
             <>
-                <PageHeader title="Урок" backHref={BACK_HREF} backLabel={BACK_LABEL} />
+                <PageHeader title="Урок" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <Skeleton height={28} width={280} />
                 <div className="mt-6">
                     <CardSkeleton lines={5} showHeader={false} />
@@ -248,7 +250,7 @@ export default function OrganizationLessonEditorPage() {
     if (lessonsQuery.isError || versionsQuery.isError || exercisesQuery.isError) {
         return (
             <>
-                <PageHeader title="Урок" backHref={BACK_HREF} backLabel={BACK_LABEL} />
+                <PageHeader title="Урок" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <ErrorState
                     message="Не удалось открыть урок."
                     onRetry={() => {
@@ -264,7 +266,7 @@ export default function OrganizationLessonEditorPage() {
     if (!lesson) {
         return (
             <>
-                <PageHeader title="Урок" backHref={BACK_HREF} backLabel={BACK_LABEL} />
+                <PageHeader title="Урок" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <ErrorState
                     title="Урок не найден"
                     message="Такого урока нет в вашей библиотеке. Возможно, ссылка устарела."

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { assignmentItemHref } from "../utils/item-link";
 import { Icon, type IconName } from "@/shared/components/icon";
 import {
     daysUntilDeadline,
@@ -20,7 +21,7 @@ import {
  * the product has a home screen.
  */
 export function ActiveAssignmentCard() {
-    const { data: assignments, isError } = useActiveAssignments();
+    const { data: assignments, isError, isFetchedAfterMount } = useActiveAssignments();
 
     // E-12: a failed fetch used to render nothing at all, same as "no assignment" — but an
     // assignment with a deadline that silently vanished is worse than an empty homepage, so a
@@ -34,7 +35,7 @@ export function ActiveAssignmentCard() {
         );
     }
 
-    if (!assignments || assignments.length === 0) {
+    if (!isFetchedAfterMount || !assignments?.length) {
         return null;
     }
 
@@ -118,26 +119,19 @@ function DeadlineChip({ daysLeft, deadline }: { daysLeft: number | null; deadlin
 
 const ITEM_PRESENTATION: Record<
     ActiveAssignmentItem["kind"],
-    { icon: IconName; fallbackLabel: string; href: (item: ActiveAssignmentItem) => string | null }
+    { icon: IconName; fallbackLabel: string }
 > = {
     lesson_version: {
         icon: "book",
         fallbackLabel: "Упражнения",
-        href: (item) => (item.lessonId ? `/session/${item.lessonId}` : null),
     },
     dialog_scenario: {
         icon: "message",
         fallbackLabel: "Практический разговор",
-        // The reference is an ai-service mode key, not a route. The practice screen is where a
-        // conversation is started, and starting one there is what makes learning-service's
-        // persona injection happen — so the link points at practice rather than at a deep link
-        // this client would have to assemble from a key it cannot resolve.
-        href: () => "/dialog",
     },
     reference_material: {
         icon: "layers",
         fallbackLabel: "Теория",
-        href: (item) => `/reference/${item.reference}`,
     },
 };
 
@@ -148,7 +142,7 @@ function AssignmentItemLink({ item }: { item: ActiveAssignmentItem }) {
     }
 
     const label = item.title ?? presentation.fallbackLabel;
-    const href = presentation.href(item);
+    const href = assignmentItemHref(item);
 
     // Content archived after the assignment was issued still appears, greyed and unclickable.
     // Dropping it silently would leave somebody told to do four things looking at three, with no

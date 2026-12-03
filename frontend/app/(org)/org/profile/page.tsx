@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/components/button";
@@ -46,6 +47,7 @@ type ProfileScreenMode = "interview" | "form" | "draft";
  * a profile stays unfilled. Three questions at a time, one `PATCH` per answer.
  */
 export default function OrganizationProfilePage() {
+    const workspace = useOrganizationWorkspace();
     const router = useRouter();
 
     const profileQuery = useOrganizationProfile();
@@ -146,7 +148,7 @@ export default function OrganizationProfilePage() {
                 <PageHeader
                     title="Что ИИ прочитал в ваших материалах"
                     subtitle="Ничего не изменится, пока вы не нажмёте «Применить»."
-                    backHref="/org/profile"
+                    backHref={`${workspace}/profile`}
                     backLabel="Профиль"
                 />
                 <div className="max-w-3xl">
@@ -185,7 +187,7 @@ export default function OrganizationProfilePage() {
                 <PageHeader
                     title="Все поля профиля"
                     subtitle="Сохраняется целиком, одной кнопкой."
-                    backHref="/org/profile"
+                    backHref={`${workspace}/profile`}
                     backLabel="Профиль"
                 />
                 <div className="max-w-3xl">
@@ -312,7 +314,7 @@ export default function OrganizationProfilePage() {
                         {
                             onSuccess: (run) => {
                                 setIsMaterialDialogOpen(false);
-                                router.push(`/org/content/generation/${run.id}`);
+                                router.push(`${workspace}/content/generation/${run.id}`);
                             },
                             onError: (error) =>
                                 setMaterialRunError(describeProfileWriteFailure(error)),

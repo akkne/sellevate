@@ -6,6 +6,8 @@ using NSubstitute;
 using NUnit.Framework;
 using Sellevate.Learning.Common.Constants;
 using Sellevate.Learning.Eventing;
+using Sellevate.Learning.Features.Assignments.Models;
+using Sellevate.Learning.Features.Assignments.Services.Implementation;
 using Sellevate.Learning.Features.Exercises.Services.Abstract;
 using Sellevate.Learning.Features.Exercises.Services.Implementation;
 using Sellevate.Learning.Features.Lessons.Models;
@@ -63,6 +65,63 @@ public sealed class ExerciseServiceEventEmissionTests
         return (skillId, lessonId, exerciseId);
     }
 
+    [Test]
+    public async Task SubmitAnswer_PersistsLessonAndHomeworkBeforeReturning()
+    {
+        await using var db = LearningDbContextFactory.CreateInMemory();
+        var (_, lessonId, firstId) = await SeedSingleLessonSkillAsync(db);
+        var secondId = Guid.NewGuid();
+        db.Exercises.Add(new Exercise
+        {
+            Id = secondId,
+            LessonId = lessonId,
+            Type = ExerciseTypes.TheoryCard,
+            OrderInLesson = 2,
+            SerializedContent = "{}",
+        });
+        await db.SaveChangesAsync();
+        var versions = new LessonVersionService(db);
+        var versionId = await versions.EnsurePublishedVersionIdAsync(lessonId);
+        var userId = Guid.NewGuid();
+        var assignment = new Assignment
+        {
+            Id = Guid.NewGuid(),
+            Status = AssignmentStatuses.Active,
+            ActivatedAt = DateTime.UtcNow.AddMinutes(-1),
+            Content = JsonSerializer.Serialize(new { items = new[] { new { kind = "lesson_version", reference = versionId, orderIndex = 0 } } }),
+            CompletionRule = """{"kind":"exercise_accuracy","minimumAccuracyPercent":65}""",
+        };
+        db.Assignments.Add(assignment);
+        db.AssignmentProgressRecords.Add(new AssignmentProgress { Id = Guid.NewGuid(), AssignmentId = assignment.Id, UserId = userId });
+        await db.SaveChangesAsync();
+        var events = Substitute.For<ILearningEventPublisher>();
+        var evaluator = new AssignmentThresholdEvaluator(db, events, NullLogger<AssignmentThresholdEvaluator>.Instance);
+        var service = new ExerciseService(db, CreateFactory(db), events, Substitute.For<IExerciseDialogService>(),
+            versions, new StubOrganizationProfileProvider(), evaluator, NullLogger<ExerciseService>.Instance);
+
+        async Task AssertProgressAsync(string lessonStatus, string homeworkStatus, int attempts)
+        {
+            db.ChangeTracker.Clear();
+            (await service.GetLessonsForSkillAsync(userId, "cold-calling"))!.Single().Status.Should().Be(lessonStatus);
+            var homework = db.AssignmentProgressRecords.Single(row => row.UserId == userId);
+            homework.Status.Should().Be(homeworkStatus);
+            homework.AttemptCount.Should().Be(attempts);
+            var active = await new MyAssignmentService(db).GetActiveForUserAsync(userId);
+            active.Count.Should().Be(homeworkStatus == AssignmentProgressStatuses.Completed ? 0 : 1);
+        }
+
+        await service.SubmitExerciseAnswerAsync(userId, firstId, JsonSerializer.SerializeToElement(new { selectedOptionIndex = 1 }));
+        await AssertProgressAsync(LessonProgressStatuses.InProgress, AssignmentProgressStatuses.InProgress, 1);
+        await service.SubmitExerciseAnswerAsync(userId, secondId, JsonSerializer.SerializeToElement(new { }));
+        await AssertProgressAsync(LessonProgressStatuses.Completed, AssignmentProgressStatuses.FailedThreshold, 2);
+        await service.SubmitExerciseAnswerAsync(userId, firstId, JsonSerializer.SerializeToElement(new { selectedOptionIndex = 0 }));
+        await AssertProgressAsync(LessonProgressStatuses.Completed, AssignmentProgressStatuses.Completed, 3);
+
+        (await evaluator.EvaluateForUserAsync(userId, AssignmentCompletionRuleKinds.ExerciseAccuracy)).Should().Be(0);
+        await events.Received(1).PublishAssignmentProgressChangedAsync(
+            Arg.Is<AssignmentProgressChangedEvent>(e => e.Status == AssignmentProgressStatuses.Completed), Arg.Any<CancellationToken>());
+    }
+
     /// <summary>
     /// Regression: finishing a topic's last lesson must roll over and unlock the first lesson of the next
     /// topic, not leave it locked.
@@ -94,12 +153,13 @@ public sealed class ExerciseServiceEventEmissionTests
         });
         await databaseContext.SaveChangesAsync();
 
+        var eventPublisher = Substitute.For<ILearningEventPublisher>();
         var service = new ExerciseService(
-            databaseContext, CreateFactory(databaseContext),
-            Substitute.For<ILearningEventPublisher>(),
+            databaseContext, CreateFactory(databaseContext), eventPublisher,
             Substitute.For<IExerciseDialogService>(),
             new LessonVersionService(databaseContext),
             new StubOrganizationProfileProvider(),
+            new AssignmentThresholdEvaluator(databaseContext, eventPublisher, NullLogger<AssignmentThresholdEvaluator>.Instance),
             NullLogger<ExerciseService>.Instance);
 
         var userId = Guid.NewGuid();
@@ -127,6 +187,7 @@ public sealed class ExerciseServiceEventEmissionTests
             databaseContext, CreateFactory(databaseContext), eventPublisher, dialogService,
             new LessonVersionService(databaseContext),
             new StubOrganizationProfileProvider(),
+            new AssignmentThresholdEvaluator(databaseContext, eventPublisher, NullLogger<AssignmentThresholdEvaluator>.Instance),
             NullLogger<ExerciseService>.Instance);
 
         var userId = Guid.NewGuid();
@@ -172,6 +233,7 @@ public sealed class ExerciseServiceEventEmissionTests
             Substitute.For<IExerciseDialogService>(),
             new LessonVersionService(databaseContext),
             new StubOrganizationProfileProvider(),
+            new AssignmentThresholdEvaluator(databaseContext, eventPublisher, NullLogger<AssignmentThresholdEvaluator>.Instance),
             NullLogger<ExerciseService>.Instance);
 
         var userId = Guid.NewGuid();

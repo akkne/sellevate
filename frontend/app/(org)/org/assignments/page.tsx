@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -41,6 +42,7 @@ const STATUS_FILTERS: { key: string; label: string }[] = [
  * four chances to disagree with each other about how many drafts there are.
  */
 export default function OrganizationAssignmentsPage() {
+    const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const assignmentsQuery = useOrganizationAssignments();
     const deleteAssignmentMutation = useDeleteAssignment();
@@ -180,7 +182,7 @@ export default function OrganizationAssignmentsPage() {
                 title="Задания"
                 subtitle="Короткая практика с дедлайном и порогом, выданная команде."
                 action={
-                    <Link href="/org/assignments/new">
+                    <Link href={`${workspace}/assignments/new`}>
                         <Button variant="primary" iconLeft="plus">
                             Новое задание
                         </Button>
@@ -212,7 +214,7 @@ export default function OrganizationAssignmentsPage() {
                     columns={columns}
                     rows={visibleAssignments}
                     rowKey={(assignment) => assignment.id}
-                    onRowClick={(assignment) => router.push(`/org/assignments/${assignment.id}`)}
+                    onRowClick={(assignment) => router.push(`${workspace}/assignments/${assignment.id}`)}
                     isLoading={assignmentsQuery.isLoading}
                     empty={
                         assignments.length === 0 ? (
@@ -221,7 +223,7 @@ export default function OrganizationAssignmentsPage() {
                                 title="Заданий пока нет"
                                 description="Задание — это короткая практика с дедлайном и порогом, которую вы выдаёте команде после внутреннего тренинга."
                                 action={
-                                    <Link href="/org/assignments/new">
+                                    <Link href={`${workspace}/assignments/new`}>
                                         <Button variant="primary">Создать первое задание</Button>
                                     </Link>
                                 }

@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Sellevate.BuildingBlocks.Eventing;
 using Sellevate.BuildingBlocks.Idempotency;
 using Sellevate.BuildingBlocks.Messaging;
+using Sellevate.Learning.Common.Constants;
 using Sellevate.Learning.Features.Assignments.Models;
 using Sellevate.Learning.Features.Assignments.Services.Abstract;
 using Sellevate.Learning.Infrastructure.Data;
@@ -14,13 +15,9 @@ namespace Sellevate.Learning.Eventing;
 /// (docs/product/team.md §1.1, docs/operations/jobs.md §2.2).
 ///
 /// <para>
-/// <b>Why a consumer and not a call inside the submit path.</b> Half the evidence arrives from
-/// another service: a conversation is graded in ai-service and learning-service only ever hears
-/// about it on <c>dialog.evaluated</c>. Having exercises take a synchronous in-process path and
-/// conversations an asynchronous one would mean two writers of the same two columns, with two
-/// different failure modes and two different idempotency stories. One consumer over both topics
-/// keeps a single writer, and it keeps the learner's submit request free of work they are not
-/// waiting for.
+/// Exercise submissions already persist their verdict in the same transaction as the attempt.
+/// Replaying old exercise events reconciles existing rows through the same evaluator.
+/// Dialog grades originate in ai-service and arrive through this consumer.
 /// </para>
 ///
 /// <para>
@@ -64,7 +61,8 @@ internal sealed class AssignmentThresholdConsumer : KafkaConsumerBackgroundServi
         IServiceProvider scopedServices,
         CancellationToken cancellationToken)
     {
-        var userId = envelope.Type == BuildingBlocks.Eventing.Topics.DialogEvaluated
+        var isDialog = envelope.Type == BuildingBlocks.Eventing.Topics.DialogEvaluated;
+        var userId = isDialog
             ? await RecordDialogScoreAsync(envelope, scopedServices, cancellationToken)
             : envelope.DataAs<ExerciseCompletedIntegrationEvent>()?.UserId;
 
@@ -75,7 +73,8 @@ internal sealed class AssignmentThresholdConsumer : KafkaConsumerBackgroundServi
 
         var evaluator = scopedServices.GetRequiredService<IAssignmentThresholdEvaluator>();
 
-        await evaluator.EvaluateForUserAsync(userId.Value, cancellationToken);
+        var ruleKind = isDialog ? AssignmentCompletionRuleKinds.DialogScore : AssignmentCompletionRuleKinds.ExerciseAccuracy;
+        await evaluator.EvaluateForUserAsync(userId.Value, ruleKind, cancellationToken);
     }
 
     /// <summary>

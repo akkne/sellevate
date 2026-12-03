@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/shared/components/button";
@@ -60,6 +61,7 @@ const SOURCE_TYPE_OPTIONS: { value: string; label: string }[] = [
  * content in step 2, and a wizard hides one behind the other.
  */
 export default function CreateAssignmentPage() {
+    const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const createAssignmentMutation = useCreateAssignment();
     const activateAssignmentMutation = useActivateAssignment();
@@ -149,7 +151,7 @@ export default function CreateAssignmentPage() {
         setCompletionRuleFailure(null);
         try {
             const assignmentId = await ensureDraftExists();
-            if (assignmentId !== null) router.replace(`/org/assignments/${assignmentId}`);
+            if (assignmentId !== null) router.replace(`${workspace}/assignments/${assignmentId}`);
         } catch (failure) {
             setSubmitFailure(describeAssignmentWriteFailure(failure, "save"));
         } finally {
@@ -169,7 +171,7 @@ export default function CreateAssignmentPage() {
 
             setSubmitPhase("activating");
             await activateAssignmentMutation.mutateAsync(assignmentId);
-            router.replace(`/org/assignments/${assignmentId}`);
+            router.replace(`${workspace}/assignments/${assignmentId}`);
         } catch (failure) {
             const message = describeAssignmentWriteFailure(failure, "issue");
             if (hasDraftBeenCreated && isConflictFailure(failure)) {
@@ -188,7 +190,7 @@ export default function CreateAssignmentPage() {
         <>
             <PageHeader
                 title="Новое задание"
-                backHref="/org/assignments"
+                backHref={`${workspace}/assignments`}
                 backLabel="Задания"
                 subtitle="Практика с дедлайном и порогом. Порог обязателен: без него задание засчитывалось бы за клик."
             />

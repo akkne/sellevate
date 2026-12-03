@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useCallback, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/shared/components/button";
@@ -85,6 +86,7 @@ function handOverStructureToProfile(job: ContentGenerationJob): void {
  * or type the structure — and never waivable.
  */
 export default function ContentGenerationRunPage() {
+    const workspace = useOrganizationWorkspace();
     const routeParameters = useParams<{ jobId: string }>();
     const jobId = routeParameters.jobId ?? "";
     const router = useRouter();
@@ -113,13 +115,13 @@ export default function ContentGenerationRunPage() {
         if (!job) return;
 
         handOverStructureToProfile(job);
-        router.push("/org/profile");
-    }, [job, router]);
+        router.push(`${workspace}/profile`);
+    }, [job, router, workspace]);
 
     if (isLoading) {
         return (
             <>
-                <PageHeader title="Прогон генерации" backHref="/org/content/generation" backLabel="Прогоны" />
+                <PageHeader title="Прогон генерации" backHref={`${workspace}/content/generation`} backLabel="Прогоны" />
                 <div className="flex flex-col gap-4">
                     <Skeleton height={72} rounded={16} />
                     <Skeleton height={260} rounded={16} />
@@ -131,13 +133,13 @@ export default function ContentGenerationRunPage() {
     if (isError && isNotFoundFailure(error)) {
         return (
             <>
-                <PageHeader title="Прогон генерации" backHref="/org/content/generation" backLabel="Прогоны" />
+                <PageHeader title="Прогон генерации" backHref={`${workspace}/content/generation`} backLabel="Прогоны" />
                 <EmptyState
                     icon="layers"
                     title="Прогон не найден"
                     description="Возможно, ссылка устарела или прогон удалили."
                     action={
-                        <Button variant="outline" size="md" onClick={() => router.push("/org/content/generation")}>
+                        <Button variant="outline" size="md" onClick={() => router.push(`${workspace}/content/generation`)}>
                             Ко всем прогонам
                         </Button>
                     }
@@ -149,7 +151,7 @@ export default function ContentGenerationRunPage() {
     if (isError || !job) {
         return (
             <>
-                <PageHeader title="Прогон генерации" backHref="/org/content/generation" backLabel="Прогоны" />
+                <PageHeader title="Прогон генерации" backHref={`${workspace}/content/generation`} backLabel="Прогоны" />
                 <ErrorState
                     title="Не удалось загрузить прогон"
                     message="Проверьте подключение и попробуйте снова."
@@ -171,7 +173,7 @@ export default function ContentGenerationRunPage() {
             <PageHeader
                 title={job.title}
                 subtitle={`${describeRunOrigin(job.gapSourceRef)} · создан ${formatRunTimestamp(job.createdAt)}`}
-                backHref="/org/content/generation"
+                backHref={`${workspace}/content/generation`}
                 backLabel="Прогоны"
                 action={
                     <Chip tone={jobStatusTone(job.status)} size="md">

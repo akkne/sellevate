@@ -30,3 +30,7 @@
 После изменения DTO или маршрута запустите [обновление схем](../scripts/refresh-contracts.sh). CI сверяет результат побайтно.
 
 В Learning список `GET /techniques`, метаданные `/techniques/meta`, чтение `/techniques/{slug}` и отметка `/techniques/{slug}/seen` учитывают выдачу материалов текущему сотруднику и его организацию. Поле карточки `teamSource` содержит название урока или назначения для командной техники. Для библиотечных карточек значение равно `null`.
+
+`GET /memberships/team` возвращает действующему участнику имена, идентификаторы и признак руководителя в его организации. `POST /chat/team-conversations` с полем `colleagueId` открывает личный чат сотрудника с руководителем. Social проверяет обоих участников через Identity. [Решение о доступе](decisions/0063-team-chat.md).
+
+После успешного `POST /exercises/{exerciseId}/submit` путь обучения и `GET /assignments/active` возвращают сохранённый результат. В `GET /skills/progress-summary` поле `completedLessonCount` учитывает все пройденные пользователем уроки в текущей организации. Поля `completedSkillCount` и `totalSkillCount` относятся к выбранным навыкам.

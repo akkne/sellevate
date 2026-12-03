@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
@@ -55,6 +56,7 @@ export function ProposalDetailPanel({
     onOpenNext,
     onRewriteStage,
 }: ProposalDetailPanelProps) {
+    const workspace = useOrganizationWorkspace();
     const itemQuery = useContentAdaptationItem(jobId, itemId);
     const acceptItemMutation = useAcceptAdaptationItem(jobId);
     const rejectItemMutation = useRejectAdaptationItem(jobId);
@@ -177,7 +179,7 @@ export function ProposalDetailPanel({
 
                 {isReviewMode && (
                     <>
-                        <Link href={`/org/content/lessons/${item.summary.lessonId}`}>
+                        <Link href={`${workspace}/content/lessons/${item.summary.lessonId}`}>
                             <Button variant="ghost">Открыть упражнение</Button>
                         </Link>
                         <Button variant="ghost" onClick={onRewriteStage}>

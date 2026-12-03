@@ -7,8 +7,8 @@ namespace Sellevate.Learning.Features.Assignments.Services.Abstract;
 internal interface IAssignmentThresholdEvaluator
 {
     /// <summary>
-    /// Re-judges every open assignment progress row belonging to <paramref name="userId"/> in the
-    /// organization currently in tenant context, and returns how many rows changed.
+    /// Re-judges every open assignment progress row belonging to <paramref name="userId"/> with the given rule
+    /// in the organization currently in tenant context, and returns how many rows changed.
     ///
     /// <para>
     /// <b>Recomputes; never increments.</b> Both numbers the РОП reads — how many times somebody
@@ -24,5 +24,5 @@ internal interface IAssignmentThresholdEvaluator
     /// as though they had been assigned it.
     /// </para>
     /// </summary>
-    Task<int> EvaluateForUserAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<int> EvaluateForUserAsync(Guid userId, string ruleKind, CancellationToken cancellationToken = default);
 }

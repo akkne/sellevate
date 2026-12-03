@@ -12,10 +12,12 @@ using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Social.Common.Constants;
 using Sellevate.Social.Contracts.Storage;
 using Sellevate.Social.Eventing;
+using Sellevate.Social.Features.Chat.Services.Abstract;
 using Sellevate.Social.Features.Discuss;
 using Sellevate.Social.Features.Friends;
 using Sellevate.Social.Infrastructure.Data;
 using Sellevate.Social.Infrastructure.HealthChecks;
+using Sellevate.Social.Infrastructure.Identity;
 using Sellevate.Social.Infrastructure.Mongo;
 using Sellevate.Social.Infrastructure.Storage;
 using Serilog;
@@ -58,6 +60,15 @@ builder.Services.AddDbContext<SocialDbContext>((serviceProvider, databaseOptions
         .AddInterceptors(
             serviceProvider.GetRequiredService<TenantSaveChangesInterceptor>(),
             serviceProvider.GetRequiredService<TenantConnectionInterceptor>()));
+
+builder.Services.AddHttpClient<ITeamChatAccess, TeamChatAccess>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["IdentityService:BaseUrl"]!);
+    if (builder.Configuration["InternalAuth:ServiceSecret"] is { Length: > 0 } secret)
+    {
+        client.DefaultRequestHeaders.Add("X-Internal-Service-Secret", secret);
+    }
+});
 
 builder.Services.AddSocialMongo(builder.Configuration);
 
