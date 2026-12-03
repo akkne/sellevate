@@ -11,6 +11,7 @@ import { useUpdateProfile } from "@/features/profile/hooks/use-update-profile";
 import { resolveAvatarUrl } from "@/shared/utils/resolve-avatar-url";
 import { useVoiceUsage } from "@/features/voice/hooks/use-voice-usage";
 import { ManageSkillsModal } from "@/features/skills/components/manage-skills-modal";
+import { useHydrated } from "@/shared/hooks/use-hydrated";
 import { EditProfileModal } from "@/features/profile/components/edit-profile-modal";
 import { ErrorState } from "@/shared/components/error-state";
 
@@ -49,7 +50,8 @@ export default function ProfilePage() {
     const updateEnrolledMutation = useUpdateEnrolledSkills();
     const { data: voiceUsage } = useVoiceUsage();
     const { authenticatedUser } = useAuthStore();
-    const { version, uploading, uploadError, fileInputRef, openFilePicker, handleFileChange } =
+    const changeAvatarLabel = useHydrated() && navigator.language.toLowerCase().startsWith("en") ? "Change avatar" : "Сменить аватар";
+    const { selectPreset, version, uploading, uploadError, fileInputRef, openFilePicker, handleFileChange } =
         useAvatarUpload();
     const updateProfileMutation = useUpdateProfile();
     const [manageOpen, setManageOpen] = useState(false);
@@ -151,9 +153,10 @@ export default function ProfilePage() {
                 {/* Identity row */}
                 <div className="pv2-identity">
                     {/* Avatar with ring */}
-                    <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-                        <div className="pv2-avatar-ring">
-                            <div className="pv2-avatar-inner">
+                    <button type="button" className="flex cursor-pointer flex-col items-center rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
+                        onClick={() => setEditOpen(true)} aria-label={changeAvatarLabel}>
+                        <span className="pv2-avatar-ring">
+                            <span className="pv2-avatar-inner">
                                 {avatarSrc ? (
                                     // eslint-disable-next-line @next/next/no-img-element
                                     <img src={avatarSrc} alt={profileStats.displayName} />
@@ -161,13 +164,14 @@ export default function ProfilePage() {
                                     initials(profileStats.displayName)
                                 )}
                                 {uploading && (
-                                    <div className="pv2-avatar-overlay">
-                                        <div className="pv2-spinner" />
-                                    </div>
+                                    <span className="pv2-avatar-overlay">
+                                        <span className="pv2-spinner" />
+                                    </span>
                                 )}
-                            </div>
-                        </div>
-                    </div>
+                            </span>
+                        </span>
+                        <span className="mt-1 text-xs font-medium text-primary-ink">{changeAvatarLabel}</span>
+                    </button>
 
                     {/* Name / persona / email */}
                     <div className="pv2-identity-meta">
@@ -423,6 +427,7 @@ export default function ProfilePage() {
                 uploadError={uploadError}
                 fileInputRef={fileInputRef}
                 onPickPhoto={openFilePicker}
+                onSelectPreset={selectPreset}
                 onFileChange={handleFileChange}
                 isSaving={updateProfileMutation.isPending}
                 isError={updateProfileMutation.isError}

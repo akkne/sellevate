@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useHydrated } from "@/shared/hooks/use-hydrated";
 import { Icon } from "@/shared/components/icon";
 
 /** Persona slug → human label, in dropdown order. Mirrors the backend allow-list. */
@@ -10,6 +11,11 @@ const PERSONA_OPTIONS: { value: string; label: string }[] = [
     { value: "account_manager", label: "Account Manager" },
     { value: "founder", label: "Основатель" },
     { value: "other", label: "Другое" },
+];
+
+const avatarNames = [
+    ["Кудри", "Curls"], ["Каре", "Bob cut"], ["В шапке", "Beanie"],
+    ["Кот", "Cat"], ["Лиса", "Fox"], ["Панда", "Panda"], ["Такса", "Dachshund"],
 ];
 
 interface EditProfileModalProps {
@@ -22,6 +28,7 @@ interface EditProfileModalProps {
     uploadError: string | null;
     fileInputRef: React.RefObject<HTMLInputElement | null>;
     onPickPhoto: () => void;
+    onSelectPreset: (src: string) => void;
     onFileChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
     isSaving: boolean;
     isError: boolean;
@@ -38,12 +45,14 @@ export function EditProfileModal({
     uploadError,
     fileInputRef,
     onPickPhoto,
+    onSelectPreset,
     onFileChange,
     isSaving,
     isError,
     onSave,
     onClose,
 }: EditProfileModalProps) {
+    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
     const [name, setName] = useState(initialName);
     const [persona, setPersona] = useState(initialPersona ?? "");
 
@@ -134,6 +143,30 @@ export function EditProfileModal({
                             onChange={onFileChange}
                         />
                     </div>
+
+                    <fieldset disabled={uploading || isSaving} className="min-w-0">
+                        <legend className="mb-2 text-sm font-semibold">
+                            {english ? "Choose an avatar" : "Выбрать аватар"}
+                        </legend>
+                        <div className="flex flex-wrap gap-2">
+                            {avatarNames.map(([ru, en], index) => {
+                                const label = english ? en : ru;
+                                const src = `/stock-avatars/avatar-0${index}.png`;
+                                return (
+                                    <button key={src} type="button" title={label} aria-label={label}
+                                        onClick={() => onSelectPreset(src)}
+                                        className="size-11 overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-primary hover:ring-2 hover:ring-primary disabled:opacity-60"
+                                    >
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src={src} alt="" width={44} height={44} />
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <p className="mt-2 text-xs text-ink-3" role="status">
+                            {english ? "Your avatar changes immediately." : "Аватар меняется сразу после выбора."}
+                        </p>
+                    </fieldset>
 
                     {/* Name */}
                     <label className="epm-field-label">

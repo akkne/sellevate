@@ -44,6 +44,24 @@ describe("useAvatarUpload", () => {
         expect(formData.get("file")).toBe(file);
     });
 
+    it("uploads the selected dachshund and refreshes the avatar", async () => {
+        const response = new Response();
+        const png = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });
+        vi.spyOn(response, "blob").mockResolvedValue(png);
+        const fetchPreset = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
+        try {
+            const { result } = renderHook(() => useAvatarUpload());
+            await act(() => result.current.selectPreset("/stock-avatars/avatar-06.png"));
+            expect(fetchPreset).toHaveBeenCalledWith("/stock-avatars/avatar-06.png");
+            const [url, body] = mockPostFile.mock.calls[0];
+            expect(url).toBe("/avatars");
+            expect(body.get("file")).toMatchObject({ name: "avatar.png", type: "image/png", size: 4 });
+            expect(result.current.version).toBe(1);
+        } finally {
+            fetchPreset.mockRestore();
+        }
+    });
+
     it("increments version after a successful upload so the avatar src changes", async () => {
         mockPostFile.mockResolvedValue({ avatarUrl: "/avatars/user-1" });
 
