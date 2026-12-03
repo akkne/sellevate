@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { TheoryCardContent } from "@/features/exercise/types/theory-card";
 import { TheoryCardView } from "@/features/exercise/components/theory-card-view";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
+import { LessonHomeButton } from "@/features/exercise/components/lesson-home-button";
 import { Icon } from "@/shared/components/icon";
 
 // Above this many cards, segmented stories bars become too thin to read — switch
@@ -20,6 +21,7 @@ interface TheoryLessonPlayerProps {
      * instead of the button just going idle again (docs/AUDIT_SILENT_WRITES.md W-3). */
     completeError?: string | null;
     onExit: () => void;
+    onGoHome: () => void;
 }
 
 /**
@@ -27,7 +29,7 @@ interface TheoryLessonPlayerProps {
  * indicator on top, and a "Finish" button on the last card. Reaching the end is
  * what marks the lesson complete (handled by the caller via onComplete).
  */
-export function TheoryLessonPlayer({ cards, onComplete, isCompleting, completeError, onExit }: TheoryLessonPlayerProps) {
+export function TheoryLessonPlayer({ cards, onComplete, isCompleting, completeError, onExit, onGoHome }: TheoryLessonPlayerProps) {
     const [currentIndex, setCurrentIndex] = useState(0);
 
     const total = cards.length;
@@ -70,6 +72,7 @@ export function TheoryLessonPlayer({ cards, onComplete, isCompleting, completeEr
         <div className="session theory-session">
             {/* Header: exit + progress indicator */}
             <div className="session-top">
+                <LessonHomeButton onGoHome={onGoHome} disabled={isCompleting} />
                 <button className="icon-btn" onClick={onExit} aria-label="Выйти">
                     <Icon name="close" size={22} />
                 </button>

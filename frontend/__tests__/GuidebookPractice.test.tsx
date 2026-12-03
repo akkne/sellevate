@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import SessionPage from "@/app/session/[lessonId]/page";
@@ -8,7 +9,7 @@ import { useGuidebookCopy } from "@/features/skills/constants/guidebook-copy";
 import type { TechniqueDetail } from "@/features/skills/hooks/use-techniques";
 import { apiClient } from "@/shared/api/api-client";
 
-const navigation = vi.hoisted(() => ({ push: vi.fn() }));
+const navigation = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({
     useRouter: () => navigation,
     useSearchParams: () => new URLSearchParams(window.location.search),
@@ -74,6 +75,40 @@ describe("practice from a guidebook article", () => {
         expect(screen.queryByRole("link")).toBeNull();
         view.rerender(<QueryClientProvider client={client}><PracticeButton text="Самостоятельная памятка." /></QueryClientProvider>);
         expect(screen.queryByRole("link")).toBeNull();
+    });
+
+    it.each([
+        ["ru", "Вы точно хотите вернуться на главную?", "При следующем открытии урок начнётся сначала.", "Остаться в уроке", "На главную"],
+        ["en", "Are you sure you want to go home?", "The next time you open this lesson, you’ll start from the beginning.", "Stay in lesson", "Go home"],
+    ])("keeps the active answer until going home is confirmed in %s", async (locale, title, warning, stay, leave) => {
+        vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
+        const submit = vi.spyOn(apiClient, "post").mockResolvedValue({});
+        window.history.replaceState(null, "", `/session/${lessonId}?technique=${slug}`);
+        const user = userEvent.setup();
+        await act(async () => {
+            render(<QueryClientProvider client={clientFor()}><Suspense><SessionPage params={Promise.resolve({ lessonId })} /></Suspense></QueryClientProvider>);
+        });
+
+        await user.click(await screen.findByText(question.content.options[0].text));
+        const logo = screen.getByRole("button", { name: /Sellevate/ });
+        logo.focus();
+        await user.keyboard("{Enter}");
+        expect(screen.getByRole("dialog", { name: title })).toBeVisible();
+        expect(screen.getByText(warning)).toBeVisible();
+        expect(navigation.replace).not.toHaveBeenCalled();
+
+        await user.click(screen.getByRole("button", { name: stay }));
+        expect(logo).toHaveFocus();
+        expect(screen.getByRole("button", { name: "Проверить" })).toBeEnabled();
+        await user.click(logo);
+        await user.keyboard("{Escape}");
+        expect(screen.queryByRole("dialog")).toBeNull();
+        expect(navigation.replace).not.toHaveBeenCalled();
+
+        await user.click(logo);
+        await user.click(screen.getByRole("button", { name: leave }));
+        expect(navigation.replace).toHaveBeenCalledExactlyOnceWith("/tree");
+        expect(submit).not.toHaveBeenCalled();
     });
 
     it("starts with the real question, submits only that exercise and returns to the article", async () => {

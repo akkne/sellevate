@@ -23,6 +23,7 @@ import { TheoryLessonPlayer } from "@/features/exercise/components/theory-lesson
 import type { TheoryCardContent } from "@/features/exercise/types/theory-card";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
 import { useGuidebookCopy } from "@/features/skills/constants/guidebook-copy";
+import { LessonHomeButton } from "@/features/exercise/components/lesson-home-button";
 import { Icon } from "@/shared/components/icon";
 import { ErrorState } from "@/shared/components/error-state";
 
@@ -281,6 +282,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
         <div className="session">
             {/* Header: ✕ close + violet gradient progress bar */}
             <div className="session-top">
+                <LessonHomeButton onGoHome={() => router.replace("/tree")} />
                 <button
                     className="icon-btn"
                     onClick={() => router.push(exitHref)}
@@ -576,6 +578,7 @@ function MistakesIntroScreen({ mistakeCount, onStart, exitHref }: MistakesIntroS
     return (
         <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
             <div className="session-top">
+                <LessonHomeButton onGoHome={() => router.replace("/tree")} />
                 <button
                     className="icon-btn"
                     onClick={() => router.push(exitHref)}
@@ -686,6 +689,7 @@ function TheoryLessonFlow({ exercises, exitHref }: { exercises: ExerciseData[]; 
             isCompleting={submitExerciseMutation.isPending}
             completeError={completeError}
             onExit={() => router.push(exitHref)}
+            onGoHome={() => router.replace("/tree")}
         />
     );
 }
