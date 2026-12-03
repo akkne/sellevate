@@ -25,7 +25,7 @@ export function TeamDashboard({ homework = false }: { homework?: boolean }) {
                     <nav aria-label={t.myTeam} className="mt-5 flex gap-2">
                         {([[t.overview, "/team", !homework], [t.homeworkTab, "/team/homework", homework]] as const).map(([label, href, current]) => (
                             <Link key={href} href={href} aria-current={current ? "page" : undefined}
-                                className={current ? "rounded-xl bg-ink px-4 py-2 font-semibold text-surface" : "rounded-xl px-4 py-2 font-semibold text-ink-2 hover:bg-surface-3"}>
+                                className={`rounded-xl border px-4 py-2 font-semibold ${href === "/team/homework" ? "border-ink-3" : "border-transparent"} ${current ? "bg-ink text-surface" : "text-ink-2 hover:bg-surface-3"}`}>
                                 {label}
                             </Link>
                         ))}
