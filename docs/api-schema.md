@@ -34,3 +34,5 @@
 `GET /memberships/team` возвращает действующему участнику имена, идентификаторы и признак руководителя в его организации. `POST /chat/team-conversations` с полем `colleagueId` открывает личный чат сотрудника с руководителем. Social проверяет обоих участников через Identity. [Решение о доступе](decisions/0063-team-chat.md).
 
 После успешного `POST /exercises/{exerciseId}/submit` путь обучения и `GET /assignments/active` возвращают сохранённый результат. В `GET /skills/progress-summary` поле `completedLessonCount` учитывает все пройденные пользователем уроки в текущей организации. Поля `completedSkillCount` и `totalSkillCount` относятся к выбранным навыкам.
+
+`POST /exercises/{exerciseId}/submit` принимает набранный или распознанный текст в `answer.text`. У упражнений `free_text` с `practice_mode=voice_or_text` пропуск либо пустой текст возвращает `400`. Ответ учебного маршрута `GET /lessons/{lessonId}/exercises` для `free_text` включает критерии и скрывает внутреннюю инструкцию `ai_prompt`. [Практика в уроке](product/exercises.md)

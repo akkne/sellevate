@@ -440,7 +440,7 @@ internal sealed class ExerciseService(
     /// <para>
     /// <b>This is the only place the answer is withheld, so a new type defaults to leaking it.</b>
     /// Types with nothing to hide fall through the switch and return the body untouched — correct for
-    /// <c>theory_card</c>, <c>match_pairs</c>, <c>rewrite</c>, <c>free_text</c> and
+    /// <c>theory_card</c>, <c>match_pairs</c>, <c>rewrite</c> and
     /// <c>evaluate_call</c>, whose grading is either AI-side or symmetric — but that also means a type
     /// added to <see cref="ExerciseTypes"/> and forgotten here ships its own answer key to the client.
     /// The field names come from <see cref="ExerciseContentFields"/> precisely so the grader and this
@@ -480,6 +480,7 @@ internal sealed class ExerciseService(
                 itemFieldToStrip = ExerciseContentFields.IsMistake;
                 break;
             case ExerciseTypes.AiDialogue:
+            case ExerciseTypes.FreeText:
                 topLevelFieldToStrip = ExerciseContentFields.AiPrompt;
                 break;
             default:
@@ -580,6 +581,20 @@ internal sealed class ExerciseService(
                 ?? throw new KeyNotFoundException($"Exercise {exerciseId} not found.");
         }
 
+        var requiresPractice = false;
+        if (exercise.Type == ExerciseTypes.FreeText)
+        {
+            using var content = JsonDocument.Parse(exercise.SerializedContent);
+            requiresPractice = content.RootElement.TryGetProperty(ExerciseContentFields.PracticeMode, out var mode)
+                && mode.ValueKind == JsonValueKind.String && mode.GetString() == ExerciseContentFields.VoiceOrTextPractice;
+            if (requiresPractice && (isSkipped || userAnswer.ValueKind != JsonValueKind.Object
+                || !userAnswer.TryGetProperty(ExerciseAnswerFields.Text, out var text) || text.ValueKind != JsonValueKind.String
+                || string.IsNullOrWhiteSpace(text.GetString())))
+            {
+                throw new ExerciseAnswerValidationException("Для завершения практики запишите или напишите ответ.");
+            }
+        }
+
         ExerciseEvaluationResult evaluationResult;
         if (isSkipped)
         {
@@ -604,6 +619,10 @@ internal sealed class ExerciseService(
 
             evaluationResult = await evaluationStrategy.EvaluateAnswerAsync(
                 exerciseContent, userAnswer, cancellationToken);
+            if (requiresPractice && string.IsNullOrWhiteSpace(evaluationResult.AiFeedback))
+            {
+                throw new InvalidOperationException("The practice evaluation did not include feedback.");
+            }
         }
 
         var lessonVersionId = await lessonVersionService.EnsurePublishedVersionIdAsync(

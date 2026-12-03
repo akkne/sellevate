@@ -19,4 +19,5 @@ public static class ExerciseAnswerFields
     public const string Left = "left";
     public const string Right = "right";
     public const string Mapping = "mapping";
+    public const string Text = "text";
 }

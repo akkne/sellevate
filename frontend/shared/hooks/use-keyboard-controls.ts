@@ -17,6 +17,8 @@ interface KeyboardControlsOptions {
     disabled?: boolean;
     /** Whether focus is inside a text input — suppresses Space/Enter so typing still works */
     inputFocused?: boolean;
+    /** Keep digit shortcuts while native focused controls and the footer handle activation. */
+    selectionShortcutsOnly?: boolean;
 }
 
 /**
@@ -34,6 +36,7 @@ export function useKeyboardControls({
     isAnswered,
     disabled = false,
     inputFocused = false,
+    selectionShortcutsOnly = false,
 }: KeyboardControlsOptions) {
     useEffect(() => {
         function handleKeyDown(e: KeyboardEvent) {
@@ -52,6 +55,7 @@ export function useKeyboardControls({
                 return;
             }
 
+            if (selectionShortcutsOnly) return;
             if ((e.key === "Enter" || e.key === " ") && !isInInput && !inputFocused) {
                 e.preventDefault();
                 if (isAnswered) {
@@ -70,5 +74,5 @@ export function useKeyboardControls({
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [optionCount, onSelectOption, onSubmit, onContinue, isAnswered, disabled, inputFocused]);
+    }, [optionCount, onSelectOption, onSubmit, onContinue, isAnswered, disabled, inputFocused, selectionShortcutsOnly]);
 }

@@ -11,9 +11,6 @@ public static class TranscriptionMessages
     public const string CancelledByClient = "Запрос отменён клиентом.";
     public const string ProviderFailed = "Ошибка при обращении к Whisper API.";
 
-    /// <summary>Returned as the transcript when no provider key is configured, in place of an error.</summary>
-    public const string NotConfiguredTranscript = "Транскрипция недоступна — ключ OpenAI не настроен.";
-
     /// <summary>Formats the size rejection. Takes the configured limit in megabytes.</summary>
     public static string FileTooLarge(int maximumMegabytes)
         => $"Размер файла превышает {maximumMegabytes} МБ.";
