@@ -45,9 +45,10 @@ describe("useAvatarUpload", () => {
     });
 
     it("uploads the selected dachshund and refreshes the avatar", async () => {
-        const fetchPreset = vi.spyOn(globalThis, "fetch").mockResolvedValue(
-            new Response(new Uint8Array([137, 80, 78, 71]))
-        );
+        const response = new Response();
+        const png = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });
+        vi.spyOn(response, "blob").mockResolvedValue(png);
+        const fetchPreset = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
         try {
             const { result } = renderHook(() => useAvatarUpload());
             await act(() => result.current.selectPreset("/stock-avatars/avatar-06.png"));
