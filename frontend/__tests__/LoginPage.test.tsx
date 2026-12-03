@@ -67,14 +67,19 @@ describe("LoginPage", () => {
         expect(await screen.findByPlaceholderText("Пароль")).toBeInTheDocument();
     });
 
-    it("posts the credential to /auth/login only on the second stage", async () => {
+    it.each([
+        { completed: false, orgId: "org-1", destination: "/tree" },
+        { completed: true, orgId: "org-1", destination: "/tree" },
+        { completed: false, orgId: null, destination: "/onboarding" },
+    ])("opens $destination after password login (organization=$orgId, onboarded=$completed)", async ({ completed, orgId, destination }) => {
         mockPost
             .mockResolvedValueOnce({ method: "password" })
             .mockResolvedValueOnce({
                 accessToken: "token",
                 userId: "user-1",
                 displayName: "Member",
-                isOnboardingCompleted: true,
+                isOnboardingCompleted: completed,
+                orgId,
                 role: "User",
             });
         renderLoginPage();
@@ -90,6 +95,7 @@ describe("LoginPage", () => {
                 password: "Password123!",
             }),
         );
+        await waitFor(() => expect(routerPush).toHaveBeenCalledWith(destination));
     });
 
     /**

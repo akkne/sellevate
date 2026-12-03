@@ -47,7 +47,7 @@ function useHandleSuccessfulAuth() {
             orgRole: authResponse.orgRole ?? null,
         });
 
-        if (authResponse.isOnboardingCompleted) {
+        if (authResponse.orgId || authResponse.isOnboardingCompleted) {
             router.push("/tree");
         } else {
             router.push("/onboarding");
