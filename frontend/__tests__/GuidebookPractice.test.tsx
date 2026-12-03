@@ -120,15 +120,17 @@ describe("practice from a guidebook article", () => {
         client.setQueryData(["assignments", "active"], [{
             id: "assigned", title: "Previously assigned lesson", content: [], attemptCount: 0,
         }]);
-        client.setQueryData(["skills", "progress-summary"], {});
+        client.setQueryData(["skills", "progress-summary"], { completedLessonCount: 0 });
+        client.setQueryData(["lessons", "topic", "opening"], [{ lessonId, status: "available" }]);
         await act(async () => {
             render(<QueryClientProvider client={client}><Suspense><SessionPage params={Promise.resolve({ lessonId })} /></Suspense></QueryClientProvider>);
         });
         fireEvent.click(await screen.findByRole("button", { name: /Пропустить/ }));
         fireEvent.click(await screen.findByRole("button", { name: "Back to my homework" }));
         expect(navigation.replace).toHaveBeenCalledWith("/team/homework");
-        expect(client.getQueryState(["assignments", "active"])?.isInvalidated).toBe(true);
-        expect(client.getQueryState(["skills", "progress-summary"])?.isInvalidated).toBe(true);
+        expect(client.getQueryData(["assignments", "active"])).toBeUndefined();
+        expect(client.getQueryData(["skills", "progress-summary"])).toBeUndefined();
+        expect(client.getQueryData(["lessons", "topic", "opening"])).toBeUndefined();
 
         // The learning path may mount before its fresh list arrives.
         vi.spyOn(apiClient, "get").mockResolvedValue([]);

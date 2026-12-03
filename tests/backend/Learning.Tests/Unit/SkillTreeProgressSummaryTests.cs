@@ -99,7 +99,7 @@ public sealed class SkillTreeProgressSummaryTests
     /// thing on both screens. Skills they are not enrolled in are not part of their denominator.
     /// </summary>
     [Test]
-    public async Task ProgressSummary_CountsOnlyEnrolledSkills()
+    public async Task ProgressSummary_CountsAllCompletedLessonsAndOnlyEnrolledSkills()
     {
         await using var databaseContext = LearningDbContextFactory.CreateInMemory();
 
@@ -108,6 +108,7 @@ public sealed class SkillTreeProgressSummaryTests
         var enrolledTopicId = Guid.NewGuid();
         var enrolledLessonId = Guid.NewGuid();
         var otherTopicId = Guid.NewGuid();
+        var otherLessonId = Guid.NewGuid();
 
         databaseContext.Skills.Add(new Skill
         {
@@ -146,7 +147,7 @@ public sealed class SkillTreeProgressSummaryTests
         });
         databaseContext.Lessons.Add(new Lesson
         {
-            Id = Guid.NewGuid(),
+            Id = otherLessonId,
             TopicId = otherTopicId,
             Title = "L2",
             OrderInTopic = 1,
@@ -165,12 +166,21 @@ public sealed class SkillTreeProgressSummaryTests
             Status = LessonProgressStatuses.Completed,
             BestScore = 80,
         });
+        databaseContext.UserLessonProgressRecords.Add(new UserLessonProgress
+        {
+            Id = Guid.NewGuid(),
+            UserId = userId,
+            LessonId = otherLessonId,
+            Status = LessonProgressStatuses.Completed,
+            BestScore = 100,
+        });
         await databaseContext.SaveChangesAsync();
 
         var summary = await service.GetProgressSummaryForUserAsync(userId);
 
         summary.TotalSkillCount.Should().Be(1);
         summary.CompletedSkillCount.Should().Be(1);
-        summary.AverageExerciseScore.Should().Be(80);
+        summary.CompletedLessonCount.Should().Be(2);
+        summary.AverageExerciseScore.Should().Be(90);
     }
 }

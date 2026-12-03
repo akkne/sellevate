@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Sellevate.BuildingBlocks.ContentTemplating;
 using Sellevate.Learning.Common.Constants;
 using Sellevate.Learning.Eventing;
+using Sellevate.Learning.Features.Assignments.Services.Abstract;
 using Sellevate.Learning.Features.Content;
 using Sellevate.Learning.Features.Content.Services.Abstract;
 using Sellevate.Learning.Features.Exercises.Constants;
@@ -48,6 +49,7 @@ internal sealed class ExerciseService(
     IExerciseDialogService exerciseDialogService,
     ILessonVersionService lessonVersionService,
     IOrganizationProfileProvider organizationProfileProvider,
+    IAssignmentThresholdEvaluator assignmentEvaluator,
     ILogger<ExerciseService> logger) : IExerciseService
 {
     /// <summary>
@@ -627,6 +629,8 @@ internal sealed class ExerciseService(
         databaseContext.UserExerciseAttempts.Add(newAttempt);
         await databaseContext.SaveChangesAsync(cancellationToken);
 
+        await assignmentEvaluator.EvaluateForUserAsync(userId, AssignmentCompletionRuleKinds.ExerciseAccuracy, cancellationToken);
+
         var (lessonWasCompleted, lessonBestScore) = await UpdateLessonProgressAsync(
             userId, exercise.LessonId, evaluationResult.Score, lessonVersionId, cancellationToken);
 
@@ -717,7 +721,7 @@ internal sealed class ExerciseService(
         if (progressRecord is null)
         {
             bestScore = currentScore;
-            var newStatus = allAttempted ? LessonProgressStatuses.Completed : LessonProgressStatuses.Available;
+            var newStatus = allAttempted ? LessonProgressStatuses.Completed : LessonProgressStatuses.InProgress;
             progressRecord = new UserLessonProgress
             {
                 Id = Guid.NewGuid(),
@@ -742,6 +746,11 @@ internal sealed class ExerciseService(
                 progressRecord.Status = LessonProgressStatuses.Completed;
                 progressRecord.CompletedAt = DateTime.UtcNow;
                 transitionedToCompleted = true;
+            }
+            else if (!allAttempted && progressRecord.Status is LessonProgressStatuses.Available or LessonProgressStatuses.Locked)
+            {
+                progressRecord.Status = LessonProgressStatuses.InProgress;
+                progressRecord.LessonVersionId = lessonVersionId;
             }
 
             if (bestScoreImproved || transitionedToCompleted)

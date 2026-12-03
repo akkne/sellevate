@@ -63,7 +63,6 @@ export function useExercisesForLesson(lessonId: string | undefined, practiceOnly
 export function useSubmitExercise() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationKey: ["submit-exercise"],
         mutationFn: ({
             exerciseId,
             answer,
@@ -80,12 +79,12 @@ export function useSubmitExercise() {
                 `/exercises/${exerciseId}/submit`,
                 { answer, skipped }
             ),
-        // Progress may have changed (lesson completed / next lesson unlocked), so drop
-        // the cached lesson lists — the path/tree/skill views refetch fresh statuses.
+        // A previous visit may have cached an unfinished lesson. Discard that snapshot before
+        // the player can navigate back. Mounted views refetch and inactive views reload on entry.
         onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: ["lessons"] });
-            void queryClient.invalidateQueries({ queryKey: ["skills"] });
-            void queryClient.invalidateQueries({ queryKey: ["assignments", "active"] });
+            for (const queryKey of [["lessons"], ["skills"], ["skill-tree"], ["assignments", "active"]]) {
+                void queryClient.resetQueries({ queryKey });
+            }
         },
     });
 }

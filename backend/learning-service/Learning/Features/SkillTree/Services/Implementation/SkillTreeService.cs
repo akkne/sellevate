@@ -326,7 +326,7 @@ internal sealed class SkillTreeService(LearningDbContext databaseContext) : ISki
             CompletedSkillCount: enrolledSkills
                 .Count(skill => skill.Status == LessonProgressStatuses.Completed),
             TotalSkillCount: enrolledSkills.Count,
-            CompletedLessonCount: enrolledSkills.Sum(skill => skill.CompletedLessonCount),
+            CompletedLessonCount: completedBestScores.Count,
             AverageExerciseScore: averageExerciseScore);
     }
 }

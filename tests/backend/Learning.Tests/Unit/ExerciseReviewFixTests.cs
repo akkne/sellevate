@@ -6,6 +6,7 @@ using NSubstitute;
 using NUnit.Framework;
 using Sellevate.Learning.Common.Constants;
 using Sellevate.Learning.Eventing;
+using Sellevate.Learning.Features.Assignments.Services.Implementation;
 using Sellevate.Learning.Features.Exercises.Models;
 using Sellevate.Learning.Features.Exercises.Services.Abstract;
 using Sellevate.Learning.Features.Exercises.Services.Implementation;
@@ -44,6 +45,7 @@ public sealed class ExerciseReviewFixTests
         new(databaseContext, CreateFactory(databaseContext), publisher, Substitute.For<IExerciseDialogService>(),
             new LessonVersionService(databaseContext),
             new StubOrganizationProfileProvider(),
+            new AssignmentThresholdEvaluator(databaseContext, publisher, NullLogger<AssignmentThresholdEvaluator>.Instance),
             NullLogger<ExerciseService>.Instance);
 
     [Test]

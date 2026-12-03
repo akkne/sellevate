@@ -52,8 +52,12 @@ internal sealed class AssignmentThresholdEvaluator(
     /// Excluding them also means the common case — a learner with no assignments — costs one indexed
     /// lookup on <c>IX_AssignmentProgressRecords_OrganizationId_UserId_Status</c> and nothing else.
     /// </para>
+    ///
+    /// <para>The per-learner transaction lock orders concurrent submissions and event replays
+    /// before either reads the previous verdict. A submitter retains the lock until its lesson
+    /// progress and outbox have also committed.</para>
     /// </summary>
-    public async Task<int> EvaluateForUserAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<int> EvaluateForUserAsync(Guid userId, string ruleKind, CancellationToken cancellationToken = default)
     {
         if (userId == Guid.Empty)
         {
@@ -61,6 +65,13 @@ internal sealed class AssignmentThresholdEvaluator(
         }
 
         await using var tenantScope = await TenantTransactionScope.BeginWriteAsync(databaseContext, cancellationToken);
+
+        if (databaseContext.Database.IsNpgsql())
+        {
+            var lockKey = $"learning.progress:{userId:D}";
+            await databaseContext.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({lockKey}, 0))", cancellationToken);
+        }
 
         var openAssignments = await (
                 from record in databaseContext.AssignmentProgressRecords
@@ -80,7 +91,7 @@ internal sealed class AssignmentThresholdEvaluator(
 
         foreach (var pair in openAssignments)
         {
-            if (await ApplyVerdictAsync(pair.Record, pair.Assignment, cancellationToken))
+            if (await ApplyVerdictAsync(pair.Record, pair.Assignment, ruleKind, cancellationToken))
             {
                 changedCount++;
             }
@@ -122,6 +133,7 @@ internal sealed class AssignmentThresholdEvaluator(
     private async Task<bool> ApplyVerdictAsync(
         AssignmentProgress record,
         Assignment assignment,
+        string ruleKind,
         CancellationToken cancellationToken)
     {
         var rule = AssignmentCompletionRuleReader.TryRead(assignment.CompletionRule);
@@ -131,6 +143,11 @@ internal sealed class AssignmentThresholdEvaluator(
                 "Assignment {AssignmentId} has a completion rule this service cannot read; its progress is not being judged.",
                 assignment.Id);
 
+            return false;
+        }
+
+        if (rule.Kind != ruleKind)
+        {
             return false;
         }
 
