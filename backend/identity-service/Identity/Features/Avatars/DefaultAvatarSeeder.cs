@@ -16,7 +16,7 @@ internal sealed class DefaultAvatarSeeder(
     IObjectStorage objectStorage,
     ILogger<DefaultAvatarSeeder> logger)
 {
-    public const int DefaultAvatarCount = 6;
+    public const int DefaultAvatarCount = 7;
 
     private static readonly string SeedAssetsDirectory =
         Path.Combine(AppContext.BaseDirectory, "SeedAssets");
@@ -76,6 +76,10 @@ internal sealed class DefaultAvatarSeeder(
                     ObjectKey = objectKey,
                     CreatedAt = DateTime.UtcNow
                 });
+            }
+            else
+            {
+                existing.ObjectKey = objectKey;
             }
         }
 
