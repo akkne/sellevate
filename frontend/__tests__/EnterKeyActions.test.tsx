@@ -86,7 +86,7 @@ describe("TheoryLessonPlayer — keyboard navigation", () => {
     it("Enter advances to the next card, then completes on the last one", () => {
         const onComplete = vi.fn();
         render(
-            <TheoryLessonPlayer cards={cards} onComplete={onComplete} isCompleting={false} onExit={vi.fn()} />
+            <TheoryLessonPlayer cards={cards} onComplete={onComplete} isCompleting={false} onGoHome={vi.fn()} onExit={vi.fn()} />
         );
         expect(screen.getByText("Card one")).toBeTruthy();
 
@@ -101,7 +101,7 @@ describe("TheoryLessonPlayer — keyboard navigation", () => {
     it("arrow keys page between cards without completing the lesson", () => {
         const onComplete = vi.fn();
         render(
-            <TheoryLessonPlayer cards={cards} onComplete={onComplete} isCompleting={false} onExit={vi.fn()} />
+            <TheoryLessonPlayer cards={cards} onComplete={onComplete} isCompleting={false} onGoHome={vi.fn()} onExit={vi.fn()} />
         );
 
         fireEvent.keyDown(document.body, { key: "ArrowRight" });
@@ -122,7 +122,7 @@ describe("TheoryLessonPlayer — keyboard navigation", () => {
                 cards={[cards[0]]}
                 onComplete={onComplete}
                 isCompleting={true}
-                onExit={vi.fn()}
+                onGoHome={vi.fn()} onExit={vi.fn()}
             />
         );
         pressEnter();
