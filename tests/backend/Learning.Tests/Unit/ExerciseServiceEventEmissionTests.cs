@@ -7,7 +7,6 @@ using NUnit.Framework;
 using Sellevate.Learning.Common.Constants;
 using Sellevate.Learning.Eventing;
 using Sellevate.Learning.Features.Assignments.Models;
-using Sellevate.Learning.Features.Assignments.Services.Abstract;
 using Sellevate.Learning.Features.Assignments.Services.Implementation;
 using Sellevate.Learning.Features.Exercises.Models;
 using Sellevate.Learning.Features.Exercises.Services.Abstract;
@@ -188,10 +187,12 @@ public sealed class ExerciseServiceEventEmissionTests
         exercise.Type = ExerciseTypes.FreeText;
         exercise.SerializedContent = """{"practice_mode":"voice_or_text","instruction":"Ответьте","ai_prompt":"private","evaluation_criteria":["Уточняет срок"]}""";
         await databaseContext.SaveChangesAsync();
+        var eventPublisher = Substitute.For<ILearningEventPublisher>();
         var service = new ExerciseService(databaseContext, CreateFactory(databaseContext),
-            Substitute.For<ILearningEventPublisher>(), Substitute.For<IExerciseDialogService>(),
+            eventPublisher, Substitute.For<IExerciseDialogService>(),
             new LessonVersionService(databaseContext), new StubOrganizationProfileProvider(),
-            Substitute.For<IAssignmentThresholdEvaluator>(), NullLogger<ExerciseService>.Instance);
+            new AssignmentThresholdEvaluator(databaseContext, eventPublisher, NullLogger<AssignmentThresholdEvaluator>.Instance),
+            NullLogger<ExerciseService>.Instance);
 
         using var payload = JsonDocument.Parse(answer);
         var submit = () => service.SubmitExerciseAnswerAsync(Guid.NewGuid(), exerciseId, payload.RootElement, skipped);
@@ -214,10 +215,12 @@ public sealed class ExerciseServiceEventEmissionTests
         exercise.Type = ExerciseTypes.FreeText;
         exercise.SerializedContent = """{"instruction":"Ответьте"}""";
         await databaseContext.SaveChangesAsync();
+        var eventPublisher = Substitute.For<ILearningEventPublisher>();
         var service = new ExerciseService(databaseContext, CreateFactory(databaseContext),
-            Substitute.For<ILearningEventPublisher>(), Substitute.For<IExerciseDialogService>(),
+            eventPublisher, Substitute.For<IExerciseDialogService>(),
             new LessonVersionService(databaseContext), new StubOrganizationProfileProvider(),
-            Substitute.For<IAssignmentThresholdEvaluator>(), NullLogger<ExerciseService>.Instance);
+            new AssignmentThresholdEvaluator(databaseContext, eventPublisher, NullLogger<AssignmentThresholdEvaluator>.Instance),
+            NullLogger<ExerciseService>.Instance);
 
         using var payload = JsonDocument.Parse("{}");
         await service.SubmitExerciseAnswerAsync(Guid.NewGuid(), exerciseId, payload.RootElement, isSkipped: true);
