@@ -2,8 +2,8 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
-import { useCompleteOnboarding, useSkillsForOnboarding } from "@/features/auth/hooks/use-onboarding";
-import { Icon } from "@/shared/components/icon";
+import { useCompleteOnboarding } from "@/features/auth/hooks/use-onboarding";
+import { useHydrated } from "@/shared/hooks/use-hydrated";
 import { Button } from "@/shared/components/button";
 import { Wordmark } from "@/shared/components/wordmark";
 
@@ -31,7 +31,6 @@ const EXPERIENCE_OPTIONS = [
     { id: "5+", label: "5+ лет", desc: "руковожу командой" },
 ];
 
-const DEFAULT_SKILL_SLUG = "sales-basics";
 
 function PersonaShape({ shape, selected }: { shape: string; selected: boolean }) {
     const c = selected ? "var(--primary-ink)" : "var(--ink-3)";
@@ -51,12 +50,11 @@ export default function OnboardingPage() {
     const [selectedPersona, setSelectedPersona] = useState("");
     const [selectedSalesType, setSelectedSalesType] = useState("");
     const [selectedExperience, setSelectedExperience] = useState("");
-    const [selectedSlugs, setSelectedSlugs] = useState<Set<string>>(new Set([DEFAULT_SKILL_SLUG]));
 
     const completeOnboardingMutation = useCompleteOnboarding();
-    const { data: allSkills, isLoading: skillsLoading } = useSkillsForOnboarding();
 
-    const totalSteps = 4;
+    const totalSteps = 3;
+    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
 
     function next() {
         if (step < totalSteps - 1) setStep(step + 1);
@@ -67,21 +65,10 @@ export default function OnboardingPage() {
         if (step > 0) setStep(step - 1);
     }
 
-    function toggleSkill(slug: string) {
-        if (slug === DEFAULT_SKILL_SLUG) return;
-        setSelectedSlugs((prev) => {
-            const next = new Set(prev);
-            if (next.has(slug)) next.delete(slug);
-            else next.add(slug);
-            return next;
-        });
-    }
-
     function handleSubmit() {
         completeOnboardingMutation.mutate({
             salesType: selectedSalesType,
             experienceLevel: selectedExperience,
-            selectedSkillSlugs: Array.from(selectedSlugs),
             persona: selectedPersona || undefined,
         });
     }
@@ -89,10 +76,9 @@ export default function OnboardingPage() {
     const canContinue =
         step === 0 ||
         (step === 1 && !!selectedSalesType) ||
-        (step === 2 && !!selectedExperience) ||
-        (step === 3 && selectedSlugs.size > 0);
+        (step === 2 && !!selectedExperience);
 
-    const STEP_LABELS = ["Who are you", "What you sell", "Experience", "Skills"];
+    const STEP_LABELS = ["Who are you", "What you sell", "Experience"];
 
     return (
         <div className="ob-shell">
@@ -111,7 +97,7 @@ export default function OnboardingPage() {
                     ))}
                     <span className="ob-step-label">{step + 1} / {totalSteps}</span>
                 </div>
-                <button className="ob-skip" onClick={handleSubmit} type="button">
+                <button className="ob-skip" disabled={completeOnboardingMutation.isPending} onClick={handleSubmit} type="button">
                     Пропустить
                 </button>
             </div>
@@ -221,66 +207,10 @@ export default function OnboardingPage() {
                             </motion.div>
                         )}
 
-                        {/* Step 3: Skills */}
-                        {step === 3 && (
-                            <motion.div
-                                key="step-skills"
-                                initial={{ x: 40, opacity: 0 }}
-                                animate={{ x: 0, opacity: 1 }}
-                                exit={{ x: -40, opacity: 0 }}
-                                transition={{ duration: 0.22 }}
-                            >
-                                <div className="ob-step-head">
-                                    <div className="ob-eyebrow">{STEP_LABELS[3]}</div>
-                                    <h1 className="ob-title">С чего начнём?</h1>
-                                    <p className="ob-desc">Выбери 2–3 навыка. Остальные откроются по ходу дела.</p>
-                                </div>
-
-                                {skillsLoading ? (
-                                    <div className="ob-skills-grid">
-                                        {[1, 2, 3, 4, 5, 6].map((i) => (
-                                            <div key={i} className="ob-skill-skeleton" />
-                                        ))}
-                                    </div>
-                                ) : !allSkills || allSkills.length === 0 ? (
-                                    <p style={{ textAlign: "center", color: "var(--ink-3)", fontSize: 14, lineHeight: 1.6 }}>
-                                        Навыки пока не загрузились. Нажми «Начать» — они появятся
-                                        в дереве навыков, и ты сможешь выбрать их там.
-                                    </p>
-                                ) : (
-                                    <div className="ob-skills-grid">
-                                        {allSkills.map((skill) => {
-                                            const sel = selectedSlugs.has(skill.slug);
-                                            const isDefault = skill.slug === DEFAULT_SKILL_SLUG;
-                                            return (
-                                                <button
-                                                    key={skill.skillId}
-                                                    onClick={() => toggleSkill(skill.slug)}
-                                                    disabled={isDefault}
-                                                    className={`ob-skill-btn${sel ? " selected" : ""}`}
-                                                    type="button"
-                                                >
-                                                    <div className="ob-skill-icon">
-                                                        <Icon name="target" size="sm" />
-                                                    </div>
-                                                    <div className="ob-skill-name">{skill.title}</div>
-                                                    <div className="ob-skill-check">
-                                                        {sel && <Icon name="check" size="xs" color="white" />}
-                                                    </div>
-                                                </button>
-                                            );
-                                        })}
-                                    </div>
-                                )}
-
-                                {completeOnboardingMutation.isError && (
-                                    <p className="ob-error">
-                                        Что-то пошло не так. Попробуй ещё раз.
-                                    </p>
-                                )}
-                            </motion.div>
-                        )}
                     </AnimatePresence>
+                    {completeOnboardingMutation.isError && <p role="alert" className="ob-error">
+                        {english ? "Couldn’t save your answers. Try again." : "Не удалось сохранить ответы. Попробуй ещё раз."}
+                    </p>}
                 </div>
             </div>
 
@@ -297,7 +227,7 @@ export default function OnboardingPage() {
                     disabled={!canContinue || completeOnboardingMutation.isPending}
                     loading={completeOnboardingMutation.isPending}
                 >
-                    {step === totalSteps - 1 ? "Get started" : "Continue"}
+                    {step === totalSteps - 1 ? (english ? "Start learning" : "Начать обучение") : (english ? "Continue" : "Далее")}
                 </Button>
             </div>
         </div>

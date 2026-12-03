@@ -3,19 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useProfile } from "@/features/profile/hooks/use-profile";
-import { useAuthStore } from "@/shared/stores/auth-store";
-import { useSkills, useUpdateEnrolledSkills } from "@/features/skills/hooks/use-skill-tree";
+import { useSkills } from "@/features/skills/hooks/use-skill-tree";
 import { useProgressSummary } from "@/features/skills/hooks/use-progress-summary";
-import { useAvatarUpload } from "@/features/profile/hooks/use-avatar-upload";
-import { useUpdateProfile } from "@/features/profile/hooks/use-update-profile";
-import { resolveAvatarUrl } from "@/shared/utils/resolve-avatar-url";
 import { useVoiceUsage } from "@/features/voice/hooks/use-voice-usage";
-import { ManageSkillsModal } from "@/features/skills/components/manage-skills-modal";
 import { useHydrated } from "@/shared/hooks/use-hydrated";
 import { EditProfileModal } from "@/features/profile/components/edit-profile-modal";
 import { ErrorState } from "@/shared/components/error-state";
 
-const ALWAYS_ENROLLED_SLUG = "sales-basics";
 
 const PERSONA_LABELS: Record<string, string> = {
     sdr: "SDR",
@@ -33,12 +27,10 @@ function initials(name: string): string {
 }
 
 export default function ProfilePage() {
-    const { data: profileStats, isLoading: profileLoading, refetch: refetchProfile } = useProfile();
+    const { data: profileStats, avatarSrc, isLoading: profileLoading, refetch: refetchProfile } = useProfile();
     const {
         data: allSkills,
-        isLoading: skillsLoading,
         isLoadingError: skillsLoadingError,
-        refetch: refetchSkills,
     } = useSkills();
     // Accuracy and mastered-skill counts come from learning-service; the same-named fields on
     // identity-service's /profile are hard-coded zeros left over from the microservices split.
@@ -47,14 +39,9 @@ export default function ProfilePage() {
         isError: progressSummaryError,
         refetch: refetchProgressSummary,
     } = useProgressSummary();
-    const updateEnrolledMutation = useUpdateEnrolledSkills();
     const { data: voiceUsage } = useVoiceUsage();
-    const { authenticatedUser } = useAuthStore();
-    const changeAvatarLabel = useHydrated() && navigator.language.toLowerCase().startsWith("en") ? "Change avatar" : "Сменить аватар";
-    const { selectPreset, version, uploading, uploadError, fileInputRef, openFilePicker, handleFileChange } =
-        useAvatarUpload();
-    const updateProfileMutation = useUpdateProfile();
-    const [manageOpen, setManageOpen] = useState(false);
+    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
+    const changeAvatarLabel = english ? "Change avatar" : "Сменить аватар";
     const [editOpen, setEditOpen] = useState(false);
 
     if (profileLoading) {
@@ -94,50 +81,12 @@ export default function ProfilePage() {
         );
     }
 
-    const enrolledSlugs = new Set(
-        (allSkills ?? [])
-            .filter((s) => s.status !== "locked")
-            .map((s) => s.slug)
-    );
-
-    function toggleEnrollment(slug: string) {
-        if (slug === ALWAYS_ENROLLED_SLUG) return;
-        const next = new Set(enrolledSlugs);
-        if (next.has(slug)) next.delete(slug);
-        else next.add(slug);
-        updateEnrolledMutation.mutate(Array.from(next));
-    }
-
-    // Skills shown in the card: enrolled (non-locked), sorted by lastActivityAt DESC
-    // (nulls last), then fill remaining slots by sortOrder. Max 6.
-    const enrolledSkills = (allSkills ?? []).filter((s) => s.status !== "locked");
-    const withActivity = enrolledSkills
-        .filter((s) => s.lastActivityAt != null)
-        .sort((a, b) => {
-            // both non-null here
-            return new Date(b.lastActivityAt!).getTime() - new Date(a.lastActivityAt!).getTime();
-        });
-    const withActivitySlugs = new Set(withActivity.map((s) => s.slug));
-    const withoutActivity = enrolledSkills
-        .filter((s) => !withActivitySlugs.has(s.slug))
-        .sort((a, b) => a.sortOrder - b.sortOrder);
-    const displaySkills = [...withActivity, ...withoutActivity].slice(0, 6);
-
     const personaLabel = profileStats.persona
         ? PERSONA_LABELS[profileStats.persona] ?? profileStats.persona
         : null;
 
-    // Compute total lessons done from enrolled skills
-    const totalLessonsDone = (allSkills ?? []).reduce(
-        (sum, s) => sum + (s.completedLessonCount ?? 0),
-        0
-    );
-
-    // Avatar URL: resolve against the API origin (identity service lives on a
-    // different host in prod) and cache-bust after an upload.
-    const avatarSrc = profileStats.avatarUrl
-        ? `${resolveAvatarUrl(profileStats.avatarUrl)}${version > 0 ? `?v=${version}` : ""}`
-        : profileStats.avatarUrl;
+    const course = allSkills?.find(skill => skill.slug === "sales-basics");
+    const totalLessonsDone = course?.completedLessonCount;
 
     const hasVoiceQuota =
         voiceUsage &&
@@ -163,11 +112,6 @@ export default function ProfilePage() {
                                 ) : (
                                     initials(profileStats.displayName)
                                 )}
-                                {uploading && (
-                                    <span className="pv2-avatar-overlay">
-                                        <span className="pv2-spinner" />
-                                    </span>
-                                )}
                             </span>
                         </span>
                         <span className="mt-1 text-xs font-medium text-primary-ink">{changeAvatarLabel}</span>
@@ -179,11 +123,6 @@ export default function ProfilePage() {
                         <div className="pv2-identity-sub">
                             {[personaLabel, profileStats.email].filter(Boolean).join(" · ")}
                         </div>
-                        {uploadError && (
-                            <p style={{ fontSize: 11, color: "var(--heart)", marginTop: 4 }}>
-                                {uploadError}
-                            </p>
-                        )}
                     </div>
 
                     {/* Edit profile — opens a modal to change name, position and photo */}
@@ -227,33 +166,6 @@ export default function ProfilePage() {
                         </div>
                     </div>
 
-                    {/* Skills completed */}
-                    <div className="pv2-stat">
-                        <div className="pv2-stat-ic violet">
-                            {/* check circle */}
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>
-                            </svg>
-                        </div>
-                        <div>
-                            <div className="pv2-stat-label">Навыки</div>
-                            <div className="pv2-stat-value">
-                                {progressSummary ? (
-                                    <>
-                                        {progressSummary.completedSkillCount}
-                                        <small>/{progressSummary.totalSkillCount}</small>
-                                    </>
-                                ) : (
-                                    // E-2: a failed /skills/progress-summary must not read as "0
-                                    // skills mastered" — that's the same digit a genuinely fresh
-                                    // account would show, just without any denominator to tell
-                                    // them apart.
-                                    "—"
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
                     {/* Lessons completed */}
                     <div className="pv2-stat">
                         <div className="pv2-stat-ic blue">
@@ -264,14 +176,14 @@ export default function ProfilePage() {
                         </div>
                         <div>
                             <div className="pv2-stat-label">Уроки</div>
-                            <div className="pv2-stat-value">{skillsLoadingError ? "—" : totalLessonsDone}</div>
+                            <div className="pv2-stat-value">{skillsLoadingError ? "—" : totalLessonsDone ?? "—"}</div>
                         </div>
                     </div>
                 </div>
 
                 {progressSummaryError && (
                     <p className="text-sm text-bad" style={{ margin: "-4px 0 16px" }} role="alert">
-                        Не удалось загрузить точность и навыки.{" "}
+                        {english ? "Couldn’t load accuracy." : "Не удалось загрузить точность."}{" "}
                         <button
                             type="button"
                             onClick={() => refetchProgressSummary()}
@@ -284,91 +196,9 @@ export default function ProfilePage() {
 
                 {/* Two-column body */}
                 <div className="pv2-body">
-                    {/* Left: Enrolled skills — recent activity, no toggles */}
-                    <div className="pv2-card">
-                        <div className="pv2-card-head">
-                            <span className="pv2-card-title">Изучаемые навыки</span>
-                            <button
-                                type="button"
-                                className="pv2-manage-link"
-                                onClick={() => setManageOpen(true)}
-                            >
-                                Управлять
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                    <path d="m9 18 6-6-6-6"/>
-                                </svg>
-                            </button>
-                        </div>
-
-                        {skillsLoading ? (
-                            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-                                {[1, 2, 3].map((i) => (
-                                    <div key={i} className="pv2-skeleton" style={{ height: 52, borderRadius: 8 }} />
-                                ))}
-                            </div>
-                        ) : skillsLoadingError ? (
-                            // R-6: isLoadingError (no data at all), not bare isError — a
-                            // background refetch failure must not blank out an already-rendered
-                            // enrolled-skills list.
-                            <ErrorState
-                                compact
-                                title="Не удалось загрузить навыки"
-                                onRetry={() => refetchSkills()}
-                            />
-                        ) : !allSkills || allSkills.length === 0 ? (
-                            <p style={{ fontSize: 13, color: "var(--ink-3)", margin: 0 }}>
-                                Пока нет навыков. Обратись к администратору.
-                            </p>
-                        ) : displaySkills.length === 0 ? (
-                            <p style={{ fontSize: 13, color: "var(--ink-3)", margin: 0 }}>
-                                Пока нет изучаемых навыков.{" "}
-                                <button
-                                    type="button"
-                                    className="pv2-manage-link"
-                                    style={{ fontSize: 13 }}
-                                    onClick={() => setManageOpen(true)}
-                                >
-                                    Управлять →
-                                </button>
-                            </p>
-                        ) : (
-                            <div>
-                                {displaySkills.map((skill) => {
-                                    const pct =
-                                        skill.totalLessonCount > 0
-                                            ? Math.round(
-                                                  (skill.completedLessonCount /
-                                                      skill.totalLessonCount) *
-                                                      100
-                                              )
-                                            : 0;
-                                    const isDone = pct === 100;
-
-                                    return (
-                                        <Link
-                                            key={skill.skillId}
-                                            href={`/skill/${skill.slug}`}
-                                            className="pv2-skill-row pv2-skill-row-link"
-                                        >
-                                            <div className="pv2-skill-row-head">
-                                                <span className="pv2-skill-name">{skill.title}</span>
-                                                <span className="pv2-skill-pct">{pct}%</span>
-                                            </div>
-                                            <div className="pv2-skill-bar">
-                                                <div
-                                                    className={`pv2-skill-fill${isDone ? " done" : ""}`}
-                                                    style={{ width: `${pct}%` }}
-                                                />
-                                            </div>
-                                            <span style={{ fontSize: 11.5, color: "var(--ink-4)" }}>
-                                                {skill.completedLessonCount}/{skill.totalLessonCount} уроков
-                                            </span>
-                                        </Link>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
+                    <Link href="/tree" className="pv2-card text-lg font-semibold focus-visible:outline-2">
+                        {english ? "Learning path" : "Путь обучения"} →
+                    </Link>
 
                     {/* Right: Voice minutes */}
                     <div className="pv2-card">
@@ -407,36 +237,12 @@ export default function ProfilePage() {
             </div>
         </div>
 
-        {manageOpen && allSkills && (
-            <ManageSkillsModal
-                skills={allSkills}
-                onToggle={toggleEnrollment}
-                isSaving={updateEnrolledMutation.isPending}
-                isError={updateEnrolledMutation.isError}
-                onClose={() => setManageOpen(false)}
-            />
-        )}
-
         {editOpen && (
             <EditProfileModal
                 initialName={profileStats.displayName}
                 initialPersona={profileStats.persona}
                 avatarSrc={avatarSrc}
                 avatarInitials={initials(profileStats.displayName)}
-                uploading={uploading}
-                uploadError={uploadError}
-                fileInputRef={fileInputRef}
-                onPickPhoto={openFilePicker}
-                onSelectPreset={selectPreset}
-                onFileChange={handleFileChange}
-                isSaving={updateProfileMutation.isPending}
-                isError={updateProfileMutation.isError}
-                onSave={(displayName, persona) =>
-                    updateProfileMutation.mutate(
-                        { displayName, persona },
-                        { onSuccess: () => setEditOpen(false) }
-                    )
-                }
                 onClose={() => setEditOpen(false)}
             />
         )}
