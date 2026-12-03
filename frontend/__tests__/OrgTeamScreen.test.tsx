@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { OrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import type { TeamSkillMap } from "@/features/org-shell/hooks/use-team-directory";
 import { SkillHeatMap } from "@/features/org-team/components/skill-heat-map";
 import { mergeTeamRoster } from "@/features/org-team/utils/team-roster";
@@ -101,6 +102,18 @@ describe("O1 heat map", () => {
             />
         );
     }
+
+    it("shows sales stages without the legacy skills switch in the team workspace", () => {
+        const roster = mergeTeamRoster(skillMap, null);
+        render(
+            <OrganizationWorkspace.Provider value="/team/manage">
+                <SkillHeatMap skillMap={skillMap} rows={roster.rows} isRosterKnown={roster.isRosterKnown} axis="skills" onAxisChange={() => {}} />
+            </OrganizationWorkspace.Provider>
+        );
+        expect(screen.getByRole("columnheader", { name: "Закрытие" })).toBeVisible();
+        expect(screen.queryByRole("radiogroup")).toBeNull();
+        expect(screen.queryByText(/навык/iu)).toBeNull();
+    });
 
     it("draws a withheld percentage as a dash and explains it, never as zero", () => {
         renderHeatMap();

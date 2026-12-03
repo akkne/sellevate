@@ -11,6 +11,7 @@ import type { TeamSkillGap } from "@/features/org-team/hooks/use-team-skill-gaps
 
 interface SkillGapCardProps {
     gap: TeamSkillGap;
+    showSkillDetails: boolean;
     /// Echoed by the server, not a constant of ours — the sentence «ниже 60%» has to name the
     /// number that actually decided the suggestion.
     maximumAccuracyPercentForGap: number;
@@ -28,6 +29,7 @@ interface SkillGapCardProps {
 /// «предложения» tab is a report about a report.
 export function SkillGapCard({
     gap,
+    showSkillDetails,
     maximumAccuracyPercentForGap,
     onGenerate,
     onDismiss,
@@ -60,7 +62,7 @@ export function SkillGapCard({
                 ниже {maximumAccuracyPercentForGap}%
             </p>
 
-            {gap.weakestSkills.length > 0 && (
+            {showSkillDetails && gap.weakestSkills.length > 0 && (
                 <p className="mt-2 text-sm text-ink-2">
                     <span className="text-ink-3">Слабее всего: </span>
                     {gap.weakestSkills.map((skill, skillIndex) => (

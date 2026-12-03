@@ -2,6 +2,7 @@
 
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
+import { useTeamCopy } from "@/features/team/hooks/use-team-copy";
 import { useMemo } from "react";
 import type { TeamSkillMap } from "@/features/org-shell/hooks/use-team-directory";
 import {
@@ -91,10 +92,13 @@ export function SkillHeatMap({
     skillMap,
     rows,
     isRosterKnown,
-    axis,
+    axis: selectedAxis,
     onAxisChange,
 }: SkillHeatMapProps) {
     const workspace = useOrganizationWorkspace();
+    const t = useTeamCopy();
+    const inTeam = workspace === "/team/manage";
+    const axis = inTeam ? "stages" : selectedAxis;
     const columns = useMemo(() => buildHeatMapColumns(skillMap, axis), [skillMap, axis]);
 
     const stageLabelsByKey = useMemo(
@@ -111,9 +115,9 @@ export function SkillHeatMap({
                     id="team-heat-map-heading"
                     className="text-xs font-semibold tracking-wide uppercase text-ink-3"
                 >
-                    Тепловая карта
+                    {inTeam ? t.analytics : "Тепловая карта"}
                 </h2>
-                <div
+                {!inTeam && <div
                     role="radiogroup"
                     aria-label="Колонки карты"
                     className="inline-flex items-center gap-1 p-1 rounded-xl border border-line bg-bg-2"
@@ -134,7 +138,7 @@ export function SkillHeatMap({
                             {axisOption.label}
                         </button>
                     ))}
-                </div>
+                </div>}
             </div>
 
             {!isRosterKnown && (
@@ -302,7 +306,7 @@ export function SkillHeatMap({
                             skillMap.unattributedAttemptCount,
                             ATTEMPT_PLURAL_FORMS
                         )}{" "}
-                        не отнесены к навыку: упражнение удалено из библиотеки
+                        {inTeam ? t.unassignedStage : "не отнесены к навыку: упражнение удалено из библиотеки"}
                     </li>
                 )}
             </ul>

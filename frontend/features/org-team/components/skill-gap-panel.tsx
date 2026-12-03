@@ -114,6 +114,7 @@ export function SkillGapPanel({ skillGaps, windowDays }: SkillGapPanelProps) {
                         <SkillGapCard
                             key={gap.stageKey}
                             gap={gap}
+                            showSkillDetails={workspace === "/org"}
                             maximumAccuracyPercentForGap={skillGaps.maximumAccuracyPercentForGap}
                             onGenerate={handleGenerate}
                             onDismiss={setGapPendingDismissal}

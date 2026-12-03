@@ -16,7 +16,13 @@ vi.mock("@/features/team/components/team-directory", () => ({ TeamDirectory: () 
 vi.mock("@/features/skills/hooks/use-progress-summary", () => ({
     useProgressSummary: () => ({ data: { completedLessonCount: 7, completedSkillCount: 1, totalSkillCount: 2, averageExerciseScore: null } }),
 }));
-vi.mock("@/features/skills/hooks/use-skill-tree", () => ({ useSkills: () => ({ data: [] }) }));
+vi.mock("@/features/skills/hooks/use-course-path", () => ({
+    useCoursePath: () => ({
+        course: { skillId: "course", slug: "sales-basics", title: "First conversation" },
+        blocks: [{ topicId: "opening", number: 1, title: "Opening", lessons: [{ status: "completed" }, { status: "available" }] }],
+        lessons: { data: [{ status: "completed" }, { status: "available" }] },
+    }),
+}));
 
 function signIn(orgRole: OrgRole) {
     useAuthStore.setState({
@@ -35,6 +41,9 @@ describe("Team workspace", () => {
         assignments.personal.mockReturnValue({ data: [], isPending: false, isFetchedAfterMount: true });
         const view = render(<TeamPage />);
         expect(screen.getByText("7")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Block 1 · Opening" })).toHaveAttribute("href", "/tree?skill=sales-basics&block=opening");
+        expect(screen.getByText("1 / 2")).toBeInTheDocument();
+        expect(screen.queryByText(/skills mastered|progress by skill/i)).toBeNull();
         expect(screen.getByText("—")).toBeTruthy();
         expect(screen.getByRole("link", { name: "My homework" })).toHaveAttribute("href", "/team/homework");
         expect(assignments.personal).not.toHaveBeenCalled();
@@ -52,6 +61,7 @@ describe("Team workspace", () => {
         ] });
         render(<TeamPage />);
         expect(screen.getByText("25%")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Results by sales stage" })).toHaveAttribute("href", "/team/manage");
         expect(screen.getByRole("link", { name: "Assign work" }).getAttribute("href")).toBe("/team/manage/assignments/new");
         expect(assignments.personal).not.toHaveBeenCalled();
     });
