@@ -22,6 +22,7 @@ import { FreeTextExercise } from "@/features/exercise/components/free-text-exerc
 import { TheoryLessonPlayer } from "@/features/exercise/components/theory-lesson-player";
 import type { TheoryCardContent } from "@/features/exercise/types/theory-card";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
+import { useGuidebookCopy } from "@/features/skills/constants/guidebook-copy";
 import { Icon } from "@/shared/components/icon";
 import { ErrorState } from "@/shared/components/error-state";
 
@@ -42,6 +43,7 @@ type SessionPhase = "first" | "review";
 interface SessionFlowProps {
     lessonId: string;
     exitHref: string;
+    practiceOnly: boolean;
 }
 
 // The exit action must always land on the lesson's skill/lesson list, never on whatever
@@ -57,16 +59,18 @@ interface QueuedExercise {
     queueKey: string;
 }
 
-function formatSessionDuration(totalSeconds: number): string {
+function formatSessionDuration(totalSeconds: number, asClock: boolean): string {
     const minutes = Math.floor(totalSeconds / 60);
     const seconds = totalSeconds % 60;
+    if (asClock) return `${minutes}:${String(seconds).padStart(2, "0")}`;
     if (minutes === 0) return `${seconds} сек`;
     return `${minutes} мин ${seconds} сек`;
 }
 
-function SessionFlow({ lessonId, exitHref }: SessionFlowProps) {
+function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
+    const guidebook = useGuidebookCopy();
     const router = useRouter();
-    const { data: exercises, isLoading } = useExercisesForLesson(lessonId);
+    const { data: exercises, isLoading } = useExercisesForLesson(lessonId, practiceOnly);
     const submitExerciseMutation = useSubmitExercise();
     const [sessionStartTime] = useState(Date.now);
     const [sessionEndTime, setSessionEndTime] = useState(0);
@@ -204,14 +208,14 @@ function SessionFlow({ lessonId, exitHref }: SessionFlowProps) {
                     <button
                         className="icon-btn"
                         onClick={() => router.push(exitHref)}
-                        aria-label="Выйти"
+                        aria-label={practiceOnly ? guidebook.backToTechnique : "Выйти"}
                         style={{ flex: "none" }}
                     >
                         <Icon name="close" size={20} />
                     </button>
                 </div>
                 <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink-3)" }}>
-                    Упражнения не найдены
+                    {practiceOnly ? guidebook.practiceEmpty : "Упражнения не найдены"}
                 </div>
             </div>
         );
@@ -233,6 +237,7 @@ function SessionFlow({ lessonId, exitHref }: SessionFlowProps) {
         return (
             <CompletionScreen
                 accuracyPercent={accuracyPercent}
+                techniquePractice={practiceOnly}
                 durationSeconds={sessionDurationSeconds}
                 onBack={() => router.push(exitHref)}
             />
@@ -259,14 +264,14 @@ function SessionFlow({ lessonId, exitHref }: SessionFlowProps) {
                     <button
                         className="icon-btn"
                         onClick={() => router.push(exitHref)}
-                        aria-label="Выйти"
+                        aria-label={practiceOnly ? guidebook.backToTechnique : "Выйти"}
                         style={{ flex: "none" }}
                     >
                         <Icon name="close" size={20} />
                     </button>
                 </div>
                 <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink-3)" }}>
-                    Упражнения не найдены
+                    {practiceOnly ? guidebook.practiceEmpty : "Упражнения не найдены"}
                 </div>
             </div>
         );
@@ -279,7 +284,7 @@ function SessionFlow({ lessonId, exitHref }: SessionFlowProps) {
                 <button
                     className="icon-btn"
                     onClick={() => router.push(exitHref)}
-                    aria-label="Выйти"
+                    aria-label={practiceOnly ? guidebook.backToTechnique : "Выйти"}
                     style={{ flex: "none" }}
                 >
                     <Icon name="close" size={20} />
@@ -484,6 +489,7 @@ function Confetti() {
 }
 
 interface CompletionScreenProps {
+    techniquePractice?: boolean;
     accuracyPercent?: number;
     durationSeconds: number;
     onBack: () => void;
@@ -491,7 +497,8 @@ interface CompletionScreenProps {
     heading?: string;
 }
 
-function CompletionScreen({ accuracyPercent, durationSeconds, onBack, eyebrow = "Урок завершён", heading = "Отличная работа!" }: CompletionScreenProps) {
+function CompletionScreen({ accuracyPercent, durationSeconds, onBack, eyebrow = "Урок завершён", heading = "Отличная работа!", techniquePractice = false }: CompletionScreenProps) {
+    const guidebook = useGuidebookCopy();
     // Enter presses the primary CTA ("Вернуться к пути").
     useEnterAction(onBack);
 
@@ -509,10 +516,10 @@ function CompletionScreen({ accuracyPercent, durationSeconds, onBack, eyebrow = 
                     className="eyebrow"
                     style={{ justifyContent: "center", marginBottom: 8 }}
                 >
-                    {eyebrow}
+                    {techniquePractice ? guidebook.title : eyebrow}
                 </div>
                 <h1 className="h1" style={{ margin: "0 0 28px", fontSize: 26, letterSpacing: "-0.02em" }}>
-                    {heading}
+                    {techniquePractice ? guidebook.practiceComplete : heading}
                 </h1>
 
                 {/* Stat grid — accuracy / time */}
@@ -521,14 +528,14 @@ function CompletionScreen({ accuracyPercent, durationSeconds, onBack, eyebrow = 
                         <div className="cs">
                             <Icon name="target" size={22} style={{ color: "var(--success)" }} />
                             <b>{accuracyPercent}%</b>
-                            <span>точность</span>
+                            <span>{techniquePractice ? guidebook.accuracy : "точность"}</span>
                         </div>
                     )}
                     {durationSeconds > 0 && (
                         <div className="cs">
                             <Icon name="clock" size={22} style={{ color: "var(--violet)" }} />
-                            <b>{formatSessionDuration(durationSeconds)}</b>
-                            <span>время</span>
+                            <b>{formatSessionDuration(durationSeconds, techniquePractice)}</b>
+                            <span>{techniquePractice ? guidebook.duration : "время"}</span>
                         </div>
                     )}
                 </div>
@@ -539,7 +546,7 @@ function CompletionScreen({ accuracyPercent, durationSeconds, onBack, eyebrow = 
                     style={{ marginTop: 28 }}
                     onClick={onBack}
                 >
-                    Вернуться к пути
+                    {techniquePractice ? guidebook.backToTechnique : "Вернуться к пути"}
                     <Icon name="arrow-right" size={18} />
                 </button>
             </div>
@@ -685,9 +692,14 @@ function TheoryLessonFlow({ exercises, exitHref }: { exercises: ExerciseData[]; 
 
 function SessionRouter({ lessonId }: { lessonId: string }) {
     const router = useRouter();
-    const { data: exercises, isLoading, isLoadingError, refetch } = useExercisesForLesson(lessonId);
     const searchParams = useSearchParams();
-    const exitHref = resolveExitHref(searchParams.get("exit"));
+    const technique = searchParams.get("technique");
+    const practiceOnly = Boolean(technique);
+    const guidebook = useGuidebookCopy();
+    const exitHref = technique
+        ? `/guidebook?${new URLSearchParams({ technique })}`
+        : resolveExitHref(searchParams.get("exit"));
+    const { data: exercises, isLoading, isLoadingError, refetch } = useExercisesForLesson(lessonId, practiceOnly);
 
     if (isLoading) return <SessionLoader />;
 
@@ -704,7 +716,7 @@ function SessionRouter({ lessonId }: { lessonId: string }) {
                     <button
                         className="icon-btn"
                         onClick={() => router.push(exitHref)}
-                        aria-label="Выйти"
+                        aria-label={practiceOnly ? guidebook.backToTechnique : "Выйти"}
                         style={{ flex: "none" }}
                     >
                         <Icon name="close" size={20} />
@@ -712,8 +724,9 @@ function SessionRouter({ lessonId }: { lessonId: string }) {
                 </div>
                 <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <ErrorState
-                        title="Не удалось загрузить урок"
-                        message="Проверь подключение и попробуй снова."
+                        title={practiceOnly ? guidebook.practiceError : "Не удалось загрузить урок"}
+                        message={practiceOnly ? guidebook.retryHint : "Проверь подключение и попробуй снова."}
+                        retryLabel={practiceOnly ? guidebook.retry : undefined}
                         onRetry={() => refetch()}
                     />
                 </div>
@@ -726,7 +739,7 @@ function SessionRouter({ lessonId }: { lessonId: string }) {
 
     if (isTheoryLesson) return <TheoryLessonFlow exercises={exercises} exitHref={exitHref} />;
 
-    return <SessionFlow lessonId={lessonId} exitHref={exitHref} />;
+    return <SessionFlow key={`${lessonId}/${technique ?? ""}`} lessonId={lessonId} exitHref={exitHref} practiceOnly={practiceOnly} />;
 }
 
 export default function SessionPage({ params }: SessionPageProps) {
