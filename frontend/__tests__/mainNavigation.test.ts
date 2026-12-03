@@ -1,10 +1,10 @@
 import { renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { useMainNavigation } from "@/features/layout/hooks/use-main-navigation";
 import { useAuthStore } from "@/shared/stores/auth-store";
 
 describe("main navigation", () => {
-    afterEach(() => useAuthStore.setState({ authenticatedUser: null }));
+    beforeEach(() => useAuthStore.setState({ authenticatedUser: null }));
 
     it("puts the team in the third slot and moves companies to the secondary links for members", () => {
         useAuthStore.setState({ authenticatedUser: {
