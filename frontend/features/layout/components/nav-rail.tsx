@@ -8,6 +8,10 @@ import { isOrganizationStaff, useAuthStore } from "@/shared/stores/auth-store";
 import { useFriendRequests } from "@/features/friends/hooks/use-friends";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 
+import { UserAvatar } from "@/shared/components/user-avatar";
+import { useProfile } from "@/features/profile/hooks/use-profile";
+import { useHydrated } from "@/shared/hooks/use-hydrated";
+
 interface RailItem {
     href: string;
     icon: IconName;
@@ -27,22 +31,14 @@ const RAIL_ITEMS: RailItem[] = [
     { href: "/friends",   icon: "users",     label: "Друзья" },
 ];
 
-function getInitials(name: string): string {
-    return name
-        .split(" ")
-        .map((part) => part[0] ?? "")
-        .join("")
-        .toUpperCase()
-        .slice(0, 2);
-}
-
 export function NavRail() {
     const pathname = usePathname();
     const { authenticatedUser } = useAuthStore();
     const { data: friendRequests } = useFriendRequests();
 
-    const displayName = authenticatedUser?.displayName ?? "U";
-    const initials = getInitials(displayName);
+    const { data: profile, dataUpdatedAt } = useProfile();
+    const avatarUrl = profile?.avatarUrl ? `${profile.avatarUrl}?v=${dataUpdatedAt}` : undefined;
+    const profileLabel = useHydrated() && navigator.language.toLowerCase().startsWith("en") ? "Profile" : "Профиль";
 
     const incomingRequestCount =
         friendRequests?.filter((r) => r.direction === "incoming").length ?? 0;
@@ -61,10 +57,17 @@ export function NavRail() {
                 href="/profile"
                 className="rail-avatar"
                 data-active={onProfile}
-                title="Профиль"
-                aria-label="Профиль"
+                title={profileLabel}
+                aria-label={profileLabel}
+                aria-current={onProfile ? "page" : undefined}
             >
-                <span className="rail-avatar-inner">{initials}</span>
+                <UserAvatar
+                    key={avatarUrl}
+                    avatarUrl={avatarUrl}
+                    seed={authenticatedUser?.id ?? "default"}
+                    size={36}
+                    className="size-full! rounded-[10px]! [&_svg]:size-full"
+                />
             </Link>
 
             {/* Divider */}

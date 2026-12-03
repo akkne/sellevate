@@ -15,7 +15,7 @@ internal static class AvatarObjectKeys
 
     public static string DefaultAvatarFileName(int catalogIndex) => $"avatar-{catalogIndex:00}.png";
 
-    public static string ForDefaultAvatar(int catalogIndex) => $"defaults/{DefaultAvatarFileName(catalogIndex)}";
+    public static string ForDefaultAvatar(int catalogIndex) => $"defaults/portraits-v1/{DefaultAvatarFileName(catalogIndex)}";
 
     public static string ForUploadedAvatar(Guid userId, string fileExtension)
         => $"users/{userId}/avatar{fileExtension}";
