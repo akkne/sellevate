@@ -19,8 +19,11 @@ export function TeamDashboard({ homework = false }: { homework?: boolean }) {
     return (
         <div className="mx-auto max-w-6xl px-4 py-6 text-ink sm:px-8 sm:py-10 lg:px-12">
             <header className="mb-7 border-b border-line pb-6">
-                {user?.orgName && <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink-3"><Icon name="briefcase" size={16} />{user.orgName}</p>}
-                <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{t.myTeam}</h1>
+                {user?.orgName && <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-ink-3"><Icon name="building" size={16} className="shrink-0" />{user.orgName}</p>}
+                <h1 className="flex items-center gap-3 text-4xl font-bold tracking-tight sm:text-5xl">
+                    <Icon name="briefcase" size="2xl" className="shrink-0" />
+                    {t.myTeam}
+                </h1>
                 {user?.orgId && !isLeader && (
                     <nav aria-label={t.myTeam} className="mt-5 flex gap-2">
                         {([[t.overview, "/team", !homework], [t.homeworkTab, "/team/homework", homework]] as const).map(([label, href, current]) => (

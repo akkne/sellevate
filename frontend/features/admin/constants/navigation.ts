@@ -23,7 +23,7 @@ export interface PlatformNavigationItem {
  * retired mechanic. Do not re-add either entry without re-opening that decision.
  */
 export const PLATFORM_NAVIGATION_ITEMS: PlatformNavigationItem[] = [
-    { href: "/admin/organizations", label: "Organizations", icon: "briefcase" },
+    { href: "/admin/organizations", label: "Organizations", icon: "building" },
     { href: "/admin/demo-requests", label: "Demo requests", icon: "send" },
     { href: "/admin/import", label: "Bundle Import", icon: "grid" },
     { href: "/admin/skills", label: "Skills", icon: "target" },

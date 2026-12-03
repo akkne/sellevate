@@ -27,7 +27,7 @@ export const ORGANIZATION_NAVIGATION_ITEMS: OrganizationNavigationItem[] = [
     { href: "/org/dialogs", label: "Разговоры", icon: "message" },
     { href: "/org/reviews", label: "Спорные оценки", icon: "warning", badge: "reviews" },
     { href: "/org/content", label: "Контент", icon: "layers", badge: "staleContent" },
-    { href: "/org/profile", label: "Профиль компании", icon: "briefcase" },
+    { href: "/org/profile", label: "Профиль компании", icon: "building" },
     { href: "/org/program", label: "Программа", icon: "book" },
     { href: "/org/people", label: "Люди", icon: "users" },
     { href: "/org/usage", label: "Расход ИИ", icon: "zap" },

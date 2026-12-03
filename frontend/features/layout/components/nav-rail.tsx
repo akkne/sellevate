@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
-import type { IconName } from "@/shared/components/icon";
-import { useTeamCopy } from "@/features/team/hooks/use-team-copy";
+import { useMainNavigation } from "@/features/layout/hooks/use-main-navigation";
 import { useAuthStore } from "@/shared/stores/auth-store";
 import { useFriendRequests } from "@/features/friends/hooks/use-friends";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
@@ -12,25 +11,6 @@ import { NotificationBell } from "@/features/notifications/components/notificati
 import { UserAvatar } from "@/shared/components/user-avatar";
 import { useProfile } from "@/features/profile/hooks/use-profile";
 import { useHydrated } from "@/shared/hooks/use-hydrated";
-
-interface RailItem {
-    href: string;
-    icon: IconName;
-    label: string;
-}
-
-/// Discuss is deliberately absent here and from <c>MobileTopbar</c>: the forum is hidden
-/// from the product's navigation, the same way gamification was. Nothing about it was
-/// deleted — the `/discuss` routes, the social-service endpoints and the admin panel's
-/// moderation section all still work — so restoring it is one line in each of the two
-/// navigation components. Do not re-add it without being asked.
-const RAIL_ITEMS: RailItem[] = [
-    { href: "/tree",      icon: "compass",   label: "Путь" },
-    { href: "/dialog",    icon: "message",   label: "Практика" },
-    { href: "/companies", icon: "briefcase", label: "Компании" },
-    { href: "/guidebook", icon: "book",      label: "Справочник" },
-    { href: "/friends",   icon: "users",     label: "Друзья" },
-];
 
 export function NavRail() {
     const pathname = usePathname();
@@ -45,10 +25,7 @@ export function NavRail() {
 
     const onProfile = pathname.startsWith("/profile");
 
-    const t = useTeamCopy();
-    const items = authenticatedUser?.orgId
-        ? [...RAIL_ITEMS, { href: "/team", icon: "team" as const, label: t.team }]
-        : RAIL_ITEMS;
+    const { rail } = useMainNavigation();
 
     return (
         <aside className="rail" aria-label="Навигация">
@@ -74,7 +51,7 @@ export function NavRail() {
             <span className="rail-divider" aria-hidden="true" />
 
             {/* Main nav items */}
-            {items.map((item) => {
+            {rail.map((item) => {
                 const isActive = pathname.startsWith(item.href);
                 const isFriends = item.href === "/friends";
                 return (

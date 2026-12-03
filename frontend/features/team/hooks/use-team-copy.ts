@@ -1,7 +1,7 @@
 import { useHydrated } from "@/shared/hooks/use-hydrated";
 
 const ru = {
-    team: "Команда", myTeam: "Моя команда", directory: "Состав команды", people: "Сотрудники",
+    companies: "Компании", myTeam: "Моя команда", directory: "Состав команды", people: "Сотрудники",
     leaders: "Руководители", colleagues: "Коллеги", employee: "Сотрудник", leader: "Руководитель",
     you: "Вы", contact: "Написать", contactLeader: "Написать руководителю", opening: "Открываем чат…",
     noLeader: "В команде пока нет руководителя.", noColleagues: "Других сотрудников пока нет.",
@@ -21,7 +21,7 @@ const ru = {
     locale: "ru-RU", content: { lesson_version: "Перейти к уроку", dialog_scenario: "Начать практику", reference_material: "Читать материал" },
 };
 const en: typeof ru = {
-    team: "Team", myTeam: "My team", directory: "Team directory", people: "People",
+    companies: "Companies", myTeam: "My team", directory: "Team directory", people: "People",
     leaders: "Team leads", colleagues: "Colleagues", employee: "Team member", leader: "Team lead",
     you: "You", contact: "Message", contactLeader: "Message team lead", opening: "Opening chat…",
     noLeader: "Your team has no lead yet.", noColleagues: "There are no other team members yet.",

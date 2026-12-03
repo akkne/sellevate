@@ -68,6 +68,7 @@ type IconName =
     | "warning"
     | "send"
     | "forum"
+    | "building"
     | "briefcase";
 
 export type { IconName };
@@ -394,6 +395,13 @@ export function Icon({
                     <path d="M16 8h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2v3l-3-3h-4a2 2 0 0 1-2-2" />
                 </svg>
             );
+        case "building":
+            return (
+                <svg {...svgProps}>
+                    <rect x="5" y="3" width="14" height="18" rx="2" />
+                    <path d="M9 7h1m4 0h1M9 11h1m4 0h1M10 21v-5h4v5" />
+                </svg>
+            );
         case "briefcase":
             return (
                 <svg {...svgProps}>
@@ -451,5 +459,6 @@ export const ICON_NAMES = {
     warning: "warning",
     send: "send",
     forum: "forum",
+    building: "building",
     briefcase: "briefcase",
 } as const;
