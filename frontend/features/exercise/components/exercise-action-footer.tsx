@@ -18,6 +18,7 @@ interface ExerciseActionFooterProps {
      * needing its own copy (docs/AUDIT_SILENT_WRITES.md W-2).
      */
     submitError?: Error | null;
+    errorMessage?: string;
 }
 
 /**
@@ -32,6 +33,7 @@ export function ExerciseActionFooter({
     isSubmitting,
     keyboardHint,
     submitError,
+    errorMessage = "Произошла ошибка при проверке. Попробуй ещё раз.",
 }: ExerciseActionFooterProps) {
     const disabled = !canSubmit || isSubmitting;
 
@@ -52,7 +54,7 @@ export function ExerciseActionFooter({
             {submitError && (
                 <div className="session-foot-inner" style={{ paddingBottom: 10 }}>
                     <p style={{ margin: 0, fontSize: 13, color: "var(--heart)" }} role="alert">
-                        Произошла ошибка при проверке. Попробуй ещё раз.
+                        {errorMessage}
                     </p>
                 </div>
             )}
@@ -75,6 +77,7 @@ export function ExerciseActionFooter({
                     )}
                     <button
                         className="btn btn-primary btn-lg"
+                        aria-label={submitLabel}
                         onClick={onSubmit}
                         disabled={disabled}
                         style={disabled ? { opacity: 0.5, pointerEvents: "none" } : undefined}

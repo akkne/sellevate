@@ -56,6 +56,8 @@ const ru = {
     skillError: "Не удалось загрузить навыки",
     retry: "Повторить",
     retryHint: "Проверь подключение и попробуй ещё раз.",
+    continueLesson: "Дальше",
+    saveProgressError: "Не удалось сохранить прогресс. Попробуй ещё раз.",
     seenError: "Не удалось сохранить отметку о прочтении.",
 };
 
@@ -111,6 +113,8 @@ const en: GuidebookCopy = {
     skillError: "Couldn’t load skills",
     retry: "Try again",
     retryHint: "Check your connection and try again.",
+    continueLesson: "Continue",
+    saveProgressError: "Couldn’t save your progress. Try again.",
     seenError: "Couldn’t save your reading progress.",
 };
 

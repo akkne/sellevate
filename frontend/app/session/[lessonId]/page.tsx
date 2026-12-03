@@ -21,6 +21,8 @@ import { RewriteExercise } from "@/features/exercise/components/rewrite-exercise
 import { AiDialogueExercise } from "@/features/exercise/components/ai-dialogue-exercise";
 import { EvaluateCallExercise } from "@/features/exercise/components/evaluate-call-exercise";
 import { FreeTextExercise } from "@/features/exercise/components/free-text-exercise";
+import { TheoryCardView } from "@/features/exercise/components/theory-card-view";
+import { ExerciseActionFooter } from "@/features/exercise/components/exercise-action-footer";
 import { TheoryLessonPlayer } from "@/features/exercise/components/theory-lesson-player";
 import type { TheoryCardContent } from "@/features/exercise/types/theory-card";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
@@ -98,7 +100,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     const activeQueue = phase === "review" ? reviewQueue : exerciseQueue;
     const currentQueued = activeQueue[currentQueueIndex];
     const currentExercise = currentQueued?.exercise;
-    const originalExerciseCount = exercises?.length ?? 0;
+    const practiceCount = exerciseQueue.filter(({ exercise }) => exercise.type !== ExerciseTypes.TheoryCard).length;
     const progressPercent = activeQueue.length > 0 ? Math.round((currentQueueIndex / activeQueue.length) * 100) : 0;
 
     function handleExerciseSubmit(answer: unknown) {
@@ -235,7 +237,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     // Completion screen
     if (sessionState === "complete") {
         const sessionDurationSeconds = Math.round((sessionEndTime - sessionStartTime) / 1000);
-        const accuracyPercent = originalExerciseCount > 0 ? Math.round((correctAnswerCount / originalExerciseCount) * 100) : 100;
+        const accuracyPercent = practiceCount > 0 ? Math.round((correctAnswerCount / practiceCount) * 100) : 100;
 
         return (
             <CompletionScreen
@@ -328,6 +330,22 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
                 }}
             >
                 <div className="exercise" style={{ maxWidth: 900 }}>
+                    {currentExercise.type === ExerciseTypes.TheoryCard && (
+                        <>
+                            <TheoryCardView content={currentExercise.content as TheoryCardContent} />
+                            <ExerciseActionFooter
+                                canSubmit
+                                isSubmitting={submitExerciseMutation.isPending}
+                                submitLabel={guidebook.continueLesson}
+                                submitError={submitExerciseMutation.error}
+                                errorMessage={guidebook.saveProgressError}
+                                onSubmit={() => submitExerciseMutation.mutate(
+                                    { exerciseId: currentExercise.exerciseId, answer: {} },
+                                    { onSuccess: advanceToNext },
+                                )}
+                            />
+                        </>
+                    )}
                     {currentExercise.type === ExerciseTypes.ChooseOption && (
                         <ChooseOptionExercise
                             key={currentQueued.queueKey}
