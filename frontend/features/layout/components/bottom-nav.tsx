@@ -3,26 +3,21 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
-
-const NAV_ITEMS = [
-    { href: "/tree",      icon: "compass",   label: "Путь" },
-    { href: "/dialog",    icon: "message",   label: "Практика" },
-    { href: "/companies", icon: "briefcase", label: "Компании" },
-    { href: "/friends",   icon: "users",     label: "Друзья" },
-    { href: "/profile",   icon: "user",      label: "Профиль" },
-] as const satisfies { href: string; icon: import("@/shared/components/icon").IconName; label: string }[];
+import { useMainNavigation } from "@/features/layout/hooks/use-main-navigation";
 
 export function BottomNav() {
     const currentPathname = usePathname();
+    const { bottom } = useMainNavigation();
 
     return (
         <nav className="bottom-nav md:hidden">
-            {NAV_ITEMS.map((navItem) => {
+            {bottom.map((navItem) => {
                 const isActive = currentPathname.startsWith(navItem.href);
                 return (
                     <Link
                         key={navItem.href}
                         href={navItem.href}
+                        aria-current={isActive ? "page" : undefined}
                         className={isActive ? "active" : undefined}
                     >
                         <Icon

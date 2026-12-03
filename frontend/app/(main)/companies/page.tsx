@@ -117,7 +117,7 @@ export default function CompaniesPage() {
                 ) : (
                     <div className="empty">
                         <div className="ic">
-                            <Icon name="briefcase" size="lg" />
+                            <Icon name="building" size="lg" />
                         </div>
                         <h3 className="h3" style={{ marginBottom: 8 }}>Пока нет ни одной компании</h3>
                         <p className="small">
