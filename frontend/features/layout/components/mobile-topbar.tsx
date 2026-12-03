@@ -1,5 +1,7 @@
 "use client";
 
+import { useTeamCopy } from "@/features/team/hooks/use-team-copy";
+import { useAuthStore } from "@/shared/stores/auth-store";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
@@ -16,6 +18,10 @@ const TOPBAR_LINKS = [
 export function MobileTopbar() {
     const currentPathname = usePathname();
 
+    const t = useTeamCopy();
+    const orgId = useAuthStore(state => state.authenticatedUser?.orgId);
+    const links = orgId ? [{ href: "/team", icon: "team" as const, label: t.team }, ...TOPBAR_LINKS] : TOPBAR_LINKS;
+
     return (
         <header className="mobile-topbar" aria-label="Верхняя панель">
             <Link href="/tree" aria-label="На главную">
@@ -23,7 +29,7 @@ export function MobileTopbar() {
             </Link>
 
             <div className="mobile-topbar-actions">
-                {TOPBAR_LINKS.map((topbarLink) => (
+                {links.map((topbarLink) => (
                     <Link
                         key={topbarLink.href}
                         href={topbarLink.href}

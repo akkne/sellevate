@@ -551,21 +551,13 @@ public class SocialTenantIsolationIntegrationTests
         await new MongoClient(LocalSocialStoreTestSettings.MongoConnectionString())
             .DropDatabaseAsync(LocalSocialStoreTestSettings.MongoDatabaseName);
 
-        var organizationAConversation = new ChatConversation
-        {
-            ParticipantIds = SortedParticipants(),
-            CreatedAt = DateTime.UtcNow
-        };
-        await CreateConversationRepository(OrganizationAId).InsertAsync(organizationAConversation);
-        _organizationAConversationId = organizationAConversation.Id;
-
-        var organizationBConversation = new ChatConversation
-        {
-            ParticipantIds = SortedParticipants(),
-            CreatedAt = DateTime.UtcNow
-        };
-        await CreateConversationRepository(OrganizationBId).InsertAsync(organizationBConversation);
-        _organizationBConversationId = organizationBConversation.Id;
+        var conversations = await Task.WhenAll(
+            CreateConversationRepository(OrganizationAId).OpenAsync(SortedParticipants()),
+            CreateConversationRepository(OrganizationAId).OpenAsync(SortedParticipants()));
+        conversations[0].Id.Should().Be(conversations[1].Id);
+        _organizationAConversationId = conversations[0].Id;
+        var other = await CreateConversationRepository(OrganizationBId).OpenAsync(SortedParticipants());
+        _organizationBConversationId = other.Id;
     }
 
     private static SocialDbContext CreateAdminContext()

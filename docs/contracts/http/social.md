@@ -16,6 +16,7 @@
 | GET | `/chat/conversations/{conversationId}/messages` | JWT, Контекст организации |
 | POST | `/chat/conversations/{conversationId}/messages` | JWT, Контекст организации |
 | POST | `/chat/conversations/{conversationId}/read` | JWT, Контекст организации |
+| POST | `/chat/team-conversations` | JWT, Контекст организации |
 | DELETE | `/discuss/photos/{photoId}` | JWT, Контекст организации |
 | GET | `/discuss/photos/{photoId}/content` | Публичный, Контекст организации |
 | POST | `/discuss/replies/{replyId}/photos` | JWT, Контекст организации |

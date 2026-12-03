@@ -54,6 +54,7 @@
 | `/settings` | Приложение | [Страница](../frontend/app/%28main%29/settings/page.tsx) |
 | `/skill/[id]/map` | Приложение | [Страница](../frontend/app/%28main%29/skill/%5Bid%5D/map/page.tsx) |
 | `/skill/[id]` | Приложение | [Страница](../frontend/app/%28main%29/skill/%5Bid%5D/page.tsx) |
+| `/team` | Приложение | [Страница](../frontend/app/%28main%29/team/page.tsx) |
 | `/tree` | Приложение | [Страница](../frontend/app/%28main%29/tree/page.tsx) |
 | `/org/assignments/[assignmentId]` | Организация | [Страница](../frontend/app/%28org%29/org/assignments/%5BassignmentId%5D/page.tsx) |
 | `/org/assignments/new` | Организация | [Страница](../frontend/app/%28org%29/org/assignments/new/page.tsx) |

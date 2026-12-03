@@ -6,7 +6,7 @@ using Sellevate.Social.Features.Friends.Services.Implementation;
 namespace Sellevate.Social.Features.Friends;
 
 /// <summary>
-/// Registers friends and chat, which ship together because chat's precondition is a friendship.
+/// Registers friend and conversation services.
 ///
 /// <para>
 /// Phase 40.13. Every registration here is scoped, and the chat repository especially: it takes

@@ -25,7 +25,8 @@ namespace Sellevate.Social.Features.Chat.Services.Implementation;
 internal sealed class ChatService(
     IChatConversationRepository conversations,
     SocialDbContext databaseContext,
-    ISocialEventPublisher eventPublisher) : IChatService
+    ISocialEventPublisher eventPublisher,
+    ITeamChatAccess teamChatAccess) : IChatService
 {
     /// <summary>
     /// Opens the conversation between two accepted friends, creating it on first use. Without the
@@ -41,27 +42,28 @@ internal sealed class ChatService(
 
         await ValidateFriendshipExistsAsync(userId, friendUserId, cancellationToken);
 
-        var sortedParticipantIds = BuildSortedParticipantIds(userId, friendUserId);
+        return await OpenConversationAsync(userId, friendUserId, cancellationToken);
+    }
 
-        var existingConversation = await conversations.FindByParticipantsAsync(
-            sortedParticipantIds, cancellationToken);
-
-        if (existingConversation is not null)
+    public async Task<ChatConversationSummaryDto> GetOrCreateTeamConversationAsync(
+        Guid userId, Guid colleagueId, CancellationToken cancellationToken)
+    {
+        if (!await teamChatAccess.CanContactAsync(userId, colleagueId, cancellationToken))
         {
-            var friendDisplayName = await GetUserDisplayNameAsync(friendUserId, cancellationToken);
-            return MapToConversationSummary(existingConversation, friendUserId, friendDisplayName);
+            throw new UnauthorizedAccessException();
         }
 
-        var newConversation = new ChatConversation
-        {
-            ParticipantIds = sortedParticipantIds,
-            CreatedAt = DateTime.UtcNow
-        };
+        return await OpenConversationAsync(userId, colleagueId, cancellationToken);
+    }
 
-        await conversations.InsertAsync(newConversation, cancellationToken);
+    private async Task<ChatConversationSummaryDto> OpenConversationAsync(
+        Guid userId, Guid friendUserId, CancellationToken cancellationToken)
+    {
+        var sortedParticipantIds = BuildSortedParticipantIds(userId, friendUserId);
 
-        var newFriendDisplayName = await GetUserDisplayNameAsync(friendUserId, cancellationToken);
-        return MapToConversationSummary(newConversation, friendUserId, newFriendDisplayName);
+        var conversation = await conversations.OpenAsync(sortedParticipantIds, cancellationToken);
+        var displayName = await GetUserDisplayNameAsync(friendUserId, cancellationToken);
+        return MapToConversationSummary(conversation, friendUserId, displayName);
     }
 
     /// <summary>

@@ -398,6 +398,8 @@ services:
       - Storage__S3__Endpoint=http://minio:9000
       - Storage__S3__AccessKey=${MINIO_ROOT_USER}
       - Storage__S3__SecretKey=${MINIO_ROOT_PASSWORD}
+      - IdentityService__BaseUrl=http://identity:8080
+      - InternalAuth__ServiceSecret=${INTERNAL_SERVICE_SECRET}
       - Storage__S3__Bucket=sellevate-social
     depends_on:
       postgres:

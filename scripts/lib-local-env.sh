@@ -178,6 +178,8 @@ export_gamification_env() {
 # Mongo (chat_conversations) and MinIO (Discuss photos), keeps a local UserReplica from
 # user.* events, and produces friend.request.* / chat.message.sent to Kafka.
 export_social_env() {
+  export IdentityService__BaseUrl="http://localhost:${LOCAL_IDENTITY_PORT}"
+  export InternalAuth__ServiceSecret="${INTERNAL_SERVICE_SECRET:-}"
   export ASPNETCORE_ENVIRONMENT="Development"
   export ASPNETCORE_URLS="http://localhost:${LOCAL_SOCIAL_PORT}"
 

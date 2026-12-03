@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Social.Features.Chat.Models;
@@ -26,10 +29,8 @@ namespace Sellevate.Social.Features.Chat.Services.Implementation;
 /// This matters more here than anywhere else in Phase 40. A chat message is one person writing to
 /// another; a conversation that crosses the organization boundary is the most visible possible
 /// failure of multi-tenancy, and Mongo offers nothing to catch it. The second line of defence is
-/// upstream and structural rather than in this class: <c>ChatService</c> refuses to open a
-/// conversation between two people who are not accepted friends, and friendship rows are
-/// Postgres-side tenant data behind an RLS policy — so a conversation that cannot be started
-/// cross-tenant is one that cannot exist.
+/// upstream: opening a conversation requires a tenant-scoped accepted friendship or a pair
+/// of active members verified by Identity, one of whom leads the organization.
 /// </para>
 ///
 /// <para>
@@ -60,7 +61,7 @@ internal sealed class ChatConversationRepository : IChatConversationRepository
         CancellationToken cancellationToken = default)
     {
         var filter = Builders<ChatConversation>.Filter.And(
-            TenantReadFilter(),
+            TenantWriteFilter(),
             Builders<ChatConversation>.Filter.Eq(
                 conversation => conversation.ParticipantIds, sortedParticipantIds.ToList()));
 
@@ -88,17 +89,31 @@ internal sealed class ChatConversationRepository : IChatConversationRepository
         return await _conversations.Find(filter).Sort(sort).ToListAsync(cancellationToken);
     }
 
-    public async Task InsertAsync(ChatConversation conversation, CancellationToken cancellationToken = default)
+    public async Task<ChatConversation> OpenAsync(IReadOnlyList<Guid> sortedParticipantIds, CancellationToken cancellationToken = default)
     {
-        var organizationId = RequireOrganizationId();
-
-        if (conversation.OrganizationId != Guid.Empty && conversation.OrganizationId != organizationId)
+        var existing = await FindByParticipantsAsync(sortedParticipantIds, cancellationToken);
+        if (existing is not null)
         {
-            throw new CrossTenantWriteException(nameof(ChatConversation), organizationId);
+            return existing;
         }
 
-        conversation.OrganizationId = organizationId;
-        await _conversations.InsertOneAsync(conversation, cancellationToken: cancellationToken);
+        var organizationId = RequireOrganizationId();
+        var key = $"{organizationId:D}/{string.Join("/", sortedParticipantIds)}";
+        var digest = SHA256.HashData(Encoding.UTF8.GetBytes(key));
+        var conversationId = new ObjectId(digest[..12]).ToString();
+        var filter = TenantWriteFilter() & Builders<ChatConversation>.Filter.Eq(row => row.Id, conversationId)
+            & Builders<ChatConversation>.Filter.Eq(row => row.ParticipantIds, sortedParticipantIds.ToList());
+        var update = Builders<ChatConversation>.Update.SetOnInsert(row => row.CreatedAt, DateTime.UtcNow);
+        try
+        {
+            return await _conversations.FindOneAndUpdateAsync(filter, update,
+                new FindOneAndUpdateOptions<ChatConversation> { IsUpsert = true, ReturnDocument = ReturnDocument.After },
+                cancellationToken);
+        }
+        catch (MongoCommandException exception) when (exception.Code == 11000)
+        {
+            return await _conversations.Find(filter).SingleAsync(cancellationToken);
+        }
     }
 
     public async Task AppendMessageAsync(

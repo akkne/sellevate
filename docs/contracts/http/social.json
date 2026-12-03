@@ -362,6 +362,54 @@
         }
       }
     },
+    "/chat/team-conversations": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Social.Features.Chat.Models.TeamConversationRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Social.Features.Chat.Models.TeamConversationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Social.Features.Chat.Models.TeamConversationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Social.Features.Chat.Models.ChatConversationSummaryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Social.Features.Chat.Models.ChatConversationSummaryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Social.Features.Chat.Models.ChatConversationSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/chat/conversations/{conversationId}/messages": {
       "get": {
         "tags": [
@@ -1429,6 +1477,16 @@
           "content": {
             "type": "string",
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Social.Features.Chat.Models.TeamConversationRequest": {
+        "type": "object",
+        "properties": {
+          "colleagueId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false

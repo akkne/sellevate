@@ -31,6 +31,7 @@ type IconName =
     | "heart"
     | "book"
     | "message"
+    | "team"
     | "users"
     | "user"
     | "bell"
@@ -144,6 +145,15 @@ export function Icon({
             return (
                 <svg {...svgProps}>
                     <path d="M21 12a8 8 0 1 1-3-6.2L21 5l-.8 3.2A8 8 0 0 1 21 12z" />
+                </svg>
+            );
+        case "team":
+            return (
+                <svg {...svgProps}>
+                    <rect x="9" y="3" width="6" height="5" rx="1.5" />
+                    <path d="M12 8v4M5 16v-4h14v4" />
+                    <rect x="2" y="16" width="6" height="5" rx="1.5" />
+                    <rect x="16" y="16" width="6" height="5" rx="1.5" />
                 </svg>
             );
         case "users":

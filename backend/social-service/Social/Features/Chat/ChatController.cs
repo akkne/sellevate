@@ -9,7 +9,7 @@ using Sellevate.Social.Features.Chat.Services.Abstract;
 namespace Sellevate.Social.Features.Chat;
 
 /// <summary>
-/// One-to-one chat between accepted friends. Translates the service's exceptions into status codes
+/// One-to-one chat for friends and team contacts. Translates the service's exceptions into status codes
 /// and nothing else — no rule about who may read a conversation lives here, because the repository
 /// filter that decides it is the tenant boundary.
 ///
@@ -35,6 +35,25 @@ public sealed class ChatController(IChatService chatService) : ControllerBase
 
         var conversations = await chatService.GetConversationListAsync(userId, cancellationToken);
         return Ok(conversations);
+    }
+
+    [HttpPost("team-conversations")]
+    public async Task<ActionResult<ChatConversationSummaryDto>> OpenTeamConversation(
+        [FromBody] TeamConversationRequest request, CancellationToken cancellationToken)
+    {
+        if (!User.TryResolveUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            return Ok(await chatService.GetOrCreateTeamConversationAsync(userId, request.ColleagueId, cancellationToken));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
     }
 
     [HttpPost("conversations")]
