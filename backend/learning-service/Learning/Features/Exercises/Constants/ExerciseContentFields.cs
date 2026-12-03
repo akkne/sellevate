@@ -58,6 +58,8 @@ public static class ExerciseContentFields
     public const string MaximumTurns = "max_turns";
 
     public const string Layout = "layout";
+    public const string PracticeMode = "practice_mode";
+    public const string VoiceOrTextPractice = "voice_or_text";
 
     /// <summary>
     /// Answer-key fields. Every one of these must be stripped from a body before it is sent to a

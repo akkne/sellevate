@@ -1,0 +1,74 @@
+/* Course reading surface and its progress rail. Scoped so ordinary sessions retain their layout. */
+.conversation-studio {
+  --studio-paper: var(--surface);
+  --studio-quiet: var(--ink-3);
+  --studio-edge: var(--line);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--path-forest) 4%, var(--bg)), var(--bg) 68%);
+  padding: 0 clamp(16px, 4vw, 68px) 60px;
+}
+.studio-header, .studio-spread { max-width: 1320px; }
+.studio-header { min-height: 85px; border-bottom: 1px solid var(--studio-edge); }
+.studio-back { min-height: 40px; padding: 0 15px; border-radius: 24px; border: 1px solid var(--line-2); font-size: 13px; font-weight: 650; background: var(--studio-paper); color: var(--ink); }
+.studio-back:hover { background: var(--bg-2); }
+.studio-spread { grid-template-columns: minmax(260px, .78fr) minmax(0, 1.65fr); gap: clamp(18px, 2.2vw, 36px); padding-top: clamp(20px, 3.4vw, 50px); }
+.studio-index { border-radius: 26px; background: var(--studio-paper); border: 1px solid var(--studio-edge); overflow: hidden; }
+.studio-coordinate, .studio-label, .studio-count { font-feature-settings: "tnum"; }
+.studio-coordinate { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 11px; font-weight: 650; letter-spacing: .09em; text-transform: uppercase; color: #dfefdf; }
+.studio-coordinate > span:not(.studio-led) { opacity: .45; }
+.studio-led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--primary); }
+.studio-cover-title { font-size: clamp(28px, 2.5vw, 39px); line-height: 1.05; letter-spacing: -.035em; font-weight: 650; text-wrap: balance; max-width: 100%; margin: 0; overflow-wrap: anywhere; }
+.studio-outline { padding: 25px clamp(22px, 2.6vw, 40px) 26px; }
+.studio-label { color: var(--studio-quiet); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .095em; margin: 0 0 13px; }
+.studio-outline ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.studio-outline li { position: relative; display: flex; align-items: center; gap: 13px; min-height: 43px; font-size: 14px; font-weight: 540; color: var(--studio-quiet); }
+.studio-outline li:not(:last-child)::after { content: ""; position: absolute; left: 14px; top: calc(50% + 14px); height: 15px; width: 1px; background: var(--line-2); }
+.studio-node { width: 29px; height: 29px; display: grid; place-items: center; border: 1px solid var(--studio-edge); border-radius: 50%; }
+.studio-outline .is-current { color: var(--ink-heading); font-weight: 730; }
+.studio-outline .is-current .studio-node { color: #baff61; background: var(--path-forest); border-color: var(--path-forest); }
+.studio-outline .is-done .studio-node { background: var(--primary-softer); color: var(--ink); }
+.studio-work { border: 1px solid var(--studio-edge); border-radius: 26px; padding: clamp(23px, 3.65vw, 58px); background: var(--studio-paper); box-shadow: 0 16px 50px -36px #12271f40; }
+.studio-work:focus { outline: none; }
+.studio-stage { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 680; font-size: 13px; }
+.studio-stage svg { color: var(--ink); }
+.studio-count { font-size: 12px; color: var(--studio-quiet); font-weight: 600; }
+.studio-progress { margin: 15px 0 clamp(26px, 3.4vw, 49px); }
+.studio-progress span { flex: 1; height: 4px; border-radius: 5px; background: var(--line); }
+.studio-progress .current { background: var(--ink); }
+.studio-progress .done { background: #78ad31; }
+.studio-content .theory-card-title, .studio-content .studio-question { font-weight: 700; letter-spacing: -.05em; text-wrap: balance; color: var(--ink-heading); font-size: clamp(30px, 3vw, 47px); line-height: 1.08; margin: 0 0 25px; }
+.studio-content .theory-card-body { font-size: clamp(16px, 1.23vw, 18px); line-height: 1.62; color: var(--ink-2); gap: 17px; }
+.studio-content .theory-card-body p { margin: 0; }
+.studio-content .theory-card-body p:first-child { color: var(--ink); }
+.studio-content .studio-definition { border-top: 1px solid var(--studio-edge); padding-top: 15px; }
+.studio-content .studio-definition strong { display: block; font-size: .99em; line-height: 1.45; color: var(--ink-heading); margin-bottom: 3px; }
+.studio-content .studio-quotation { background: var(--bg-2); padding: 16px 18px; border-radius: 2px 14px 14px 14px; }
+.studio-content .studio-quotation strong { display: block; font-size: 12px; color: var(--ink-3); margin-bottom: 4px; }
+.studio-content .session-foot { position: static !important; margin-top: 27px; padding: 20px 0 0 !important; border: 0; border-top: 1px solid var(--studio-edge); background: transparent; }
+.studio-content .session-foot-inner { padding: 0; }
+.studio-content .session-foot.ok, .studio-content .session-foot.bad, .studio-content .session-foot.warn { padding-top: 15px !important; }
+.studio-work .btn-primary { background: var(--primary); color: var(--on-primary); }
+.studio-work .btn-lg { min-height: 46px; border-radius: 14px; padding-inline: 21px; box-shadow: none; }
+.studio-content .exercise-context { background: var(--bg-2); border: 0; border-radius: 15px; }
+.studio-content .opt { padding: 13px 16px; min-height: 50px; border-radius: 13px; border-color: var(--line-2); }
+.studio-content .opt.sel { border-color: var(--ink); }
+.studio-content .opt.correct { border-color: var(--success); }
+.studio-content .opt.wrong { border-color: var(--heart); }
+.studio-end-icon { display: grid; place-items: center; width: 62px; height: 62px; background: var(--primary); color: var(--on-primary); border-radius: 20px; margin-bottom: 24px; }
+.studio-stats { display: flex; flex-wrap: wrap; gap: 18px 40px; border-block: 1px solid var(--studio-edge); padding-block: 20px; margin: 5px 0 25px; }
+.studio-stats dt { font-size: 13px; color: var(--studio-quiet); }
+.studio-stats dd { font-size: 33px; font-weight: 650; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) {
+  .conversation-studio { padding: 0 14px 24px; }
+  .studio-header { min-height: 60px; }
+  .studio-back { min-height: 36px; }
+  .studio-spread { grid-template-columns: minmax(0, 1fr); gap: 12px; padding-top: 14px; }
+  .studio-index { border-radius: 17px; border: 0; }
+  .studio-cover-title { font-size: 22px; max-width: 90%; }
+  .studio-coordinate { font-size: 10px; }
+  .studio-outline { display: none; }
+  .studio-work { border-radius: 18px; padding: 21px 18px; }
+  .studio-progress { margin: 12px 0 23px; }
+  .studio-content .theory-card-title, .studio-content .studio-question { font-size: clamp(26px, 6vw, 36px); margin-bottom: 18px; }
+  .studio-content .theory-card-body { font-size: 16px; gap: 14px; }
+  .studio-content .session-foot { margin-top: 20px; }
+}

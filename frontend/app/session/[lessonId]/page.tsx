@@ -20,10 +20,16 @@ import { SpotMistakeExercise } from "@/features/exercise/components/spot-mistake
 import { RewriteExercise } from "@/features/exercise/components/rewrite-exercise";
 import { AiDialogueExercise } from "@/features/exercise/components/ai-dialogue-exercise";
 import { EvaluateCallExercise } from "@/features/exercise/components/evaluate-call-exercise";
+import { readPracticeCheckpoint, writePracticeCheckpoint } from "@/features/exercise/hooks/practice-checkpoint";
+import { useAuthStore } from "@/shared/stores/auth-store";
+import { clearPracticeDraft, isLessonPractice, LessonPractice } from "@/features/exercise/components/lesson-practice";
 import { FreeTextExercise } from "@/features/exercise/components/free-text-exercise";
+import { ConversationStudio, getStudioLesson, StudioResult } from "@/features/exercise/components/conversation-studio";
+import "./studio.css";
+import { TheoryLessonPlayer } from "@/features/exercise/components/theory-lesson-player";
 import { TheoryCardView } from "@/features/exercise/components/theory-card-view";
 import { ExerciseActionFooter } from "@/features/exercise/components/exercise-action-footer";
-import { TheoryLessonPlayer } from "@/features/exercise/components/theory-lesson-player";
+import { useHydrated } from "@/shared/hooks/use-hydrated";
 import type { TheoryCardContent } from "@/features/exercise/types/theory-card";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
 import { useGuidebookCopy } from "@/features/skills/constants/guidebook-copy";
@@ -43,7 +49,7 @@ type SessionState = "playing" | "mistakes-intro" | "complete";
 
 // "first" — the initial run over every exercise; "review" — the single mistakes-practice
 // round over the exercises the user got wrong in the first pass.
-type SessionPhase = "first" | "review";
+type SessionPhase = "first" | "review" | "practice";
 
 interface SessionFlowProps {
     lessonId: string;
@@ -73,11 +79,16 @@ function formatSessionDuration(totalSeconds: number, asClock: boolean): string {
 }
 
 function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
+    const team = useTeamCopy();
     const guidebook = useGuidebookCopy();
     const router = useRouter();
+    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
     const { data: exercises, isLoading } = useExercisesForLesson(lessonId, practiceOnly);
     const submitExerciseMutation = useSubmitExercise();
-    const [sessionStartTime] = useState(Date.now);
+    const [sessionStartTime, setSessionStartTime] = useState(Date.now);
+    const userId = useAuthStore(state => state.authenticatedUser?.id);
+    const [leaving, setLeaving] = useState(false);
+    const [restoredCheckpoint, setRestoredCheckpoint] = useState<string | null>(null);
     const [sessionEndTime, setSessionEndTime] = useState(0);
     const [lastSubmissionResult, setLastSubmissionResult] = useState<ExerciseSubmissionResult | null>(null);
     const [sessionState, setSessionState] = useState<SessionState>("playing");
@@ -100,8 +111,29 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     const activeQueue = phase === "review" ? reviewQueue : exerciseQueue;
     const currentQueued = activeQueue[currentQueueIndex];
     const currentExercise = currentQueued?.exercise;
-    const practiceCount = exerciseQueue.filter(({ exercise }) => exercise.type !== ExerciseTypes.TheoryCard).length;
+    const originalExerciseCount = exercises?.filter(exercise => exercise.type !== ExerciseTypes.TheoryCard).length ?? 0;
     const progressPercent = activeQueue.length > 0 ? Math.round((currentQueueIndex / activeQueue.length) * 100) : 0;
+
+    const finalExercise = exerciseQueue.at(-1)?.exercise;
+    const checkpointKey = !practiceOnly && userId && isLessonPractice(finalExercise)
+        ? `lesson-practice-position:${userId}:${lessonId}:${finalExercise.exerciseId}` : null;
+    if (checkpointKey && checkpointKey !== restoredCheckpoint) {
+        setRestoredCheckpoint(checkpointKey);
+        const saved = readPracticeCheckpoint(checkpointKey, originalExerciseCount - 1);
+        if (saved && currentQueueIndex === 0 && phase === "first") {
+            setSessionStartTime(saved.startTime);
+            setCorrectAnswerCount(saved.correctAnswerCount);
+            setCurrentQueueIndex(exerciseQueue.length - 1);
+            setPhase("practice");
+        }
+    }
+    useEffect(() => {
+        if (!checkpointKey) return;
+        if (sessionState === "complete") writePracticeCheckpoint(checkpointKey, null);
+        else if (sessionState === "playing" && currentExercise === finalExercise) {
+            writePracticeCheckpoint(checkpointKey, { correctAnswerCount, startTime: sessionStartTime });
+        }
+    }, [checkpointKey, sessionState, currentExercise, finalExercise, correctAnswerCount, sessionStartTime]);
 
     function handleExerciseSubmit(answer: unknown) {
         if (!currentExercise || !currentQueued) return;
@@ -148,12 +180,23 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
         // but that's an invariant this function shouldn't rely on future callers to remember —
         // clearing it here means the next exercise can never render as pre-answered.
         setLastSubmissionResult(null);
+        const finalPracticeIndex = exerciseQueue.length - 1;
+        const hasFinalPractice = isLessonPractice(exerciseQueue[finalPracticeIndex]?.exercise);
+        if (phase === "first" && hasFinalPractice && currentQueueIndex + 1 === finalPracticeIndex && mistakeExercises.length) {
+            setSessionState("mistakes-intro");
+            return;
+        }
         if (currentQueueIndex + 1 < activeQueue.length) {
             setCurrentQueueIndex((prev) => prev + 1);
             return;
         }
         if (phase === "first" && mistakeExercises.length > 0) {
             setSessionState("mistakes-intro");
+            return;
+        }
+        if (phase === "review" && hasFinalPractice) {
+            setPhase("practice");
+            setCurrentQueueIndex(finalPracticeIndex);
             return;
         }
         recordSessionEnd();
@@ -192,6 +235,18 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
         setSessionState("playing");
     }
 
+    function goHome() {
+        if (checkpointKey) writePracticeCheckpoint(checkpointKey, null);
+        if (userId) {
+            for (const exercise of exerciseQueue) {
+                if (isLessonPractice(exercise.exercise)) clearPracticeDraft(userId, exercise.exercise.exerciseId);
+            }
+        }
+        setLeaving(true);
+        router.replace("/tree");
+    }
+
+    if (leaving) return <SessionLoader />;
     if (isLoading) {
         return (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "var(--bg)" }}>
@@ -234,15 +289,23 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
         );
     }
 
+    const studioLesson = getStudioLesson(exercises);
+    const exitStudio = () => router.push(exitHref);
+    const accuracy = originalExerciseCount > 0 ? Math.round(correctAnswerCount / originalExerciseCount * 100) : 100;
+
     // Completion screen
     if (sessionState === "complete") {
         const sessionDurationSeconds = Math.round((sessionEndTime - sessionStartTime) / 1000);
-        const accuracyPercent = practiceCount > 0 ? Math.round((correctAnswerCount / practiceCount) * 100) : 100;
+        if (studioLesson) return (
+            <ConversationStudio techniquePractice={practiceOnly} lesson={studioLesson} english={english} onExit={exitStudio} onGoHome={goHome} step={exercises.length - 1} total={exercises.length} phase="result" focusKey="complete">
+                <StudioResult techniquePractice={practiceOnly} english={english} accuracy={accuracy} duration={sessionDurationSeconds} returnLabel={exitHref === HOMEWORK_PATH ? team.backToHomework : undefined} onAction={exitHref === HOMEWORK_PATH ? () => router.replace(exitHref) : exitStudio}/>
+            </ConversationStudio>
+        );
 
         return (
             <CompletionScreen
                 fromHomework={exitHref === HOMEWORK_PATH}
-                accuracyPercent={accuracyPercent}
+                accuracyPercent={accuracy}
                 techniquePractice={practiceOnly}
                 durationSeconds={sessionDurationSeconds}
                 onBack={() => exitHref === HOMEWORK_PATH ? router.replace(exitHref) : router.push(exitHref)}
@@ -253,11 +316,17 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     // Gate shown after the first pass when the user made mistakes: explain the review
     // round, then reveal the exercises they got wrong.
     if (sessionState === "mistakes-intro") {
+        if (studioLesson) return (
+            <ConversationStudio techniquePractice={practiceOnly} lesson={studioLesson} english={english} onExit={exitStudio} onGoHome={goHome} step={0} total={mistakeExercises.length} phase="review" focusKey="review-intro">
+                <StudioResult techniquePractice={practiceOnly} english={english} review accuracy={accuracy} duration={0} onAction={handleStartMistakesReview}/>
+            </ConversationStudio>
+        );
         return (
             <MistakesIntroScreen
                 mistakeCount={mistakeExercises.length}
                 onStart={handleStartMistakesReview}
                 exitHref={exitHref}
+                onGoHome={goHome}
             />
         );
     }
@@ -283,11 +352,171 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
         );
     }
 
+    const content = (
+        <>
+            {currentExercise.type === ExerciseTypes.TheoryCard && (
+                <>
+                    <TheoryCardView content={currentExercise.content as TheoryCardContent} studio={Boolean(studioLesson)} />
+                    <ExerciseActionFooter
+                        canSubmit
+                        isSubmitting={submitExerciseMutation.isPending}
+                        submitLabel={guidebook.continueLesson}
+                        submitError={submitExerciseMutation.error}
+                        errorMessage={guidebook.saveProgressError}
+                        onSubmit={() => submitExerciseMutation.mutate(
+                            { exerciseId: currentExercise.exerciseId, answer: {} },
+                            { onSuccess: advanceToNext },
+                        )}
+                    />
+                </>
+            )}
+            {currentExercise.type === ExerciseTypes.ChooseOption && (
+                <ChooseOptionExercise
+                    key={currentQueued.queueKey}
+                    studio={Boolean(studioLesson)}
+                    english={Boolean(studioLesson) && english}
+                    content={currentExercise.content as Parameters<typeof ChooseOptionExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+            {currentExercise.type === ExerciseTypes.FillBlank && (
+                <FillBlankExercise
+                    key={currentQueued.queueKey}
+                    content={currentExercise.content as Parameters<typeof FillBlankExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+            {currentExercise.type === ExerciseTypes.Reorder && (
+                <ReorderExercise
+                    key={currentQueued.queueKey}
+                    content={currentExercise.content as Parameters<typeof ReorderExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+            {currentExercise.type === ExerciseTypes.MatchPairs && (
+                <MatchPairsExercise
+                    key={currentQueued.queueKey}
+                    content={currentExercise.content as Parameters<typeof MatchPairsExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+            {currentExercise.type === ExerciseTypes.Categorize && (
+                <CategorizeExercise
+                    key={currentQueued.queueKey}
+                    studio={Boolean(studioLesson)}
+                    english={Boolean(studioLesson) && english}
+                    content={currentExercise.content as Parameters<typeof CategorizeExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+            {currentExercise.type === ExerciseTypes.SpotMistake && (
+                <SpotMistakeExercise
+                    key={currentQueued.queueKey}
+                    content={currentExercise.content as Parameters<typeof SpotMistakeExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+            {currentExercise.type === ExerciseTypes.Rewrite && (
+                <RewriteExercise
+                    key={currentQueued.queueKey}
+                    content={currentExercise.content as Parameters<typeof RewriteExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+            {currentExercise.type === ExerciseTypes.AiDialogue && (
+                <AiDialogueExercise
+                    key={currentQueued.queueKey}
+                    exerciseId={currentExercise.exerciseId}
+                    content={currentExercise.content as Parameters<typeof AiDialogueExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+            {currentExercise.type === ExerciseTypes.EvaluateCall && (
+                <EvaluateCallExercise
+                    key={currentQueued.queueKey}
+                    content={currentExercise.content as Parameters<typeof EvaluateCallExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+            {isLessonPractice(currentExercise) && (
+                <LessonPractice key={currentQueued.queueKey} exercise={currentExercise} english={english}
+                    onComplete={firstPassed => {
+                        if (firstPassed) setCorrectAnswerCount(count => count + 1);
+                        advanceToNext();
+                    }} />
+            )}
+            {currentExercise.type === ExerciseTypes.FreeText && !isLessonPractice(currentExercise) && (
+                <FreeTextExercise
+                    key={currentQueued.queueKey}
+                    content={currentExercise.content as Parameters<typeof FreeTextExercise>[0]["content"]}
+                    onSubmit={handleExerciseSubmit}
+                    onSkip={handleSkip}
+                    onContinue={handleContinueAfterResult}
+                    isSubmitting={submitExerciseMutation.isPending}
+                    submittedResult={lastSubmissionResult}
+                    submitError={submitExerciseMutation.error}
+                />
+            )}
+        </>
+    );
+    if (studioLesson) {
+        const step = phase === "review" ? currentQueueIndex : exercises.findIndex(item => item.exerciseId === currentExercise.exerciseId);
+        return <ConversationStudio techniquePractice={practiceOnly} lesson={studioLesson} english={english} onExit={exitStudio} onGoHome={goHome}
+            phase={phase === "review" ? "review" : "lesson"} step={Math.max(0,step)} total={phase === "review" ? activeQueue.length : exercises.length}
+            focusKey={currentQueued.queueKey}>
+            {content}
+        </ConversationStudio>;
+    }
     return (
         <div className="session">
             {/* Header: ✕ close + violet gradient progress bar */}
             <div className="session-top">
-                <LessonHomeButton onGoHome={() => router.replace("/tree")} />
+                <LessonHomeButton onGoHome={goHome} />
                 <button
                     className="icon-btn"
                     onClick={() => router.push(exitHref)}
@@ -330,143 +559,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
                 }}
             >
                 <div className="exercise" style={{ maxWidth: 900 }}>
-                    {currentExercise.type === ExerciseTypes.TheoryCard && (
-                        <>
-                            <TheoryCardView content={currentExercise.content as TheoryCardContent} />
-                            <ExerciseActionFooter
-                                canSubmit
-                                isSubmitting={submitExerciseMutation.isPending}
-                                submitLabel={guidebook.continueLesson}
-                                submitError={submitExerciseMutation.error}
-                                errorMessage={guidebook.saveProgressError}
-                                onSubmit={() => submitExerciseMutation.mutate(
-                                    { exerciseId: currentExercise.exerciseId, answer: {} },
-                                    { onSuccess: advanceToNext },
-                                )}
-                            />
-                        </>
-                    )}
-                    {currentExercise.type === ExerciseTypes.ChooseOption && (
-                        <ChooseOptionExercise
-                            key={currentQueued.queueKey}
-                            content={currentExercise.content as Parameters<typeof ChooseOptionExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
-                    {currentExercise.type === ExerciseTypes.FillBlank && (
-                        <FillBlankExercise
-                            key={currentQueued.queueKey}
-                            content={currentExercise.content as Parameters<typeof FillBlankExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
-                    {currentExercise.type === ExerciseTypes.Reorder && (
-                        <ReorderExercise
-                            key={currentQueued.queueKey}
-                            content={currentExercise.content as Parameters<typeof ReorderExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
-                    {currentExercise.type === ExerciseTypes.MatchPairs && (
-                        <MatchPairsExercise
-                            key={currentQueued.queueKey}
-                            content={currentExercise.content as Parameters<typeof MatchPairsExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
-                    {currentExercise.type === ExerciseTypes.Categorize && (
-                        <CategorizeExercise
-                            key={currentQueued.queueKey}
-                            content={currentExercise.content as Parameters<typeof CategorizeExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
-                    {currentExercise.type === ExerciseTypes.SpotMistake && (
-                        <SpotMistakeExercise
-                            key={currentQueued.queueKey}
-                            content={currentExercise.content as Parameters<typeof SpotMistakeExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
-                    {currentExercise.type === ExerciseTypes.Rewrite && (
-                        <RewriteExercise
-                            key={currentQueued.queueKey}
-                            content={currentExercise.content as Parameters<typeof RewriteExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
-                    {currentExercise.type === ExerciseTypes.AiDialogue && (
-                        <AiDialogueExercise
-                            key={currentQueued.queueKey}
-                            exerciseId={currentExercise.exerciseId}
-                            content={currentExercise.content as Parameters<typeof AiDialogueExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
-                    {currentExercise.type === ExerciseTypes.EvaluateCall && (
-                        <EvaluateCallExercise
-                            key={currentQueued.queueKey}
-                            content={currentExercise.content as Parameters<typeof EvaluateCallExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
-                    {currentExercise.type === ExerciseTypes.FreeText && (
-                        <FreeTextExercise
-                            key={currentQueued.queueKey}
-                            content={currentExercise.content as Parameters<typeof FreeTextExercise>[0]["content"]}
-                            onSubmit={handleExerciseSubmit}
-                            onSkip={handleSkip}
-                            onContinue={handleContinueAfterResult}
-                            isSubmitting={submitExerciseMutation.isPending}
-                            submittedResult={lastSubmissionResult}
-                            submitError={submitExerciseMutation.error}
-                        />
-                    )}
+                    {content}
                 </div>
             </div>
         </div>
@@ -583,12 +676,13 @@ interface MistakesIntroScreenProps {
     mistakeCount: number;
     onStart: () => void;
     exitHref: string;
+    onGoHome: () => void;
 }
 
 // X-9: this used to be the only screen in the session flow with a single button and no
 // way out (no "✕", no back-to-tree link) — give it the same "✕" → exitHref every other
 // session screen (queue, empty-list guard, error state, completion) already has.
-function MistakesIntroScreen({ mistakeCount, onStart, exitHref }: MistakesIntroScreenProps) {
+function MistakesIntroScreen({ mistakeCount, onStart, exitHref, onGoHome }: MistakesIntroScreenProps) {
     const router = useRouter();
     // Enter presses the primary CTA ("Начать работу над ошибками").
     useEnterAction(onStart);
@@ -601,7 +695,7 @@ function MistakesIntroScreen({ mistakeCount, onStart, exitHref }: MistakesIntroS
     return (
         <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
             <div className="session-top">
-                <LessonHomeButton onGoHome={() => router.replace("/tree")} />
+                <LessonHomeButton onGoHome={onGoHome} />
                 <button
                     className="icon-btn"
                     onClick={() => router.push(exitHref)}
