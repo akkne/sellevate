@@ -1,293 +1,124 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
-import { useProfile } from "@/features/profile/hooks/use-profile";
-import { useSkills } from "@/features/skills/hooks/use-skill-tree";
-import { useProgressSummary } from "@/features/skills/hooks/use-progress-summary";
-import { useVoiceUsage } from "@/features/voice/hooks/use-voice-usage";
-import { useHydrated } from "@/shared/hooks/use-hydrated";
+import { useState, type ReactNode } from "react";
 import { EditProfileModal } from "@/features/profile/components/edit-profile-modal";
+import { ProfileAvatar } from "@/features/profile/components/profile-avatar";
+import { ProfileVoice } from "@/features/profile/components/profile-voice";
+import { useProfile } from "@/features/profile/hooks/use-profile";
+import { useProgressSummary } from "@/features/skills/hooks/use-progress-summary";
+import { useSkills } from "@/features/skills/hooks/use-skill-tree";
 import { ErrorState } from "@/shared/components/error-state";
+import { Icon } from "@/shared/components/icon";
+import { useHydrated } from "@/shared/hooks/use-hydrated";
 
-
-const PERSONA_LABELS: Record<string, string> = {
-    sdr: "SDR",
-    account_executive: "Account Executive",
-    account_manager: "Account Manager",
-    founder: "Основатель",
-    other: "Другое",
+const copy = {
+    ru: {
+        title: "Профиль", edit: "Редактировать профиль", accuracy: "Точность",
+        lessons: "Пройдено уроков", founder: "Основатель", other: "Другое",
+        loading: "Загрузка профиля", error: "Не удалось загрузить профиль",
+        hint: "Проверь подключение и попробуй ещё раз.", retry: "Повторить",
+        progressError: "Не удалось обновить точность.",
+        changeAvatar: "Сменить аватар", path: "Путь обучения",
+    },
+    en: {
+        title: "Profile", edit: "Edit profile", accuracy: "Accuracy",
+        lessons: "Lessons completed", founder: "Founder", other: "Other",
+        loading: "Loading profile", error: "Couldn’t load your profile",
+        hint: "Check your connection and try again.", retry: "Try again",
+        progressError: "Couldn’t update your accuracy.",
+        changeAvatar: "Change avatar", path: "Learning path",
+    },
 };
 
-/** Derive user initials from display name (up to 2 chars). */
 function initials(name: string): string {
     const parts = name.trim().split(/\s+/);
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
 
-export default function ProfilePage() {
-    const { data: profileStats, avatarSrc, isLoading: profileLoading, refetch: refetchProfile } = useProfile();
-    const {
-        data: allSkills,
-        isLoadingError: skillsLoadingError,
-    } = useSkills();
-    // Accuracy and mastered-skill counts come from learning-service; the same-named fields on
-    // identity-service's /profile are hard-coded zeros left over from the microservices split.
-    const {
-        data: progressSummary,
-        isError: progressSummaryError,
-        refetch: refetchProgressSummary,
-    } = useProgressSummary();
-    const { data: voiceUsage } = useVoiceUsage();
-    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
-    const changeAvatarLabel = english ? "Change avatar" : "Сменить аватар";
-    const [editOpen, setEditOpen] = useState(false);
-
-    if (profileLoading) {
-        return (
-            <div className="pv2-scroll">
-                <div className="pv2-cover" />
-                <div className="pv2-inner">
-                    <div style={{ padding: "0 28px" }}>
-                        <div
-                            className="pv2-skeleton"
-                            style={{ width: 94, height: 94, borderRadius: 22, marginTop: -42 }}
-                        />
-                        <div className="pv2-skeleton" style={{ width: 180, height: 22, marginTop: 14, borderRadius: 8 }} />
-                        <div className="pv2-skeleton" style={{ width: 120, height: 14, marginTop: 8, borderRadius: 6 }} />
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    // E-3: a failed /profile used to render `return null` — a blank page with no message, no
-    // retry, indistinguishable from a broken build. profileError is the expected reason
-    // profileStats stays undefined once loading has finished.
-    if (!profileStats) {
-        return (
-            <div className="pv2-scroll">
-                <div className="pv2-cover" />
-                <div className="pv2-inner">
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "50vh" }}>
-                        <ErrorState
-                            title="Не удалось загрузить профиль"
-                            onRetry={() => refetchProfile()}
-                        />
-                    </div>
-                </div>
-            </div>
-        );
-    }
-
-    const personaLabel = profileStats.persona
-        ? PERSONA_LABELS[profileStats.persona] ?? profileStats.persona
-        : null;
-
-    const course = allSkills?.find(skill => skill.slug === "sales-basics");
-    const totalLessonsDone = course?.completedLessonCount;
-
-    const hasVoiceQuota =
-        voiceUsage &&
-        (voiceUsage.dailyLimitSeconds > 0 || voiceUsage.monthlyLimitSeconds > 0);
-
+function ProfileMetric({ label, children }: { label: string; children: ReactNode }) {
     return (
-        <>
-        <div className="pv2-scroll">
-            {/* Cover band */}
-            <div className="pv2-cover" />
-
-            <div className="pv2-inner">
-                {/* Identity row */}
-                <div className="pv2-identity">
-                    {/* Avatar with ring */}
-                    <button type="button" className="flex cursor-pointer flex-col items-center rounded-xl focus-visible:outline-2 focus-visible:outline-primary"
-                        onClick={() => setEditOpen(true)} aria-label={changeAvatarLabel}>
-                        <span className="pv2-avatar-ring">
-                            <span className="pv2-avatar-inner">
-                                {avatarSrc ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={avatarSrc} alt={profileStats.displayName} />
-                                ) : (
-                                    initials(profileStats.displayName)
-                                )}
-                            </span>
-                        </span>
-                        <span className="mt-1 text-xs font-medium text-primary-ink">{changeAvatarLabel}</span>
-                    </button>
-
-                    {/* Name / persona / email */}
-                    <div className="pv2-identity-meta">
-                        <div className="pv2-identity-name">{profileStats.displayName}</div>
-                        <div className="pv2-identity-sub">
-                            {[personaLabel, profileStats.email].filter(Boolean).join(" · ")}
-                        </div>
-                    </div>
-
-                    {/* Edit profile — opens a modal to change name, position and photo */}
-                    <div className="pv2-identity-actions">
-                        <button
-                            type="button"
-                            onClick={() => setEditOpen(true)}
-                            className="pv2-edit-profile-button"
-                        >
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                            </svg>
-                            Редактировать профиль
-                        </button>
-                    </div>
-                </div>
-
-                {/* 4 Stat tiles */}
-                <div className="pv2-stats">
-                    {/* Accuracy */}
-                    <div className="pv2-stat">
-                        <div className="pv2-stat-ic green">
-                            {/* target / crosshair icon */}
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>
-                            </svg>
-                        </div>
-                        <div>
-                            <div className="pv2-stat-label">Точность</div>
-                            <div className="pv2-stat-value">
-                                {progressSummary?.averageExerciseScore == null ? (
-                                    "—"
-                                ) : (
-                                    <>
-                                        {progressSummary.averageExerciseScore}
-                                        <small>%</small>
-                                    </>
-                                )}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Lessons completed */}
-                    <div className="pv2-stat">
-                        <div className="pv2-stat-ic blue">
-                            {/* book */}
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                            </svg>
-                        </div>
-                        <div>
-                            <div className="pv2-stat-label">Уроки</div>
-                            <div className="pv2-stat-value">{skillsLoadingError ? "—" : totalLessonsDone ?? "—"}</div>
-                        </div>
-                    </div>
-                </div>
-
-                {progressSummaryError && (
-                    <p className="text-sm text-bad" style={{ margin: "-4px 0 16px" }} role="alert">
-                        {english ? "Couldn’t load accuracy." : "Не удалось загрузить точность."}{" "}
-                        <button
-                            type="button"
-                            onClick={() => refetchProgressSummary()}
-                            style={{ background: "none", border: "none", color: "inherit", fontWeight: 700, cursor: "pointer", padding: 0, textDecoration: "underline" }}
-                        >
-                            Повторить
-                        </button>
-                    </p>
-                )}
-
-                {/* Two-column body */}
-                <div className="pv2-body">
-                    <Link href="/tree" className="pv2-card text-lg font-semibold focus-visible:outline-2">
-                        {english ? "Learning path" : "Путь обучения"} →
-                    </Link>
-
-                    {/* Right: Voice minutes */}
-                    <div className="pv2-card">
-                        <div className="pv2-card-head">
-                            <span className="pv2-card-title">Минуты озвучки</span>
-                        </div>
-
-                        {!hasVoiceQuota ? (
-                            <p style={{ fontSize: 13, color: "var(--ink-3)", margin: 0 }}>
-                                Голосовые звонки без ограничений.
-                            </p>
-                        ) : (
-                            <div className="pv2-quota-row">
-                                {voiceUsage.dailyLimitSeconds > 0 && (
-                                    <VoiceBar
-                                        label="Сегодня"
-                                        usedSeconds={voiceUsage.dailyUsedSeconds}
-                                        limitSeconds={voiceUsage.dailyLimitSeconds}
-                                        tone="violet"
-                                        resetNote="Обновляется ежедневно"
-                                    />
-                                )}
-                                {voiceUsage.monthlyLimitSeconds > 0 && (
-                                    <VoiceBar
-                                        label="В этом месяце"
-                                        usedSeconds={voiceUsage.monthlyUsedSeconds}
-                                        limitSeconds={voiceUsage.monthlyLimitSeconds}
-                                        tone="green"
-                                        resetNote="Обновляется ежемесячно"
-                                    />
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </div>
+        <div className="flex min-w-0 flex-col gap-1 px-3 first:pl-0 last:pr-0 sm:px-6 lg:px-4 xl:px-6">
+            <dt className="order-2 text-xs leading-tight font-medium text-ink-3 sm:text-sm">{label}</dt>
+            <dd className="text-3xl leading-none font-semibold tracking-[-.045em] tabular-nums sm:text-[2.5rem]">{children}</dd>
         </div>
-
-        {editOpen && (
-            <EditProfileModal
-                initialName={profileStats.displayName}
-                initialPersona={profileStats.persona}
-                avatarSrc={avatarSrc}
-                avatarInitials={initials(profileStats.displayName)}
-                onClose={() => setEditOpen(false)}
-            />
-        )}
-        </>
     );
 }
 
-function VoiceBar({
-    label,
-    usedSeconds,
-    limitSeconds,
-    tone,
-    resetNote,
-}: {
-    label: string;
-    usedSeconds: number;
-    limitSeconds: number;
-    tone: "violet" | "green";
-    resetNote: string;
-}) {
-    const usedMin = Math.round(usedSeconds / 60);
-    const limitMin = Math.round(limitSeconds / 60);
-    const pct = Math.min(100, Math.round((usedSeconds / limitSeconds) * 100));
-    const isExceeded = usedSeconds >= limitSeconds;
-    const fillClass = isExceeded ? "red" : tone;
+export default function ProfilePage() {
+    const hydrated = useHydrated();
+    const language = hydrated && navigator.language.toLowerCase().startsWith("en") ? "en" : "ru";
+    const t = copy[language];
+    const profile = useProfile();
+    const catalog = useSkills();
+    const summary = useProgressSummary();
+    const [editOpen, setEditOpen] = useState(false);
+    const person = profile.data;
+    const personaLabels: Record<string, string> = {
+        sdr: "SDR", account_executive: "Account Executive", account_manager: "Account Manager",
+        founder: t.founder, other: t.other,
+    };
+    const avatarSrc = profile.avatarSrc;
+    const totalLessons = catalog.data?.find(course => course.slug === "sales-basics")?.completedLessonCount;
 
     return (
-        <div className="pv2-quota-item">
-            <div className="pv2-quota-head">
-                <span>{label}</span>
-                <span className={`pv2-quota-num${isExceeded ? " exceeded" : ""}`}>
-                    {usedMin} / {limitMin} мин
-                </span>
+        <div lang={language} className="min-h-full bg-surface-2 text-ink">
+            <div className="mx-auto max-w-[1328px] px-4 pt-5 pb-10 sm:px-7 md:pt-8 xl:px-12 xl:pt-11">
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-6">
+                    <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-.045em] sm:text-4xl">{t.title}</h1>
+                    {person && <button type="button" onClick={() => setEditOpen(true)}
+                        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-2 bg-surface-3 px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-line-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+                        <Icon name="edit" size={16} />{t.edit}
+                    </button>}
+                </div>
+                {profile.isLoading ? (
+                    <div role="status" className="h-72 rounded-[24px] bg-surface-3 motion-safe:animate-pulse">
+                        <span className="sr-only">{t.loading}</span>
+                    </div>
+                ) : !person ? (
+                    <ErrorState title={t.error} message={t.hint} retryLabel={t.retry} onRetry={() => profile.refetch()} />
+                ) : (
+                    <>
+                        <section aria-labelledby="profile-name" className="rounded-[24px] border border-line bg-surface text-ink sm:rounded-[30px]">
+                            <div className="px-5 py-6 sm:px-8 sm:py-8 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center lg:gap-8">
+                                <div className="flex items-center gap-3 sm:gap-6">
+                                    <button type="button" className="flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl focus-visible:outline-2" onClick={() => setEditOpen(true)}>
+                                        <ProfileAvatar src={avatarSrc} initials={initials(person.displayName)}
+                                            className="size-14 rounded-[18px] text-xl sm:size-[78px] sm:rounded-[23px] sm:text-3xl" />
+                                        <span className="text-xs font-semibold">{t.changeAvatar}</span>
+                                    </button>
+                                    <div className="min-w-0">
+                                        <h2 id="profile-name" className="text-[clamp(2rem,3vw,2.75rem)] leading-[1.03] font-bold tracking-[-.045em] [overflow-wrap:anywhere]">{person.displayName}</h2>
+                                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-3 sm:text-base">
+                                            {person.persona && <span className="rounded-md bg-surface-3 px-2 py-0.5 text-xs font-semibold text-ink-2">{personaLabels[person.persona] ?? person.persona}</span>}
+                                            <span className="min-w-0 [overflow-wrap:anywhere]">{person.email}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <dl className="mt-6 grid grid-cols-2 divide-x divide-line-2 border-t border-line-2 pt-5 sm:mt-8 sm:pt-6 lg:mt-0 lg:border-t-0 lg:pt-0">
+                                    <ProfileMetric label={t.accuracy}>
+                                        {summary.data?.averageExerciseScore == null ? "—" : <>{summary.data.averageExerciseScore}<small className="ml-0.5 text-[.58em] text-ink-3">%</small></>}
+                                    </ProfileMetric>
+                                    <ProfileMetric label={t.lessons}>{totalLessons ?? "—"}</ProfileMetric>
+                                </dl>
+                            </div>
+                        </section>
+                        {summary.isError && <p role="alert" className="mt-3 text-sm text-ink-2">{t.progressError}{" "}
+                            <button type="button" className="cursor-pointer font-semibold underline underline-offset-2" onClick={() => summary.refetch()}>{t.retry}</button>
+                        </p>}
+                        <div className="mt-4 grid items-start gap-4 sm:mt-6 sm:gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+                            <Link href="/tree" className="self-start rounded-3xl border border-line bg-surface px-6 py-5 text-lg font-semibold focus-visible:outline-2">
+                                {t.path} →
+                            </Link>
+                            <ProfileVoice language={language} />
+                        </div>
+                        {editOpen && <EditProfileModal initialName={person.displayName} initialPersona={person.persona}
+                            avatarSrc={avatarSrc} avatarInitials={initials(person.displayName)}
+                            onClose={() => setEditOpen(false)} />}
+                    </>
+                )}
             </div>
-            <div className="pv2-quota-bar">
-                <div className={`pv2-quota-fill ${fillClass}`} style={{ width: `${pct}%` }} />
-            </div>
-            {isExceeded ? (
-                <span className="pv2-quota-note warn">
-                    Лимит исчерпан — звонки возобновятся{" "}
-                    {label === "Сегодня" ? "завтра" : "в следующем месяце"}
-                </span>
-            ) : (
-                <span className="pv2-quota-note">{resetNote}</span>
-            )}
         </div>
     );
 }
