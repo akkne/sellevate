@@ -2,6 +2,7 @@
 
 import { useDialogBundles, useDialogSessions } from "@/features/dialog/hooks/use-dialog";
 import type { DialogBundle, DialogSessionSummary } from "@/features/dialog/hooks/use-dialog";
+import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 import { Icon } from "@/shared/components/icon";
 import { Skeleton, ErrorState } from "@/shared/components";
 import Link from "next/link";
@@ -77,6 +78,7 @@ function sessionKind(session: DialogSessionSummary): string {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function DialogPage() {
+    const english = usePracticeLanguage() === "en";
     const { data: bundles, isLoading: bundlesLoading, error: bundlesError, refetch } = useDialogBundles();
     const { data: sessions } = useDialogSessions();
     const {
@@ -167,7 +169,7 @@ export default function DialogPage() {
                         href="/dialog-reviews"
                         style={{ fontSize: 12, fontWeight: 700, color: "var(--primary-ink)", textDecoration: "none", whiteSpace: "nowrap", paddingTop: 4 }}
                     >
-                        Разбор разговоров →
+                        {english ? "Conversation reviews" : "Разбор разговоров"} →
                     </Link>
                 </div>
 
@@ -244,25 +246,13 @@ export default function DialogPage() {
                                     )}
                                 </div>
 
-                                {/* footer: Chat + Call buttons */}
                                 <div className="bundle-footer">
                                     <Link
                                         href={`/dialog/${bundle.id}`}
-                                        className="bundle-btn-chat"
-                                        aria-label={`Открыть текстовый чат: ${bundle.title}`}
-                                        onClick={(e) => e.stopPropagation()}
+                                        className="btn btn-ghost w-full"
+                                        aria-label={`${english ? "Open module" : "Открыть модуль"} — ${bundle.title}`}
                                     >
-                                        <Icon name="message" size={15} />
-                                        Чат
-                                    </Link>
-                                    <Link
-                                        href={`/dialog/${bundle.id}`}
-                                        className="bundle-btn-call"
-                                        aria-label={`Открыть голосовой звонок: ${bundle.title}`}
-                                        onClick={(e) => e.stopPropagation()}
-                                    >
-                                        <Icon name="phone" size={15} />
-                                        Звонок
+                                        {english ? "Open module" : "Открыть модуль"}
                                     </Link>
                                 </div>
                             </article>
