@@ -1,6 +1,6 @@
 const coverArt: ReadonlyMap<string, string> = new Map([
-    ["sales-basics", "bg-[url('/skill-covers/contours.webp')]"],
-    ["customer-questions", "bg-[url('/skill-covers/moire.webp')]"],
+    ["sales-basics", "bg-[url('/skill-covers/contours.svg')]"],
+    ["customer-questions", "bg-[url('/skill-covers/moire.svg')]"],
     ["next-step", "bg-[url('/skill-covers/strata.svg')]"],
 ]);
 
@@ -12,7 +12,7 @@ export function SkillCover({ slug, title, stage, progress, progressLabel, headin
     progressLabel: string;
     heading: "h1" | "h2";
 }) {
-    const art = coverArt.get(slug) ?? "bg-[url('/skill-covers/contours.webp')]";
+    const art = coverArt.get(slug) ?? "bg-[url('/skill-covers/contours.svg')]";
 
     return (
         <header key={slug} className="relative isolate overflow-hidden rounded-[24px] bg-path-forest text-white sm:rounded-[30px]">
