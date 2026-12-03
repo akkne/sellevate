@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 vi.mock("@/shared/api/api-client", () => ({
+    SESSION_TERMINATED_KEY: "authSessionTerminated",
     ApiError: class ApiError extends Error {
         payload: Record<string, unknown> = {};
     },
