@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import TeamPage from "@/app/(main)/team/page";
+import HomeworkPage from "@/app/(main)/team/homework/page";
 import { useAuthStore, type OrgRole } from "@/shared/stores/auth-store";
 
 const assignments = vi.hoisted(() => ({ personal: vi.fn(), organization: vi.fn() }));
@@ -11,6 +12,11 @@ vi.mock("@/features/org-assignments/hooks/use-org-assignments", () => ({
     useOrganizationAssignments: assignments.organization,
 }));
 vi.mock("@/features/team/components/team-directory", () => ({ TeamDirectory: () => null }));
+
+vi.mock("@/features/skills/hooks/use-progress-summary", () => ({
+    useProgressSummary: () => ({ data: { completedLessonCount: 7, completedSkillCount: 1, totalSkillCount: 2, averageExerciseScore: null } }),
+}));
+vi.mock("@/features/skills/hooks/use-skill-tree", () => ({ useSkills: () => ({ data: [] }) }));
 
 function signIn(orgRole: OrgRole) {
     useAuthStore.setState({
@@ -24,12 +30,18 @@ describe("Team workspace", () => {
         vi.clearAllMocks();
         vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
     });
-    it("loads only personal assignments for a team member", () => {
+    it("shows personal results on the overview and assignments in their own tab", () => {
         signIn("Manager");
-        assignments.personal.mockReturnValue({ data: [], isPending: false });
-        render(<TeamPage />);
-        expect(screen.getByText("No active assignments")).toBeTruthy();
+        assignments.personal.mockReturnValue({ data: [], isPending: false, isFetchedAfterMount: true });
+        const view = render(<TeamPage />);
+        expect(screen.getByText("7")).toBeTruthy();
+        expect(screen.getByText("—")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "My homework" })).toHaveAttribute("href", "/team/homework");
+        expect(assignments.personal).not.toHaveBeenCalled();
         expect(screen.getByRole("link", { name: "My reviews" }).getAttribute("href")).toBe("/dialog-reviews");
+        view.rerender(<HomeworkPage />);
+        expect(screen.getByText("No active assignments")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "My homework" })).toHaveAttribute("aria-current", "page");
         expect(assignments.organization).not.toHaveBeenCalled();
     });
     it.each(["TenancyAdmin", "TenancySuperAdmin"] as const)("shows issued work and management actions for %s", role => {
@@ -40,7 +52,7 @@ describe("Team workspace", () => {
         ] });
         render(<TeamPage />);
         expect(screen.getByText("25%")).toBeTruthy();
-        expect(screen.getByRole("link", { name: "Assign work" }).getAttribute("href")).toBe("/org/assignments/new");
+        expect(screen.getByRole("link", { name: "Assign work" }).getAttribute("href")).toBe("/team/manage/assignments/new");
         expect(assignments.personal).not.toHaveBeenCalled();
     });
 });

@@ -1,5 +1,7 @@
 "use client";
 
+import { HOMEWORK_PATH } from "@/features/assignments/utils/item-link";
+import { useTeamCopy } from "@/features/team/hooks/use-team-copy";
 import { Suspense, use, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -237,10 +239,11 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
 
         return (
             <CompletionScreen
+                fromHomework={exitHref === HOMEWORK_PATH}
                 accuracyPercent={accuracyPercent}
                 techniquePractice={practiceOnly}
                 durationSeconds={sessionDurationSeconds}
-                onBack={() => router.push(exitHref)}
+                onBack={() => exitHref === HOMEWORK_PATH ? router.replace(exitHref) : router.push(exitHref)}
             />
         );
     }
@@ -491,6 +494,7 @@ function Confetti() {
 }
 
 interface CompletionScreenProps {
+    fromHomework?: boolean;
     techniquePractice?: boolean;
     accuracyPercent?: number;
     durationSeconds: number;
@@ -499,8 +503,9 @@ interface CompletionScreenProps {
     heading?: string;
 }
 
-function CompletionScreen({ accuracyPercent, durationSeconds, onBack, eyebrow = "Урок завершён", heading = "Отличная работа!", techniquePractice = false }: CompletionScreenProps) {
+function CompletionScreen({ accuracyPercent, durationSeconds, onBack, eyebrow = "Урок завершён", heading = "Отличная работа!", fromHomework = false, techniquePractice = false }: CompletionScreenProps) {
     const guidebook = useGuidebookCopy();
+    const team = useTeamCopy();
     // Enter presses the primary CTA ("Вернуться к пути").
     useEnterAction(onBack);
 
@@ -548,7 +553,7 @@ function CompletionScreen({ accuracyPercent, durationSeconds, onBack, eyebrow = 
                     style={{ marginTop: 28 }}
                     onClick={onBack}
                 >
-                    {techniquePractice ? guidebook.backToTechnique : "Вернуться к пути"}
+                    {fromHomework ? team.backToHomework : techniquePractice ? guidebook.backToTechnique : "Вернуться к пути"}
                     <Icon name="arrow-right" size={18} />
                 </button>
             </div>
@@ -674,8 +679,9 @@ function TheoryLessonFlow({ exercises, exitHref }: { exercises: ExerciseData[]; 
     if (completed) {
         return (
             <CompletionScreen
+                fromHomework={exitHref === HOMEWORK_PATH}
                 durationSeconds={durationSeconds}
-                onBack={() => router.push(exitHref)}
+                onBack={() => exitHref === HOMEWORK_PATH ? router.replace(exitHref) : router.push(exitHref)}
                 eyebrow="Теория пройдена"
                 heading="Теперь ты знаешь больше!"
             />

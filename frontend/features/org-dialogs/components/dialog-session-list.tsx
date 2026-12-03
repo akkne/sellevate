@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { Chip, type ChipTone } from "@/shared/components/chip";
 import { Icon } from "@/shared/components/icon";
@@ -40,6 +41,7 @@ const SCORE_TEXT_COLORS: Partial<Record<ChipTone, string>> = {
  * different link — nesting one anchor inside another is not markup a browser agrees to render.
  */
 export function DialogSessionList({ sessions, memberNamesByUserId }: DialogSessionListProps) {
+    const workspace = useOrganizationWorkspace();
     return (
         <ul className="flex flex-col">
             {sessions.map((session) => {
@@ -53,7 +55,7 @@ export function DialogSessionList({ sessions, memberNamesByUserId }: DialogSessi
                         style={{ borderTop: "1px solid var(--line)" }}
                     >
                         <Link
-                            href={`/org/dialogs/${encodeURIComponent(session.id)}`}
+                            href={`${workspace}/dialogs/${encodeURIComponent(session.id)}`}
                             className="absolute inset-0"
                             aria-label={`Открыть разговор от ${formatDialogMomentInFull(session.createdAt)}`}
                         />
@@ -108,7 +110,7 @@ export function DialogSessionList({ sessions, memberNamesByUserId }: DialogSessi
 
                         {session.assignmentId && (
                             <Link
-                                href={`/org/assignments/${session.assignmentId}`}
+                                href={`${workspace}/assignments/${session.assignmentId}`}
                                 className="relative w-fit"
                             >
                                 <Chip tone="indigo" size="sm">

@@ -7,19 +7,20 @@ import { TeamLink, TeamQueryState } from "./team-section";
 export function EmployeeWork() {
     const t = useTeamCopy();
     const work = useActiveAssignments();
+    const assignments = work.isFetchedAfterMount ? work.data : undefined;
     return (
         <div className="min-w-0 space-y-8">
             <section>
                 <h2 className="mb-4 text-2xl font-bold tracking-tight">{t.homework}</h2>
-                <TeamQueryState loading={work.isPending} failed={work.isError} retry={() => void work.refetch()} />
-                {work.data?.length === 0 && (
+                <TeamQueryState loading={work.isPending || (!work.isFetchedAfterMount && work.isFetching)} failed={work.isError} retry={() => void work.refetch()} />
+                {assignments?.length === 0 && (
                     <div className="rounded-2xl bg-primary-soft p-6 text-primary-ink">
                         <Icon name="check" size={24} /><h3 className="mt-4 text-xl font-bold">{t.noHomework}</h3>
                         <p className="mt-1 text-sm">{t.noHomeworkHint}</p>
                     </div>
                 )}
                 <div className="space-y-4">
-                    {work.data?.map(assignment => (
+                    {assignments?.map(assignment => (
                         <article key={assignment.id} className="overflow-hidden rounded-2xl border border-line bg-surface">
                             <div className="bg-primary-soft p-5 text-primary-ink sm:p-6">
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
@@ -50,11 +51,6 @@ export function EmployeeWork() {
                         </article>
                     ))}
                 </div>
-            </section>
-            <section>
-                <h2 className="mb-2 text-xl font-bold tracking-tight">{t.training}</h2>
-                <TeamLink href="/tree" icon="compass">{t.course}</TeamLink>
-                <TeamLink href="/dialog-reviews" icon="message">{t.reviews}</TeamLink>
             </section>
         </div>
     );

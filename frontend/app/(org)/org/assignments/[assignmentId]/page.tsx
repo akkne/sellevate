@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { Suspense, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/shared/components/button";
@@ -71,6 +72,7 @@ export default function AssignmentDetailPage() {
  * scanner.
  */
 function AssignmentDetailContent() {
+    const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const routeParameters = useParams();
     const searchParameters = useSearchParams();
@@ -103,7 +105,7 @@ function AssignmentDetailContent() {
     if (dashboardQuery.isLoading) {
         return (
             <>
-                <PageHeader title="Задание" backHref="/org/assignments" backLabel="Задания" />
+                <PageHeader title="Задание" backHref={`${workspace}/assignments`} backLabel="Задания" />
                 <Skeleton height={120} rounded={16} />
                 <div className="mt-4 flex flex-col gap-2">
                     {[0, 1, 2, 3, 4].map((rowIndex) => (
@@ -117,13 +119,13 @@ function AssignmentDetailContent() {
     if (dashboardQuery.isError && isNotFoundFailure(dashboardQuery.error)) {
         return (
             <>
-                <PageHeader title="Задание" backHref="/org/assignments" backLabel="Задания" />
+                <PageHeader title="Задание" backHref={`${workspace}/assignments`} backLabel="Задания" />
                 <EmptyState
                     icon="grid"
                     title="Задание не найдено"
                     description="Возможно, черновик удалили."
                     action={
-                        <Button variant="secondary" onClick={() => router.push("/org/assignments")}>
+                        <Button variant="secondary" onClick={() => router.push(`${workspace}/assignments`)}>
                             К списку заданий
                         </Button>
                     }
@@ -135,7 +137,7 @@ function AssignmentDetailContent() {
     if (dashboardQuery.isError || !dashboardQuery.data) {
         return (
             <>
-                <PageHeader title="Задание" backHref="/org/assignments" backLabel="Задания" />
+                <PageHeader title="Задание" backHref={`${workspace}/assignments`} backLabel="Задания" />
                 <ErrorState
                     title="Не удалось загрузить карточку задания"
                     message="Воронка и имена читаются вместе с сервисом пользователей — он мог не ответить."
@@ -234,7 +236,7 @@ function AssignmentDetailContent() {
         <>
             <PageHeader
                 title={summary.title}
-                backHref="/org/assignments"
+                backHref={`${workspace}/assignments`}
                 backLabel="Задания"
                 subtitle={[
                     describeAssignmentSourceType(summary.sourceType),
@@ -346,7 +348,7 @@ function AssignmentDetailContent() {
                             activeKey={assignmentId}
                             onChange={(waveAssignmentId) => {
                                 if (waveAssignmentId !== assignmentId) {
-                                    router.push(`/org/assignments/${waveAssignmentId}`);
+                                    router.push(`${workspace}/assignments/${waveAssignmentId}`);
                                 }
                             }}
                         />

@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutationState, useQuery } from "@tanstack/react-query";
+import { TimingConstants } from "@/shared/constants/timing-constants";
 import { apiClient } from "@/shared/api/api-client";
 import type {
     AssignmentCompletionRule,
@@ -50,12 +51,17 @@ export interface ActiveAssignment {
  * home screen, and an assignment strip is an addition to it rather than a replacement.
  */
 export function useActiveAssignments() {
+    const submissions = useMutationState({
+        filters: { mutationKey: ["submit-exercise"], status: "success" },
+        select: mutation => mutation.state.submittedAt,
+    });
+    const lastSubmission = Math.max(0, ...submissions);
     return useQuery<ActiveAssignment[]>({
         queryKey: ["assignments", "active"],
         queryFn: () => apiClient.get<ActiveAssignment[]>("/assignments/active"),
-        // Progress moves on Kafka events a moment after the work (40.22), never in the response to
-        // the submit itself, so a fresh-on-focus read is what makes the strip catch up after
-        // somebody finishes a lesson in another tab.
-        staleTime: 30_000,
+        refetchOnMount: "always",
+        // The assignment evaluator consumes lesson results asynchronously.
+        refetchInterval: query => query.state.data?.length && Date.now() - lastSubmission < TimingConstants.oneMinuteMs
+            ? TimingConstants.fiveSecondsMs : false,
     });
 }

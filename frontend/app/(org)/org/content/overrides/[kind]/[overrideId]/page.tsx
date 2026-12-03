@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
@@ -39,7 +40,6 @@ import {
     type LearningOverrideKind,
 } from "@/features/org-content-overrides/types/content-override";
 
-const BACK_HREF = "/org/content/overrides";
 const BACK_LABEL = "Свои версии";
 
 const ACCEPT_BASE_CONFIRM_BODY =
@@ -54,6 +54,8 @@ const ACCEPT_BASE_CONFIRM_BODY =
  * them side by side.
  */
 export default function OrganizationContentOverrideReviewPage() {
+    const workspace = useOrganizationWorkspace();
+    const workspaceBackHref = `${workspace}/content/overrides`;
     const routeParameters = useParams<{ kind: string; overrideId: string }>();
     const kind = routeParameters?.kind ?? "";
     const overrideId = routeParameters?.overrideId ?? "";
@@ -61,7 +63,7 @@ export default function OrganizationContentOverrideReviewPage() {
     if (!isOverrideKind(kind)) {
         return (
             <>
-                <PageHeader title="Разбор" backHref={BACK_HREF} backLabel={BACK_LABEL} />
+                <PageHeader title="Разбор" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <EmptyState
                     icon="warning"
                     title="Неизвестный тип материала"
@@ -79,9 +81,11 @@ export default function OrganizationContentOverrideReviewPage() {
 }
 
 function ReviewSkeleton() {
+    const workspace = useOrganizationWorkspace();
+    const workspaceBackHref = `${workspace}/content/overrides`;
     return (
         <>
-            <PageHeader title="Разбор" backHref={BACK_HREF} backLabel={BACK_LABEL} />
+            <PageHeader title="Разбор" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
             <CardSkeleton lines={6} showHeader={false} />
         </>
     );
@@ -100,6 +104,8 @@ function LearningOverrideReviewScreen({
     kind: LearningOverrideKind;
     overrideId: string;
 }) {
+    const workspace = useOrganizationWorkspace();
+    const workspaceBackHref = `${workspace}/content/overrides`;
     const router = useRouter();
     const reviewQuery = useContentOverrideReview(kind, overrideId);
     const acceptBase = useAcceptBase();
@@ -132,7 +138,7 @@ function LearningOverrideReviewScreen({
     if (reviewQuery.isError || !reviewQuery.data || !summary) {
         return (
             <>
-                <PageHeader title="Разбор" backHref={BACK_HREF} backLabel={BACK_LABEL} />
+                <PageHeader title="Разбор" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <ErrorState
                     message="Не удалось прочитать эту копию. Возможно, её уже разобрали в другой вкладке."
                     onRetry={() => void reviewQuery.refetch()}
@@ -172,7 +178,7 @@ function LearningOverrideReviewScreen({
 
     const editHref =
         kind === "lessons"
-            ? `/org/content/lessons/${summary.overrideId}`
+            ? `${workspace}/content/lessons/${summary.overrideId}`
             : PLATFORM_PANEL_EDIT_HREFS[kind];
 
     const isActing = acceptBase.isPending || keepOverride.isPending;
@@ -182,7 +188,7 @@ function LearningOverrideReviewScreen({
             <PageHeader
                 title={summary.title}
                 subtitle={`${describeOverrideKind(kind)} · ${describeOverrideState(state).label}`}
-                backHref={BACK_HREF}
+                backHref={workspaceBackHref}
                 backLabel={BACK_LABEL}
                 action={<OverrideStateBadge state={state} />}
             />
@@ -264,7 +270,7 @@ function LearningOverrideReviewScreen({
                         {
                             onSuccess: () => {
                                 setIsConfirmingAcceptBase(false);
-                                router.push(BACK_HREF);
+                                router.push(workspaceBackHref);
                             },
                         }
                     )
@@ -275,6 +281,8 @@ function LearningOverrideReviewScreen({
 }
 
 function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) {
+    const workspace = useOrganizationWorkspace();
+    const workspaceBackHref = `${workspace}/content/overrides`;
     const router = useRouter();
     const reviewQuery = useDialogModeOverrideReview(overrideId);
     const acceptBase = useAcceptDialogModeBase();
@@ -288,7 +296,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
     if (reviewQuery.isError || !reviewQuery.data) {
         return (
             <>
-                <PageHeader title="Разбор" backHref={BACK_HREF} backLabel={BACK_LABEL} />
+                <PageHeader title="Разбор" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <ErrorState
                     message="Не удалось прочитать этот режим диалога. Сервис ИИ мог быть недоступен."
                     onRetry={() => void reviewQuery.refetch()}
@@ -335,7 +343,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
             <PageHeader
                 title={summary.title}
                 subtitle={`режим диалога · ${describeOverrideState(state).label}`}
-                backHref={BACK_HREF}
+                backHref={workspaceBackHref}
                 backLabel={BACK_LABEL}
                 action={<OverrideStateBadge state={state} />}
             />
@@ -441,7 +449,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
                     acceptBase.mutate(overrideId, {
                         onSuccess: () => {
                             setIsConfirmingAcceptBase(false);
-                            router.push(BACK_HREF);
+                            router.push(workspaceBackHref);
                         },
                     })
                 }

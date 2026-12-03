@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ActiveAssignmentCard } from "@/features/assignments/components/active-assignment-card";
 import SessionPage from "@/app/session/[lessonId]/page";
 import { TechniquePracticeLink } from "@/features/skills/components/technique-practice-link";
 import { useGuidebookCopy } from "@/features/skills/constants/guidebook-copy";
@@ -109,6 +110,31 @@ describe("practice from a guidebook article", () => {
         await user.click(screen.getByRole("button", { name: leave }));
         expect(navigation.replace).toHaveBeenCalledExactlyOnceWith("/tree");
         expect(submit).not.toHaveBeenCalled();
+    });
+
+    it("returns a completed assigned lesson to homework and refreshes personal progress", async () => {
+        vi.spyOn(navigator, "language", "get").mockReturnValue("en");
+        vi.spyOn(apiClient, "post").mockResolvedValue({});
+        window.history.replaceState(null, "", `/session/${lessonId}?exit=%2Fteam%2Fhomework`);
+        const client = clientFor([question]);
+        client.setQueryData(["assignments", "active"], [{
+            id: "assigned", title: "Previously assigned lesson", content: [], attemptCount: 0,
+        }]);
+        client.setQueryData(["skills", "progress-summary"], {});
+        await act(async () => {
+            render(<QueryClientProvider client={client}><Suspense><SessionPage params={Promise.resolve({ lessonId })} /></Suspense></QueryClientProvider>);
+        });
+        fireEvent.click(await screen.findByRole("button", { name: /Пропустить/ }));
+        fireEvent.click(await screen.findByRole("button", { name: "Back to my homework" }));
+        expect(navigation.replace).toHaveBeenCalledWith("/team/homework");
+        expect(client.getQueryState(["assignments", "active"])?.isInvalidated).toBe(true);
+        expect(client.getQueryState(["skills", "progress-summary"])?.isInvalidated).toBe(true);
+
+        // The learning path may mount before its fresh list arrives.
+        vi.spyOn(apiClient, "get").mockResolvedValue([]);
+        render(<QueryClientProvider client={client}><ActiveAssignmentCard /></QueryClientProvider>);
+        expect(screen.queryByText("Previously assigned lesson")).toBeNull();
+        await vi.waitFor(() => expect(client.getQueryData(["assignments", "active"])).toEqual([]));
     });
 
     it("starts with the real question, submits only that exercise and returns to the article", async () => {

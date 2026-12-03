@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { PageHeader } from "@/shared/components/page-header";
 import { ContentQueueCard } from "@/features/org-content-generation/components/content-queue-card";
 import { useContentHubCounters } from "@/features/org-content-generation/hooks/use-content-hub-counters";
@@ -18,6 +19,7 @@ import {
  * to them and builds none of them.
  */
 export default function OrganizationContentPage() {
+    const workspace = useOrganizationWorkspace();
     const { counts, isLoading, hasRunCountFailure, hasAdaptationCountFailure, hasOverrideCountFailure } =
         useContentHubCounters();
 
@@ -33,7 +35,7 @@ export default function OrganizationContentPage() {
                     title="Собственные уроки"
                     copy={describeOwnLessonsQueue(counts)}
                     actionLabel="Сделать урок из материалов"
-                    actionHref="/org/content/generation?new=1"
+                    actionHref={`${workspace}/content/generation?new=1`}
                     isLoading={isLoading}
                     hasCountFailure={hasRunCountFailure}
                 />
@@ -42,7 +44,7 @@ export default function OrganizationContentPage() {
                     title="Массовая правка"
                     copy={describeAdaptationsQueue(counts)}
                     actionLabel="Переписать этап под свой продукт"
-                    actionHref="/org/content/adaptations"
+                    actionHref={`${workspace}/content/adaptations`}
                     isLoading={isLoading}
                     hasCountFailure={hasAdaptationCountFailure}
                 />
@@ -51,7 +53,7 @@ export default function OrganizationContentPage() {
                     title="Свои версии"
                     copy={describeOverridesQueue(counts)}
                     actionLabel="Разобрать очередь"
-                    actionHref="/org/content/overrides"
+                    actionHref={`${workspace}/content/overrides`}
                     isLoading={isLoading}
                     hasCountFailure={hasOverrideCountFailure}
                 />

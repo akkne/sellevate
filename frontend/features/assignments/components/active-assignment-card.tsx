@@ -21,7 +21,7 @@ import {
  * the product has a home screen.
  */
 export function ActiveAssignmentCard() {
-    const { data: assignments, isError } = useActiveAssignments();
+    const { data: assignments, isError, isFetchedAfterMount } = useActiveAssignments();
 
     // E-12: a failed fetch used to render nothing at all, same as "no assignment" — but an
     // assignment with a deadline that silently vanished is worse than an empty homepage, so a
@@ -35,7 +35,7 @@ export function ActiveAssignmentCard() {
         );
     }
 
-    if (!assignments || assignments.length === 0) {
+    if (!isFetchedAfterMount || !assignments?.length) {
         return null;
     }
 

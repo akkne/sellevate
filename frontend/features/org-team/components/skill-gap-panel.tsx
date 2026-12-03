@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
@@ -47,6 +48,7 @@ interface SkillGapPanelProps {
 /// leaves for the checkpoint immediately. A run that already exists for the stage comes back
 /// unchanged, so pressing twice lands in the same place rather than buying a second lesson.
 export function SkillGapPanel({ skillGaps, windowDays }: SkillGapPanelProps) {
+    const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const [activeStageKey, setActiveStageKey] = useState<string | null>(null);
     const [gapPendingDismissal, setGapPendingDismissal] = useState<TeamSkillGap | null>(null);
@@ -59,7 +61,7 @@ export function SkillGapPanel({ skillGaps, windowDays }: SkillGapPanelProps) {
     const handleGenerate = (stageKey: string) => {
         setActiveStageKey(stageKey);
         startGeneration.mutate(stageKey, {
-            onSuccess: (job) => router.push(`/org/content/generation/${job.id}`),
+            onSuccess: (job) => router.push(`${workspace}/content/generation/${job.id}`),
         });
     };
 

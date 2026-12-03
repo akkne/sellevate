@@ -32,9 +32,8 @@ const FALLBACK_ORGANIZATION_NAME = "Ваша компания";
  * internal tool in English, this one is a product surface the customer pays for and reads in
  * Russian, and nesting them would have given the two one layout, one language and one gate.
  *
- * The gate admits the organization's own administrators and, separately, platform staff — who
- * hold no membership and therefore land in state O0 until they enter a company through
- * impersonation from the registry.
+ * Platform staff can inspect an organization here. Organization leads opening an old link
+ * continue to the same screen in the team workspace.
  */
 export default function OrganizationLayout({ children }: { children: React.ReactNode }) {
     const router = useRouter();
@@ -56,10 +55,8 @@ export default function OrganizationLayout({ children }: { children: React.React
             .organizationName;
     }, [serializedImpersonationSession]);
 
-    const isAdmittedToPanel =
-        !!authenticatedUser &&
-        (isOrganizationStaff(authenticatedUser.orgRole) ||
-            isPlatformStaff(authenticatedUser.role));
+    const isAdmittedToPanel = isPlatformStaff(authenticatedUser?.role);
+    const isTeamLeader = isOrganizationStaff(authenticatedUser?.orgRole);
 
     useEffect(() => {
         if (!accessToken) {
@@ -67,6 +64,10 @@ export default function OrganizationLayout({ children }: { children: React.React
                 path: pathname,
             });
             router.replace("/login");
+            return;
+        }
+        if (authenticatedUser && !isAdmittedToPanel && isTeamLeader) {
+            router.replace(`/team/manage${pathname.slice("/org".length)}${window.location.search}${window.location.hash}`);
             return;
         }
         if (authenticatedUser && !isAdmittedToPanel) {
@@ -78,7 +79,7 @@ export default function OrganizationLayout({ children }: { children: React.React
             });
             router.replace("/tree");
         }
-    }, [accessToken, authenticatedUser, isAdmittedToPanel, router, pathname]);
+    }, [accessToken, authenticatedUser, isAdmittedToPanel, isTeamLeader, router, pathname]);
 
     const hasOrganizationContext = !!authenticatedUser?.orgId;
 

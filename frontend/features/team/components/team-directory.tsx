@@ -28,7 +28,7 @@ export function TeamDirectory({ orgId, userId, isLeader }: { orgId: string; user
         ? [{ title: t.people, members: roster.data ?? [], empty: t.noColleagues }]
         : [
             { title: t.leaders, members: roster.data?.filter(person => person.isLeader) ?? [], empty: t.noLeader },
-            { title: t.colleagues, members: roster.data?.filter(person => !person.isLeader && person.userId !== userId) ?? [], empty: t.noColleagues },
+            { title: t.colleagues, members: roster.data?.filter(person => !person.isLeader) ?? [], empty: t.noColleagues },
         ];
 
     return (

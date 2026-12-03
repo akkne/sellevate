@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Card, CardContent } from "@/shared/components/card";
@@ -27,7 +28,6 @@ import {
     findNextAwaitingItemId,
 } from "@/features/org-content-adaptation/utils/proposal-queue";
 
-const ADAPTATIONS_LIST_PATH = "/org/content/adaptations";
 
 /**
  * O13 «Очередь предложений» (docs/product/team.md §2).
@@ -42,6 +42,8 @@ const ADAPTATIONS_LIST_PATH = "/org/content/adaptations";
  * so the queue renders while it fills, and the progress sits above it rather than replacing it.
  */
 export default function ContentAdaptationQueuePage() {
+    const workspace = useOrganizationWorkspace();
+    const workspaceAdaptationsListPath = `${workspace}/content/adaptations`;
     const router = useRouter();
     const routeParameters = useParams();
     const jobId = String(routeParameters.jobId ?? "");
@@ -72,7 +74,7 @@ export default function ContentAdaptationQueuePage() {
             <>
                 <PageHeader
                     title="Очередь предложений"
-                    backHref={ADAPTATIONS_LIST_PATH}
+                    backHref={workspaceAdaptationsListPath}
                     backLabel="Массовая правка"
                 />
                 <Skeleton height={72} rounded={16} />
@@ -90,7 +92,7 @@ export default function ContentAdaptationQueuePage() {
             <>
                 <PageHeader
                     title="Очередь предложений"
-                    backHref={ADAPTATIONS_LIST_PATH}
+                    backHref={workspaceAdaptationsListPath}
                     backLabel="Массовая правка"
                 />
                 <ErrorState
@@ -118,7 +120,7 @@ export default function ContentAdaptationQueuePage() {
             <PageHeader
                 title={`${stageLabel} · ${describeAdaptationMode(job.summary.mode)}`}
                 subtitle={`Ждут ответа: ${job.summary.awaitingReviewCount} из ${job.summary.itemCount}`}
-                backHref={ADAPTATIONS_LIST_PATH}
+                backHref={workspaceAdaptationsListPath}
                 backLabel="Массовая правка"
             />
 
@@ -178,7 +180,7 @@ export default function ContentAdaptationQueuePage() {
                     onClose={() => setIsRewriteDialogOpen(false)}
                     onStarted={(startedJobId) => {
                         setIsRewriteDialogOpen(false);
-                        router.push(`${ADAPTATIONS_LIST_PATH}/${startedJobId}`);
+                        router.push(`${workspaceAdaptationsListPath}/${startedJobId}`);
                     }}
                 />
             )}

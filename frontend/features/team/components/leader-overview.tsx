@@ -21,7 +21,7 @@ export function LeaderOverview() {
                     <TeamQueryState loading={work.isPending} failed={work.isError} retry={() => void work.refetch()} />
                     {work.data && (percent === null ? <p className="mt-4">{t.noProgress}</p> : <>
                         <p className="my-3 text-5xl font-bold tracking-tight tabular-nums">{percent}%</p>
-                        <progress aria-label={t.progress} value={done} max={total} className="block h-2 w-full overflow-hidden rounded-full accent-primary" />
+                        <progress aria-label={t.progress} value={done} max={total} className="team-progress block h-2 w-full overflow-hidden rounded-full" />
                         <dl className="mt-5 grid grid-cols-3 gap-3 text-sm">
                             {[[t.total, total], [t.done, done], [t.remaining, total - done]].map(([label, count]) => (
                                 <div key={label}><dt>{label}</dt><dd className="mt-1 text-2xl font-bold tabular-nums">{count}</dd></div>
@@ -33,15 +33,15 @@ export function LeaderOverview() {
             <section>
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                     <h2 className="text-xl font-bold tracking-tight">{t.manage}</h2>
-                    <Link href="/org/assignments/new" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary hover:brightness-95">
+                    <Link href="/team/manage/assignments/new" className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-4 font-semibold text-on-primary hover:brightness-95">
                         <Icon name="plus" size={16} />{t.assign}
                     </Link>
                 </div>
                 <div className="divide-y divide-line">
-                    <TeamLink href="/org/assignments" icon="book">{t.allAssignments}</TeamLink>
-                    <TeamLink href="/org" icon="target">{t.analytics}</TeamLink>
-                    <TeamLink href="/org/dialogs" icon="message">{t.dialogues}</TeamLink>
-                    <TeamLink href="/org/people" icon="users">{t.managePeople}</TeamLink>
+                    <TeamLink href="/team/manage/assignments" icon="book">{t.allAssignments}</TeamLink>
+                    <TeamLink href="/team/manage" icon="target">{t.analytics}</TeamLink>
+                    <TeamLink href="/team/manage/dialogs" icon="message">{t.dialogues}</TeamLink>
+                    <TeamLink href="/team/manage/people" icon="users">{t.managePeople}</TeamLink>
                 </div>
             </section>
         </div>

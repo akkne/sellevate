@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/shared/components/button";
@@ -28,6 +29,7 @@ import type { ContentGenerationJobSummary } from "@/features/org-content-generat
 const OPEN_START_FORM_PARAMETER = "new";
 
 function GenerationRunsContent() {
+    const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const searchParameters = useSearchParams();
 
@@ -53,7 +55,7 @@ function GenerationRunsContent() {
     const closeStartModal = () => {
         setIsStartModalOpen(false);
         if (searchParameters.has(OPEN_START_FORM_PARAMETER)) {
-            router.replace("/org/content/generation");
+            router.replace(`${workspace}/content/generation`);
         }
     };
 
@@ -117,7 +119,7 @@ function GenerationRunsContent() {
         startGeneration.mutate(request, {
             onSuccess: (job) => {
                 setIsStartModalOpen(false);
-                router.push(`/org/content/generation/${job.id}`);
+                router.push(`${workspace}/content/generation/${job.id}`);
             },
         });
     };
@@ -127,7 +129,7 @@ function GenerationRunsContent() {
             <PageHeader
                 title="Прогоны генерации"
                 subtitle="Материал → структура, которую вы подтверждаете → упражнения. Ничего не генерируется, пока вы не сказали «всё верно»."
-                backHref="/org/content"
+                backHref={`${workspace}/content`}
                 backLabel="Контент"
                 action={
                     <Button
@@ -175,7 +177,7 @@ function GenerationRunsContent() {
                     rows={runs ?? []}
                     rowKey={(run) => run.id}
                     isLoading={isLoading}
-                    onRowClick={(run) => router.push(`/org/content/generation/${run.id}`)}
+                    onRowClick={(run) => router.push(`${workspace}/content/generation/${run.id}`)}
                     empty={
                         <EmptyState
                             icon="layers"

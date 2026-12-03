@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { Card, CardContent } from "@/shared/components/card";
@@ -40,6 +41,7 @@ const TRANSCRIPT_SKELETON_ROW_COUNT = 8;
  * because one is would be a lie the screen is in a position to avoid.
  */
 export default function OrganizationDialogTranscriptPage() {
+    const workspace = useOrganizationWorkspace();
     const routeParameters = useParams<{ sessionId: string }>();
     const sessionId = decodeURIComponent(String(routeParameters.sessionId ?? ""));
 
@@ -75,7 +77,7 @@ export default function OrganizationDialogTranscriptPage() {
             <>
                 <PageHeader
                     title="Разговор"
-                    backHref="/org/dialogs"
+                    backHref={`${workspace}/dialogs`}
                     backLabel="Разговоры"
                 />
                 <EmptyState
@@ -101,7 +103,7 @@ export default function OrganizationDialogTranscriptPage() {
             <PageHeader
                 title="Транскрипт и разбор"
                 subtitle={subtitleParts.length > 0 ? subtitleParts.join(" · ") : undefined}
-                backHref="/org/dialogs"
+                backHref={`${workspace}/dialogs`}
                 backLabel="Разговоры"
             />
 

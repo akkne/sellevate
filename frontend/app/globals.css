@@ -1342,6 +1342,10 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
   .path-lessons-enter > :nth-child(4 of :is(li, [role="listitem"])) { animation-delay: 90ms; }
 }
 
+.team-progress { appearance: none; background: var(--line); }
+.team-progress::-webkit-progress-bar { background: var(--line); }
+.team-progress::-webkit-progress-value { background: var(--primary-strong); border-radius: 999px; }
+.team-progress::-moz-progress-bar { background: var(--primary-strong); border-radius: 999px; }
 .path-cover-progress { appearance: none; }
 .path-cover-progress, .path-cover-progress::-webkit-progress-bar { background: rgb(255 255 255 / 22%); }
 .path-cover-progress::-webkit-progress-value { background: var(--primary); border-radius: 999px; }

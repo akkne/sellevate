@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Button } from "@/shared/components/button";
@@ -44,6 +45,7 @@ export function StartAdaptationDialog({
     onClose,
     onStarted,
 }: StartAdaptationDialogProps) {
+    const workspace = useOrganizationWorkspace();
     const { stages, isLoading: areStagesLoading } = useSkillStages();
     /// Read only so that a 409 can name the batch it is refusing in favour of. The list is the same
     /// cached query O12 already holds, so opening this dialog from the queue screen costs one read.
@@ -157,7 +159,7 @@ export function StartAdaptationDialog({
                         {failureMessage}
                         {conflictingJobId && (
                             <Link
-                                href={`/org/content/adaptations/${conflictingJobId}`}
+                                href={`${workspace}/content/adaptations/${conflictingJobId}`}
                                 className="block mt-2 underline"
                                 onClick={onClose}
                             >

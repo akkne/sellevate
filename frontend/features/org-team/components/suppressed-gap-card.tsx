@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { Button } from "@/shared/components/button";
 import { Card } from "@/shared/components/card";
@@ -35,13 +36,14 @@ export function SuppressedGapCard({
     isRestoring,
     restoreErrorMessage,
 }: SuppressedGapCardProps) {
+    const workspace = useOrganizationWorkspace();
     const returnDate = describeReturnDate(suppressedGap.suppressedUntil);
     const isDismissedByAdministrator =
         suppressedGap.reason === GAP_SUPPRESSION_REASONS.dismissed;
     const runLink =
         suppressedGap.reason === GAP_SUPPRESSION_REASONS.runInProgress &&
         suppressedGap.contentGenerationJobId
-            ? `/org/content/generation/${suppressedGap.contentGenerationJobId}`
+            ? `${workspace}/content/generation/${suppressedGap.contentGenerationJobId}`
             : null;
 
     return (

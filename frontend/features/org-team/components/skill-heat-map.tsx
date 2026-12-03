@@ -1,5 +1,6 @@
 "use client";
 
+import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useMemo } from "react";
 import type { TeamSkillMap } from "@/features/org-shell/hooks/use-team-directory";
@@ -93,6 +94,7 @@ export function SkillHeatMap({
     axis,
     onAxisChange,
 }: SkillHeatMapProps) {
+    const workspace = useOrganizationWorkspace();
     const columns = useMemo(() => buildHeatMapColumns(skillMap, axis), [skillMap, axis]);
 
     const stageLabelsByKey = useMemo(
@@ -222,7 +224,7 @@ export function SkillHeatMap({
                                         className="sticky left-0 z-10 bg-surface px-3 py-2 text-left font-normal"
                                     >
                                         <Link
-                                            href={`/org/dialogs?userId=${row.userId}`}
+                                            href={`${workspace}/dialogs?userId=${row.userId}`}
                                             className="text-ink hover:text-primary-ink transition-colors"
                                         >
                                             {row.displayName}
