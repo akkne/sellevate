@@ -1,120 +1,56 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-
-// Mock apiClient before importing the hook
-vi.mock("@/shared/api/api-client", () => ({
-    apiClient: {
-        postFile: vi.fn(),
-    },
-}));
-
-// Mock TanStack Query
-vi.mock("@tanstack/react-query", () => ({
-    useQueryClient: () => ({ invalidateQueries: vi.fn() }),
-}));
-
+import { useState } from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { afterEach, expect, it, vi } from "vitest";
+import { EditProfileModal } from "@/features/profile/components/edit-profile-modal";
 import { apiClient } from "@/shared/api/api-client";
-import { useAvatarUpload } from "@/features/profile/hooks/use-avatar-upload";
-import { renderHook, act } from "@testing-library/react";
 
-const mockPostFile = apiClient.postFile as ReturnType<typeof vi.fn>;
+vi.mock("@/shared/api/api-client", () => ({ apiClient: { put: vi.fn(), postFile: vi.fn() } }));
 
-describe("useAvatarUpload", () => {
-    beforeEach(() => {
-        mockPostFile.mockReset();
-    });
+function Editor() {
+    const [open, setOpen] = useState(true);
+    return open ? <EditProfileModal initialName="Alex" initialPersona={null} avatarInitials="A"
+        avatarSrc="/saved.png" onClose={() => setOpen(false)} /> : <button onClick={() => setOpen(true)}>Edit</button>;
+}
 
-    it("calls apiClient.postFile with /avatars and FormData containing the file on file selection", async () => {
-        mockPostFile.mockResolvedValue({ avatarUrl: "/avatars/user-1" });
+function openEditor() {
+    render(<QueryClientProvider client={new QueryClient()}><Editor /></QueryClientProvider>);
+}
 
-        const { result } = renderHook(() => useAvatarUpload());
-
-        const file = new File(["img"], "photo.png", { type: "image/png" });
-        const changeEvent = {
-            target: { files: [file], value: "" },
-        } as unknown as React.ChangeEvent<HTMLInputElement>;
-
-        await act(async () => {
-            await result.current.handleFileChange(changeEvent);
-        });
-
-        expect(mockPostFile).toHaveBeenCalledOnce();
-        const [path, formData] = mockPostFile.mock.calls[0] as [string, FormData];
-        expect(path).toBe("/avatars");
-        expect(formData.get("file")).toBe(file);
-    });
-
-    it("uploads the selected dachshund and refreshes the avatar", async () => {
-        const response = new Response();
-        const png = new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" });
-        vi.spyOn(response, "blob").mockResolvedValue(png);
-        const fetchPreset = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
-        try {
-            const { result } = renderHook(() => useAvatarUpload());
-            await act(() => result.current.selectPreset("/stock-avatars/avatar-06.png"));
-            expect(fetchPreset).toHaveBeenCalledWith("/stock-avatars/avatar-06.png");
-            const [url, body] = mockPostFile.mock.calls[0];
-            expect(url).toBe("/avatars");
-            expect(body.get("file")).toMatchObject({ name: "avatar.png", type: "image/png", size: 4 });
-            expect(result.current.version).toBe(1);
-        } finally {
-            fetchPreset.mockRestore();
-        }
-    });
-
-    it("increments version after a successful upload so the avatar src changes", async () => {
-        mockPostFile.mockResolvedValue({ avatarUrl: "/avatars/user-1" });
-
-        const { result } = renderHook(() => useAvatarUpload());
-        expect(result.current.version).toBe(0);
-
-        const file = new File(["img"], "photo.png", { type: "image/png" });
-        const changeEvent = {
-            target: { files: [file], value: "" },
-        } as unknown as React.ChangeEvent<HTMLInputElement>;
-
-        await act(async () => {
-            await result.current.handleFileChange(changeEvent);
-        });
-
-        expect(result.current.version).toBeGreaterThan(0);
-    });
-
-    it("sets uploadError when postFile rejects", async () => {
-        mockPostFile.mockRejectedValue(new Error("Server error"));
-
-        const { result } = renderHook(() => useAvatarUpload());
-
-        const file = new File(["img"], "photo.png", { type: "image/png" });
-        const changeEvent = {
-            target: { files: [file], value: "" },
-        } as unknown as React.ChangeEvent<HTMLInputElement>;
-
-        await act(async () => {
-            await result.current.handleFileChange(changeEvent);
-        });
-
-        expect(result.current.uploadError).toBe("Server error");
-        expect(result.current.version).toBe(0);
-    });
+afterEach(() => {
+    vi.restoreAllMocks();
+    vi.clearAllMocks();
 });
 
-// Thin render smoke-test: verify that when version > 0 the UserAvatar receives a cache-busted URL
-import { UserAvatar } from "@/shared/components/user-avatar";
+it("discards a draft preset on cancel, and uploads only the final choice on Save", async () => {
+    const response = new Response();
+    vi.spyOn(response, "blob").mockResolvedValue(new Blob(["png"], { type: "image/png" }));
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
+    openEditor();
+    fireEvent.click(screen.getByRole("button", { name: /Cat|Кот/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Cancel|Отмена/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    expect(screen.getByRole("button", { name: /Cat|Кот/ })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(screen.getByRole("button", { name: /Fox|Лиса/ }));
+    expect(fetch).not.toHaveBeenCalled();
+    expect(apiClient.postFile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Save|Сохранить/ }));
+    await screen.findByText("Edit");
+    expect(fetch).toHaveBeenCalledWith("/stock-avatars/avatar-04.png");
+    expect(apiClient.postFile).toHaveBeenCalledTimes(1);
+});
 
-describe("UserAvatar cache-buster integration", () => {
-    it("renders an img whose src contains the ?v= query param when version is appended", () => {
-        const baseUrl = "/avatars/user-1";
-        const version = 3;
-        render(
-            <UserAvatar
-                avatarUrl={`${baseUrl}?v=${version}`}
-                seed="Test User"
-                size={88}
-                circle
-            />
-        );
-        const img = screen.getByRole("img") as HTMLImageElement;
-        expect(img.src).toContain("?v=3");
-    });
+it("keeps a picked file for retry after a failed save", async () => {
+    Object.defineProperty(URL, "createObjectURL", { configurable: true, value: () => "blob:avatar" });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    vi.mocked(apiClient.postFile).mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce({});
+    openEditor();
+    const file = new File(["photo"], "new.png", { type: "image/png" });
+    fireEvent.change(screen.getByLabelText(/Change photo|Изменить фото/, { selector: "input" }), { target: { files: [file] } });
+    expect(apiClient.postFile).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: /Save|Сохранить/ }));
+    await screen.findByRole("alert");
+    fireEvent.click(screen.getByRole("button", { name: /Save|Сохранить/ }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(vi.mocked(apiClient.postFile).mock.calls[1][1].get("file")).toBe(file);
 });

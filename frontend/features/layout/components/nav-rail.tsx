@@ -36,8 +36,7 @@ export function NavRail() {
     const { authenticatedUser } = useAuthStore();
     const { data: friendRequests } = useFriendRequests();
 
-    const { data: profile, dataUpdatedAt } = useProfile();
-    const avatarUrl = profile?.avatarUrl ? `${profile.avatarUrl}?v=${dataUpdatedAt}` : undefined;
+    const { avatarSrc } = useProfile();
     const profileLabel = useHydrated() && navigator.language.toLowerCase().startsWith("en") ? "Profile" : "Профиль";
 
     const incomingRequestCount =
@@ -62,8 +61,8 @@ export function NavRail() {
                 aria-current={onProfile ? "page" : undefined}
             >
                 <UserAvatar
-                    key={avatarUrl}
-                    avatarUrl={avatarUrl}
+                    key={avatarSrc}
+                    avatarUrl={avatarSrc}
                     seed={authenticatedUser?.id ?? "default"}
                     size={36}
                     className="size-full! rounded-[10px]! [&_svg]:size-full"

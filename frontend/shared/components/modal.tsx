@@ -25,6 +25,7 @@ interface ModalProps {
     open: boolean;
     onClose: () => void;
     title: string;
+    closeLabel?: string;
     size?: ModalSize;
     footer?: ReactNode;
     children: ReactNode;
@@ -38,7 +39,7 @@ interface ModalProps {
  *
  * Escape closes, focus is trapped inside while open, and the body stops scrolling behind it.
  */
-export function Modal({ open, onClose, title, size = "md", footer, children }: ModalProps) {
+export function Modal({ open, onClose, title, closeLabel = "Закрыть", size = "md", footer, children }: ModalProps) {
     const dialogElementRef = useRef<HTMLDivElement | null>(null);
     const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
     const titleElementId = useId();
@@ -131,7 +132,7 @@ export function Modal({ open, onClose, title, size = "md", footer, children }: M
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Закрыть"
+                        aria-label={closeLabel}
                         className="shrink-0 grid place-items-center w-8 h-8 rounded-lg text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors"
                     >
                         <Icon name="close" size="sm" />
