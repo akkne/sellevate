@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Link from "next/link";
+import { TechniquePracticeLink } from "@/features/skills/components/technique-practice-link";
 import ReactMarkdown from "react-markdown";
 import { MasteryRing, TechniqueBadges } from "@/features/skills/components/technique-indicators";
 import type { GuidebookCopy } from "@/features/skills/constants/guidebook-copy";
@@ -157,11 +157,7 @@ function ArticleSections({ detail, copy }: { detail: TechniqueDetail; copy: Guid
                     </ul>}
                 </section>
             </>}
-            {card.teamSource == null && (card.primarySkillIconicName || coach) && (
-                <Link className="ref-practice-btn" href={card.primarySkillIconicName ? `/skill/${encodeURIComponent(card.primarySkillIconicName)}` : "/dialog"}>
-                    {copy.practice} →
-                </Link>
-            )}
+            {card.teamSource == null && <TechniquePracticeLink detail={detail} copy={copy} />}
         </>
     );
 }

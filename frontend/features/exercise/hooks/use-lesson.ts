@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/api-client";
-import type { ExerciseType } from "@/features/exercise/types/exercise-types";
+import { ExerciseTypes, type ExerciseType } from "@/features/exercise/types/exercise-types";
 
 export interface LessonSummary {
     lessonId: string;
@@ -47,10 +47,16 @@ export function useLessonsForSkill(skillSlug: string | undefined) {
     });
 }
 
-export function useExercisesForLesson(lessonId: string) {
+function practiceExercises(exercises: ExerciseData[]) {
+    return exercises.filter((exercise) => exercise.type !== ExerciseTypes.TheoryCard);
+}
+
+export function useExercisesForLesson(lessonId: string | undefined, practiceOnly = false) {
     return useQuery({
         queryKey: ["exercises", lessonId],
         queryFn: () => apiClient.get<ExerciseData[]>(`/lessons/${lessonId}/exercises`),
+        enabled: !!lessonId,
+        select: practiceOnly ? practiceExercises : undefined,
     });
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { useDeferredValue, useRef, useState } from "react";
+import { Suspense, useDeferredValue, useRef, useState, type Ref } from "react";
+import { useSearchParams } from "next/navigation";
 import { MasteryRing, TechniqueBadges } from "@/features/skills/components/technique-indicators";
 import { TechniqueReader } from "@/features/skills/components/technique-reader";
 import { useGuidebookCopy, type GuidebookCopy } from "@/features/skills/constants/guidebook-copy";
@@ -12,11 +13,17 @@ import { Skeleton } from "@/shared/components/skeleton";
 type Filter = { kind: "all" | "team" } | { kind: "skill"; skill: string };
 
 export default function GuidebookPage() {
+    return <Suspense><Guidebook /></Suspense>;
+}
+
+function Guidebook() {
     const copy = useGuidebookCopy();
+    const requestedSlug = useSearchParams()?.get("technique");
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState<Filter>({ kind: "all" });
     const [tags, setTags] = useState<string[]>([]);
-    const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+    const [openedSlug, setOpenedSlug] = useState<string | null>(null);
+    const selectedSlug = openedSlug ?? requestedSlug;
     const opener = useRef<HTMLButtonElement>(null);
     const query = useDeferredValue(search.trim());
     const meta = useTechniquesMeta();
@@ -27,6 +34,15 @@ export default function GuidebookPage() {
     const filtered = Boolean(query || tags.length || filter.kind !== "all");
     const count = filtered ? list.data && cards.length : meta.data?.totalCount ?? list.data?.length;
     const mastered = filtered ? list.data && cards.filter((card) => card.masteryLevel >= 2).length : meta.data?.userCounts.mastered;
+
+    function setSelectedSlug(slug: string | null) {
+        setOpenedSlug(slug);
+        if (requestedSlug) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete("technique");
+            window.history.replaceState(null, "", url);
+        }
+    }
 
     function selectFilter(next: Filter) {
         setFilter(next);
@@ -96,10 +112,8 @@ export default function GuidebookPage() {
                         <div className="ref-grid">
                             {cards.map((card) => <GuidebookCard key={card.id} card={card} copy={copy} tags={tags}
                                 selected={selected?.slug === card.slug} onTag={toggleTag}
-                                onOpen={(button) => {
-                                    opener.current = button;
-                                    setSelectedSlug(selected?.slug === card.slug ? null : card.slug);
-                                }} />)}
+                                buttonRef={selected?.slug === card.slug ? opener : undefined}
+                                onOpen={() => setSelectedSlug(selected?.slug === card.slug ? null : card.slug)} />)}
                         </div>
                     )}
                 </div>
@@ -112,8 +126,8 @@ export default function GuidebookPage() {
     );
 }
 
-function GuidebookCard({ card, copy, tags, selected, onOpen, onTag }: {
-    card: TechniqueCard; copy: GuidebookCopy; tags: string[]; selected: boolean; onOpen: (button: HTMLButtonElement) => void; onTag: (tag: string) => void;
+function GuidebookCard({ card, copy, tags, selected, buttonRef, onOpen, onTag }: {
+    card: TechniqueCard; copy: GuidebookCopy; tags: string[]; selected: boolean; buttonRef?: Ref<HTMLButtonElement>; onOpen: () => void; onTag: (tag: string) => void;
 }) {
     return (
         <article className={`ref-card relative wrap-anywhere${selected ? " selected" : ""}`}>
@@ -124,7 +138,7 @@ function GuidebookCard({ card, copy, tags, selected, onOpen, onTag }: {
                 </div>
                 <h2 className="ref-card-name">
                     <button className="text-left after:absolute after:inset-0" aria-haspopup="dialog" aria-expanded={selected}
-                        onClick={(event) => onOpen(event.currentTarget)}>{card.name}</button>
+                        ref={buttonRef} onClick={onOpen}>{card.name}</button>
                 </h2>
                 <p className="ref-card-desc">{card.summary}</p>
                 {card.tags.length > 0 && <div className="ref-card-hashtags">
