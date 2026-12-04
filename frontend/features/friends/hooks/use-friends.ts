@@ -1,3 +1,4 @@
+import { useFriendCopy } from "../hooks/use-friend-copy";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/api-client";
 import { toast } from "@/features/notifications/store/toast-store";
@@ -25,6 +26,7 @@ export interface UserSearchResult {
     userId: string;
     displayName: string;
     persona: string | null;
+    nickname?: string | null;
     friendshipStatus: "none" | "pending_outgoing" | "pending_incoming" | "friends";
     friendshipId?: string | null;
 }
@@ -53,6 +55,7 @@ export interface FriendActivity {
 export function useFriends() {
     return useQuery({
         queryKey: ["friends"],
+        refetchInterval: 10000,
         queryFn: () => apiClient.get<Friend[]>("/friends"),
     });
 }
@@ -60,6 +63,7 @@ export function useFriends() {
 export function useFriendRequests() {
     return useQuery({
         queryKey: ["friendRequests"],
+        refetchInterval: 10000,
         queryFn: () => apiClient.get<FriendRequest[]>("/friends/requests"),
     });
 }
@@ -68,7 +72,8 @@ export function useUserSearch(query: string) {
     return useQuery({
         queryKey: ["userSearch", query],
         queryFn: () => apiClient.get<UserSearchResult[]>(`/friends/search?query=${encodeURIComponent(query)}`),
-        enabled: query.length >= 2,
+        enabled: query.replace(/^@/, "").length >= 2,
+        refetchInterval: 10000,
     });
 }
 
@@ -88,6 +93,7 @@ export function useFriendActivity() {
 }
 
 export function useSendFriendRequest() {
+    const t = useFriendCopy();
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -99,13 +105,14 @@ export function useSendFriendRequest() {
             queryClient.invalidateQueries({ queryKey: ["userSearch"] });
             queryClient.invalidateQueries({ queryKey: ["publicProfile"] });
         },
-        onError: (error) => {
-            toast.error(`Не удалось отправить заявку в друзья: ${(error as Error).message}`);
+        onError: () => {
+            toast.error(t.requestError);
         },
     });
 }
 
 export function useAcceptFriendRequest() {
+    const t = useFriendCopy();
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -114,14 +121,17 @@ export function useAcceptFriendRequest() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["friends"] });
             queryClient.invalidateQueries({ queryKey: ["friendRequests"] });
+            queryClient.invalidateQueries({ queryKey: ["userSearch"] });
+            queryClient.invalidateQueries({ queryKey: ["publicProfile"] });
         },
-        onError: (error) => {
-            toast.error(`Не удалось принять заявку в друзья: ${(error as Error).message}`);
+        onError: () => {
+            toast.error(t.acceptError);
         },
     });
 }
 
 export function useDeclineFriendRequest() {
+    const t = useFriendCopy();
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -129,14 +139,17 @@ export function useDeclineFriendRequest() {
             apiClient.put(`/friends/requests/${friendshipId}/decline`, {}),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["friendRequests"] });
+            queryClient.invalidateQueries({ queryKey: ["userSearch"] });
+            queryClient.invalidateQueries({ queryKey: ["publicProfile"] });
         },
-        onError: (error) => {
-            toast.error(`Не удалось отклонить заявку в друзья: ${(error as Error).message}`);
+        onError: () => {
+            toast.error(t.declineError);
         },
     });
 }
 
 export function useCancelFriendRequest() {
+    const t = useFriendCopy();
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -147,13 +160,14 @@ export function useCancelFriendRequest() {
             queryClient.invalidateQueries({ queryKey: ["userSearch"] });
             queryClient.invalidateQueries({ queryKey: ["publicProfile"] });
         },
-        onError: (error) => {
-            toast.error(`Не удалось отменить заявку в друзья: ${(error as Error).message}`);
+        onError: () => {
+            toast.error(t.cancelError);
         },
     });
 }
 
 export function useRemoveFriend() {
+    const t = useFriendCopy();
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -162,9 +176,11 @@ export function useRemoveFriend() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["friends"] });
             queryClient.invalidateQueries({ queryKey: ["friendRequests"] });
+            queryClient.invalidateQueries({ queryKey: ["userSearch"] });
+            queryClient.invalidateQueries({ queryKey: ["publicProfile"] });
         },
-        onError: (error) => {
-            toast.error(`Не удалось удалить из друзей: ${(error as Error).message}`);
+        onError: () => {
+            toast.error(t.removeError);
         },
     });
 }

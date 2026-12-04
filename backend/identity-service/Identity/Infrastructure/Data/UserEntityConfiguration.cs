@@ -22,6 +22,8 @@ public sealed class UserEntityConfiguration : IEntityTypeConfiguration<User>
             .HasDefaultValue(0);
         builder.Property(user => user.IsEmailVerified)
             .HasDefaultValue(false);
+        builder.Property(user => user.Nickname).HasMaxLength(32);
+        builder.HasIndex(user => user.Nickname).IsUnique();
         builder.HasIndex(user => user.Email).IsUnique();
     }
 }

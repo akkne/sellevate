@@ -1,5 +1,7 @@
 namespace Sellevate.Identity.Features.Profile.Models;
 
+public record UpdateNicknameRequestDto(string Nickname);
+
 public record UpdatePersonaRequestDto(string Persona);
 
 public record UpdateProfileRequestDto(string DisplayName, string? Persona);
@@ -14,5 +16,6 @@ public record UserProfileStatsDto(
     int TotalSkillCount,
     double AverageExerciseScore,
     string? Persona,
-    string AvatarUrl
+    string AvatarUrl,
+    string? Nickname = null
 );

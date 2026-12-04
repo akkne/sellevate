@@ -4,9 +4,8 @@ namespace Sellevate.Social.Features.Friends.Services.Abstract;
 
 /// <summary>
 /// Friend requests, friendships and the profile and search screens built on them. A friendship is
-/// tenant data, so every method here answers within the caller's organization only; user search is
-/// the one exception and reads the platform-wide identity directory, bounded by
-/// <see cref="Constants.FriendSearchConstants"/>.
+/// scoped to the current company or to the standalone learners' social partition. Identity checks
+/// which accounts the caller can find and invite.
 ///
 /// <para>
 /// State transitions are asymmetric on purpose: only the addressee may accept or decline, only the

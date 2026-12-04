@@ -95,6 +95,7 @@ CREATE TABLE "UserProfiles" (
 
 CREATE TABLE "Users" (
     "Id" uuid NOT NULL,
+    "Nickname" character varying(32),
     "Email" text NOT NULL,
     "PasswordHash" text,
     "DisplayName" text NOT NULL,
@@ -170,3 +171,6 @@ CREATE UNIQUE INDEX "IX_UserProfiles_UserId" ON "UserProfiles" ("UserId");
 
 
 CREATE UNIQUE INDEX "IX_Users_Email" ON "Users" ("Email");
+
+
+CREATE UNIQUE INDEX "IX_Users_Nickname" ON "Users" ("Nickname");

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using NUnit.Framework;
 using Sellevate.Social.Features.Friends.Models;
+using Sellevate.Social.Features.Friends.Services.Abstract;
 using Sellevate.Social.Features.Friends.Services.Implementation;
 using Sellevate.Social.Infrastructure.Data;
 using Sellevate.Social.Tests.Helpers;
@@ -22,10 +23,20 @@ public sealed class FriendServiceTests
     {
         _databaseContext = TestSocialDatabaseFactory.CreateInMemory();
         _eventPublisher = new RecordingSocialEventPublisher();
-        _friendService = new FriendService(_databaseContext, _eventPublisher);
+        _friendService = new FriendService(_databaseContext, _eventPublisher, new TestDirectory());
 
         await TestSocialDatabaseFactory.SeedUserAsync(_databaseContext, RequesterId, "Requester");
         await TestSocialDatabaseFactory.SeedUserAsync(_databaseContext, AddresseeId, "Addressee");
+    }
+
+    private sealed class TestDirectory : IFriendDirectory
+    {
+        public Task<List<DirectoryPerson>> FindAsync(Guid callerId, string? query, Guid? targetId, CancellationToken cancellationToken)
+        {
+            List<DirectoryPerson> matches = targetId == AddresseeId || targetId == RequesterId
+                ? [new(targetId.Value, "Member", null)] : [];
+            return Task.FromResult(matches);
+        }
     }
 
     [TearDown]

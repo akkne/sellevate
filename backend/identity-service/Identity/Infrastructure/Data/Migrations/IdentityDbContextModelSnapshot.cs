@@ -193,6 +193,10 @@ namespace Sellevate.Identity.Infrastructure.Data.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(false);
 
+                    b.Property<string>("Nickname")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
                     b.Property<string>("PasswordHash")
                         .HasColumnType("text");
 
@@ -202,6 +206,9 @@ namespace Sellevate.Identity.Infrastructure.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("Nickname")
                         .IsUnique();
 
                     b.ToTable("Users", (string)null);

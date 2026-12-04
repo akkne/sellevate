@@ -102,4 +102,16 @@ public sealed class InternalMembershipsController(
 
         return Ok(new OrganizationMemberIdsDto(userIds, administratorUserIds));
     }
+
+    [HttpGet("friend-directory")]
+    public async Task<ActionResult<List<DirectoryPerson>>> FindFriends(Guid callerId, string? query,
+        Guid? targetId, CancellationToken cancellationToken)
+    {
+        if (tenantContext.OrganizationId is not Guid scopeId)
+        {
+            return Forbid();
+        }
+
+        return Ok(await FriendDirectory.FindAsync(databaseContext, scopeId, callerId, query, targetId, cancellationToken));
+    }
 }

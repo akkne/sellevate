@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Sellevate.Identity.Eventing;
 using Sellevate.Identity.Features.Avatars;
 using Sellevate.Identity.Features.Onboarding.Models;
@@ -51,7 +52,25 @@ internal sealed class ProfileService(
             TotalSkillCount: 0,
             AverageExerciseScore: 0.0,
             userProfile?.Persona,
-            AvatarUrls.For(userId));
+            AvatarUrls.For(userId),
+            user.Nickname);
+    }
+
+    public async Task<bool> TrySetNicknameAsync(Guid userId, string nickname, CancellationToken cancellationToken)
+    {
+        var user = await databaseContext.Users.SingleOrDefaultAsync(row => row.Id == userId, cancellationToken)
+            ?? throw new KeyNotFoundException();
+        user.Nickname = nickname;
+        try
+        {
+            await databaseContext.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_Users_Nickname" })
+        {
+            return false;
+        }
     }
 
     public async Task UpdatePersonaForUserAsync(

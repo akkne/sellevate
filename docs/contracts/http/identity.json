@@ -749,6 +749,69 @@
         }
       }
     },
+    "/internal/memberships/friend-directory": {
+      "get": {
+        "tags": [
+          "InternalMemberships"
+        ],
+        "parameters": [
+          {
+            "name": "callerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Sellevate.Identity.Features.Membership.DirectoryPerson"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Sellevate.Identity.Features.Membership.DirectoryPerson"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Sellevate.Identity.Features.Membership.DirectoryPerson"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/internal/organizations/{organizationId}/bootstrap-admin": {
       "post": {
         "tags": [
@@ -1215,6 +1278,37 @@
         }
       }
     },
+    "/profile/nickname": {
+      "put": {
+        "tags": [
+          "Profile"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Identity.Features.Profile.Models.UpdateNicknameRequestDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Identity.Features.Profile.Models.UpdateNicknameRequestDto"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Identity.Features.Profile.Models.UpdateNicknameRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/profile/persona": {
       "put": {
         "tags": [
@@ -1658,6 +1752,24 @@
         },
         "additionalProperties": false
       },
+      "Sellevate.Identity.Features.Membership.DirectoryPerson": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": "string",
+            "nullable": true
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Sellevate.Identity.Features.Membership.Models.MembershipDto": {
         "type": "object",
         "properties": {
@@ -1928,6 +2040,16 @@
         },
         "additionalProperties": false
       },
+      "Sellevate.Identity.Features.Profile.Models.UpdateNicknameRequestDto": {
+        "type": "object",
+        "properties": {
+          "nickname": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Sellevate.Identity.Features.Profile.Models.UpdatePersonaRequestDto": {
         "type": "object",
         "properties": {
@@ -1992,6 +2114,10 @@
             "nullable": true
           },
           "avatarUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "nickname": {
             "type": "string",
             "nullable": true
           }

@@ -4,6 +4,7 @@ using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Social.Common.Extensions;
 using Sellevate.Social.Features.Friends.Models;
 using Sellevate.Social.Features.Friends.Services.Abstract;
+using Sellevate.Social.Infrastructure.Identity;
 
 namespace Sellevate.Social.Features.Friends;
 
@@ -20,6 +21,7 @@ namespace Sellevate.Social.Features.Friends;
 /// </summary>
 [ApiController]
 [Route("friends")]
+[PersonalFriendScope]
 [TenantScoped]
 [Authorize]
 public sealed class FriendController(IFriendService friendService) : ControllerBase

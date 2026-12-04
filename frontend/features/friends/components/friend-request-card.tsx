@@ -1,5 +1,6 @@
 "use client";
 
+import { useFriendCopy } from "../hooks/use-friend-copy";
 import Link from "next/link";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
 import {
@@ -22,6 +23,7 @@ interface FriendRequestCardProps {
 }
 
 export function FriendRequestCard({ request }: FriendRequestCardProps) {
+    const t = useFriendCopy();
     const acceptMutation = useAcceptFriendRequest();
     const declineMutation = useDeclineFriendRequest();
     const cancelMutation = useCancelFriendRequest();
@@ -29,8 +31,8 @@ export function FriendRequestCard({ request }: FriendRequestCardProps) {
     const isIncoming = request.direction === "incoming";
 
     const subLabel = isIncoming
-        ? (PERSONA_LABELS[request.persona ?? ""] ?? request.persona ?? "хочет добавить тебя в друзья")
-        : "заявка в друзья отправлена";
+        ? (PERSONA_LABELS[request.persona ?? ""] ?? request.persona ?? t.wants)
+        : t.pending;
 
     return (
         <div className="frd-req-card">
@@ -62,29 +64,29 @@ export function FriendRequestCard({ request }: FriendRequestCardProps) {
                             className="frd-req-accept"
                             disabled={acceptMutation.isPending}
                             onClick={() => acceptMutation.mutate(request.friendshipId)}
-                            aria-label="Принять заявку"
+                            aria-label={t.accept}
                         >
-                            {acceptMutation.isPending ? "…" : "Принять"}
+                            {acceptMutation.isPending ? "…" : t.accept}
                         </button>
                         <button
                             className="frd-req-decline"
                             disabled={declineMutation.isPending}
                             onClick={() => declineMutation.mutate(request.friendshipId)}
-                            aria-label="Отклонить заявку"
+                            aria-label={t.decline}
                         >
-                            {declineMutation.isPending ? "…" : "Отклонить"}
+                            {declineMutation.isPending ? "…" : t.decline}
                         </button>
                     </>
                 ) : (
                     <>
-                        <span className="frd-req-pending-chip">Ожидает…</span>
+                        <span className="frd-req-pending-chip">{t.pending}</span>
                         <button
                             className="frd-req-decline"
                             disabled={cancelMutation.isPending}
                             onClick={() => cancelMutation.mutate(request.friendshipId)}
-                            aria-label="Отменить заявку"
+                            aria-label={t.cancelRequest}
                         >
-                            {cancelMutation.isPending ? "…" : "Отменить"}
+                            {cancelMutation.isPending ? "…" : t.cancel}
                         </button>
                     </>
                 )}
