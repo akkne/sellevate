@@ -27,10 +27,7 @@ function LessonRow({ lesson, index, next, copy, exitPath }: {
         : next ? "rounded-2xl border border-line-strong bg-surface" : "border-b border-line-strong";
 
     return (
-        <li data-next={next || undefined} className="relative grid grid-cols-[1.75rem_minmax(0,1fr)] items-center gap-2.5 before:pointer-events-none before:absolute before:-inset-y-[5px] before:left-3.5 before:w-[3px] before:-translate-x-1/2 before:bg-ink-3/60 first:before:top-1/2 last:before:bottom-1/2 sm:grid-cols-[2.25rem_minmax(0,1fr)] sm:gap-4 sm:before:left-[18px]">
-            <span aria-hidden="true" className={`relative z-1 grid size-7 place-items-center justify-self-center rounded-full border-4 border-path-canvas sm:size-8 ${next || done ? "bg-ink-heading text-surface" : "bg-path-canvas text-ink-3"}`}>
-                {done ? <Icon name="check" size={15} /> : next ? <Icon name="play" size={13} /> : <span className="size-3 rounded-full border-2 border-current bg-surface" />}
-            </span>
+        <li data-next={next || undefined} className="min-w-0 before:ms-5 before:block before:h-3 before:w-px before:bg-ink-4/50 first:before:hidden sm:before:ms-6">
             <div className={`path-tl-card flex min-w-0 flex-wrap items-center gap-x-4 gap-y-3 px-4 py-4 sm:px-5 sm:py-5 ${frame}`}>
                 <div className="min-w-0 flex-1 basis-44">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-ink-3">
@@ -110,13 +107,13 @@ export function SkillLessons({ skill, stage, block, blocks, data, isLoading, isL
                         <p className="text-sm text-ink-3">{copy.complete} <strong className="font-semibold text-ink-2">{done} / {count}</strong></p>
                     </div>
                     {count > 0 ? (
-                        <ol ref={list} aria-label={block?.title ?? sectionLabel} className="path-lessons-enter relative m-0 grid list-none gap-2.5 p-0">
+                        <ol ref={list} aria-label={block?.title ?? sectionLabel} className="path-lessons-enter m-0 list-none p-0">
                             {lessons.map((lesson, index) =>
                                 <LessonRow key={lesson.lessonId} lesson={lesson} index={index} next={next?.lessonId === lesson.lessonId} copy={copy} exitPath={exitPath} />
                             )}
                         </ol>
                     ) : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-ink-3">{copy.noLessons}</p>}
-                    {accuracy !== null && <p className="mt-4 ps-10 text-xs text-ink-3 sm:ps-13">{copy.accuracy} · {accuracy}%</p>}
+                    {accuracy !== null && <p className="mt-4 text-xs text-ink-3">{copy.accuracy} · {accuracy}%</p>}
                 </>
             )}
             {next && nextOffscreen && (
