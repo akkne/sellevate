@@ -12,6 +12,8 @@ public interface IProfileService
         Guid userId,
         CancellationToken cancellationToken = default);
 
+    Task<bool> TrySetNicknameAsync(Guid userId, string nickname, CancellationToken cancellationToken);
+
     Task UpdatePersonaForUserAsync(
         Guid userId,
         string persona,

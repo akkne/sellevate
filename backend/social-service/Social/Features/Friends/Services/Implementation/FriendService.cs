@@ -5,7 +5,6 @@ using Sellevate.Social.Eventing;
 using Sellevate.Social.Features.Friends.Constants;
 using Sellevate.Social.Features.Friends.Models;
 using Sellevate.Social.Features.Friends.Services.Abstract;
-using Sellevate.Social.Identity;
 using Sellevate.Social.Infrastructure.Data;
 
 namespace Sellevate.Social.Features.Friends.Services.Implementation;
@@ -24,16 +23,11 @@ namespace Sellevate.Social.Features.Friends.Services.Implementation;
 /// this screen is indistinguishable from having no friends yet.
 /// </para>
 ///
-/// <para>
-/// <c>UserReplicas</c> is deliberately not tenant-scoped (docs/operations/tenancy.md §4.2, and the same
-/// call every other service made), so <see cref="SearchUsersAsync"/> still searches the platform
-/// directory. See docs/decisions/README.md, "social-service's user directory stays platform-global in
-/// 40.13", for what that does and does not expose, and for the membership projection that closes it.
-/// </para>
+/// Identity resolves nickname matches and verifies the caller and target share a directory.
 /// </summary>
 internal sealed class FriendService(
     SocialDbContext databaseContext,
-    ISocialEventPublisher eventPublisher) : IFriendService
+    ISocialEventPublisher eventPublisher, IFriendDirectory directory) : IFriendService
 {
     private const string UnknownDisplayName = "Пользователь";
 
@@ -61,18 +55,12 @@ internal sealed class FriendService(
             return [];
         }
 
-        var friendReplicas = await GetReplicasAsync(friendUserIds, cancellationToken);
+        var names = await GetReplicaMapAsync(friendUserIds, cancellationToken);
 
-        return friendReplicas
-            .Select(replica => new FriendDto(
-                replica.UserId,
-                replica.DisplayName,
-                null,
-                0,
-                0,
-                0,
-                AvatarUrls.For(replica.UserId)))
-            .OrderByDescending(friend => friend.TotalXpAmount)
+        return friendUserIds
+            .Select(friendId => new FriendDto(friendId, names.GetValueOrDefault(friendId, UnknownDisplayName),
+                null, 0, 0, 0, AvatarUrls.For(friendId)))
+            .OrderBy(friend => friend.DisplayName)
             .ToList();
     }
 
@@ -138,10 +126,8 @@ internal sealed class FriendService(
             throw new InvalidOperationException(ErrorMessages.FriendRequestToSelf);
         }
 
-        var addresseeExists = await databaseContext.UserReplicas
-            .AnyAsync(replica => replica.UserId == addresseeId, cancellationToken);
-
-        if (!addresseeExists)
+        var matches = await directory.FindAsync(requesterId, null, addresseeId, cancellationToken);
+        if (matches.Count == 0)
         {
             throw new KeyNotFoundException(ErrorMessages.FriendRequestTargetNotFound);
         }
@@ -226,6 +212,11 @@ internal sealed class FriendService(
         if (friendship.Status != FriendshipStatus.Pending)
         {
             throw new InvalidOperationException(ErrorMessages.FriendRequestNotPending);
+        }
+
+        if ((await directory.FindAsync(userId, null, friendship.RequesterId, cancellationToken)).Count == 0)
+        {
+            throw new KeyNotFoundException(ErrorMessages.FriendRequestTargetNotFound);
         }
 
         friendship.Status = FriendshipStatus.Accepted;
@@ -326,16 +317,7 @@ internal sealed class FriendService(
             return [];
         }
 
-        var escapedQuery = query.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
-        var searchPattern = $"%{escapedQuery}%";
-
-        var matchingReplicas = await databaseContext.UserReplicas
-            .Where(replica =>
-                replica.UserId != currentUserId &&
-                (EF.Functions.ILike(replica.DisplayName, searchPattern, "\\") ||
-                 EF.Functions.ILike(replica.Email, searchPattern, "\\")))
-            .Take(FriendSearchConstants.MaximumResultCount)
-            .ToListAsync(cancellationToken);
+        var matchingReplicas = await directory.FindAsync(currentUserId, query, null, cancellationToken);
 
         if (matchingReplicas.Count == 0)
         {
@@ -365,7 +347,8 @@ internal sealed class FriendService(
                     null,
                     friendshipStatus,
                     AvatarUrls.For(replica.UserId),
-                    friendship?.Id);
+                    friendship?.Id,
+                    replica.Nickname);
             })
             .ToList();
     }
@@ -448,20 +431,6 @@ internal sealed class FriendService(
                 : friendship.RequesterId)
             .Distinct()
             .ToList();
-    }
-
-    private async Task<List<UserReplica>> GetReplicasAsync(
-        IReadOnlyCollection<Guid> userIds,
-        CancellationToken cancellationToken)
-    {
-        if (userIds.Count == 0)
-        {
-            return [];
-        }
-
-        return await databaseContext.UserReplicas
-            .Where(replica => userIds.Contains(replica.UserId))
-            .ToListAsync(cancellationToken);
     }
 
     private async Task<Dictionary<Guid, string>> GetReplicaMapAsync(

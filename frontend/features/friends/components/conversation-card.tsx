@@ -1,5 +1,6 @@
 "use client";
 
+import { useFriendCopy } from "../hooks/use-friend-copy";
 import Link from "next/link";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
 import type { ChatConversationSummary } from "@/features/friends/hooks/use-chat";
@@ -10,21 +11,21 @@ interface ConversationCardProps {
     onSelect?: (conversationId: string) => void;
 }
 
-function formatConversationTime(dateString: string | null): string {
+function formatConversationTime(dateString: string | null, locale: string): string {
     if (!dateString) return "";
     const date = new Date(dateString);
     const now = new Date();
     const diffDays = Math.floor((now.getTime() - date.getTime()) / 86400000);
 
     if (diffDays === 0) {
-        return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+        return date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
     }
-    if (diffDays === 1) return "вчера";
-    if (diffDays < 7) return `${diffDays} дн назад`;
-    return date.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+    if (diffDays < 7) return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-diffDays, "day");
+    return date.toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 
 export function ConversationCard({ conversation, isActive, onSelect }: ConversationCardProps) {
+    const locale = useFriendCopy().locale;
     const activeClasses = isActive
         ? "bg-ink text-bg border-ink"
         : "bg-surface border border-line hover:bg-bg-2";
@@ -50,7 +51,7 @@ export function ConversationCard({ conversation, isActive, onSelect }: Conversat
 
             {conversation.lastMessageAt && (
                 <span className={`text-[10px] font-mono shrink-0 ${timeClass}`}>
-                    {formatConversationTime(conversation.lastMessageAt)}
+                    {formatConversationTime(conversation.lastMessageAt, locale)}
                 </span>
             )}
         </>

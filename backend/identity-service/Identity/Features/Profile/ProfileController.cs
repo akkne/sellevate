@@ -37,6 +37,31 @@ public sealed class ProfileController(IProfileService profileService) : Controll
         }
     }
 
+    [HttpPut("nickname")]
+    public async Task<IActionResult> SetNickname(UpdateNicknameRequestDto request, CancellationToken cancellationToken)
+    {
+        if (ResolveUserId() is not { } userId)
+        {
+            return Unauthorized();
+        }
+
+        var nickname = request.Nickname?.Trim().TrimStart('@').ToLowerInvariant() ?? "";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(nickname, @"\A[a-zа-яё0-9_]{2,32}\z"))
+        {
+            return BadRequest(new { code = "invalid_nickname" });
+        }
+
+        try
+        {
+            return await profileService.TrySetNicknameAsync(userId, nickname, cancellationToken)
+                ? NoContent() : Conflict(new { code = "nickname_taken" });
+        }
+        catch (KeyNotFoundException)
+        {
+            return NotFound();
+        }
+    }
+
     [HttpPut("persona")]
     public async Task<IActionResult> UpdatePersona([FromBody] UpdatePersonaRequestDto request)
     {

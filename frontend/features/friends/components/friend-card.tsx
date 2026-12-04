@@ -1,5 +1,6 @@
 "use client";
 
+import { useFriendCopy } from "../hooks/use-friend-copy";
 import Link from "next/link";
 import { Icon } from "@/shared/components/icon";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
@@ -19,6 +20,7 @@ interface FriendCardProps {
 }
 
 export function FriendCard({ friend, onChatClick }: FriendCardProps) {
+    const t = useFriendCopy();
     // Online presence is not tracked by the backend — omit the live dot
     // (the status dot slot is reserved for when presence is available).
     const focusLine = friend.persona
@@ -36,11 +38,11 @@ export function FriendCard({ friend, onChatClick }: FriendCardProps) {
                     {/* Status dot — omitted (no presence data); add .online/.offline when available */}
                 </div>
                 <button
-                    className="frd-card-msg-btn"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-line px-2.5 text-xs font-semibold text-primary-ink hover:bg-surface-2"
                     onClick={() => onChatClick(friend.userId)}
-                    aria-label={`Написать ${friend.displayName}`}
+                    aria-label={`${t.message} ${friend.displayName}`}
                 >
-                    <Icon name="message" size={16} />
+                    <Icon name="message" size={16} />{t.message}
                 </button>
             </div>
 

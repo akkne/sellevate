@@ -1791,6 +1791,10 @@
             "type": "string",
             "format": "uuid",
             "nullable": true
+          },
+          "nickname": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false

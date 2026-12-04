@@ -1,5 +1,6 @@
 "use client";
 
+import { useFriendCopy } from "../hooks/use-friend-copy";
 import { useEffect, useRef } from "react";
 import { Icon } from "@/shared/components/icon";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
@@ -21,8 +22,8 @@ interface RailChatViewProps {
 export function RailChatView({ conversationId, onBack }: RailChatViewProps) {
     const messagesEndRef = useRef<HTMLDivElement>(null);
 
-    // useChatMessages already has refetchInterval for live-feel polling — preserved as-is.
-    const { data: messages, isLoading } = useChatMessages(conversationId);
+    const t = useFriendCopy();
+    const { data: messages, isLoading, isLoadingError, refetch } = useChatMessages(conversationId);
     const sendMutation = useSendChatMessage();
     const { data: conversations } = useConversations();
 
@@ -30,9 +31,10 @@ export function RailChatView({ conversationId, onBack }: RailChatViewProps) {
         (c) => c.conversationId === conversationId,
     );
 
+    const lastMessageId = messages?.at(-1)?.id;
     useEffect(() => {
         messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    }, [messages?.length]);
+    }, [lastMessageId]);
 
     async function handleSend(content: string): Promise<boolean> {
         try {
@@ -50,7 +52,7 @@ export function RailChatView({ conversationId, onBack }: RailChatViewProps) {
                 <button
                     className="frd-rail-back"
                     onClick={onBack}
-                    aria-label="Назад к активности"
+                    aria-label={t.back}
                 >
                     <Icon name="arrow-left" size={16} />
                 </button>
@@ -64,14 +66,14 @@ export function RailChatView({ conversationId, onBack }: RailChatViewProps) {
                         className="frd-rail-title"
                         style={{ fontSize: 14, marginBottom: 0 }}
                     >
-                        {conversation?.friendDisplayName ?? "Чат"}
+                        {conversation?.friendDisplayName ?? t.chat}
                     </p>
                     {/* Online status omitted — presence not tracked by backend */}
                 </div>
             </div>
 
             {/* Message thread */}
-            <div className="frd-chat-msgs">
+            <div className="frd-chat-msgs" role="log" aria-label={t.chat}>
                 {isLoading ? (
                     <div
                         style={{
@@ -92,6 +94,10 @@ export function RailChatView({ conversationId, onBack }: RailChatViewProps) {
                             }}
                         />
                     </div>
+                ) : isLoadingError ? (
+                    <p role="alert" className="m-auto text-center text-sm text-bad">{t.historyError}{" "}
+                        <button className="underline" onClick={() => refetch()}>{t.retry}</button>
+                    </p>
                 ) : messages && messages.length > 0 ? (
                     <>
                         {messages.map((message) => (
@@ -115,7 +121,7 @@ export function RailChatView({ conversationId, onBack }: RailChatViewProps) {
                                 textAlign: "center",
                             }}
                         >
-                            Отправь первое сообщение!
+                            {t.first}
                         </p>
                     </div>
                 )}
@@ -124,7 +130,7 @@ export function RailChatView({ conversationId, onBack }: RailChatViewProps) {
             {/* Composer */}
             <RailChatInput
                 onSend={handleSend}
-                disabled={sendMutation.isPending}
+                disabled={isLoading || isLoadingError || sendMutation.isPending}
             />
         </>
     );

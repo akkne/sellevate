@@ -5,6 +5,7 @@ using Sellevate.Social.Common.Extensions;
 using Sellevate.Social.Features.Chat.Constants;
 using Sellevate.Social.Features.Chat.Models;
 using Sellevate.Social.Features.Chat.Services.Abstract;
+using Sellevate.Social.Infrastructure.Identity;
 
 namespace Sellevate.Social.Features.Chat;
 
@@ -25,6 +26,7 @@ namespace Sellevate.Social.Features.Chat;
 [Authorize]
 public sealed class ChatController(IChatService chatService) : ControllerBase
 {
+    [PersonalFriendScope]
     [HttpGet("conversations")]
     public async Task<ActionResult<List<ChatConversationSummaryDto>>> GetConversations(CancellationToken cancellationToken)
     {
@@ -56,6 +58,7 @@ public sealed class ChatController(IChatService chatService) : ControllerBase
         }
     }
 
+    [PersonalFriendScope]
     [HttpPost("conversations")]
     public async Task<ActionResult<ChatConversationSummaryDto>> GetOrCreateConversation(
         [FromBody] CreateConversationRequestDto request,
@@ -77,6 +80,7 @@ public sealed class ChatController(IChatService chatService) : ControllerBase
         }
     }
 
+    [PersonalFriendScope]
     [HttpGet("conversations/{conversationId}/messages")]
     public async Task<ActionResult<List<ChatMessageDto>>> GetMessages(
         string conversationId,
@@ -104,6 +108,7 @@ public sealed class ChatController(IChatService chatService) : ControllerBase
         }
     }
 
+    [PersonalFriendScope]
     [HttpPost("conversations/{conversationId}/messages")]
     public async Task<ActionResult<ChatMessageDto>> SendMessage(
         string conversationId,
@@ -130,6 +135,7 @@ public sealed class ChatController(IChatService chatService) : ControllerBase
         }
     }
 
+    [PersonalFriendScope]
     [HttpPost("conversations/{conversationId}/read")]
     public async Task<IActionResult> MarkConversationRead(
         string conversationId,

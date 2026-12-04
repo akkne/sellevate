@@ -1,6 +1,7 @@
 using Sellevate.BuildingBlocks.Eventing;
 using Sellevate.BuildingBlocks.Messaging;
 using Sellevate.BuildingBlocks.Tenancy;
+using Sellevate.Social.Infrastructure.Identity;
 
 namespace Sellevate.Social.Eventing;
 
@@ -31,22 +32,22 @@ internal sealed class KafkaSocialEventPublisher(
     public Task PublishFriendRequestReceivedAsync(FriendRequestReceivedEvent payload, CancellationToken cancellationToken = default) =>
         eventPublisher.PublishAsync(
             Topics.FriendRequestReceived, payload.RecipientId.ToString(), Topics.FriendRequestReceived, payload,
-            organizationId: RequireOrganizationId(), cancellationToken: cancellationToken);
+            organizationId: NotificationScope(payload.RecipientId), cancellationToken: cancellationToken);
 
     public Task PublishFriendRequestAcceptedAsync(FriendRequestAcceptedEvent payload, CancellationToken cancellationToken = default) =>
         eventPublisher.PublishAsync(
             Topics.FriendRequestAccepted, payload.RecipientId.ToString(), Topics.FriendRequestAccepted, payload,
-            organizationId: RequireOrganizationId(), cancellationToken: cancellationToken);
+            organizationId: NotificationScope(payload.RecipientId), cancellationToken: cancellationToken);
 
     public Task PublishChatMessageSentAsync(ChatMessageSentEvent payload, CancellationToken cancellationToken = default) =>
         eventPublisher.PublishAsync(
             Topics.ChatMessageSent, payload.RecipientId.ToString(), Topics.ChatMessageSent, payload,
-            organizationId: RequireOrganizationId(), cancellationToken: cancellationToken);
+            organizationId: NotificationScope(payload.RecipientId), cancellationToken: cancellationToken);
 
     public Task PublishChatMessageReadAsync(ChatMessageReadEvent payload, CancellationToken cancellationToken = default) =>
         eventPublisher.PublishAsync(
             Topics.ChatMessageRead, payload.ReaderUserId.ToString(), Topics.ChatMessageRead, payload,
-            organizationId: RequireOrganizationId(), cancellationToken: cancellationToken);
+            organizationId: NotificationScope(payload.ReaderUserId), cancellationToken: cancellationToken);
 
     public Task PublishDiscussReplyCreatedAsync(DiscussReplyCreatedEvent payload, CancellationToken cancellationToken = default) =>
         eventPublisher.PublishAsync(
@@ -57,6 +58,9 @@ internal sealed class KafkaSocialEventPublisher(
     /// Fails closed and loudly, with the message every other tenancy guard in the codebase uses so
     /// operators grep once.
     /// </summary>
+    private Guid NotificationScope(Guid recipientId) =>
+        tenantContext.OrganizationId == PersonalFriendScopeAttribute.PartitionId ? recipientId : RequireOrganizationId();
+
     private Guid RequireOrganizationId()
         => tenantContext.OrganizationId
             ?? throw new InvalidOperationException("Organization context is not set.");

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFriendCopy } from "../hooks/use-friend-copy";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import type { ButtonSize, ButtonVariant } from "@/shared/components/button";
@@ -27,6 +28,7 @@ export function FriendshipButton({
     primaryVariant = "primary",
     fullWidth = false,
 }: FriendshipButtonProps) {
+    const t = useFriendCopy();
     const sendRequestMutation = useSendFriendRequest();
     const acceptRequestMutation = useAcceptFriendRequest();
     const cancelRequestMutation = useCancelFriendRequest();
@@ -45,7 +47,7 @@ export function FriendshipButton({
                 onMouseLeave={() => setHovered(false)}
                 onClick={() => removeFriendMutation.mutate(userId)}
             >
-                {hovered ? "Удалить из друзей" : "Друзья"}
+                {hovered ? t.remove : t.friends}
             </Button>
         );
     }
@@ -54,7 +56,7 @@ export function FriendshipButton({
         if (!friendshipId) {
             return (
                 <Button variant="secondary" size={size} fullWidth={fullWidth} disabled>
-                    Заявка отправлена
+                    {t.pending}
                 </Button>
             );
         }
@@ -69,7 +71,7 @@ export function FriendshipButton({
                 onMouseLeave={() => setHovered(false)}
                 onClick={() => cancelRequestMutation.mutate(friendshipId)}
             >
-                {hovered ? "Отменить заявку" : "Заявка отправлена"}
+                {hovered ? t.cancelRequest : t.pending}
             </Button>
         );
     }
@@ -84,7 +86,7 @@ export function FriendshipButton({
                 loading={acceptRequestMutation.isPending}
                 onClick={() => acceptRequestMutation.mutate(friendshipId)}
             >
-                Принять
+                {t.accept}
             </Button>
         );
     }
@@ -98,7 +100,7 @@ export function FriendshipButton({
             loading={sendRequestMutation.isPending}
             onClick={() => sendRequestMutation.mutate(userId)}
         >
-            Добавить
+            {t.add}
         </Button>
     );
 }

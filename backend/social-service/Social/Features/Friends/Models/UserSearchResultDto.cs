@@ -6,5 +6,6 @@ public sealed record UserSearchResultDto(
     string? Persona,
     string FriendshipStatus,
     string AvatarUrl,
-    Guid? FriendshipId
+    Guid? FriendshipId,
+    string? Nickname
 );

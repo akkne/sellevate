@@ -1,5 +1,6 @@
 "use client";
 
+import { useFriendCopy } from "../hooks/use-friend-copy";
 import { useState, type KeyboardEvent } from "react";
 import { Icon } from "@/shared/components/icon";
 
@@ -13,17 +14,18 @@ interface ChatInputProps {
 
 /** V2 rail chat composer — token-based, matches design §3.4 composer spec. */
 export function RailChatInput({ onSend, disabled }: ChatInputProps) {
+    const t = useFriendCopy();
     const [value, setValue] = useState("");
 
     async function handleSend() {
         const trimmed = value.trim();
-        if (!trimmed) return;
+        if (disabled || !trimmed) return;
         const succeeded = await onSend(trimmed);
         if (succeeded) setValue("");
     }
 
     function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-        if (e.key === "Enter" && !e.shiftKey) {
+        if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             handleSend();
         }
@@ -35,17 +37,18 @@ export function RailChatInput({ onSend, disabled }: ChatInputProps) {
                 value={value}
                 onChange={(e) => setValue(e.target.value)}
                 onKeyDown={handleKeyDown}
-                placeholder="Напиши сообщение…"
+                placeholder={t.compose}
+                maxLength={4000}
                 rows={1}
                 disabled={disabled}
                 className="frd-composer-input"
-                aria-label="Сообщение"
+                aria-label={t.body}
             />
             <button
                 onClick={handleSend}
                 disabled={disabled || !value.trim()}
                 className="frd-composer-send"
-                aria-label="Отправить"
+                aria-label={t.send}
             >
                 <Icon name="send" size={16} />
             </button>

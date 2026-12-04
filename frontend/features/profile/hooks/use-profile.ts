@@ -4,6 +4,7 @@ import { apiClient } from "@/shared/api/api-client";
 
 export interface UserProfileStats {
     displayName: string;
+    nickname?: string | null;
     email: string;
     currentStreakDayCount: number;
     longestStreakDayCount: number;

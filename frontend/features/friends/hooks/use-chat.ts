@@ -1,3 +1,4 @@
+import { useFriendCopy } from "../hooks/use-friend-copy";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/api-client";
 import { clientLogger } from "@/shared/utils/client-logger";
@@ -23,11 +24,13 @@ export interface ChatMessageData {
 export function useConversations() {
     return useQuery({
         queryKey: ["chatConversations"],
+        refetchInterval: TimingConstants.chatRefetchIntervalMs * 2,
         queryFn: () => apiClient.get<ChatConversationSummary[]>("/chat/conversations"),
     });
 }
 
 export function useCreateConversation() {
+    const t = useFriendCopy();
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -39,7 +42,7 @@ export function useCreateConversation() {
         onError: (error) => {
             const message = (error as Error).message;
             clientLogger.warn("Failed to open chat", { error: message });
-            toast.error(`Не удалось открыть чат: ${message}`);
+            toast.error(t.openError);
         },
     });
 }
@@ -54,6 +57,7 @@ export function useChatMessages(conversationId: string) {
 }
 
 export function useSendChatMessage() {
+    const t = useFriendCopy();
     const queryClient = useQueryClient();
 
     return useMutation({
@@ -69,7 +73,7 @@ export function useSendChatMessage() {
                 conversationId: variables.conversationId,
                 error: message,
             });
-            toast.error(`Не удалось отправить сообщение: ${message}`);
+            toast.error(t.sendError);
         },
     });
 }

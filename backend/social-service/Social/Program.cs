@@ -15,6 +15,7 @@ using Sellevate.Social.Eventing;
 using Sellevate.Social.Features.Chat.Services.Abstract;
 using Sellevate.Social.Features.Discuss;
 using Sellevate.Social.Features.Friends;
+using Sellevate.Social.Features.Friends.Services.Abstract;
 using Sellevate.Social.Infrastructure.Data;
 using Sellevate.Social.Infrastructure.HealthChecks;
 using Sellevate.Social.Infrastructure.Identity;
@@ -52,6 +53,9 @@ builder.Host.UseSerilog((context, loggerConfiguration) =>
 BsonSerializer.TryRegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
 
 builder.Services.AddSellevateTenancy();
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ITenantContext>(provider => PersonalFriendScopeAttribute.Resolve(
+    provider.GetRequiredService<IHttpContextAccessor>().HttpContext, provider.GetRequiredService<TenantContext>()));
 
 builder.Services.AddDbContext<SocialDbContext>((serviceProvider, databaseOptions) =>
     databaseOptions
@@ -61,14 +65,17 @@ builder.Services.AddDbContext<SocialDbContext>((serviceProvider, databaseOptions
             serviceProvider.GetRequiredService<TenantSaveChangesInterceptor>(),
             serviceProvider.GetRequiredService<TenantConnectionInterceptor>()));
 
-builder.Services.AddHttpClient<ITeamChatAccess, TeamChatAccess>(client =>
+void ConfigureIdentityClient(HttpClient client)
 {
     client.BaseAddress = new Uri(builder.Configuration["IdentityService:BaseUrl"]!);
     if (builder.Configuration["InternalAuth:ServiceSecret"] is { Length: > 0 } secret)
     {
         client.DefaultRequestHeaders.Add("X-Internal-Service-Secret", secret);
     }
-});
+}
+
+builder.Services.AddHttpClient<ITeamChatAccess, TeamChatAccess>(ConfigureIdentityClient);
+builder.Services.AddHttpClient<IFriendDirectory, FriendDirectoryClient>(ConfigureIdentityClient);
 
 builder.Services.AddSocialMongo(builder.Configuration);
 

@@ -26,6 +26,7 @@
 | GET | `/avatars/{userId}` | Публичный |
 | POST | `/demo/token` | По конфигурации сервиса |
 | GET | `/internal/memberships/active` | Контекст организации, Межсервисный ключ |
+| GET | `/internal/memberships/friend-directory` | Контекст организации, Межсервисный ключ |
 | POST | `/internal/organizations/{organizationId}/bootstrap-admin` | Межсервисный ключ |
 | GET | `/invites` | RequireOrgAdmin, Контекст организации |
 | POST | `/invites` | RequireOrgAdmin, RequireOrgSuperAdmin, Контекст организации |
@@ -36,4 +37,5 @@
 | POST | `/onboarding` | JWT |
 | GET | `/profile` | JWT |
 | PUT | `/profile` | JWT |
+| PUT | `/profile/nickname` | JWT |
 | PUT | `/profile/persona` | JWT |
