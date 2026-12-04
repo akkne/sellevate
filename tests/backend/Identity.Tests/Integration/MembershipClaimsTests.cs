@@ -63,7 +63,7 @@ public class MembershipClaimsTests
     }
 
     [Test]
-    public async Task Login_WithDeactivatedMembership_OmitsOrgClaims()
+    public async Task Login_WithDeactivatedMembership_ReturnsToPersonalPractice()
     {
         var client = Factory.CreateClient();
         var email = UniqueEmail();
@@ -78,7 +78,7 @@ public class MembershipClaimsTests
             new { email, password = TestUserSeeder.DefaultPassword });
         var body = await login.Content.ReadFromJsonAsync<AuthTokenResult>();
 
-        body!.OrgId.Should().BeNull();
+        body!.OrgId.Should().Be(body.UserId);
         body.OrgRole.Should().BeNull();
     }
 

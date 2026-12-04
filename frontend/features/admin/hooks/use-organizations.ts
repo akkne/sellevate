@@ -61,9 +61,10 @@ export interface ImpersonationAuditEntry {
 const organizationsQueryKey = ["admin", "organizations"];
 const impersonationsQueryKey = ["admin", "impersonations"];
 
-export function usePlatformOrganizations() {
+export function usePlatformOrganizations(enabled = true) {
     return useQuery({
         queryKey: organizationsQueryKey,
+        enabled,
         queryFn: () => apiClient.get<PlatformOrganization[]>("/organizations"),
     });
 }
@@ -140,9 +141,10 @@ export function useBootstrapOrganizationAdmin() {
     });
 }
 
-export function useImpersonationAudit() {
+export function useImpersonationAudit(enabled = true) {
     return useQuery({
         queryKey: impersonationsQueryKey,
+        enabled,
         queryFn: () => apiClient.get<ImpersonationAuditEntry[]>("/admin/platform/impersonation"),
     });
 }

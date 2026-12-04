@@ -5,6 +5,9 @@
 | GET | `/admin/platform/impersonation` | RequireSuperAdmin |
 | POST | `/admin/platform/impersonation` | RequireSuperAdmin |
 | POST | `/admin/platform/organizations/bootstrap-admin` | RequireSuperAdmin |
+| GET | `/admin/platform/team-memberships` | RequireSuperAdmin |
+| DELETE | `/admin/platform/users/{userId}/team` | RequireSuperAdmin |
+| PUT | `/admin/platform/users/{userId}/team` | RequireSuperAdmin |
 | GET | `/admin/users` | RequirePlatformAdmin |
 | GET | `/admin/users/{id}` | RequirePlatformAdmin |
 | PUT | `/admin/users/{id}` | RequirePlatformAdmin, RequireSuperAdmin |
@@ -29,11 +32,11 @@
 | GET | `/internal/memberships/friend-directory` | Контекст организации, Межсервисный ключ |
 | POST | `/internal/organizations/{organizationId}/bootstrap-admin` | Межсервисный ключ |
 | GET | `/invites` | RequireOrgAdmin, Контекст организации |
-| POST | `/invites` | RequireOrgAdmin, RequireOrgSuperAdmin, Контекст организации |
-| DELETE | `/invites/{inviteId}` | RequireOrgAdmin, RequireOrgSuperAdmin, Контекст организации |
+| POST | `/invites` | RequireOrgAdmin, RequireSuperAdmin, Контекст организации |
+| DELETE | `/invites/{inviteId}` | RequireOrgAdmin, RequireSuperAdmin, Контекст организации |
 | GET | `/memberships` | RequireOrgAdmin, Контекст организации |
 | GET | `/memberships/team` | JWT, Контекст организации |
-| DELETE | `/memberships/{userId}` | RequireOrgAdmin, RequireOrgSuperAdmin, Контекст организации |
+| DELETE | `/memberships/{userId}` | RequireOrgAdmin, RequireSuperAdmin, Контекст организации |
 | POST | `/onboarding` | JWT |
 | GET | `/profile` | JWT |
 | PUT | `/profile` | JWT |

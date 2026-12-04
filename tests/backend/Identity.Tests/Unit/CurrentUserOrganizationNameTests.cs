@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 using NUnit.Framework;
 using Sellevate.Identity.Common.Constants;
 using Sellevate.Identity.Features.Auth;
+using Sellevate.Identity.Features.Membership.Models;
 using Sellevate.Identity.Features.Organizations.Models;
 using Sellevate.Identity.Infrastructure.Data;
 using Sellevate.Identity.Tests.Helpers;
@@ -75,18 +76,19 @@ public sealed class CurrentUserOrganizationNameTests
     /// A malformed claim must not throw on the endpoint every authenticated page load calls.
     /// </summary>
     [Test]
-    public async Task An_unparseable_organization_claim_yields_null_rather_than_throwing()
+    public async Task An_unparseable_organization_claim_requests_a_session_refresh()
     {
-        var payload = await CurrentUserAsync("not-a-guid");
+        var result = await ReadAsync("not-a-guid");
 
-        ValueOf(payload, "orgName").Should().BeNull();
+        result.Should().BeOfType<UnauthorizedResult>();
     }
 
-    private async Task<object> CurrentUserAsync(string? organizationId)
+    private async Task<IActionResult> ReadAsync(string? organizationId)
     {
+        var userId = Guid.NewGuid();
         var claims = new List<Claim>
         {
-            new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
+            new(ClaimTypes.NameIdentifier, userId.ToString()),
             new(ClaimTypes.Email, "member@example.com"),
             new(ClaimTypeNames.DisplayName, "Участник"),
             new(ClaimTypes.Role, organizationId is null ? "Admin" : "User"),
@@ -95,6 +97,12 @@ public sealed class CurrentUserOrganizationNameTests
         if (organizationId is not null)
         {
             claims.Add(new Claim(ClaimTypeNames.OrganizationId, organizationId));
+            if (Guid.TryParse(organizationId, out var teamId))
+            {
+                _databaseContext.Memberships.Add(new Membership { UserId = userId, OrganizationId = teamId, Role = OrgRole.Manager });
+                await _databaseContext.SaveChangesAsync();
+                claims.Add(new Claim(AuthorizationPolicies.OrganizationRoleClaimType, nameof(OrgRole.Manager)));
+            }
         }
 
         var controller = new AuthController(
@@ -112,7 +120,12 @@ public sealed class CurrentUserOrganizationNameTests
             },
         };
 
-        var result = await controller.GetCurrentUser();
+        return await controller.GetCurrentUser();
+    }
+
+    private async Task<object> CurrentUserAsync(string? organizationId)
+    {
+        var result = await ReadAsync(organizationId);
         return ((OkObjectResult)result).Value!;
     }
 

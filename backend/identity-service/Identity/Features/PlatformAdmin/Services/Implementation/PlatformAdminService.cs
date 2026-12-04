@@ -48,6 +48,72 @@ internal sealed class PlatformAdminService(
     IOptions<ImpersonationConfiguration> impersonationOptions,
     ILogger<PlatformAdminService> logger) : IPlatformAdminService
 {
+    public async Task<IReadOnlyList<PlatformTeamMemberDto>> ListTeamMembersAsync(CancellationToken cancellationToken)
+        => await databaseContext.Memberships.AsNoTracking()
+            .Where(member => member.Status == MembershipStatus.Active)
+            .OrderBy(member => member.JoinedAt).ThenBy(member => member.OrganizationId)
+            .Select(member => new PlatformTeamMemberDto(member.UserId, member.OrganizationId, member.Role.ToString()))
+            .ToListAsync(cancellationToken);
+
+    public async Task SetUserTeamAsync(Guid userId, SetTeamMembershipRequestDto? team, PlatformAdminActor actor,
+        CancellationToken cancellationToken)
+    {
+        OrgRole? role = team?.Role switch
+        {
+            nameof(OrgRole.Manager) => OrgRole.Manager,
+            nameof(OrgRole.TenancyAdmin) => OrgRole.TenancyAdmin,
+            null when team is null => null,
+            _ => throw new ArgumentException("Choose an employee or team leader role."),
+        };
+
+        await using var transaction = await databaseContext.Database.BeginTransactionAsync(cancellationToken);
+        var user = await databaseContext.Users
+            .FromSqlInterpolated($"""SELECT * FROM "Users" WHERE "Id" = {userId} FOR UPDATE""")
+            .SingleOrDefaultAsync(cancellationToken);
+        if (user is null)
+        {
+            throw new PlatformAdminOperationException(PlatformAdminRejectionReason.UserNotKnown, "User not found.");
+        }
+
+        if (team is not null)
+        {
+            await RequireActiveOrganizationAsync(team.OrganizationId, cancellationToken);
+        }
+
+        var history = await databaseContext.Memberships.Where(member => member.UserId == userId)
+            .ToListAsync(cancellationToken);
+        var now = DateTime.UtcNow;
+        foreach (var member in history.Where(member => member.Status == MembershipStatus.Active
+            && member.OrganizationId != team?.OrganizationId))
+        {
+            member.Status = MembershipStatus.Deactivated;
+            member.DeactivatedAt = now;
+        }
+
+        if (team is not null && role is { } assignedRole)
+        {
+            var member = history.FirstOrDefault(entry => entry.OrganizationId == team.OrganizationId);
+            if (member is null)
+            {
+                member = new Membership.Models.Membership { UserId = userId, OrganizationId = team.OrganizationId, JoinedAt = now };
+                databaseContext.Memberships.Add(member);
+            }
+            if (member.Status == MembershipStatus.Deactivated)
+            {
+                member.JoinedAt = now;
+            }
+            member.Status = MembershipStatus.Active;
+            member.DeactivatedAt = null;
+            member.Role = assignedRole;
+            member.InvitedBy = actor.UserId;
+        }
+
+        await databaseContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        logger.LogInformation("Team assignment updated UserId={UserId} OrganizationId={TeamId} Role={TeamRole} ActorId={ActorId}",
+            userId, team?.OrganizationId, role, actor.UserId);
+    }
+
     public async Task<ImpersonationTokenDto> StartImpersonationAsync(
         CreateImpersonationRequestDto request,
         PlatformAdminActor actor,

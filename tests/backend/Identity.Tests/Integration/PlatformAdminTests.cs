@@ -37,7 +37,7 @@ public class PlatformAdminTests
 
     private HttpClient CreateSuperAdminClient(Guid? userId = null, string? email = null) =>
         Factory.CreateAuthenticatedClient(
-            userId ?? Guid.NewGuid(),
+            userId ?? IntegrationTestSetup.PlatformOwnerId,
             email ?? "superadmin@test.com",
             "Platform Staff",
             UserRole.SuperAdmin);

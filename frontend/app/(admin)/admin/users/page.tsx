@@ -1,151 +1,97 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useAdminUsers } from "@/features/admin/hooks/use-admin";
+import { usePlatformOrganizations } from "@/features/admin/hooks/use-organizations";
+import { usePlatformTeamMembers } from "@/features/admin/hooks/use-platform-team-members";
+import { usePlatformTeamCopy } from "@/features/admin/hooks/use-platform-team-copy";
 import { UserDetailModal } from "@/features/admin/components/user-detail-modal";
 import { UserAvatar } from "@/shared/components/user-avatar";
 import { canManagePlatformUsers, isPlatformStaff, useAuthStore } from "@/shared/stores/auth-store";
 import { ErrorState } from "@/shared/components/error-state";
 
 const roleBadgeClass: Record<string, string> = {
-    User: "bg-bg-2 text-ink-3",
-    Admin: "bg-indigo-soft text-indigo-ink",
-    SuperAdmin: "bg-olive-soft text-olive",
+    User: "bg-bg-2 text-ink-3", Admin: "bg-indigo-soft text-indigo-ink", SuperAdmin: "bg-olive-soft text-olive",
 };
 
 export default function AdminUsersPage() {
     const { authenticatedUser } = useAuthStore();
-    // R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing must not
-    // discard an already-rendered list.
-    const { data: users = [], isLoading, isLoadingError: isError, refetch } = useAdminUsers();
+    const t = usePlatformTeamCopy();
+    const canManage = canManagePlatformUsers(authenticatedUser?.role);
+    const users = useAdminUsers();
+    const teams = usePlatformOrganizations(canManage);
+    const memberships = usePlatformTeamMembers(canManage);
     const [selectedId, setSelectedId] = useState<string | null>(null);
+    const [search, setSearch] = useState("");
+    const [teamFilter, setTeamFilter] = useState("all");
+    const teamsById = useMemo(() => new Map(teams.data?.map(team => [team.id, team.name])), [teams.data]);
+    const teamsByUser = useMemo(() => {
+        const byUser = new Map<string, string[]>();
+        for (const member of memberships.data ?? []) {
+            const ids = byUser.get(member.userId) ?? [];
+            ids.push(member.organizationId);
+            byUser.set(member.userId, ids);
+        }
+        return byUser;
+    }, [memberships.data]);
+    if (!isPlatformStaff(authenticatedUser?.role)) return <p>{t.staff}</p>;
 
-    // Reading the roster is ordinary platform administration (RequirePlatformAdmin), so both
-    // `Admin` and `SuperAdmin` see this page. Changing a role is add/remove-a-user and stays
-    // superadmin-only (RequireSuperAdmin) — see docs/decisions/README.md, 2026-08-16.
-    const canViewRoster = isPlatformStaff(authenticatedUser?.role);
-    const canManageUsers = canManagePlatformUsers(authenticatedUser?.role);
-
-    if (!canViewRoster) {
-        return (
-            <div>
-                <h1 className="text-xl font-bold text-ink mb-4">Users</h1>
-                <p className="text-sm text-ink-3">
-                    Only Sellevate staff can access this page.
-                </p>
-            </div>
-        );
-    }
-
+    const query = search.trim().toLowerCase();
+    const filtered = (users.data ?? []).filter(user => {
+        const ids = teamsByUser.get(user.id) ?? [];
+        return (teamFilter === "all" || (teamFilter === "personal" ? ids.length === 0 : ids.includes(teamFilter)))
+            && (!query || user.email.toLowerCase().includes(query) || user.displayName.toLowerCase().includes(query));
+    });
+    const error = users.isLoadingError || (canManage && (teams.isLoadingError || memberships.isLoadingError));
+    const loading = users.isLoading || (canManage && (teams.isLoading || memberships.isLoading));
     return (
         <div>
-            <h1 className="text-xl font-bold text-ink mb-6">Users</h1>
-
-            {isLoading ? (
-                <p className="text-sm text-ink-3">Loading...</p>
-            ) : isError ? (
-                <ErrorState onRetry={() => refetch()} />
-            ) : (
-                <div className="overflow-x-auto -mx-4 px-4">
-                <table className="w-full text-sm border-collapse min-w-[640px]">
-                    <thead>
-                        <tr className="border-b border-line">
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium" />
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Email
-                            </th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Display name
-                            </th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Provider
-                            </th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Role
-                            </th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Registered
-                            </th>
-                            <th className="py-2 px-3" />
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {users.map((user) => {
-                            const isSelf = user.id === authenticatedUser?.id;
-                            return (
-                                <tr
-                                    key={user.id}
-                                    className="border-b border-line hover:bg-bg-2 cursor-pointer"
-                                    onClick={() => setSelectedId(user.id)}
-                                >
-                                    <td className="py-2 px-3 w-8">
-                                        <UserAvatar
-                                            avatarUrl={user.avatarUrl}
-                                            seed={user.displayName}
-                                            size={28}
-                                            circle
-                                        />
-                                    </td>
-                                    <td className="py-2.5 px-3 text-ink">
-                                        {user.email}
-                                        {!user.isEmailVerified && (
-                                            <span className="ml-1 text-xs text-ink-4">
-                                                (unverified)
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="py-2.5 px-3 text-ink-3">
-                                        {user.displayName}
-                                        {isSelf && (
-                                            <span className="ml-1 text-xs text-ink-4">
-                                                (you)
-                                            </span>
-                                        )}
-                                    </td>
-                                    <td className="py-2.5 px-3 text-ink-3 text-xs">
-                                        {user.authProvider}
-                                    </td>
-                                    <td className="py-2.5 px-3">
-                                        <span
-                                            className={`inline-block px-2 py-0.5 text-xs rounded-full ${
-                                                roleBadgeClass[user.role] ??
-                                                "bg-bg-2 text-ink-3"
-                                            }`}
-                                        >
-                                            {user.role}
-                                        </span>
-                                    </td>
-                                    <td className="py-2.5 px-3 text-ink-3 text-xs">
-                                        {new Date(user.createdAt).toLocaleDateString()}
-                                    </td>
-                                    <td className="py-2.5 px-3 text-right">
-                                        <button
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                setSelectedId(user.id);
-                                            }}
-                                            className="text-xs text-indigo-ink hover:underline"
-                                        >
-                                            {canManageUsers ? "Manage" : "View"}
-                                        </button>
-                                    </td>
-                                </tr>
-                            );
-                        })}
-                    </tbody>
-                </table>
-                </div>
-            )}
-
-            {selectedId && (
-                <UserDetailModal
-                    key={selectedId}
-                    userId={selectedId}
-                    canManageUser={canManageUsers}
-                    isSelf={selectedId === authenticatedUser?.id}
-                    onClose={() => setSelectedId(null)}
-                />
-            )}
+            <div className="mb-5 flex flex-wrap items-baseline justify-between gap-3">
+                <h1 className="text-xl font-bold text-ink">{t.users}</h1>
+                {canManage && <Link className="font-semibold text-indigo-ink hover:underline" href="/admin/organizations">{t.createTeam}</Link>}
+            </div>
+            <div className="mb-4 flex flex-wrap gap-3">
+                <label className="grid gap-1 text-xs text-ink-3">{t.find}
+                    <input type="search" value={search} onChange={event => setSearch(event.target.value)}
+                        className="min-w-60 rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" />
+                </label>
+                {canManage && <label className="grid gap-1 text-xs text-ink-3">{t.chooseTeam}
+                    <select className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink" value={teamFilter}
+                        onChange={event => setTeamFilter(event.target.value)}>
+                        <option value="all">{t.allTeams}</option><option value="personal">{t.personal}</option>
+                        {teams.data?.map(team => <option key={team.id} value={team.id}>{team.name}</option>)}
+                    </select>
+                </label>}
+            </div>
+            {error ? <ErrorState onRetry={() => { void users.refetch(); if (canManage) { void teams.refetch(); void memberships.refetch(); } }} />
+                : loading ? <p role="status">{t.loading}</p>
+                : !filtered.length ? <p className="text-sm text-ink-3">{t.noResults}</p>
+                : <div className="overflow-x-auto">
+                    <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                        <thead className="border-b border-line text-xs text-ink-3">
+                            <tr>{["Email", t.displayName, ...(canManage ? [t.team] : []), t.provider, t.platformRole, t.registered, ""].map(label =>
+                                <th key={label} scope="col" className="px-3 py-2 font-medium">{label}</th>)}</tr>
+                        </thead>
+                        <tbody>{filtered.map(user => (
+                            <tr key={user.id} className="cursor-pointer border-b border-line hover:bg-bg-2" onClick={() => setSelectedId(user.id)}>
+                                <td className="px-3 py-2 text-ink"><div className="flex items-center gap-2">
+                                    <UserAvatar avatarUrl={user.avatarUrl} seed={user.displayName} size={28} circle />
+                                    <span>{user.email}{!user.isEmailVerified && <small className="text-ink-3"> ({t.unverified})</small>}</span>
+                                </div></td>
+                                <td className="px-3 py-2">{user.displayName}{authenticatedUser?.id === user.id && ` (${t.you})`}</td>
+                                {canManage && <td className="px-3 py-2">{teamsByUser.get(user.id)?.map(id => teamsById.get(id) ?? id).join(", ") || t.personal}</td>}
+                                <td className="px-3 py-2 text-ink-3">{user.authProvider}</td>
+                                <td className="px-3 py-2"><span className={`rounded-full px-2 py-1 text-xs ${roleBadgeClass[user.role] ?? ""}`}>{user.role}</span></td>
+                                <td className="px-3 py-2 text-ink-3">{new Date(user.createdAt).toLocaleDateString()}</td>
+                                <td className="px-3 py-2 text-right"><button type="button" className="text-indigo-ink hover:underline"
+                                    onClick={() => setSelectedId(user.id)}>{canManage ? t.manage : t.view}</button></td>
+                            </tr>
+                        ))}</tbody>
+                    </table>
+                </div>}
+            {selectedId && <UserDetailModal key={selectedId} userId={selectedId} isSelf={selectedId === authenticatedUser?.id}
+                canManageUser={canManage} onClose={() => setSelectedId(null)} />}
         </div>
     );
 }

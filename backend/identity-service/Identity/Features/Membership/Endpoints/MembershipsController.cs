@@ -18,13 +18,7 @@ namespace Sellevate.Identity.Features.Membership.Endpoints;
 /// organization and are exactly what the РОП pays to keep (docs/operations/tenancy.md §4.3). Erasure
 /// is a separate, explicit GDPR operation that does not exist yet.
 /// </para>
-/// <para>
-/// Removing a user from an organization is the one privilege the 2026-08-16 role split reserves
-/// for a superadmin, so <see cref="DeactivateMembership"/> carries <c>RequireOrgSuperAdmin</c> on
-/// top of the controller's <c>RequireOrgAdmin</c> (attributes are ANDed, and every superadmin
-/// satisfies the admin policy). Reading the roster is not that privilege: a <c>TenancyAdmin</c>
-/// hands out assignments to these people and cannot do it blind.
-/// </para>
+/// <para>Team leaders can read their roster. The platform superadministrator alone changes its composition.</para>
 /// <para>
 /// <c>Membership</c> is keyed on <c>(UserId, OrganizationId)</c> and is not <c>ITenantScoped</c>
 /// (Phase 40.6), so the organization filter is written out explicitly in every query here rather
@@ -88,7 +82,7 @@ public sealed class MembershipsController(
     }
 
     [HttpDelete("{userId:guid}")]
-    [Authorize(Policy = AuthorizationPolicies.RequireOrganizationSuperAdministrator)]
+    [Authorize(Policy = AuthorizationPolicies.RequireSuperAdministrator)]
     public async Task<IActionResult> DeactivateMembership(Guid userId, CancellationToken cancellationToken)
     {
         var currentOrganizationId = tenantContext.OrganizationId;

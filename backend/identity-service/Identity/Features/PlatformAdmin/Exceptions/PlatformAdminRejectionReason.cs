@@ -11,5 +11,6 @@ public enum PlatformAdminRejectionReason
 
     /// <summary>The caller is already inside an impersonation session. Impersonating from an
     /// impersonation token would let one borrowed identity reach another.</summary>
-    ImpersonationChainingForbidden = 2
+    ImpersonationChainingForbidden = 2,
+    UserNotKnown = 3
 }

@@ -256,7 +256,7 @@ public class AuthenticationServiceSecurityTests
     }
 
     [Test]
-    public async Task LoginWithGoogle_ExistingUserWithDeactivatedMembership_IssuesTokensWithoutOrgClaims()
+    public async Task LoginWithGoogle_ExistingUserWithDeactivatedMembership_IssuesPersonalScope()
     {
         await using var databaseContext = InMemoryDbContextFactory.Create();
         var user = await SeedGoogleUserAsync(databaseContext, "deactivated@test.com");
@@ -274,8 +274,7 @@ public class AuthenticationServiceSecurityTests
 
         var issuedTokenPair = await service.LoginWithGoogleAsync("google-id-token");
 
-        issuedTokenPair.OrgId.Should().BeNull(
-            "a deactivated membership is not an active one, so the offboarded user sees the pending-invitation screen");
+        issuedTokenPair.OrgId.Should().Be(user.Id.ToString());
         issuedTokenPair.OrgRole.Should().BeNull();
     }
 

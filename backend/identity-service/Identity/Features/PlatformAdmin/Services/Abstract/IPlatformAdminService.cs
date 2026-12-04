@@ -9,6 +9,11 @@ namespace Sellevate.Identity.Features.PlatformAdmin.Services.Abstract;
 /// </summary>
 public interface IPlatformAdminService
 {
+    Task<IReadOnlyList<PlatformTeamMemberDto>> ListTeamMembersAsync(CancellationToken cancellationToken);
+
+    Task SetUserTeamAsync(Guid userId, SetTeamMembershipRequestDto? team, PlatformAdminActor actor,
+        CancellationToken cancellationToken);
+
     /// <summary>
     /// Mints a brand-new, short-lived access token scoped to <paramref name="request"/>'s
     /// organization and writes the audit row that justifies it.

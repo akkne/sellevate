@@ -12,6 +12,7 @@ using Sellevate.Identity.Features.Auth.Exceptions;
 using Sellevate.Identity.Features.Auth.Models;
 using Sellevate.Identity.Features.Auth.Services.Abstract;
 using Sellevate.Identity.Features.Avatars;
+using Sellevate.Identity.Features.Membership;
 using Sellevate.Identity.Features.Membership.Models;
 using Sellevate.Identity.Features.Organizations.Models;
 using Sellevate.Identity.Infrastructure.Configuration;
@@ -423,23 +424,14 @@ internal sealed class AuthenticationService(
         bool isOnboardingCompleted,
         CancellationToken cancellationToken = default)
     {
-        var membership = await databaseContext.Memberships
-            .AsNoTracking()
-            .Where(candidate => candidate.UserId == user.Id && candidate.Status == MembershipStatus.Active)
-            .OrderBy(candidate => candidate.JoinedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+        var membership = await databaseContext.GetActiveMembershipAsync(user.Id, cancellationToken);
 
         if (membership is not null)
         {
             await RejectIfOrganizationIsSuspendedAsync(membership.OrganizationId, cancellationToken);
         }
 
-        var scopeId = membership?.OrganizationId;
-        if (scopeId is null && user.Role == UserRole.User &&
-            !await databaseContext.Memberships.AnyAsync(row => row.UserId == user.Id, cancellationToken))
-        {
-            scopeId = user.Id;
-        }
+        Guid? scopeId = membership?.OrganizationId ?? (user.Role == UserRole.User ? user.Id : null);
 
         var accessToken = BuildJwtAccessToken(user, scopeId, membership?.Role);
         var rawRefreshToken = GenerateSecureRandomToken();

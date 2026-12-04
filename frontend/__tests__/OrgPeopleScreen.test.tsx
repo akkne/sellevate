@@ -3,7 +3,6 @@ import { render, screen } from "@testing-library/react";
 import { InviteOutcomeList } from "@/features/org-people/components/invite-outcome-list";
 import { PendingInvitesTable } from "@/features/org-people/components/pending-invites-table";
 import {
-    PEOPLE_READ_ONLY_MESSAGE,
     ReadOnlyNotice,
 } from "@/features/org-people/components/read-only-notice";
 import { RosterTable } from "@/features/org-people/components/roster-table";
@@ -340,7 +339,7 @@ describe("ReadOnlyNotice", () => {
     it("says who may invite and offboard, and that reading is not the restricted part", () => {
         const { container } = render(<ReadOnlyNotice />);
 
-        expect(screen.getByText(PEOPLE_READ_ONLY_MESSAGE)).toBeTruthy();
+        expect(screen.getByText(/Состав команды назначает|platform superadministrator manages/i)).toBeTruthy();
         expect(container.querySelectorAll("button")).toHaveLength(0);
     });
 });

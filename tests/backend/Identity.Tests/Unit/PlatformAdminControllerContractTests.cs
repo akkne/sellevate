@@ -48,7 +48,7 @@ public class PlatformAdminControllerContractTests
     }
 
     [Test]
-    public void InvitesController_reads_are_org_admin_and_writes_are_org_super_admin()
+    public void InvitesController_reads_are_org_admin_and_writes_are_platform_super_admin()
     {
         typeof(InvitesController).GetCustomAttribute<TenantScopedAttribute>().Should().NotBeNull();
         PolicyOf<InvitesController>().Should().Be(
@@ -58,7 +58,7 @@ public class PlatformAdminControllerContractTests
         foreach (var mutatingAction in new[] { "CreateInvites", "RevokeInvite" })
         {
             PolicyOfAction<InvitesController>(mutatingAction).Should().Be(
-                AuthorizationPolicies.RequireOrganizationSuperAdministrator,
+                AuthorizationPolicies.RequireSuperAdministrator,
                 "inviting and revoking are add/remove-a-user, the one privilege the 2026-08-16 role "
                 + "split reserves for a superadmin — and an action attribute is ANDed with the "
                 + "controller's, so the looser controller gate cannot widen it");
@@ -66,7 +66,7 @@ public class PlatformAdminControllerContractTests
     }
 
     [Test]
-    public void MembershipsController_reads_are_org_admin_and_offboarding_stays_org_super_admin()
+    public void MembershipsController_reads_are_org_admin_and_offboarding_stays_platform_super_admin()
     {
         typeof(MembershipsController).GetCustomAttribute<TenantScopedAttribute>().Should().NotBeNull();
         PolicyOf<MembershipsController>().Should().Be(
@@ -74,7 +74,7 @@ public class PlatformAdminControllerContractTests
             "a TenancyAdmin assigns work to these people and cannot do it blind (Phase 40.20)");
 
         PolicyOfAction<MembershipsController>("DeactivateMembership").Should().Be(
-            AuthorizationPolicies.RequireOrganizationSuperAdministrator,
+            AuthorizationPolicies.RequireSuperAdministrator,
             "offboarding removes a user from the organization");
     }
 

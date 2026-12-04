@@ -30,7 +30,7 @@ public class InviteFlowTests
     public async Task CreateInvite_SingleEmail_ReturnsTokenOnceAndStoresOnlyItsHash()
     {
         var organizationId = Guid.NewGuid();
-        var client = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), organizationId);
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
         var email = UniqueEmail();
 
         var response = await client.PostAsJsonAsync("/invites", new { email, role = "Manager" });
@@ -56,7 +56,7 @@ public class InviteFlowTests
     public async Task CreateInvites_BulkList_CreatesOnePerAddressAndReportsRejections()
     {
         var organizationId = Guid.NewGuid();
-        var client = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), organizationId);
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
         var firstEmail = UniqueEmail();
         var secondEmail = UniqueEmail();
         var thirdEmail = UniqueEmail();
@@ -109,12 +109,13 @@ public class InviteFlowTests
     /// tenancy admin from a tenancy superadmin. A <c>TenancyAdmin</c> runs everything else in the
     /// organization and still cannot invite.
     /// </summary>
-    [Test]
-    public async Task CreateInvites_AsTenancyAdmin_IsForbidden()
+    [TestCase("TenancyAdmin")]
+    [TestCase("TenancySuperAdmin")]
+    public async Task CreateInvites_AsTeamLeader_IsForbidden(string teamRole)
     {
         var organizationId = Guid.NewGuid();
         var client = Factory.CreateOrganizationAdminClient(
-            Guid.NewGuid(), organizationId, organizationRole: "TenancyAdmin");
+            Guid.NewGuid(), organizationId, organizationRole: teamRole);
 
         var response = await client.PostAsJsonAsync("/invites", new { email = UniqueEmail(), role = "Manager" });
 
@@ -146,7 +147,7 @@ public class InviteFlowTests
     public async Task CreateInvites_WithTheRetiredOrgAdminRoleName_IsRejected()
     {
         var organizationId = Guid.NewGuid();
-        var client = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), organizationId);
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
 
         var response = await client.PostAsJsonAsync("/invites", new { email = UniqueEmail(), role = "OrgAdmin" });
 
@@ -157,8 +158,8 @@ public class InviteFlowTests
     public async Task AcceptInvite_NewEmail_CreatesUserWithMembershipAndOrgClaims()
     {
         var organizationId = Guid.NewGuid();
-        var invitingUserId = Guid.NewGuid();
-        var client = Factory.CreateOrganizationAdminClient(invitingUserId, organizationId);
+        var invitingUserId = IntegrationTestSetup.PlatformOwnerId;
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
         var email = UniqueEmail();
         var createdInvite = await CreateInviteAsync(client, email, "Manager");
 
@@ -187,13 +188,12 @@ public class InviteFlowTests
     [Test]
     public async Task AcceptInvite_ExistingEmail_AddsMembershipAndCreatesNoSecondUser()
     {
-        var firstOrganizationId = Guid.NewGuid();
         var secondOrganizationId = Guid.NewGuid();
         var email = UniqueEmail();
         var existingUser = await TestUserSeeder.SeedUserAsync(
-            Factory, email, "Existing Person", organizationId: firstOrganizationId);
+            Factory, email, "Existing Person");
 
-        var client = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), secondOrganizationId);
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(secondOrganizationId);
         var createdInvite = await CreateInviteAsync(client, email, "TenancyAdmin");
 
         var anonymousClient = Factory.CreateClient();
@@ -213,7 +213,7 @@ public class InviteFlowTests
         var memberships = await database.Memberships
             .Where(membership => membership.UserId == existingUser.Id)
             .ToListAsync();
-        memberships.Should().HaveCount(2);
+        memberships.Should().HaveCount(1);
         memberships.Should().Contain(membership =>
             membership.OrganizationId == secondOrganizationId
             && membership.Role == OrgRole.TenancyAdmin
@@ -221,10 +221,31 @@ public class InviteFlowTests
     }
 
     [Test]
+    public async Task A_pending_invite_from_a_former_team_issuer_cannot_create_a_membership()
+    {
+        var team = Guid.NewGuid();
+        var email = UniqueEmail();
+        var invite = await CreateInviteAsync(IntegrationTestSetup.CreateTeamStaffingClient(team), email, "Manager");
+        var formerIssuer = await TestUserSeeder.SeedUserAsync(Factory, UniqueEmail(), organizationId: team,
+            organizationRole: OrgRole.TenancySuperAdmin);
+        await WithOrganizationScopeAsync(team, async database =>
+        {
+            var stored = await database.Invites.SingleAsync(row => row.Id == invite.Id);
+            stored.InvitedBy = formerIssuer.Id;
+            await database.SaveChangesAsync();
+        });
+        using var anonymous = Factory.CreateClient();
+        var path = $"/auth/invites/{invite.Token}";
+        (await anonymous.GetAsync(path + "/status")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await anonymous.PostAsJsonAsync(path + "/accept", new { password = TestUserSeeder.DefaultPassword })).StatusCode
+            .Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Test]
     public async Task AcceptInvite_ReusedAfterAcceptance_IsRejected()
     {
         var organizationId = Guid.NewGuid();
-        var client = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), organizationId);
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
         var createdInvite = await CreateInviteAsync(client, UniqueEmail(), "Manager");
         var anonymousClient = Factory.CreateClient();
 
@@ -244,7 +265,7 @@ public class InviteFlowTests
     public async Task AcceptInvite_Expired_IsRejected()
     {
         var organizationId = Guid.NewGuid();
-        var client = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), organizationId);
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
         var createdInvite = await CreateInviteAsync(client, UniqueEmail(), "Manager");
 
         await WithOrganizationScopeAsync(organizationId, async database =>
@@ -265,7 +286,7 @@ public class InviteFlowTests
     public async Task AcceptInvite_AfterRevocation_IsRejected()
     {
         var organizationId = Guid.NewGuid();
-        var client = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), organizationId);
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
         var createdInvite = await CreateInviteAsync(client, UniqueEmail(), "Manager");
 
         var revokeResponse = await client.DeleteAsync($"/invites/{createdInvite.Id}");
@@ -287,7 +308,7 @@ public class InviteFlowTests
     public async Task AcceptInvite_WithTamperedToken_IsRejected()
     {
         var organizationId = Guid.NewGuid();
-        var client = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), organizationId);
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
         var createdInvite = await CreateInviteAsync(client, UniqueEmail(), "Manager");
 
         var tokenParts = createdInvite.Token.Split('.');
@@ -306,10 +327,10 @@ public class InviteFlowTests
     {
         var owningOrganizationId = Guid.NewGuid();
         var otherOrganizationId = Guid.NewGuid();
-        var owningClient = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), owningOrganizationId);
+        var owningClient = IntegrationTestSetup.CreateTeamStaffingClient(owningOrganizationId);
         var createdInvite = await CreateInviteAsync(owningClient, UniqueEmail(), "Manager");
 
-        var otherClient = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), otherOrganizationId);
+        var otherClient = IntegrationTestSetup.CreateTeamStaffingClient(otherOrganizationId);
         var revokeResponse = await otherClient.DeleteAsync($"/invites/{createdInvite.Id}");
 
         revokeResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -327,7 +348,7 @@ public class InviteFlowTests
         var organizationId = Guid.NewGuid();
         var member = await TestUserSeeder.SeedUserAsync(
             Factory, UniqueEmail(), "Leaver", organizationId: organizationId);
-        var client = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), organizationId);
+        var client = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
 
         var response = await client.DeleteAsync($"/memberships/{member.Id}");
 
@@ -347,7 +368,7 @@ public class InviteFlowTests
         var organizationId = Guid.NewGuid();
         var member = await TestUserSeeder.SeedUserAsync(
             Factory, UniqueEmail(), "Not Yours", organizationId: organizationId);
-        var otherClient = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), Guid.NewGuid());
+        var otherClient = IntegrationTestSetup.CreateTeamStaffingClient(Guid.NewGuid());
 
         var response = await otherClient.DeleteAsync($"/memberships/{member.Id}");
 

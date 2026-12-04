@@ -32,12 +32,6 @@ export const canManagePlatformUsers = (role: UserRole | null | undefined): boole
 export const isOrganizationStaff = (orgRole: OrgRole | null | undefined): boolean =>
     orgRole === "TenancyAdmin" || orgRole === "TenancySuperAdmin";
 
-/// The single privilege that separates an organization admin from an organization superadmin:
-/// inviting and deactivating that organization's people. Mirrors `RequireOrgSuperAdmin`, which
-/// is the gate that actually enforces it — this only decides whether the affordance is shown.
-export const canManageOrganizationPeople = (orgRole: OrgRole | null | undefined): boolean =>
-    orgRole === "TenancySuperAdmin";
-
 interface AuthenticatedUser {
     id: string;
     email: string;
@@ -47,6 +41,11 @@ interface AuthenticatedUser {
     orgId?: string | null;
     orgName?: string | null;
     orgRole?: OrgRole | null;
+}
+
+/** Personal practice has a tenant ID too. Only an assigned member has a team role. */
+export function hasTeamMembership(user: AuthenticatedUser | null): boolean {
+    return Boolean(user?.orgId && (user.orgRole === "Manager" || isOrganizationStaff(user.orgRole)));
 }
 
 interface AuthStoreState {

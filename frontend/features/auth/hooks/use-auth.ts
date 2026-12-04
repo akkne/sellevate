@@ -47,7 +47,9 @@ function useHandleSuccessfulAuth() {
             orgRole: authResponse.orgRole ?? null,
         });
 
-        if (authResponse.orgId || authResponse.isOnboardingCompleted) {
+        if (authResponse.role === "SuperAdmin") {
+            router.push("/admin/users");
+        } else if (authResponse.orgId || authResponse.isOnboardingCompleted) {
             router.push("/tree");
         } else {
             router.push("/onboarding");
@@ -56,38 +58,37 @@ function useHandleSuccessfulAuth() {
 }
 
 export function useInitAuth() {
-    const { accessToken, authenticatedUser, setAuthenticatedUser, clearAuthSession } =
-        useAuthStore();
+    const accessToken = useAuthStore(state => state.accessToken);
+    const queryClient = useQueryClient();
 
     useEffect(() => {
-        if (!accessToken || authenticatedUser) return;
-
-        apiClient
-            .get<{
-                id: string;
-                email: string;
-                displayName: string;
-                role: UserRole;
-                orgId?: string | null;
-                orgName?: string | null;
-                orgRole?: OrgRole | null;
-                isOnboardingCompleted: boolean;
-            }>("/auth/me")
-            .then((user) => setAuthenticatedUser(user))
-            .catch((error: unknown) => {
-                // R2-5: only an explicit auth rejection means this session is actually over — a
-                // transient failure (network error, timeout, 500) must not set the sticky
-                // `authSessionTerminated` marker, or a momentary blip disables silent token
-                // refresh for good. `fetchWithAuthToken` already throws `SessionExpiredError`
-                // when a 401 survives a refresh attempt; a plain `ApiError` with status 401 can
-                // also reach here if `/auth/me` itself rejects the token outright.
-                const isAuthRejection =
-                    error instanceof SessionExpiredError ||
-                    (error instanceof ApiError && error.status === 401);
-                clearAuthSession({ terminated: isAuthRejection });
-            });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [accessToken]);
+        if (!accessToken) return;
+        let active = true;
+        let pending = false;
+        const sync = async () => {
+            if (pending) return;
+            pending = true;
+            const previous = useAuthStore.getState().authenticatedUser;
+            try {
+                const user = await apiClient.get<NonNullable<typeof previous>>("/auth/me");
+                if (!active) return;
+                if (previous && (previous.id !== user.id || previous.orgId !== user.orgId || previous.orgRole !== user.orgRole)) {
+                    queryClient.clear();
+                }
+                useAuthStore.getState().setAuthenticatedUser(user);
+            } catch (error) {
+                if (!active) return;
+                const rejected = error instanceof SessionExpiredError || (error instanceof ApiError && error.status === 401);
+                if (rejected || !previous) useAuthStore.getState().clearAuthSession({ terminated: rejected });
+            } finally {
+                pending = false;
+            }
+        };
+        if (!useAuthStore.getState().authenticatedUser) void sync();
+        const onVisible = () => { if (document.visibilityState === "visible") void sync(); };
+        document.addEventListener("visibilitychange", onVisible);
+        return () => { active = false; document.removeEventListener("visibilitychange", onVisible); };
+    }, [accessToken, queryClient]);
 }
 
 /**

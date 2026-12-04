@@ -75,6 +75,8 @@ ALLOWED_REQUEST_DTO_PATHS = frozenset({
     "backend/identity-service/Identity/Features/PlatformAdmin/Models/"
     "CreateImpersonationRequestDto.cs",
     "backend/identity-service/Identity/Features/PlatformAdmin/Models/"
+    "SetTeamMembershipRequestDto.cs",
+    "backend/identity-service/Identity/Features/PlatformAdmin/Models/"
     "BootstrapOrganizationAdminRequestDto.cs",
 })
 
@@ -106,8 +108,10 @@ ALLOWED_ROUTE_TEMPLATE_PATHS = frozenset({
 #   - DemoRequestDto.cs is a response-only DTO — returned by GET/PATCH/POST …/provision, never
 #     accepted as a [FromBody] parameter type anywhere — reporting the same OrganizationId back
 #     to whoever is allowed to read it.
-# See docs/DEMO_REQUEST.md.
+#   - PlatformTeamMemberDto.cs is returned by the platform superadministrator roster only.
+# See docs/decisions/0068-platform-teams.md.
 ALLOWED_OUTBOUND_ONLY_FILENAME_FALSE_POSITIVES = frozenset({
+    "backend/identity-service/Identity/Features/PlatformAdmin/Models/PlatformTeamMemberDto.cs",
     "backend/organization-service/Organization/Features/DemoRequests/Models/DemoRequest.cs",
     "backend/organization-service/Organization/Features/DemoRequests/Models/DemoRequestDto.cs",
 })

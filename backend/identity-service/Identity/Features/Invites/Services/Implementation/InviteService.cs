@@ -60,6 +60,9 @@ internal sealed class InviteService(
 
     private static readonly EmailAddressAttribute EmailAddressValidator = new();
 
+    private IQueryable<Invite> IssuedByPlatformOwner(IQueryable<Invite> invites) => invites.Where(invite =>
+        databaseContext.Users.Any(actor => actor.Id == invite.InvitedBy && actor.Role == UserRole.SuperAdmin));
+
     public async Task<CreateInvitesResponseDto> CreateAsync(
         CreateInvitesRequestDto request,
         Guid invitedByUserId,
@@ -87,8 +90,9 @@ internal sealed class InviteService(
 
         await using var transaction = await databaseContext.Database.BeginTransactionAsync(cancellationToken);
 
-        var pendingInviteEmails = await databaseContext.Invites
-            .Where(invite => invite.AcceptedAt == null && invite.RevokedAt == null && invite.ExpiresAt > now)
+        var pendingInviteEmails = await IssuedByPlatformOwner(databaseContext.Invites)
+            .Where(invite => invite.OrganizationId == currentOrganizationId && invite.AcceptedAt == null
+                && invite.RevokedAt == null && invite.ExpiresAt > now)
             .Select(invite => invite.Email)
             .ToListAsync(cancellationToken);
         var pendingInviteEmailSet = new HashSet<string>(pendingInviteEmails, StringComparer.Ordinal);
@@ -174,7 +178,7 @@ internal sealed class InviteService(
         await using var transaction = await databaseContext.Database.BeginTransactionAsync(cancellationToken);
 
         var invite = await databaseContext.Invites
-            .FirstOrDefaultAsync(candidate => candidate.Id == inviteId, cancellationToken);
+            .FirstOrDefaultAsync(candidate => candidate.Id == inviteId && candidate.OrganizationId == currentOrganizationId, cancellationToken);
 
         if (invite is null || invite.AcceptedAt is not null)
         {
@@ -271,8 +275,10 @@ internal sealed class InviteService(
 
         await using var transaction = await databaseContext.Database.BeginTransactionAsync(cancellationToken);
 
-        var invite = await databaseContext.Invites
-            .FirstOrDefaultAsync(candidate => candidate.TokenHash == tokenHash, cancellationToken)
+        var lockedInvite = databaseContext.Invites
+            .FromSqlInterpolated($"""SELECT * FROM "Invites" WHERE "TokenHash" = {tokenHash} FOR UPDATE""");
+        var invite = await IssuedByPlatformOwner(lockedInvite)
+            .SingleOrDefaultAsync(cancellationToken)
             ?? throw new InviteNotAcceptableException(InviteRejectionReason.NotFound, InviteConstants.NotFoundMessage);
 
         if (invite.AcceptedAt is not null)
@@ -292,7 +298,15 @@ internal sealed class InviteService(
         }
 
         var user = await databaseContext.Users
-            .FirstOrDefaultAsync(candidate => candidate.Email == invite.Email, cancellationToken);
+            .FromSqlInterpolated($"""SELECT * FROM "Users" WHERE "Email" = {invite.Email} FOR UPDATE""")
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (user is not null && await databaseContext.Memberships.AnyAsync(member =>
+            member.UserId == user.Id && (member.Status == MembershipStatus.Active || member.DeactivatedAt >= invite.CreatedAt),
+            cancellationToken))
+        {
+            throw new InviteNotAcceptableException(InviteRejectionReason.Revoked, InviteConstants.RevokedMessage);
+        }
 
         var isNewUser = user is null;
         if (user is null)
@@ -395,7 +409,7 @@ internal sealed class InviteService(
 
         await using var transaction = await databaseContext.Database.BeginTransactionAsync(cancellationToken);
 
-        var invite = await databaseContext.Invites
+        var invite = await IssuedByPlatformOwner(databaseContext.Invites)
             .FirstOrDefaultAsync(candidate => candidate.TokenHash == tokenHash, cancellationToken)
             ?? throw new InviteNotAcceptableException(InviteRejectionReason.NotFound, InviteConstants.NotFoundMessage);
 
