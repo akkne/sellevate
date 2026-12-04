@@ -86,7 +86,7 @@ export function useVoice(options: UseVoiceOptions) {
                 if (playerState === "playing") {
                     setState("playing");
                 } else if (playerState === "ended") {
-                    setState("listening");
+                    setState(speechClientRef.current ? "listening" : "idle");
                     speechClientRef.current?.resume();
                 } else if (playerState === "error") {
                     setState("error");
@@ -101,6 +101,31 @@ export function useVoice(options: UseVoiceOptions) {
             audioPlayerRef.current?.destroy();
         };
     }, []);
+
+    const releaseMicrophone = useCallback(() => {
+        endpointerRef.current?.reset();
+        endpointerRef.current = null;
+
+        speechClientRef.current?.stop();
+        speechClientRef.current = null;
+
+        setCurrentTranscript("");
+    }, []);
+
+    /**
+     * The conversation itself is over (hang-up, or the persona ended the call). Releases the
+     * microphone — the closing line keeps playing — and drops the session, which must never be
+     * reused: the caller completes it right after and the backend refuses a completed session.
+     * Clearing the ref is what forces the next `startVoice` to create a fresh one; the caller
+     * resets its own `sessionId` state in the same tick, too late for the sync effect.
+     *
+     * Distinct from `stopVoice`, which only stops *listening* and keeps the session alive
+     * (the chat mic button toggles voice input off and on within one dialog).
+     */
+    const endSession = useCallback(() => {
+        releaseMicrophone();
+        currentSessionIdRef.current = null;
+    }, [releaseMicrophone]);
 
     const processSpeech = useCallback(async (transcript: string) => {
         if (isProcessingRef.current) return;
@@ -183,6 +208,7 @@ export function useVoice(options: UseVoiceOptions) {
             }
 
             if (!controller.signal.aborted) {
+                if (stopSignal) endSession();
                 audioPlayerRef.current?.markQueueComplete();
 
                 // An empty stream is a failed turn, not an answer. Saying nothing at all looks
@@ -195,7 +221,7 @@ export function useVoice(options: UseVoiceOptions) {
                     const english = navigator.language.toLowerCase().startsWith("en");
                     onError?.(new Error(english ? "The reply arrived without audio" : "Ответ пришёл без озвучки"));
                 }
-                onAiResponse?.(aggregatedText.join(" "), stopSignal);
+                onAiResponse?.(aggregatedText.join(" "), stopSignal, activeSessionId);
             }
         } catch (error) {
             if ((error as Error).name !== "AbortError" && !controller.signal.aborted) {
@@ -209,7 +235,7 @@ export function useVoice(options: UseVoiceOptions) {
                 streamAbortRef.current = null;
             }
         }
-    }, [onTranscript, onAiText, onAiResponse, onError]);
+    }, [endSession, onTranscript, onAiText, onAiResponse, onError]);
 
     const preparePlayback = useCallback(async () => {
         try {
@@ -308,31 +334,6 @@ export function useVoice(options: UseVoiceOptions) {
             setState("error");
         }
     }, [isVoiceAvailable, preparePlayback, bundleId, modeId, companyContext, enableTurnControls, silenceMs, onSessionReady, onError, processSpeech]);
-
-    const releaseMicrophone = useCallback(() => {
-        endpointerRef.current?.reset();
-        endpointerRef.current = null;
-
-        speechClientRef.current?.stop();
-        speechClientRef.current = null;
-
-        setCurrentTranscript("");
-    }, []);
-
-    /**
-     * The conversation itself is over (hang-up, or the persona ended the call). Releases the
-     * microphone — the closing line keeps playing — and drops the session, which must never be
-     * reused: the caller completes it right after and the backend refuses a completed session.
-     * Clearing the ref is what forces the next `startVoice` to create a fresh one; the caller
-     * resets its own `sessionId` state in the same tick, too late for the sync effect.
-     *
-     * Distinct from `stopVoice`, which only stops *listening* and keeps the session alive
-     * (the chat mic button toggles voice input off and on within one dialog).
-     */
-    const endSession = useCallback(() => {
-        releaseMicrophone();
-        currentSessionIdRef.current = null;
-    }, [releaseMicrophone]);
 
     const stopVoice = useCallback(() => {
         releaseMicrophone();

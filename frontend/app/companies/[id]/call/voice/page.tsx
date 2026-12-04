@@ -181,8 +181,6 @@ export default function CompanyVoiceCallPage() {
     const previousVoiceStateRef = useRef<VoicePipelineState>("idle");
     const assistantReplyOpenRef = useRef<boolean>(false);
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
-    // Filled in below from useVoice — the AI-reply callback is defined before the hook that owns it.
-    const endVoiceSessionRef = useRef<() => void>(() => {});
 
     const isCompanyNotFound = companyError instanceof ApiError && companyError.status === 404;
 
@@ -273,18 +271,15 @@ export default function CompanyVoiceCallPage() {
         });
     }, []);
 
-    const handleAiResponse = useCallback((_content: string, isStopSignal: boolean) => {
+    const handleAiResponse = useCallback((_content: string, isStopSignal: boolean, replySessionId: string) => {
         assistantReplyOpenRef.current = false;
-        if (!isStopSignal || !sessionId) return;
+        if (!isStopSignal || callEndedRef.current) return;
 
-        // The persona hung up: release the microphone (the closing line keeps playing) so nothing
-        // is sent to a session that is about to be completed.
         callEndedRef.current = true;
-        endVoiceSessionRef.current();
         setCallStatus("ended");
         refetchUsage();
-        completeSession(sessionId);
-    }, [sessionId, completeSession, refetchUsage]);
+        completeSession(replySessionId);
+    }, [completeSession, refetchUsage]);
 
     const companyContext = useMemo(
         () =>
@@ -327,10 +322,6 @@ export default function CompanyVoiceCallPage() {
         onAiResponse: handleAiResponse,
         onError: handleVoiceError,
     });
-
-    useEffect(() => {
-        endVoiceSessionRef.current = endSession;
-    }, [endSession]);
 
     useEffect(() => {
         const previous = previousVoiceStateRef.current;

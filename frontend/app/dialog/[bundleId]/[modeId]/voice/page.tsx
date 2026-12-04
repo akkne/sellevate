@@ -166,8 +166,6 @@ export default function VoiceCallPage() {
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
     const callEndedRef = useRef(false);
     const isCompletingRef = useRef(false);
-    // Filled in below from useVoice — the AI-reply callback is defined before the hook that owns it.
-    const endVoiceSessionRef = useRef<() => void>(() => {});
 
     useEffect(() => {
         if (callStatus === "connected") {
@@ -247,18 +245,15 @@ export default function VoiceCallPage() {
         });
     }, []);
 
-    const handleAiResponse = useCallback((_content: string, isStopSignal: boolean) => {
+    const handleAiResponse = useCallback((_content: string, isStopSignal: boolean, replySessionId: string) => {
         assistantReplyOpenRef.current = false;
-        if (!isStopSignal || !sessionId) return;
+        if (!isStopSignal || callEndedRef.current) return;
 
-        // The persona hung up: release the microphone (the closing line keeps playing) so nothing
-        // is sent to a session that is about to be completed.
         callEndedRef.current = true;
-        endVoiceSessionRef.current();
         setCallStatus("ended");
         refetchUsage();
-        completeSession(sessionId);
-    }, [sessionId, completeSession, refetchUsage]);
+        completeSession(replySessionId);
+    }, [completeSession, refetchUsage]);
 
     const {
         state: voiceState,
@@ -281,10 +276,6 @@ export default function VoiceCallPage() {
         onAiResponse: handleAiResponse,
         onError: handleVoiceError,
     });
-
-    useEffect(() => {
-        endVoiceSessionRef.current = endSession;
-    }, [endSession]);
 
     useEffect(() => {
         const previous = previousVoiceStateRef.current;

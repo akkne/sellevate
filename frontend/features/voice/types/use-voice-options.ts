@@ -19,6 +19,6 @@ export interface UseVoiceOptions {
     onSessionReady?: (sessionId: string) => void;
     onTranscript?: (transcript: string) => void;
     onAiText?: (textChunk: string) => void;
-    onAiResponse?: (content: string, isStopSignal: boolean) => void;
+    onAiResponse?: (content: string, isStopSignal: boolean, sessionId: string) => void;
     onError?: (error: Error) => void;
 }

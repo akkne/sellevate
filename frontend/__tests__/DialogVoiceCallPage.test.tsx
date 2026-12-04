@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mockPush = vi.fn();
@@ -116,6 +116,22 @@ describe("VoiceCallPage — pre-started sessions", () => {
 
         await waitFor(() => expect(completeDialogSession).toHaveBeenCalledWith("sess-7"));
         await waitFor(() => expect(screen.queryByText("Готовим разбор…")).toBeNull());
+    });
+
+    it("ends a newly created practice call when the persona refuses to continue", async () => {
+        renderPage();
+        // Recognition keeps the callback installed at pickup, before the session exists.
+        const respond = capturedVoiceOptions?.onAiResponse as (text: string, stop: boolean, id: string) => void;
+        fireEvent.click(screen.getByRole("button", { name: "Позвонить" }));
+        await screen.findByText("00:00");
+
+        act(() => respond("Давайте общаться вежливо.", false, "sess-new"));
+        expect(completeDialogSession).not.toHaveBeenCalled();
+        act(() => respond("Так со мной разговаривать не нужно. Всего доброго.", true, "sess-new"));
+
+        await waitFor(() => expect(completeDialogSession).toHaveBeenCalledWith("sess-new"));
+        expect(completeDialogSession).toHaveBeenCalledTimes(1);
+        expect(screen.queryByRole("button", { name: "Завершить звонок" })).toBeNull();
     });
 
     it("refuses to call a scenario session that was already played out", async () => {
