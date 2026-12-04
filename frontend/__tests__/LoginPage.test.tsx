@@ -72,7 +72,8 @@ describe("LoginPage", () => {
         { completed: false, orgId: "org-1", destination: "/tree" },
         { completed: true, orgId: "org-1", destination: "/tree" },
         { completed: false, orgId: null, destination: "/onboarding" },
-    ])("opens $destination after password login (organization=$orgId, onboarded=$completed)", async ({ completed, orgId, destination }) => {
+        { completed: false, orgId: null, role: "SuperAdmin", destination: "/admin/users" },
+    ])("opens $destination after password login (organization=$orgId, onboarded=$completed)", async ({ completed, orgId, destination, role }) => {
         mockPost
             .mockResolvedValueOnce({ method: "password" })
             .mockResolvedValueOnce({
@@ -81,7 +82,7 @@ describe("LoginPage", () => {
                 displayName: "Member",
                 isOnboardingCompleted: completed,
                 orgId,
-                role: "User",
+                role: role ?? "User",
             });
         renderLoginPage();
 

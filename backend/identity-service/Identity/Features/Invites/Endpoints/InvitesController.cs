@@ -20,14 +20,7 @@ namespace Sellevate.Identity.Features.Invites.Endpoints;
 /// <see cref="TenantScopedAttribute"/> makes <c>TenantContextMiddleware</c> answer 403 before the
 /// action runs if that header is missing.
 /// </para>
-/// <para>
-/// Inviting someone into an organization and revoking that invite are both "add/remove a user",
-/// the one privilege the 2026-08-16 role split reserves for a superadmin — so both of those actions
-/// carry <c>RequireOrgSuperAdmin</c> (docs/decisions/README.md). <b>Reading</b> the list is not that
-/// privilege, so the controller gate is <c>RequireOrgAdmin</c> and the two write actions add the
-/// stricter policy on top; authorize attributes are ANDed, and every superadmin already satisfies
-/// the admin policy.
-/// </para>
+/// <para>Team leaders can read their roster. The platform superadministrator alone changes its composition.</para>
 /// </summary>
 [ApiController]
 [Route("invites")]
@@ -46,7 +39,7 @@ public sealed class InvitesController(IInviteService inviteService) : Controller
         => Ok(await inviteService.ListAsync(status, cancellationToken));
 
     [HttpPost]
-    [Authorize(Policy = AuthorizationPolicies.RequireOrganizationSuperAdministrator)]
+    [Authorize(Policy = AuthorizationPolicies.RequireSuperAdministrator)]
     public async Task<ActionResult<CreateInvitesResponseDto>> CreateInvites(
         [FromBody] CreateInvitesRequestDto request,
         CancellationToken cancellationToken)
@@ -67,7 +60,7 @@ public sealed class InvitesController(IInviteService inviteService) : Controller
     }
 
     [HttpDelete("{inviteId:guid}")]
-    [Authorize(Policy = AuthorizationPolicies.RequireOrganizationSuperAdministrator)]
+    [Authorize(Policy = AuthorizationPolicies.RequireSuperAdministrator)]
     public async Task<IActionResult> RevokeInvite(Guid inviteId, CancellationToken cancellationToken)
     {
         var wasRevoked = await inviteService.RevokeAsync(inviteId, cancellationToken);

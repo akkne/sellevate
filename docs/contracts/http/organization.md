@@ -7,7 +7,7 @@
 | PATCH | `/admin/demo-requests/{id}/status` | RequirePlatformAdmin |
 | POST | `/demo-requests` | Публичный |
 | GET | `/organizations` | RequirePlatformAdmin |
-| POST | `/organizations` | RequirePlatformAdmin |
+| POST | `/organizations` | RequirePlatformAdmin, RequireSuperAdmin |
 | GET | `/organizations/profile` | JWT, Контекст организации |
 | PATCH | `/organizations/profile` | JWT, RequireOrgAdmin, Контекст организации |
 | PUT | `/organizations/profile` | JWT, RequireOrgAdmin, Контекст организации |

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTeamCopy } from "@/features/team/hooks/use-team-copy";
-import { useAuthStore } from "@/shared/stores/auth-store";
+import { hasTeamMembership, useAuthStore } from "@/shared/stores/auth-store";
 import type { IconName } from "@/shared/components/icon";
 
 interface NavigationItem {
@@ -19,12 +19,12 @@ const settings: NavigationItem = { href: "/settings", icon: "settings", label: "
 
 // The discussion forum remains accessible by URL only.
 export function useMainNavigation() {
-    const orgId = useAuthStore(state => state.authenticatedUser?.orgId);
+    const hasTeam = useAuthStore(state => hasTeamMembership(state.authenticatedUser));
     const t = useTeamCopy();
     const team: NavigationItem = { href: "/team", icon: "briefcase", label: t.myTeam };
     const companies: NavigationItem = { href: "/companies", icon: "building", label: t.companies };
-    const primary = [path, practice, orgId ? team : companies];
-    const secondary = orgId ? [companies] : [];
+    const primary = [path, practice, hasTeam ? team : companies];
+    const secondary = hasTeam ? [companies] : [];
 
     return {
         rail: [...primary, guidebook, friends, ...secondary],

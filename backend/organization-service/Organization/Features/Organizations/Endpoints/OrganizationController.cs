@@ -28,6 +28,7 @@ namespace Sellevate.Organization.Features.Organizations.Endpoints;
 public sealed class OrganizationController(IOrganizationService organizationService) : ControllerBase
 {
     [HttpPost]
+    [Authorize(Policy = AuthorizationPolicies.RequireSuperAdministrator)]
     public async Task<ActionResult<OrganizationDetailDto>> CreateOrganization(
         [FromBody] CreateOrganizationRequestDto request,
         CancellationToken cancellationToken)

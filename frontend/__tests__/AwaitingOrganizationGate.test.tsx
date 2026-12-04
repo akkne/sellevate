@@ -5,11 +5,6 @@ vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn() }),
 }));
 
-const logoutMutate = vi.fn();
-vi.mock("@/features/auth/hooks/use-auth", () => ({
-    useLogout: () => ({ mutate: logoutMutate, isPending: false }),
-}));
-
 import { AwaitingOrganizationGate } from "@/features/auth/components/awaiting-organization-gate";
 import { useAuthStore, type UserRole } from "@/shared/stores/auth-store";
 
@@ -33,15 +28,10 @@ function renderGate() {
     );
 }
 
-/**
- * Phase 40.37: registering creates an identity with no membership, so the learner app needs a
- * waiting room. What these pin down is who gets held and — more importantly — who does not.
- */
 describe("AwaitingOrganizationGate", () => {
     beforeEach(() => {
         useAuthStore.getState().clearAuthSession();
         useAuthStore.setState({ authenticatedUser: null });
-        logoutMutate.mockClear();
     });
 
     it("mounts the course only after the stored session has a resolved scope", () => {
@@ -54,13 +44,10 @@ describe("AwaitingOrganizationGate", () => {
         expect(screen.getByText("tree")).toBeTruthy();
     });
 
-    it("holds an ordinary user who belongs to no organization", () => {
+    it("opens the product for a standalone account", () => {
         signIn("User", null);
-
         renderGate();
-
-        expect(screen.getByText(/Ждём приглашение от компании/)).toBeTruthy();
-        expect(screen.queryByText("tree")).toBeNull();
+        expect(screen.getByText("tree")).toBeTruthy();
     });
 
     it("lets a user with an organization through", () => {
@@ -97,12 +84,4 @@ describe("AwaitingOrganizationGate", () => {
         expect(screen.getByText("tree")).toBeTruthy();
     });
 
-    it("offers a way out, since the gate also covers /settings", () => {
-        signIn("User", null);
-
-        renderGate();
-        screen.getByRole("button", { name: "Выйти" }).click();
-
-        expect(logoutMutate).toHaveBeenCalled();
-    });
 });

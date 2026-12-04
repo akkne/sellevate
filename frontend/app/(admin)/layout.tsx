@@ -7,6 +7,7 @@ import { isPlatformStaff, useAuthStore } from "@/shared/stores/auth-store";
 import { clientLogger } from "@/shared/utils/client-logger";
 import { Icon } from "@/shared/components/icon";
 import { resolveLegacyAdminRedirect } from "@/features/org-shell/lib/legacy-admin-redirects";
+import { usePlatformTeamCopy } from "@/features/admin/hooks/use-platform-team-copy";
 import { PLATFORM_NAVIGATION_ITEMS } from "@/features/admin/constants/navigation";
 
 export default function AdminLayout({
@@ -16,6 +17,7 @@ export default function AdminLayout({
 }) {
     const router = useRouter();
     const pathname = usePathname();
+    const teamCopy = usePlatformTeamCopy();
     const { authenticatedUser, accessToken } = useAuthStore();
     const [mounted, setMounted] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -90,7 +92,11 @@ export default function AdminLayout({
     // one testable value instead of an array literal buried in a client component, and so the
     // reason "Leagues"/"Gamification" are absent (Q-5) is written where the list is. The separate
     // organization-scoped admin panel (for TenancyAdmin/TenancySuperAdmin) is roadmap block 40.20.
-    const navItems = PLATFORM_NAVIGATION_ITEMS;
+    const navItems = PLATFORM_NAVIGATION_ITEMS.map(item => {
+        if (item.href === "/admin/organizations") return { ...item, label: teamCopy.teams };
+        if (item.href === "/admin/users") return { ...item, label: teamCopy.users };
+        return item;
+    });
 
     return (
         <div className="min-h-screen md:flex bg-surface">

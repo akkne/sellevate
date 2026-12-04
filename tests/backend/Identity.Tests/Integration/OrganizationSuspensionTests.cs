@@ -88,7 +88,7 @@ public class OrganizationSuspensionTests
     {
         var organizationId = Guid.NewGuid();
         await TestOrganizationSeeder.SeedOrganizationAsync(Factory, organizationId);
-        var organizationAdminClient = Factory.CreateOrganizationAdminClient(Guid.NewGuid(), organizationId);
+        var organizationAdminClient = IntegrationTestSetup.CreateTeamStaffingClient(organizationId);
         var inviteResponse = await organizationAdminClient.PostAsJsonAsync(
             "/invites", new { email = UniqueEmail(), role = "Manager" });
         inviteResponse.StatusCode.Should().Be(HttpStatusCode.OK);

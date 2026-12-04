@@ -33,6 +33,13 @@ public sealed class OrganizationControllerAuthorizationTests
     }
 
     [Test]
+    public void Creating_a_team_requires_a_platform_superadministrator()
+    {
+        typeof(OrganizationController).GetMethod(nameof(OrganizationController.CreateOrganization))!
+            .GetCustomAttribute<AuthorizeAttribute>()!.Policy.Should().Be(AuthorizationPolicies.RequireSuperAdministrator);
+    }
+
+    [Test]
     public void Organization_profile_routes_are_not_platform_gated()
     {
         var authorizeAttribute = typeof(OrganizationProfileController).GetCustomAttribute<AuthorizeAttribute>();

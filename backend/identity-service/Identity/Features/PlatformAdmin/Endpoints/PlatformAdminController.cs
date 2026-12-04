@@ -28,6 +28,40 @@ namespace Sellevate.Identity.Features.PlatformAdmin.Endpoints;
 [Authorize(Policy = AuthorizationPolicies.RequireSuperAdministrator)]
 public sealed class PlatformAdminController(IPlatformAdminService platformAdminService) : ControllerBase
 {
+    [HttpGet("team-memberships")]
+    public async Task<ActionResult<IReadOnlyList<PlatformTeamMemberDto>>> ListTeamMembers(CancellationToken cancellationToken)
+        => Ok(await platformAdminService.ListTeamMembersAsync(cancellationToken));
+
+    [HttpPut("users/{userId:guid}/team")]
+    public Task<IActionResult> AssignTeam(Guid userId, [FromBody] SetTeamMembershipRequestDto request, CancellationToken cancellationToken)
+        => SetTeamAsync(userId, request, cancellationToken);
+
+    [HttpDelete("users/{userId:guid}/team")]
+    public Task<IActionResult> RemoveFromTeam(Guid userId, CancellationToken cancellationToken)
+        => SetTeamAsync(userId, null, cancellationToken);
+
+    private async Task<IActionResult> SetTeamAsync(Guid userId, SetTeamMembershipRequestDto? request, CancellationToken cancellationToken)
+    {
+        if (ResolveActor() is not { } actor)
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            await platformAdminService.SetUserTeamAsync(userId, request, actor, cancellationToken);
+            return NoContent();
+        }
+        catch (PlatformAdminOperationException exception)
+        {
+            return ToErrorResult(exception);
+        }
+        catch (ArgumentException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
     /// <summary>
     /// Issues a brand-new short-lived token for another organization and records why. Never a
     /// parameter on an ordinary route — the whole point is that crossing a tenant boundary is a
@@ -106,7 +140,7 @@ public sealed class PlatformAdminController(IPlatformAdminService platformAdminS
 
     private ObjectResult ToErrorResult(PlatformAdminOperationException exception) => exception.Reason switch
     {
-        PlatformAdminRejectionReason.OrganizationNotKnown =>
+        PlatformAdminRejectionReason.OrganizationNotKnown or PlatformAdminRejectionReason.UserNotKnown =>
             NotFound(new { message = exception.Message }),
         _ => StatusCode(StatusCodes.Status403Forbidden, new { message = exception.Message }),
     };

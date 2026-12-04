@@ -21,7 +21,11 @@ describe("main navigation", () => {
         expect(top[0].icon).toBe("building");
     });
 
-    it("keeps companies in the third slot when there is no organization", () => {
+    it("keeps team links out of every menu for a signed-in personal learner", () => {
+        useAuthStore.setState({ authenticatedUser: {
+            id: "learner", displayName: "Learner", email: "", isOnboardingCompleted: true,
+            orgId: "learner", role: "User", orgRole: null,
+        } });
         const { result } = renderHook(useMainNavigation);
         const { rail, bottom, top } = result.current;
 

@@ -7,6 +7,8 @@ import {
     useDeleteUserAvatar,
     useUpdateUser,
 } from "@/features/admin/hooks/use-admin";
+import { TeamMembershipEditor } from "@/features/admin/components/team-membership-editor";
+import { usePlatformTeamCopy } from "@/features/admin/hooks/use-platform-team-copy";
 import { UserAvatar } from "@/shared/components/user-avatar";
 
 // The three platform roles (docs/decisions/README.md, 2026-08-16). `Admin` was reinstated at its
@@ -24,6 +26,7 @@ interface UserDetailModalProps {
 }
 
 export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: UserDetailModalProps) {
+    const t = usePlatformTeamCopy();
     const { data: user, isLoading } = useAdminUser(userId);
     const updateUser = useUpdateUser();
     const changeRole = useChangeUserRole();
@@ -109,6 +112,8 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                             </button>
                         </div>
 
+                        {canManageUser && <TeamMembershipEditor userId={user.id} />}
+
                         {/* Photo moderation */}
                         <section className="mb-5">
                             <h3 className="mb-1.5 text-xs font-medium text-ink-3">Photo</h3>
@@ -172,7 +177,7 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
 
                         {/* Role */}
                         <section className="mb-5">
-                            <h3 className="mb-1.5 text-xs font-medium text-ink-3">Role</h3>
+                            <h3 className="mb-1.5 text-xs font-medium text-ink-3">{t.platformRole}</h3>
                             {!canManageUser ? (
                                 <p className="text-sm text-ink">{user.role}</p>
                             ) : isSelf ? (

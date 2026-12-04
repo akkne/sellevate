@@ -5,7 +5,7 @@ import { Chip } from "@/shared/components/common";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { ErrorState } from "@/shared/components/error-state";
 import { PageHeader } from "@/shared/components/page-header";
-import { canManageOrganizationPeople, useAuthStore } from "@/shared/stores/auth-store";
+import { canManagePlatformUsers, useAuthStore } from "@/shared/stores/auth-store";
 import { InviteComposer } from "@/features/org-people/components/invite-composer";
 import { InviteOutcomeList } from "@/features/org-people/components/invite-outcome-list";
 import { PendingInvitesTable } from "@/features/org-people/components/pending-invites-table";
@@ -61,7 +61,7 @@ interface LastInviteOutcome {
  */
 export default function OrganizationPeoplePage() {
     const authenticatedUser = useAuthStore((state) => state.authenticatedUser);
-    const canManagePeople = canManageOrganizationPeople(authenticatedUser?.orgRole);
+    const canManagePeople = canManagePlatformUsers(authenticatedUser?.role);
 
     const [memberStatusFilter, setMemberStatusFilter] = useState<MembershipStatusFilter>("active");
     const [inviteStatusFilter, setInviteStatusFilter] = useState<InviteStatusFilter>("pending");

@@ -24,7 +24,7 @@ export function TeamDashboard({ homework = false }: { homework?: boolean }) {
                     <Icon name="briefcase" size="lg" className="shrink-0" />
                     {t.myTeam}
                 </h1>
-                {user?.orgId && !isLeader && (
+                {user?.orgRole && !isLeader && (
                     <nav aria-label={t.myTeam} className="mt-5 flex gap-2">
                         {([[t.overview, "/team", !homework], [t.homeworkTab, "/team/homework", homework]] as const).map(([label, href, current]) => (
                             <Link key={href} href={href} aria-current={current ? "page" : undefined}

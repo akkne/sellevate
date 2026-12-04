@@ -9,6 +9,8 @@ using Sellevate.Identity.Features.Auth.Services.Abstract;
 using Sellevate.Identity.Features.Invites.Exceptions;
 using Sellevate.Identity.Features.Invites.Models;
 using Sellevate.Identity.Features.Invites.Services.Abstract;
+using Sellevate.Identity.Features.Membership;
+using Sellevate.Identity.Features.PlatformAdmin.Constants;
 using Sellevate.Identity.Infrastructure.Data;
 
 namespace Sellevate.Identity.Features.Auth;
@@ -54,10 +56,14 @@ public sealed class AuthController(
         var isOnboardingCompleted = Guid.TryParse(userId, out var parsedUserId) && await databaseContext.UserProfiles
             .AnyAsync(profile => profile.UserId == parsedUserId && profile.IsOnboardingCompleted, cancellationToken);
 
-        if (organizationId is null && role == nameof(UserRole.User) && parsedUserId != Guid.Empty &&
-            !await databaseContext.Memberships.AnyAsync(row => row.UserId == parsedUserId, cancellationToken))
+        if (parsedUserId != Guid.Empty && role is not null && !User.HasClaim(ImpersonationClaimNames.IsImpersonation, "true"))
         {
-            return Unauthorized();
+            var membership = await databaseContext.GetActiveMembershipAsync(parsedUserId, cancellationToken);
+            var expectedScope = membership?.OrganizationId.ToString() ?? (role == nameof(UserRole.User) ? userId : null);
+            if (organizationId != expectedScope || organizationRole != membership?.Role.ToString())
+            {
+                return Unauthorized();
+            }
         }
 
         return Ok(new

@@ -14,11 +14,7 @@ namespace Sellevate.Identity.Features.Membership.Models;
 /// source-level only and needs no data migration and no EF migration.
 /// </para>
 ///
-/// <para>
-/// <see cref="TenancyAdmin"/> and <see cref="TenancySuperAdmin"/> are identical except that only
-/// a <see cref="TenancySuperAdmin"/> may add or remove users of the organization (invite, revoke
-/// an invite, deactivate a membership).
-/// </para>
+/// <para>Both leadership roles can manage team work. Only platform superadministrators change the roster.</para>
 /// </summary>
 public enum OrgRole
 {
@@ -27,7 +23,6 @@ public enum OrgRole
     /// <summary>Administrator of one organization. Formerly <c>OrgAdmin</c>.</summary>
     TenancyAdmin = 1,
 
-    /// <summary>Everything <see cref="TenancyAdmin"/> can do, plus adding and removing the
-    /// organization's users.</summary>
+    /// <summary>Legacy team leadership role retained for existing memberships.</summary>
     TenancySuperAdmin = 2
 }

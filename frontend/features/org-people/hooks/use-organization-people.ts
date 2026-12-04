@@ -28,7 +28,7 @@ const invitesQueryKey = (status: InviteStatusFilter) => [
 ];
 
 const FORBIDDEN_MESSAGE =
-    "Приглашать и отключать людей может только суперадминистратор организации.";
+    "Состав команды назначает суперадминистратор платформы.";
 const GENERIC_FAILURE_MESSAGE = "Не удалось выполнить действие. Попробуйте ещё раз.";
 
 /// A failed write, in a sentence the РОП can act on. A 403 here is not a bug to retry: both reads

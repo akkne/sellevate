@@ -19,6 +19,10 @@
 | Организации и заявки на демо | [organization](contracts/http/organization.md) | [OpenAPI](contracts/http/organization.json) |
 | Сообщения, друзья и обсуждения | [social](contracts/http/social.md) | [OpenAPI](contracts/http/social.json) |
 
+## Управление командами
+
+`POST /organizations` создаёт команду с правами `SuperAdmin`. В Identity для этой же роли `GET /admin/platform/team-memberships` возвращает активный состав, а `GET /admin/users` предоставляет реестр пользователей. `PUT /admin/platform/users/{userId}/team` принимает `organizationId` и `role`. Для сотрудника передают `Manager`, для руководителя — `TenancyAdmin`. Перевод и повторное назначение сохраняют историю. `DELETE /admin/platform/users/{userId}/team` снимает назначение. Успешная запись возвращает 204, неизвестный аккаунт или команда — 404, приостановленная команда — 403, неподдерживаемая роль — 400.
+
 ## Примеры и ошибки
 
 `POST /auth/login` принимает JSON с полями `email` и `password`. Успешный ответ содержит `accessToken`, идентификатор пользователя и сведения о членстве. Ошибка авторизации на самом входе остаётся ошибкой формы. Для защищённого запроса с истёкшим токеном клиент один раз обновляет сессию.
