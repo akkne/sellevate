@@ -114,6 +114,8 @@ export_backend_env() {
 export_gateway_env() {
   export ASPNETCORE_ENVIRONMENT="Development"
   export ASPNETCORE_URLS="http://localhost:${LOCAL_GATEWAY_PORT}"
+  export Metrics__Port=9091
+  export Metrics__Hostname=localhost
 
   export Jwt__Key="${JWT_KEY}"
   export Logging__Loki__Url="http://localhost:${LOCAL_LOKI_PORT}"

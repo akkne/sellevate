@@ -14,8 +14,8 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "rate(http_requests_received_total{job=\"sallevate-backend\"}[1m])",
-          "legendFormat": "{{method}} {{route}} {{code}}"
+          "expr": "rate(http_requests_received_total{job=\"sellevate-gateway\"}[1m])",
+          "legendFormat": "{{method}} {{endpoint}} {{code}}"
         }
       ]
     },
@@ -27,8 +27,8 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"sallevate-backend\"}[5m]))",
-          "legendFormat": "p95 {{route}}"
+          "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(http_request_duration_seconds_bucket{job=\"sellevate-gateway\"}[5m])))",
+          "legendFormat": "p95 {{endpoint}}"
         }
       ]
     },
@@ -40,8 +40,8 @@
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "rate(http_requests_received_total{job=\"sallevate-backend\", code=~\"5..\"}[1m])",
-          "legendFormat": "{{method}} {{route}}"
+          "expr": "rate(http_requests_received_total{job=\"sellevate-gateway\", code=~\"5..\"}[1m])",
+          "legendFormat": "{{method}} {{endpoint}}"
         }
       ]
     },
@@ -53,7 +53,7 @@
       "datasource": { "type": "loki", "uid": "loki" },
       "targets": [
         {
-          "expr": "{service=~\"sallevate-.+\"}",
+          "expr": "{service=~\"sellevate-.+\"}",
           "legendFormat": ""
         }
       ],
@@ -72,7 +72,7 @@
       "datasource": { "type": "loki", "uid": "loki" },
       "targets": [
         {
-          "expr": "{service=~\"sallevate-.+\"} |= `\"level\":\"error\"` or {service=~\"sallevate-.+\"} |= `Error` or {service=~\"sallevate-.+\"} |= `\"level\":50`",
+          "expr": "{service=~\"sellevate-.+\"} | json severity=\"level\" | severity=~\"(?i)(error|fatal|50|60)\"",
           "legendFormat": ""
         }
       ],
