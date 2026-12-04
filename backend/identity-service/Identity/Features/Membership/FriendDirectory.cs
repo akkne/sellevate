@@ -14,7 +14,8 @@ internal static class FriendDirectory
     {
         var users = database.Users.AsNoTracking();
         var eligible = scopeId == callerId
-            ? users.Where(user => user.Role == UserRole.User && !database.Memberships.Any(row => row.UserId == user.Id))
+            ? users.Where(user => user.Role == UserRole.User && !database.Memberships.Any(row =>
+                row.UserId == user.Id && row.Status == MembershipStatus.Active))
             : users.Where(user => database.Memberships.Any(row => row.UserId == user.Id &&
                 row.OrganizationId == scopeId && row.Status == MembershipStatus.Active));
 
