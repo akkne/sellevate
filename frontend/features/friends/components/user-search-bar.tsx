@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/shared/components/icon";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
 import { Button } from "@/shared/components/button";
@@ -12,16 +12,38 @@ export function FriendSearchBar({ onChatClick }: { onChatClick: (friendId: strin
     const t = useFriendCopy();
     const [input, setInput] = useState("");
     const [open, setOpen] = useState(false);
+    const container = useRef<HTMLDivElement>(null);
+    const searchInput = useRef<HTMLInputElement>(null);
     const query = input.trim();
     const search = useUserSearch(query);
     const show = open && query.replace(/^@/, "").length >= 2;
 
+    useEffect(() => {
+        if (!show) return;
+
+        function dismissOutside(event: Event) {
+            if (event.target instanceof Node && !container.current?.contains(event.target)) setOpen(false);
+        }
+
+        document.addEventListener("pointerdown", dismissOutside, true);
+        document.addEventListener("focusin", dismissOutside, true);
+        return () => {
+            document.removeEventListener("pointerdown", dismissOutside, true);
+            document.removeEventListener("focusin", dismissOutside, true);
+        };
+    }, [show]);
+
     return (
-        <div className="relative" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}
-            onKeyDown={event => { if (event.key === "Escape") setOpen(false); }}>
+        <div ref={container} className="relative" onKeyDown={event => {
+            if (event.key === "Escape" && show) {
+                event.preventDefault();
+                searchInput.current?.focus();
+                setOpen(false);
+            }
+        }}>
             <span className="frd-search-ic"><Icon name="search" size={16} /></span>
-            <input type="search" value={input} onChange={event => { setInput(event.target.value); setOpen(true); }}
-                onFocus={() => setOpen(true)} autoComplete="off" autoCapitalize="none" spellCheck={false}
+            <input ref={searchInput} type="search" value={input} onChange={event => { setInput(event.target.value); setOpen(true); }}
+                onFocus={() => setOpen(true)} onClick={() => setOpen(true)} autoComplete="off" autoCapitalize="none" spellCheck={false}
                 placeholder={t.search} aria-label={t.search} className="frd-search" />
             {show && <div className="frd-search-results">
                 {search.isPending ? <p role="status" className="frd-search-empty">{t.loading}</p>
