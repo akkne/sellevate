@@ -44,7 +44,7 @@ export default function LandingPage() {
     return (
         <div className="landing">
             <div className="app-backdrop" />
-            <header className="land-top container">
+            <header className="land-top container flex-wrap gap-y-3">
                 <Wordmark size={28} />
                 <div className="row gap-2">
                     <Link href="/login" className="btn btn-ghost">

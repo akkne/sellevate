@@ -78,7 +78,7 @@ export default function DiscussPage() {
 
                 {/* ── Sort segmented control ── */}
                 <div className="dsc-sort-row" style={{ paddingBottom: 16 }}>
-                    <div className="seg">
+                    <div className="seg max-w-full flex-wrap">
                         {SORTS.map((option) => (
                             <button
                                 key={option.id}

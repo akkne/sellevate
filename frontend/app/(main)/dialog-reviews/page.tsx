@@ -32,7 +32,7 @@ export default function DialogReviewsPage() {
         <div className="page">
             <div className="container">
                 <div className="col" style={{ gap: 4, paddingBottom: 20 }}>
-                    <h1 className="h2">Разбор разговоров</h1>
+                    <h1 className="screen-title">Разбор разговоров</h1>
                     <p style={{ color: "var(--ink-3)", fontSize: 14 }}>
                         Комментарии руководителя к вашим звонкам и судьба оспоренных оценок
                     </p>

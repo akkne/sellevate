@@ -66,7 +66,7 @@ export default function ProfilePage() {
         <div lang={language} className="min-h-full bg-surface-2 text-ink">
             <div className="mx-auto max-w-[1328px] px-4 pt-5 pb-10 sm:px-7 md:pt-8 xl:px-12 xl:pt-11">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-6">
-                    <h1 className="text-[1.75rem] leading-tight font-bold tracking-[-.045em] sm:text-4xl">{t.title}</h1>
+                    <h1 className="screen-title">{t.title}</h1>
                     {person && <button type="button" onClick={() => setEditOpen(true)}
                         className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-2 bg-surface-3 px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-line-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                         <Icon name="edit" size={16} />{t.edit}

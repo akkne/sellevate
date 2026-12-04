@@ -35,7 +35,7 @@ export function PageHeader({
             )}
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <h1 className="text-xl font-bold text-ink">{title}</h1>
+                    <h1 className="screen-title">{title}</h1>
                     {subtitle && <p className="mt-1 text-sm text-ink-3">{subtitle}</p>}
                 </div>
                 {action && <div className="shrink-0">{action}</div>}

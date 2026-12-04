@@ -18,7 +18,7 @@ export default function MainLayout({
             <MobileTopbar />
 
             {/* Scrollable content area */}
-            <main className="shell-content has-bottom-nav">
+            <main className="shell-content screen-scale has-bottom-nav">
                 <ImpersonationBanner />
                 {/* Inside the chrome rather than around it: someone waiting for an invitation is a
                     signed-in user, not a locked-out one, and stripping the rail would read as an

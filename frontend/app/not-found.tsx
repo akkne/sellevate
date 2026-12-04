@@ -67,8 +67,7 @@ export default function NotFound() {
 function NotFoundLayout({ children }: { children: React.ReactNode }) {
     return (
         <div
-            className="flex flex-col items-center justify-center text-center"
-            style={{ minHeight: "100vh", padding: "24px" }}
+            className="screen-scale flex min-h-(--screen-height) flex-col items-center justify-center p-[24px] text-center"
         >
             <div
                 className="flex items-center justify-center"

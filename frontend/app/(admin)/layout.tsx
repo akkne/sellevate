@@ -76,7 +76,7 @@ export default function AdminLayout({
 
     if (accessToken && !authenticatedUser) {
         return (
-            <div className="min-h-screen flex items-center justify-center text-ink-3 text-sm bg-surface">
+            <div className="screen-scale min-h-(--screen-height) flex items-center justify-center text-ink-3 text-sm bg-surface">
                 Loading...
             </div>
         );
@@ -170,7 +170,7 @@ export default function AdminLayout({
                     </Link>
                 </div>
             </aside>
-            <main className="flex-1 min-w-0 p-4 md:p-8 overflow-auto">{children}</main>
+            <main className="screen-scale flex-1 min-w-0 p-4 md:p-8 overflow-auto">{children}</main>
         </div>
     );
 }

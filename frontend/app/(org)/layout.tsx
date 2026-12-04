@@ -95,7 +95,7 @@ export default function OrganizationLayout({ children }: { children: React.React
 
     if (accessToken && !authenticatedUser) {
         return (
-            <div className="min-h-screen flex items-center justify-center text-ink-3 text-sm bg-surface">
+            <div className="screen-scale min-h-(--screen-height) flex items-center justify-center text-ink-3 text-sm bg-surface">
                 Загрузка...
             </div>
         );
@@ -107,7 +107,7 @@ export default function OrganizationLayout({ children }: { children: React.React
 
     if (!hasOrganizationContext) {
         return (
-            <div className="min-h-screen bg-surface p-4 md:p-8">
+            <div className="screen-scale min-h-(--screen-height) bg-surface p-4 md:p-8">
                 <ImpersonationBanner />
                 <NoOrganizationState />
             </div>
@@ -145,7 +145,7 @@ export default function OrganizationLayout({ children }: { children: React.React
                 badges={badges}
             />
 
-            <main className="flex-1 min-w-0 p-4 md:p-8 overflow-auto">
+            <main className="screen-scale flex-1 min-w-0 p-4 md:p-8 overflow-auto">
                 <ImpersonationBanner />
                 {children}
             </main>
