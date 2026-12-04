@@ -25,7 +25,6 @@ export function GoogleLoginButton() {
                 shape="rectangular"
                 theme="outline"
                 size="large"
-                width="360"
             />
             {googleLoginMutation.isError && (
                 <p className="auth-error">
