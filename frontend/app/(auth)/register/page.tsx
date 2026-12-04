@@ -6,15 +6,6 @@ import { useRegister } from "@/features/auth/hooks/use-auth";
 import { GoogleLoginButton } from "@/shared/components/google-login-button";
 import { Wordmark } from "@/shared/components/wordmark";
 
-/**
- * Public sign-up, restored in 40.37 (docs/operations/tenancy.md §4.1a) after 40.7 replaced it with
- * invite acceptance.
- *
- * It asks for nothing about a company, because it cannot: registration creates a global identity
- * and no membership, and which organization the person belongs to is decided by whoever invites
- * them. The screen therefore promises no access — the next thing a registrant without an invite
- * sees is the waiting screen behind `/tree`.
- */
 export default function RegisterPage() {
     const [displayName, setDisplayName] = useState("");
     const [email, setEmail] = useState("");

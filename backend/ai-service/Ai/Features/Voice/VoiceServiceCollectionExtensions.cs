@@ -32,6 +32,8 @@ public static class VoiceServiceCollectionExtensions
             provider.GetRequiredService<TtsAudioCache>(),
             provider.GetRequiredService<IOptions<TtsRouterConfiguration>>().Value.MaximumCacheableTextLength));
         services.AddScoped<IVoiceDialogService, VoiceDialogService>();
+        services.AddSingleton(TimeProvider.System);
+        services.AddScoped<ICallAllowanceService, CallAllowanceService>();
         services.AddScoped<IVoiceUsageService, VoiceUsageService>();
         return services;
     }

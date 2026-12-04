@@ -17,6 +17,7 @@ export interface UseVoiceOptions {
     companyContext?: VoiceCompanyContext;
     /** The call has a live session — either just created, or the one handed in via `sessionId`. */
     onSessionReady?: (sessionId: string) => void;
+    onCallEnded?: (sessionId: string) => void;
     onTranscript?: (transcript: string) => void;
     onAiText?: (textChunk: string) => void;
     onAiResponse?: (content: string, isStopSignal: boolean, sessionId: string) => void;

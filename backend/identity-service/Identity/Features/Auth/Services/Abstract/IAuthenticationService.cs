@@ -12,21 +12,7 @@ namespace Sellevate.Identity.Features.Auth.Services.Abstract;
 public interface IAuthenticationService
 {
     /// <summary>
-    /// Creates an account from the public sign-up form (Phase 40.37) and signs it straight in.
-    ///
-    /// <para>
-    /// The account carries **no** membership, and this method never creates one — joining an
-    /// organization stays the invite's job. What the caller gets is therefore an identity that can
-    /// log in and reach nothing but the "waiting for an invitation" screen, which is why the
-    /// duplicate-address answer here can be honest (<see cref="EmailAlreadyRegisteredException"/>) while
-    /// the login and Google paths keep their deliberately uninformative wording: a form that
-    /// refuses to tell you the address is taken cannot let you register either.
-    /// </para>
-    ///
-    /// <para>
-    /// Whether it signs in or asks for a code is <c>EmailVerification:Enabled</c>'s decision — see
-    /// <see cref="RegistrationResult"/>.
-    /// </para>
+    /// Creates a standalone learner and signs them into their private training space after any required email verification.
     /// </summary>
     Task<RegistrationResult> RegisterWithEmailAsync(
         string email,

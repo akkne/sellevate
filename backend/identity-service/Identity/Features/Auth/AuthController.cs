@@ -54,6 +54,12 @@ public sealed class AuthController(
         var isOnboardingCompleted = Guid.TryParse(userId, out var parsedUserId) && await databaseContext.UserProfiles
             .AnyAsync(profile => profile.UserId == parsedUserId && profile.IsOnboardingCompleted, cancellationToken);
 
+        if (organizationId is null && role == nameof(UserRole.User) && parsedUserId != Guid.Empty &&
+            !await databaseContext.Memberships.AnyAsync(row => row.UserId == parsedUserId, cancellationToken))
+        {
+            return Unauthorized();
+        }
+
         return Ok(new
         {
             id = userId,
@@ -102,7 +108,7 @@ public sealed class AuthController(
 
     /// <summary>
     /// Public sign-up (Phase 40.37, docs/operations/tenancy.md §4.1a). Creates an account with no
-    /// membership and signs it in; the client then shows the "waiting for an invitation" screen.
+    /// membership and signs it into its personal training space.
     ///
     /// <para>
     /// Anonymous, and deliberately not <c>[TenantScoped]</c> for the same reason invite acceptance

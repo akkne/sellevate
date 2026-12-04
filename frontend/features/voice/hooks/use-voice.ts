@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { apiClient } from "@/shared/api/api-client";
 import { EnvironmentConfiguration } from "@/config/environment";
+import { CallConnection, callLimitMessage } from "@/features/voice/services/call-connection";
 import { WebSpeechClient, isWebSpeechSupported } from "@/features/voice/services/web-speech-client";
 import type { WebSpeechState } from "@/features/voice/services/web-speech-client";
 import { CallAudioPlayer } from "@/features/voice/services/call-audio-player";
@@ -19,9 +20,10 @@ const turnModeStorageKey = "sellevate.voice.turnMode";
 const callPauseMs = 3000;
 
 export function useVoice(options: UseVoiceOptions) {
-    const { sessionId, modeVoiceEnabled, enableTurnControls = false, bundleId, modeId, companyContext, onSessionReady, onTranscript, onAiText, onAiResponse, onError } = options;
+    const { sessionId, modeVoiceEnabled, enableTurnControls = false, bundleId, modeId, companyContext, onSessionReady, onCallEnded, onTranscript, onAiText, onAiResponse, onError } = options;
 
     const [state, setState] = useState<VoicePipelineState>("idle");
+    const [startingAllowanceSeconds, setStartingAllowanceSeconds] = useState<number | null>(null);
     const [currentTranscript, setCurrentTranscript] = useState("");
     const [isVoiceAvailable, setIsVoiceAvailable] = useState(false);
 
@@ -102,6 +104,15 @@ export function useVoice(options: UseVoiceOptions) {
         };
     }, []);
 
+    const connectionRef = useRef<CallConnection | null>(null);
+    const startAttempt = useRef(0);
+
+    const closeConnection = useCallback(() => {
+        startAttempt.current++;
+        connectionRef.current?.close();
+        connectionRef.current = null;
+    }, []);
+
     const releaseMicrophone = useCallback(() => {
         endpointerRef.current?.reset();
         endpointerRef.current = null;
@@ -123,15 +134,16 @@ export function useVoice(options: UseVoiceOptions) {
      * (the chat mic button toggles voice input off and on within one dialog).
      */
     const endSession = useCallback(() => {
+        closeConnection();
         releaseMicrophone();
         currentSessionIdRef.current = null;
-    }, [releaseMicrophone]);
+    }, [closeConnection, releaseMicrophone]);
 
     const processSpeech = useCallback(async (transcript: string) => {
         if (isProcessingRef.current) return;
 
         const activeSessionId = currentSessionIdRef.current;
-        if (!transcript.trim() || !activeSessionId) {
+        if (!transcript.trim() || !activeSessionId || !connectionRef.current) {
             setState("listening");
             return;
         }
@@ -158,13 +170,14 @@ export function useVoice(options: UseVoiceOptions) {
                     "Content-Type": "application/json",
                     Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
                 },
-                body: JSON.stringify({ transcript }),
+                body: JSON.stringify({ transcript, connection: connectionRef.current.id }),
                 signal: controller.signal,
             });
 
             if (response.status === 429) {
                 const body = await response.json().catch(() => ({} as Record<string, unknown>));
                 const period = (body.period as string) ?? "daily";
+                if (period === "account") throw new Error(callLimitMessage());
                 const limit = Math.round(((body.limitSeconds as number) ?? 0) / 60);
                 throw new Error(
                     period === "monthly"
@@ -249,10 +262,12 @@ export function useVoice(options: UseVoiceOptions) {
     }, []);
 
     const startVoice = useCallback(async () => {
-        if (!isVoiceAvailable) return;
+        if (!isVoiceAvailable || connectionRef.current) return false;
+        const attempt = ++startAttempt.current;
+        setStartingAllowanceSeconds(null);
 
         setState("initializing");
-        if (!await preparePlayback()) return;
+        if (!await preparePlayback() || attempt !== startAttempt.current) return false;
 
         let activeSessionId = currentSessionIdRef.current;
         if (!activeSessionId && bundleId && modeId) {
@@ -263,23 +278,36 @@ export function useVoice(options: UseVoiceOptions) {
                     ...(companyContext ? { companyContext } : {}),
                 });
                 activeSessionId = session.id;
+                if (attempt !== startAttempt.current) return false;
                 currentSessionIdRef.current = activeSessionId;
             } catch (error) {
                 onError?.(error instanceof Error ? error : new Error("Не удалось создать сессию"));
                 setState("error");
-                return;
+                return false;
             }
         }
 
         if (!activeSessionId) {
             onError?.(new Error("Сессия недоступна"));
             setState("error");
-            return;
+            return false;
         }
 
-        // Fires for a reused session too (a scenario pre-started elsewhere), otherwise the caller
-        // would never learn the line is up and would stay stuck on "dialing" for the whole call.
-        onSessionReady?.(activeSessionId);
+        const connectedSession = activeSessionId;
+        const stopWithError = (error: Error) => {
+            if (attempt !== startAttempt.current) return;
+            const connected = !!connectionRef.current;
+            closeConnection();
+            releaseMicrophone();
+            streamAbortRef.current?.abort();
+            audioPlayerRef.current?.stop();
+            setState("error");
+            onErrorRef.current?.(error);
+            if (connected && onCallEnded) {
+                currentSessionIdRef.current = null;
+                onCallEnded(connectedSession);
+            }
+        };
 
         try {
             endpointerRef.current = new SpeechEndpointer({
@@ -303,10 +331,7 @@ export function useVoice(options: UseVoiceOptions) {
                     endpointerRef.current?.handleResult(transcript, isFinal);
                     setCurrentTranscript(endpointerRef.current?.currentText ?? "");
                 },
-                onError: (error: Error) => {
-                    onError?.(error);
-                    setState("error");
-                },
+                onError: stopWithError,
                 onStateChange: (speechState: WebSpeechState) => {
                     if (speechState === "listening") setState("listening");
                     else if (speechState === "error") setState("error");
@@ -329,13 +354,27 @@ export function useVoice(options: UseVoiceOptions) {
             });
 
             await speechClientRef.current.start();
+            if (attempt !== startAttempt.current) return false;
+            const connection = new CallConnection(connectedSession, stopWithError);
+            connectionRef.current = connection;
+            const remainingMs = await connection.open();
+            if (remainingMs === null || attempt !== startAttempt.current) return false;
+            setStartingAllowanceSeconds(Math.ceil(remainingMs / 1000));
+            onSessionReady?.(connectedSession);
+            return true;
         } catch (error) {
-            onError?.(error instanceof Error ? error : new Error("Не удалось инициализировать голосовой режим"));
-            setState("error");
+            if (attempt === startAttempt.current) {
+                closeConnection();
+                releaseMicrophone();
+                onErrorRef.current?.(error instanceof Error ? error : new Error("Не удалось подключить звонок"));
+                setState("error");
+            }
+            return false;
         }
-    }, [isVoiceAvailable, preparePlayback, bundleId, modeId, companyContext, enableTurnControls, silenceMs, onSessionReady, onError, processSpeech]);
+    }, [onCallEnded, closeConnection, releaseMicrophone, isVoiceAvailable, preparePlayback, bundleId, modeId, companyContext, enableTurnControls, silenceMs, onSessionReady, onError, processSpeech]);
 
     const stopVoice = useCallback(() => {
+        closeConnection();
         releaseMicrophone();
 
         streamAbortRef.current?.abort();
@@ -344,15 +383,16 @@ export function useVoice(options: UseVoiceOptions) {
         audioPlayerRef.current?.stop();
 
         setState("idle");
-    }, [releaseMicrophone]);
+    }, [closeConnection, releaseMicrophone]);
 
     useEffect(() => {
         return () => {
+            closeConnection();
             endpointerRef.current?.reset();
             speechClientRef.current?.stop();
             streamAbortRef.current?.abort();
         };
-    }, []);
+    }, [closeConnection]);
 
     return {
         turnMode,
@@ -361,6 +401,7 @@ export function useVoice(options: UseVoiceOptions) {
         pauseSeconds: silenceMs / 1000,
         state,
         currentTranscript,
+        startingAllowanceSeconds,
         isVoiceAvailable,
         preparePlayback,
         startVoice,

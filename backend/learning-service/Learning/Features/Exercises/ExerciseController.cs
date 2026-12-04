@@ -198,7 +198,8 @@ public sealed class ExerciseController(IExerciseService exerciseService, ILogger
     [HttpPost("exercises/{exerciseId:guid}/voice/stream")]
     public async Task StreamVoiceMessage(
         Guid exerciseId,
-        [FromBody] ExerciseChatRequestDto chatRequest,
+        [FromBody] ExerciseVoiceRequestDto chatRequest,
+        [FromServices] ExerciseCallAccessClient access,
         CancellationToken cancellationToken)
     {
         if (!User.TryResolveUserId(out var userId))
@@ -224,6 +225,23 @@ public sealed class ExerciseController(IExerciseService exerciseService, ILogger
             return;
         }
 
+        var authorization = Request.Headers.Authorization.ToString();
+        var allowance = await access.ReadAsync(exerciseId, chatRequest.Connection, authorization, cancellationToken);
+        if (allowance.RemainingMs <= 0)
+        {
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            await Response.WriteAsJsonAsync(new { period = "account" }, cancellationToken);
+            return;
+        }
+
+        if (!allowance.Connected)
+        {
+            Response.StatusCode = StatusCodes.Status409Conflict;
+            return;
+        }
+
+        using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        lifetime.CancelAfter(TimeSpan.FromMilliseconds(allowance.RemainingMs));
         Response.StatusCode = StatusCodes.Status200OK;
         Response.ContentType = "application/octet-stream";
         Response.Headers["Cache-Control"] = "no-cache";
@@ -232,8 +250,14 @@ public sealed class ExerciseController(IExerciseService exerciseService, ILogger
         try
         {
             await foreach (var chunk in exerciseService.StreamExerciseVoiceAsync(
-                userId, exerciseId, chatRequest.Message, cancellationToken))
+                userId, exerciseId, chatRequest.Message, lifetime.Token))
             {
+                var active = await access.ReadAsync(exerciseId, chatRequest.Connection, authorization, lifetime.Token);
+                if (!active.Connected)
+                {
+                    break;
+                }
+
                 var frameFlags = (chunk.IsFinal ? VoiceFrameFinalFlag : 0u)
                                  | (chunk.IsStopSignal ? VoiceFrameStopSignalFlag : 0u);
                 var textBytes = System.Text.Encoding.UTF8.GetBytes(chunk.Text);
