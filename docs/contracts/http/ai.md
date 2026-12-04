@@ -51,6 +51,9 @@
 | GET | `/dialog/sessions/{sessionId}` | JWT, Контекст организации |
 | POST | `/dialog/sessions/{sessionId}/complete` | JWT, Контекст организации |
 | POST | `/dialog/sessions/{sessionId}/messages` | JWT, Контекст организации |
+| DELETE | `/dialog/sessions/{sessionId}/voice/calls/{connection}` | JWT, Контекст организации |
+| POST | `/dialog/sessions/{sessionId}/voice/calls/{connection}` | JWT, Контекст организации |
+| PUT | `/dialog/sessions/{sessionId}/voice/calls/{connection}` | JWT, Контекст организации |
 | POST | `/dialog/sessions/{sessionId}/voice/stream` | JWT |
 | GET | `/dialog/voice/config` | JWT |
 | GET | `/dialog/voice/usage` | JWT |

@@ -100,15 +100,6 @@ type RegistrationResponse =
     | AuthTokenResponse
     | { email: string; requiresEmailVerification: true };
 
-/**
- * Public registration, reopened in 40.37 after 40.7 had deleted it.
- *
- * What comes back is an account with no membership, so `handleSuccessfulAuth` routes it exactly
- * like any other sign-in — onboarding first, then `/tree`, where the gate in `app/(main)` shows
- * the "waiting for an invitation" screen instead of the lesson tree. Registration deliberately
- * knows nothing about that: the user's organization, or lack of one, is the server's answer, not
- * a branch this hook takes.
- */
 export function useRegister() {
     const router = useRouter();
     const handleSuccessfulAuth = useHandleSuccessfulAuth();

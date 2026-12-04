@@ -6,6 +6,9 @@ import { Button } from "@/shared/components/button";
 const voiceCopy = {
     ru: {
         title: "Минуты озвучки",
+        account: "Аудиозвонки на аккаунт",
+        available: "Общий лимит на всё время",
+        exhausted: "Пять минут аудиозвонков использованы.",
         today: "Сегодня",
         month: "В этом месяце",
         minutes: "мин",
@@ -22,6 +25,9 @@ const voiceCopy = {
     },
     en: {
         title: "Voice minutes",
+        account: "Audio calls per account",
+        available: "Lifetime allowance",
+        exhausted: "You’ve used your five minutes of audio calls.",
         today: "Today",
         month: "This month",
         minutes: "min",
@@ -42,6 +48,8 @@ export function ProfileVoice({ language }: { language: keyof typeof voiceCopy })
     const { data, isPending, isError, isFetching, refetch } = useVoiceUsage();
     const copy = voiceCopy[language];
     const quotas = data ? [
+        { label: copy.account, used: data.accountLimitSeconds - data.accountRemainingSeconds, limit: data.accountLimitSeconds,
+          reset: copy.available, reached: copy.exhausted },
         { label: copy.today, used: data.dailyUsedSeconds, limit: data.dailyLimitSeconds,
           reset: copy.dailyReset, reached: copy.dailyReached },
         { label: copy.month, used: data.monthlyUsedSeconds, limit: data.monthlyLimitSeconds,
@@ -64,7 +72,7 @@ export function ProfileVoice({ language }: { language: keyof typeof voiceCopy })
             {isPending && <p role="status" className="mt-5 text-sm text-ink-3">{copy.loading}</p>}
             {data && quotas.length === 0 && <p className="mt-5 text-sm text-ink-2">{copy.unlimited}</p>}
             {quotas.map(({ label, used, limit, reset, reached }) => {
-                const usedMinutes = Math.round(used / 60).toLocaleString(language);
+                const usedMinutes = (used / 60).toLocaleString(language, { maximumFractionDigits: 2 });
                 const limitMinutes = Math.round(limit / 60).toLocaleString(language);
                 const exhausted = used >= limit;
 

@@ -58,36 +58,7 @@ internal sealed class AuthenticationService(
     private const string GoogleLoginRejectedMessage =
         "This Google account cannot be used to sign in.";
 
-    /// <summary>
-    /// Public sign-up, reopened in Phase 40.37 (docs/operations/tenancy.md §4.1a) after 40.7 had
-    /// deleted it.
-    ///
-    /// <para>
-    /// The account is created with **no membership**, and nothing here creates one — that is what
-    /// makes reopening the route safe rather than a rollback of 40.7's tenancy boundary. Registering
-    /// buys an identity and nothing else: with no active membership the JWT carries no
-    /// <c>org_id</c>, every tenant-scoped query therefore sees no organization, and the client shows
-    /// the "waiting for an invitation" screen. Joining a company is still exclusively the invite's
-    /// job (<c>POST /auth/invites/{token}/accept</c>), and offboarding is still membership
-    /// deactivation.
-    /// </para>
-    ///
-    /// <para>
-    /// Whether the address has to be proven is <c>EmailVerification:Enabled</c>'s call, and it is
-    /// off today. With it off the address is marked verified on the spot and no code is sent:
-    /// verification exists to stop someone claiming a mailbox that is not theirs, and here the claim
-    /// is worth nothing until an organization admin invites that exact address — at which point
-    /// acceptance proves ownership anyway. It would also break local dev, where MailerSend is
-    /// unconfigured and codes only reach the log (docs/EMAIL_VERIFICATION.md). With it on the row is
-    /// created unverified, a code goes out, and no session is issued until
-    /// <c>POST /auth/verify-email</c> consumes it.
-    /// </para>
-    ///
-    /// <para>
-    /// Duplicates are caught twice: by a read first, for the ordinary case and a clear message, and
-    /// by the unique index on <c>Users.Email</c> for two requests racing on the same address.
-    /// </para>
-    /// </summary>
+    /// <summary>Creates a standalone learner. Email verification, when enabled, precedes token issuance.</summary>
     public async Task<RegistrationResult> RegisterWithEmailAsync(
         string email,
         string password,
@@ -264,35 +235,7 @@ internal sealed class AuthenticationService(
         return await IssueTokensForUserAsync(user, isOnboardingCompleted, cancellationToken);
     }
 
-    /// <summary>
-    /// Google sign-in, which since Phase 40.37 is also a registration channel again — "регистрация
-    /// через email или Google" in docs/RAW.md. An unknown Google identity is provisioned rather than
-    /// rejected, exactly as <see cref="RegisterWithEmailAsync"/> provisions an unknown address, and
-    /// on the same terms: a user, no membership, no organization.
-    ///
-    /// <para>
-    /// 40.7 rejected the unknown identity because <c>POST /auth/register</c> was gone and this would
-    /// have been the last self-service way in. That reasoning expired with the route's return. What
-    /// it protected — that access to a customer's data comes only from an invite — is not weakened
-    /// here, because neither path grants a membership.
-    /// </para>
-    ///
-    /// <para>
-    /// The membership check that used to sit after the lookup is gone too. It refused an ordinary
-    /// user with no active membership on the grounds that there was nothing to sign in to; there now
-    /// is — the screen that says an invitation is pending. Keeping it would have let such a user in
-    /// by password and locked them out by Google, which is the same asymmetry the platform-staff
-    /// carve-out existed to patch. A deactivated member likewise lands on that screen instead of a
-    /// dead-end 401.
-    /// </para>
-    ///
-    /// <para>
-    /// Matching is by <c>GoogleId</c> first and only falls back to an email match when the local
-    /// account is itself email-verified, so an unverified local row cannot be claimed by whoever owns
-    /// the same address at Google. That row is the sole remaining rejection: it cannot be signed into
-    /// and it cannot be duplicated either, since <c>Users.Email</c> is unique.
-    /// </para>
-    /// </summary>
+    /// <summary>Signs in a verified Google identity or creates a standalone learner.</summary>
     public async Task<IssuedTokenPair> LoginWithGoogleAsync(
         string googleIdToken,
         CancellationToken cancellationToken = default)
@@ -474,23 +417,7 @@ internal sealed class AuthenticationService(
         return await IssueTokensForUserAsync(user, isOnboardingCompleted, cancellationToken);
     }
 
-    /// <summary>
-    /// The single funnel every issued token passes through.
-    ///
-    /// <para>
-    /// Phase 40.6: at most one active membership is expected while the UI only allows a single
-    /// organization per user; ordering by <c>JoinedAt</c> keeps the choice deterministic if that ever
-    /// stops being true before multi-org support lands. A user with no membership gets no
-    /// <c>org_id</c>/<c>org_role</c> claim — absent membership is never implicit organization access.
-    /// </para>
-    ///
-    /// <para>
-    /// Phase 40.9: suspension is enforced here, at the one point password login, Google, invite
-    /// acceptance and refresh all converge on. Doing it per-controller would leave whichever route is
-    /// added next unguarded, and doing it only at login would leave already-issued refresh tokens
-    /// working indefinitely.
-    /// </para>
-    /// </summary>
+    /// <summary>Issues a company scope for active members and an isolated training scope for standalone learners.</summary>
     private async Task<IssuedTokenPair> IssueTokensForUserAsync(
         User user,
         bool isOnboardingCompleted,
@@ -507,7 +434,14 @@ internal sealed class AuthenticationService(
             await RejectIfOrganizationIsSuspendedAsync(membership.OrganizationId, cancellationToken);
         }
 
-        var accessToken = BuildJwtAccessToken(user, membership);
+        var scopeId = membership?.OrganizationId;
+        if (scopeId is null && user.Role == UserRole.User &&
+            !await databaseContext.Memberships.AnyAsync(row => row.UserId == user.Id, cancellationToken))
+        {
+            scopeId = user.Id;
+        }
+
+        var accessToken = BuildJwtAccessToken(user, scopeId, membership?.Role);
         var rawRefreshToken = GenerateSecureRandomToken();
 
         var newRefreshToken = new RefreshToken
@@ -529,7 +463,7 @@ internal sealed class AuthenticationService(
             DisplayName: user.DisplayName,
             IsOnboardingCompleted: isOnboardingCompleted,
             Role: user.Role,
-            OrgId: membership?.OrganizationId.ToString(),
+            OrgId: scopeId?.ToString(),
             OrgRole: membership?.Role.ToString()
         );
     }
@@ -561,7 +495,7 @@ internal sealed class AuthenticationService(
         throw new OrganizationSuspendedException(organizationId);
     }
 
-    private string BuildJwtAccessToken(User user, Features.Membership.Models.Membership? membership)
+    private string BuildJwtAccessToken(User user, Guid? scopeId, OrgRole? organizationRole)
     {
         var signingKey = new SymmetricSecurityKey(
             Encoding.UTF8.GetBytes(jwtOptions.Value.Key));
@@ -574,11 +508,15 @@ internal sealed class AuthenticationService(
             new(ClaimTypes.Role, user.Role.ToString())
         };
 
-        if (membership is not null)
+        if (scopeId is { } organizationId)
         {
-            claims.Add(new Claim(ClaimTypeNames.OrganizationId, membership.OrganizationId.ToString()));
+            claims.Add(new Claim(ClaimTypeNames.OrganizationId, organizationId.ToString()));
+        }
+
+        if (organizationRole is { } role)
+        {
             claims.Add(new Claim(
-                AuthorizationPolicies.OrganizationRoleClaimType, membership.Role.ToString()));
+                AuthorizationPolicies.OrganizationRoleClaimType, role.ToString()));
         }
 
         var tokenDescriptor = new SecurityTokenDescriptor

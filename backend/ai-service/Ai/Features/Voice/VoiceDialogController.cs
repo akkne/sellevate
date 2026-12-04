@@ -40,6 +40,7 @@ public sealed class VoiceDialogController : ControllerBase
     private const uint FinalChunkFlag = 1u;
     private const uint StopSignalChunkFlag = 2u;
 
+    private readonly ICallAllowanceService _allowances;
     private readonly IVoiceDialogService _voiceDialogService;
     private readonly ITtsRouter _ttsRouter;
     private readonly IVoiceUsageService _voiceUsageService;
@@ -47,12 +48,14 @@ public sealed class VoiceDialogController : ControllerBase
     private readonly ILogger<VoiceDialogController> _logger;
 
     public VoiceDialogController(
+        ICallAllowanceService allowances,
         IVoiceDialogService voiceDialogService,
         ITtsRouter ttsRouter,
         IVoiceUsageService voiceUsageService,
         IOptions<VoiceFeatureConfiguration> voiceFeatureOptions,
         ILogger<VoiceDialogController> logger)
     {
+        _allowances = allowances;
         _voiceDialogService = voiceDialogService;
         _ttsRouter = ttsRouter;
         _voiceUsageService = voiceUsageService;
@@ -70,6 +73,8 @@ public sealed class VoiceDialogController : ControllerBase
         }
 
         var usage = await _voiceUsageService.GetUsageAsync(userId, cancellationToken);
+        var allowance = await _allowances.ReadAsync(userId, cancellationToken);
+        usage.AccountRemainingSeconds = (int)Math.Ceiling(allowance.Remaining(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) / 1000d);
         return Ok(usage);
     }
 
@@ -106,6 +111,23 @@ public sealed class VoiceDialogController : ControllerBase
             maximumRequestSeconds = VoiceFeatureConfiguration.DefaultMaxRecordingSeconds;
         }
 
+        var allowance = await _allowances.ReadAsync(userId, cancellationToken);
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        var remaining = allowance.Remaining(now);
+        if (remaining == 0)
+        {
+            Response.StatusCode = StatusCodes.Status429TooManyRequests;
+            await Response.WriteAsJsonAsync(new { period = "account", limitSeconds = CallAllowance.LimitSeconds }, cancellationToken);
+            return;
+        }
+
+        if (!allowance.IsLive(now) || allowance.Session != sessionId || allowance.Connection != request.Connection.ToString())
+        {
+            Response.StatusCode = StatusCodes.Status409Conflict;
+            return;
+        }
+
+        maximumRequestSeconds = Math.Min(maximumRequestSeconds, (int)Math.Ceiling(remaining / 1000d));
         int reservedSeconds;
         try
         {
@@ -131,7 +153,7 @@ public sealed class VoiceDialogController : ControllerBase
         Response.Headers[AiProviderHttpConstants.AccelBufferingHeaderName] = AiProviderHttpConstants.AccelBufferingDisabled;
 
         using var recordingCapCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        recordingCapCancellation.CancelAfter(TimeSpan.FromSeconds(maximumRequestSeconds));
+        recordingCapCancellation.CancelAfter(TimeSpan.FromMilliseconds(Math.Min(remaining, maximumRequestSeconds * 1000L)));
         var recordingCapToken = recordingCapCancellation.Token;
 
         var streamStartedAt = DateTime.UtcNow;
@@ -140,6 +162,12 @@ public sealed class VoiceDialogController : ControllerBase
         {
             await foreach (var chunk in _voiceDialogService.StreamVoiceMessageAsync(sessionId, userId, request.Transcript, recordingCapToken))
             {
+                var active = await _allowances.ReadAsync(userId, recordingCapToken);
+                if (active.Connection != allowance.Connection || !active.IsLive(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()))
+                {
+                    break;
+                }
+
                 var flags = (chunk.IsFinal ? FinalChunkFlag : 0u) | (chunk.IsStopSignal ? StopSignalChunkFlag : 0u);
                 var textBytes = Encoding.UTF8.GetBytes(chunk.Text);
 

@@ -256,6 +256,7 @@ export default function VoiceCallPage() {
     }, [completeSession, refetchUsage]);
 
     const {
+        startingAllowanceSeconds,
         state: voiceState,
         turnMode, changeTurnMode, sendTurn, pauseSeconds,
         currentTranscript,
@@ -271,6 +272,12 @@ export default function VoiceCallPage() {
         bundleId,
         modeId,
         onSessionReady: handleVoiceSessionReady,
+        onCallEnded: (id) => {
+            callEndedRef.current = true;
+            setCallStatus("ended");
+            void refetchUsage();
+            void completeSession(id);
+        },
         onTranscript: handleTranscript,
         onAiText: handleAiText,
         onAiResponse: handleAiResponse,
@@ -328,7 +335,7 @@ export default function VoiceCallPage() {
             setSessionId(null);
         }
         try {
-            await startVoice();
+            if (await startVoice() === false) setCallStatus("idle");
         } catch {
             setCallStatus("idle");
         }
@@ -438,14 +445,10 @@ export default function VoiceCallPage() {
 
                 {/* Right: voice quota */}
                 <div style={{ minWidth: 0, flex: "none", display: "flex", justifyContent: "flex-end" }}>
-                    {usage && usage.dailyLimitSeconds > 0 && (
-                        <div
-                            className={"voice-quota num" + (usage.dailyExceeded ? " exceeded" : "")}
-                            title={`Сегодня: ${Math.round(usage.dailyUsedSeconds / 60)} / ${Math.round(usage.dailyLimitSeconds / 60)} мин · За месяц: ${Math.round(usage.monthlyUsedSeconds / 60)} / ${Math.round(usage.monthlyLimitSeconds / 60)} мин`}
-                        >
-                            {Math.round(usage.dailyUsedSeconds / 60)}/{Math.round(usage.dailyLimitSeconds / 60)} МИН
-                        </div>
-                    )}
+                    {usage && <span className="voice-quota num">
+                        {english ? "Time left" : "Осталось"} {formatTime(callStatus === "connected" && startingAllowanceSeconds != null
+                            ? Math.max(0, startingAllowanceSeconds - sessionTimer) : usage.accountRemainingSeconds)}
+                    </span>}
                 </div>
             </div>
 
@@ -547,7 +550,7 @@ export default function VoiceCallPage() {
                     <button
                         className="btn btn-success btn-lg voice-cta"
                         onClick={handlePickUp}
-                        disabled={isCompleting}
+                        disabled={isCompleting || usage?.accountRemainingSeconds === 0}
                         aria-label="Позвонить"
                         style={isCompleting ? { opacity: 0.5, cursor: "not-allowed" } : undefined}
                     >
