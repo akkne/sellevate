@@ -45,7 +45,41 @@ public sealed class VoiceCallController(ICallAllowanceService allowances, IDialo
         return await ConnectAsync(account, sessionId, connection, false, cancellationToken);
     }
 
+    [HttpPost("/dialog/voice/exercises/{sessionId:guid}/calls/{connection:guid}")]
+    public async Task<IActionResult> OpenExercise(Guid sessionId, Guid connection, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var account))
+        {
+            return Unauthorized();
+        }
+
+        if (!tts.IsConfigured)
+        {
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+
+        return await ConnectAsync(account, sessionId.ToString(), connection, false, cancellationToken);
+    }
+
+    [HttpGet("/dialog/voice/exercises/{sessionId:guid}/calls/{connection:guid}")]
+    public async Task<IActionResult> ReadExercise(Guid sessionId, Guid connection, CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var account))
+        {
+            return Unauthorized();
+        }
+
+        var allowance = await allowances.ReadAsync(account, cancellationToken);
+        var now = clock.GetUtcNow().ToUnixTimeMilliseconds();
+        return Ok(new
+        {
+            remainingMs = allowance.Remaining(now),
+            connected = allowance.IsLive(now) && allowance.Connection == connection.ToString() && allowance.Session == sessionId.ToString()
+        });
+    }
+
     [HttpPut]
+    [HttpPut("/dialog/voice/exercises/{sessionId:guid}/calls/{connection:guid}")]
     public async Task<IActionResult> Renew(string sessionId, Guid connection, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var account))
@@ -57,6 +91,7 @@ public sealed class VoiceCallController(ICallAllowanceService allowances, IDialo
     }
 
     [HttpDelete]
+    [HttpDelete("/dialog/voice/exercises/{sessionId:guid}/calls/{connection:guid}")]
     public async Task<IActionResult> Close(string sessionId, Guid connection, CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var account))

@@ -5079,17 +5079,17 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/Sellevate.Learning.Features.Exercises.Models.ExerciseChatRequestDto"
+                "$ref": "#/components/schemas/Sellevate.Learning.Features.Exercises.Models.ExerciseVoiceRequestDto"
               }
             },
             "text/json": {
               "schema": {
-                "$ref": "#/components/schemas/Sellevate.Learning.Features.Exercises.Models.ExerciseChatRequestDto"
+                "$ref": "#/components/schemas/Sellevate.Learning.Features.Exercises.Models.ExerciseVoiceRequestDto"
               }
             },
             "application/*+json": {
               "schema": {
-                "$ref": "#/components/schemas/Sellevate.Learning.Features.Exercises.Models.ExerciseChatRequestDto"
+                "$ref": "#/components/schemas/Sellevate.Learning.Features.Exercises.Models.ExerciseVoiceRequestDto"
               }
             }
           }
@@ -8344,6 +8344,20 @@
           },
           "correctAnswer": {
             "$ref": "#/components/schemas/Sellevate.Learning.Features.Exercises.Models.ExerciseCorrectAnswerDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Learning.Features.Exercises.Models.ExerciseVoiceRequestDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "nullable": true
+          },
+          "connection": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "additionalProperties": false

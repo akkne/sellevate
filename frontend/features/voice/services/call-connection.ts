@@ -28,8 +28,9 @@ export class CallConnection {
     private renewTimer?: ReturnType<typeof setTimeout>;
     private expiryTimer?: ReturnType<typeof setTimeout>;
 
-    constructor(session: string, private readonly onExpired: (error: Error) => void) {
-        this.path = `/dialog/sessions/${encodeURIComponent(session)}/voice/calls/${this.id}`;
+    constructor(session: string, private readonly onExpired: (error: Error) => void, exercise = false) {
+        const target = exercise ? `voice/exercises/${encodeURIComponent(session)}` : `sessions/${encodeURIComponent(session)}/voice`;
+        this.path = `/dialog/${target}/calls/${this.id}`;
     }
 
     async open() {
