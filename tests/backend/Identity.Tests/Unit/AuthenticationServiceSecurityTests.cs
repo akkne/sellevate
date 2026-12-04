@@ -191,7 +191,7 @@ public class AuthenticationServiceSecurityTests
         (await databaseContext.Users.CountAsync()).Should().Be(1);
         (await databaseContext.Memberships.CountAsync()).Should()
             .Be(0, "signing up may never attach the account to an organization — only an invite does that");
-        issuedTokenPair.OrgId.Should().BeNull();
+        issuedTokenPair.OrgId.Should().Be(issuedTokenPair.UserId);
         issuedTokenPair.OrgRole.Should().BeNull();
     }
 
@@ -243,7 +243,7 @@ public class AuthenticationServiceSecurityTests
     /// the asymmetry the platform-staff carve-out used to paper over.
     /// </summary>
     [Test]
-    public async Task LoginWithGoogle_ExistingUserWithoutMembership_IssuesTokensWithoutOrgClaims()
+    public async Task LoginWithGoogle_ExistingUserWithoutMembership_IssuesPrivateTrainingScope()
     {
         await using var databaseContext = InMemoryDbContextFactory.Create();
         await SeedGoogleUserAsync(databaseContext, "no-membership@test.com");
@@ -251,7 +251,7 @@ public class AuthenticationServiceSecurityTests
 
         var issuedTokenPair = await service.LoginWithGoogleAsync("google-id-token");
 
-        issuedTokenPair.OrgId.Should().BeNull();
+        issuedTokenPair.OrgId.Should().Be(issuedTokenPair.UserId);
         issuedTokenPair.OrgRole.Should().BeNull();
     }
 
@@ -292,7 +292,7 @@ public class AuthenticationServiceSecurityTests
         registered.Email.Should().Be("newcomer@test.com");
         registered.PasswordHash.Should().NotBeNullOrEmpty();
         (await databaseContext.Memberships.CountAsync()).Should().Be(0);
-        registrationResult.TokenPair!.OrgId.Should().BeNull();
+        registrationResult.TokenPair!.OrgId.Should().Be(registered.Id.ToString());
         registrationResult.TokenPair.IsOnboardingCompleted.Should().BeFalse();
     }
 

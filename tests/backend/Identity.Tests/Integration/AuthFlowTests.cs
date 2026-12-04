@@ -28,7 +28,7 @@ public class AuthFlowTests
     /// organization on it.
     /// </summary>
     [Test]
-    public async Task Register_CreatesASessionWithNoOrganization()
+    public async Task Register_CreatesAPrivateTrainingSession()
     {
         var client = Factory.CreateClient();
 
@@ -38,7 +38,8 @@ public class AuthFlowTests
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var body = await response.Content.ReadFromJsonAsync<AuthTokenResult>();
         body!.AccessToken.Should().NotBeNullOrEmpty();
-        body.OrgId.Should().BeNull("registering joins no company — only an invite does that");
+        body.OrgId.Should().Be(body.UserId);
+        body.OrgRole.Should().BeNull();
         body.IsOnboardingCompleted.Should().BeFalse();
     }
 

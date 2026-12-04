@@ -1,6 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
+vi.mock("@/features/voice/services/call-connection", () => ({
+    CallConnection: class {
+        id = "connection";
+        async open() { return 300_000; }
+        close() {}
+    },
+}));
+
 const post = vi.fn();
 const preparePlayback = vi.fn(async () => {});
 const destroy = vi.fn();

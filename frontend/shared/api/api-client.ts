@@ -117,7 +117,7 @@ async function fetchWithAuthToken<TResponseBody>(
             ...(timeoutController ? { signal: timeoutController.signal } : {}),
             headers: {
                 ...(isFormData ? {} : { "Content-Type": "application/json" }),
-                ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+                ...(!path.startsWith("/auth/invites/") && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
                 ...requestOptions?.headers,
             },
         });

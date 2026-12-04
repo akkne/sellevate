@@ -5,6 +5,7 @@ import type { WebSpeechState } from "@/features/voice/services/web-speech-client
 import { AudioPlayer } from "@/features/voice/services/audio-player";
 import type { AudioPlayerState } from "@/features/voice/services/audio-player";
 import { SpeechEndpointer } from "@/features/voice/services/speech-endpointer";
+import { CallConnection, callLimitMessage } from "@/features/voice/services/call-connection";
 import { VoiceStreamReader } from "@/features/voice/services/voice-stream-reader";
 import { useVoiceConfig } from "@/features/voice/hooks/use-voice-config";
 import type { VoicePipelineState } from "@/features/voice/types/voice-pipeline-state";
@@ -35,6 +36,7 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
     const endpointerRef = useRef<SpeechEndpointer | null>(null);
     const isProcessingRef = useRef(false);
     const stateRef = useRef<VoicePipelineState>("idle");
+    const connectionRef = useRef<CallConnection | null>(null);
     const streamAbortRef = useRef<AbortController | null>(null);
 
     useEffect(() => {
@@ -71,7 +73,7 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
 
     const processSpeech = useCallback(async (transcript: string) => {
         if (isProcessingRef.current) return;
-        if (!transcript.trim()) {
+        if (!transcript.trim() || !connectionRef.current) {
             setState("listening");
             return;
         }
@@ -97,7 +99,7 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
                         "Content-Type": "application/json",
                         Authorization: `Bearer ${localStorage.getItem("accessToken")}`,
                     },
-                    body: JSON.stringify({ message: transcript }),
+                    body: JSON.stringify({ message: transcript, connection: connectionRef.current.id }),
                     signal: controller.signal,
                 },
             );
@@ -105,6 +107,7 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
             if (response.status === 429) {
                 const body = await response.json().catch(() => ({} as Record<string, unknown>));
                 const period = (body.period as string) ?? "daily";
+                if (period === "account") throw new Error(callLimitMessage());
                 const limit = Math.round(((body.limitSeconds as number) ?? 0) / 60);
                 throw new Error(
                     period === "monthly"
@@ -159,8 +162,33 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
         }
     }, [exerciseId, onTranscript, onAiResponse, onError]);
 
+    const stopVoice = useCallback(() => {
+        connectionRef.current?.close();
+        connectionRef.current = null;
+        endpointerRef.current?.reset();
+        endpointerRef.current = null;
+
+        streamAbortRef.current?.abort();
+        streamAbortRef.current = null;
+
+        speechClientRef.current?.stop();
+        audioPlayerRef.current?.stop();
+
+        speechClientRef.current = null;
+
+        setState("idle");
+        setCurrentTranscript("");
+    }, []);
+
     const startVoice = useCallback(async () => {
-        if (!isVoiceAvailable) return;
+        if (!isVoiceAvailable || connectionRef.current) return;
+        const fail = (error: Error) => {
+            stopVoice();
+            setState("error");
+            onError?.(error);
+        };
+        const connection = new CallConnection(exerciseId, fail, true);
+        connectionRef.current = connection;
 
         setState("initializing");
 
@@ -181,10 +209,7 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
                     endpointerRef.current?.handleResult(transcript, isFinal);
                     setCurrentTranscript(endpointerRef.current?.currentText ?? "");
                 },
-                onError: (error: Error) => {
-                    onError?.(error);
-                    setState("error");
-                },
+                onError: fail,
                 onStateChange: (speechState: WebSpeechState) => {
                     if (speechState === "listening") setState("listening");
                     else if (speechState === "error") setState("error");
@@ -205,30 +230,17 @@ export function useExerciseVoice(options: UseExerciseVoiceOptions) {
             });
 
             await speechClientRef.current.start();
+            if (connectionRef.current === connection) await connection.open();
         } catch (error) {
-            onError?.(error instanceof Error ? error : new Error("Ошибка инициализации голоса"));
-            setState("error");
+            if (connectionRef.current === connection) fail(error instanceof Error ? error : new Error("Ошибка инициализации голоса"));
         }
-    }, [isVoiceAvailable, voiceConfig, onError, processSpeech]);
-
-    const stopVoice = useCallback(() => {
-        endpointerRef.current?.reset();
-        endpointerRef.current = null;
-
-        streamAbortRef.current?.abort();
-        streamAbortRef.current = null;
-
-        speechClientRef.current?.stop();
-        audioPlayerRef.current?.stop();
-
-        speechClientRef.current = null;
-
-        setState("idle");
-        setCurrentTranscript("");
-    }, []);
+    }, [exerciseId, stopVoice, isVoiceAvailable, voiceConfig, onError, processSpeech]);
 
     useEffect(() => {
         return () => {
+            connectionRef.current?.close();
+            connectionRef.current = null;
+            streamAbortRef.current?.abort();
             endpointerRef.current?.reset();
             speechClientRef.current?.stop();
             audioPlayerRef.current?.destroy();

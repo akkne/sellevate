@@ -89,7 +89,7 @@ public sealed class CurrentUserOrganizationNameTests
             new(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()),
             new(ClaimTypes.Email, "member@example.com"),
             new(ClaimTypeNames.DisplayName, "Участник"),
-            new(ClaimTypes.Role, "User"),
+            new(ClaimTypes.Role, organizationId is null ? "Admin" : "User"),
         };
 
         if (organizationId is not null)

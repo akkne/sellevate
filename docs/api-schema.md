@@ -38,3 +38,7 @@
 `POST /exercises/{exerciseId}/submit` принимает набранный или распознанный текст в `answer.text`. У упражнений `free_text` с `practice_mode=voice_or_text` пропуск либо пустой текст возвращает `400`. Ответ учебного маршрута `GET /lessons/{lessonId}/exercises` для `free_text` включает критерии и скрывает внутреннюю инструкцию `ai_prompt`. [Практика в уроке](product/exercises.md)
 
 Prometheus считывает метрики шлюза через отдельный HTTP-слушатель. В сети Compose адрес метрик — `http://gateway:9091/metrics`.
+
+Для самостоятельного ученика Identity выдаёт личный контекст в `orgId` и пустую роль компании. AI открывает соединение через `POST /dialog/sessions/{sessionId}/voice/calls/{connection}`, продлевает его через PUT и закрывает через DELETE. Ответ открытия и продления содержит остаток аккаунта и срок соединения в миллисекундах. Голосовая реплика передаёт UUID соединения в `connection`. При исчерпании общего лимита AI отвечает HTTP 429 с `period=account`. Остаток в секундах доступен в `GET /dialog/voice/usage` как `accountRemainingSeconds`.
+
+Голосовой диалог урока использует тот же остаток через `/dialog/voice/exercises/{exerciseId}/calls/{connection}`. Learning проверяет доступность упражнения и действующее соединение аккаунта до генерации ответа.

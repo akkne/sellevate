@@ -39,6 +39,7 @@ public static class ExerciseDialogServiceCollectionExtensions
             aiServiceSection.GetValue("ChatTimeoutSeconds", 90), 10, 300));
 
         services.AddHttpClient<IOpenAiChatService, AiChatClient>(ConfigureAiServiceClient);
+        services.AddHttpClient<ExerciseCallAccessClient>();
         services.AddHttpClient<ITtsRouter, AiTtsClient>(ConfigureAiServiceClient);
 
         services.Configure<ExerciseDialogOptions>(

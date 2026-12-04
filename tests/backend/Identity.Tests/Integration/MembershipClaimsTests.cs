@@ -44,7 +44,7 @@ public class MembershipClaimsTests
     }
 
     [Test]
-    public async Task Login_WithoutMembership_OmitsOrgClaims()
+    public async Task Login_WithoutMembership_IssuesPrivateScopeWithoutCompanyRole()
     {
         var client = Factory.CreateClient();
         var email = UniqueEmail();
@@ -54,11 +54,11 @@ public class MembershipClaimsTests
             new { email, password = TestUserSeeder.DefaultPassword });
         var body = await login.Content.ReadFromJsonAsync<AuthTokenResult>();
 
-        body!.OrgId.Should().BeNull();
+        body!.OrgId.Should().Be(body.UserId);
         body.OrgRole.Should().BeNull();
 
         var claims = new JwtSecurityTokenHandler().ReadJwtToken(body.AccessToken).Claims.ToList();
-        claims.Should().NotContain(claim => claim.Type == "org_id");
+        claims.Should().ContainSingle(claim => claim.Type == "org_id" && claim.Value == body.UserId);
         claims.Should().NotContain(claim => claim.Type == "org_role");
     }
 
