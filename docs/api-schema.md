@@ -36,3 +36,5 @@
 После успешного `POST /exercises/{exerciseId}/submit` путь обучения и `GET /assignments/active` возвращают сохранённый результат. В `GET /skills/progress-summary` поле `completedLessonCount` учитывает все пройденные пользователем уроки в текущей организации. Поля `completedSkillCount` и `totalSkillCount` относятся к выбранным навыкам.
 
 `POST /exercises/{exerciseId}/submit` принимает набранный или распознанный текст в `answer.text`. У упражнений `free_text` с `practice_mode=voice_or_text` пропуск либо пустой текст возвращает `400`. Ответ учебного маршрута `GET /lessons/{lessonId}/exercises` для `free_text` включает критерии и скрывает внутреннюю инструкцию `ai_prompt`. [Практика в уроке](product/exercises.md)
+
+Prometheus считывает метрики шлюза через отдельный HTTP-слушатель. В сети Compose адрес метрик — `http://gateway:9091/metrics`.

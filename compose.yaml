@@ -556,6 +556,8 @@ services:
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
       - ASPNETCORE_URLS=http://+:8080
+      - Metrics__Port=9091
+      - Metrics__Hostname=+
       - Jwt__Key=${JWT_KEY}
       - Logging__Loki__Url=http://loki:3100
       - Frontend__Url=${FRONTEND_URL:-http://localhost:3000,https://sellevate.site}

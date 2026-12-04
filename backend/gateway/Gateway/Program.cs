@@ -1,6 +1,7 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using Prometheus;
 using Sellevate.BuildingBlocks.HealthChecks;
 using Sellevate.Gateway;
 using Serilog;
@@ -47,6 +48,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddSellevateHealthChecks();
+var metrics = builder.Configuration.GetSection("Metrics");
+if (metrics.Exists())
+{
+    builder.Services.AddMetricServer(options => metrics.Bind(options));
+}
 
 builder.Services.Configure<FrontendOptions>(
     builder.Configuration.GetSection(FrontendOptions.SectionName));
@@ -64,6 +70,8 @@ builder.Services.AddReverseProxy()
 
 var application = builder.Build();
 
+application.UseRouting();
+application.UseHttpMetrics();
 application.UseSerilogRequestLogging();
 
 application.UseMiddleware<GatewayErrorCorsMiddleware>();
