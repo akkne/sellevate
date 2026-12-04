@@ -14,11 +14,7 @@ namespace Sellevate.Ai.Features.Voice.Services.Implementation;
 /// Turns one learner utterance into an interleaved stream of reply text and synthesized audio.
 ///
 /// <para>
-/// <b>Text is yielded before its audio, and synthesis runs ahead of playback.</b> Each extracted
-/// sentence is emitted immediately and its synthesis queued; completed audio is drained whenever the
-/// head of the queue is ready. That ordering is what makes the character start speaking while the
-/// model is still writing — awaiting each synthesis inline would serialise the two and roughly double
-/// the wait before the first sound.
+/// Text is streamed as it arrives. The complete reply is synthesized once to preserve sentence rhythm.
 /// </para>
 ///
 /// <para>
@@ -79,9 +75,12 @@ internal sealed class VoiceDialogService : IVoiceDialogService
             throw new InvalidOperationException($"Session {sessionId} is not active");
         }
 
-        var mode = await _dbContext.DialogModes
-            .Include(dialogMode => dialogMode.Bundle)
-            .FirstOrDefaultAsync(dialogMode => dialogMode.Id == session.ModeId, cancellationToken);
+        DialogMode? mode;
+        await using (await AiTenantTransactionScope.BeginReadAsync(_dbContext, cancellationToken))
+        {
+            mode = await _dbContext.DialogModes
+                .FirstOrDefaultAsync(dialogMode => dialogMode.Id == session.ModeId, cancellationToken);
+        }
 
         if (mode == null)
         {
@@ -104,11 +103,14 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         await _sessionRepository.AppendMessagesAsync(sessionId, userId, [userMessage], cancellationToken);
 
         var chatSystemPrompt = CompanyContextPromptBuilder.BuildChatSystemPrompt(mode.ChatSystemPrompt, session.CompanyCallContext);
+        chatSystemPrompt = CustomScenarioPromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.CustomScenarioContext);
         chatSystemPrompt = AssignmentPracticePromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.AssignmentPracticeContext);
+
+        var voiceId = session.PartnerVoice ?? mode.VoiceId;
+        chatSystemPrompt = PartnerVoice.ApplyToPrompt(chatSystemPrompt, voiceId);
 
         var replyParser = new StreamingChatReplyParser();
         var sentenceChunker = new SentenceChunker();
-        var pendingAudio = new Queue<Task<byte[]?>>();
 
         await foreach (var delta in _openAiService.StreamChatMessageAsync(chatSystemPrompt, session.Messages, cancellationToken))
         {
@@ -129,16 +131,6 @@ internal sealed class VoiceDialogService : IVoiceDialogService
                 }
 
                 yield return new VoiceStreamChunk(cleanedSentence, Array.Empty<byte>(), IsStopSignal: false, IsFinal: false);
-                pendingAudio.Enqueue(TrySynthesizeAsync(cleanedSentence, mode.VoiceId, sessionId, cancellationToken));
-            }
-
-            while (pendingAudio.Count > 0 && pendingAudio.Peek().IsCompleted)
-            {
-                var readyAudio = await pendingAudio.Dequeue();
-                if (readyAudio is { Length: > 0 })
-                {
-                    yield return new VoiceStreamChunk(string.Empty, readyAudio, IsStopSignal: false, IsFinal: false);
-                }
             }
         }
 
@@ -155,12 +147,11 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         if (!string.IsNullOrWhiteSpace(cleanedTail))
         {
             yield return new VoiceStreamChunk(cleanedTail, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: false);
-            pendingAudio.Enqueue(TrySynthesizeAsync(cleanedTail, mode.VoiceId, sessionId, cancellationToken));
         }
 
-        while (pendingAudio.Count > 0)
+        if (!string.IsNullOrWhiteSpace(parseResult.Reply))
         {
-            var audio = await pendingAudio.Dequeue();
+            var audio = await TrySynthesizeAsync(parseResult.Reply.Trim(), voiceId, sessionId, cancellationToken);
             if (audio is { Length: > 0 })
             {
                 yield return new VoiceStreamChunk(string.Empty, audio, IsStopSignal: false, IsFinal: false);

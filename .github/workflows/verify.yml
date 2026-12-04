@@ -71,6 +71,7 @@ jobs:
           docker compose --env-file .env.example config --quiet
           docker compose --env-file .env.example -f compose.yaml -f docker-compose.local.yml config --quiet
           docker compose --env-file .env.example -f compose.yaml -f docker-compose.prod.yml config --quiet
+          docker compose --env-file .env.example -f compose.yaml -f docker-compose.prod.yml -f docker-compose.site.yml config --quiet
           docker compose --env-file .env.example -f docker-compose.infra.yml config --quiet
       - name: Проверить сообщения коммитов
         if: github.event_name == 'pull_request'

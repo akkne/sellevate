@@ -128,6 +128,21 @@ public class ScenarioValidationTests
         (await ModelCallCountAsync()).Should().Be(1, "the second run must be served from Redis");
     }
 
+    [TestCase("male", "male")]
+    [TestCase("female", "female")]
+    [TestCase("unknown", null)]
+    [TestCase("unexpected voice ID", null)]
+    public async Task Validate_CachesOnlyRecognizedPartnerVoices(string modelVoice, string? expected)
+    {
+        AnswerWith($$"""{"relevant": true, "partnerVoice": "{{modelVoice}}"}""");
+        var first = await _service.ValidateAsync(SalesScenario);
+        var cached = await _service.ValidateAsync(SalesScenario);
+
+        first.PartnerVoice.Should().Be(expected);
+        cached.PartnerVoice.Should().Be(expected);
+        (await ModelCallCountAsync()).Should().Be(1);
+    }
+
     [Test]
     public async Task Validate_CachesRejectionsToo()
     {

@@ -37,6 +37,7 @@ public class PromptProviderRoutingTests
         }
     }
 
+    [TestCase("voice")]
     [TestCase("text")]
     [TestCase("stream")]
     [TestCase("grading")]
@@ -45,7 +46,12 @@ public class PromptProviderRoutingTests
         var handler = new CompletionHandler();
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient("Codex").Returns(_ => new HttpClient(handler) { BaseAddress = new Uri("http://worker/") });
-        var options = Options.Create(new OpenAiConfiguration { CodexModel = "test-codex" });
+        var options = Options.Create(new OpenAiConfiguration
+        {
+            CodexModel = "test-codex",
+            CodexStreamingDialogModel = operation == "stream" ? null : "voice-codex",
+        });
+        var expectedModel = operation == "voice" ? "voice-codex" : "test-codex";
         var meter = Substitute.For<IAiSpendMeter>();
         var chat = new OpenAiChatService(factory, options, meter, NullLogger<OpenAiChatService>.Instance);
         if (operation == "grading")
@@ -55,7 +61,7 @@ public class PromptProviderRoutingTests
                 JsonSerializer.SerializeToElement(new { text = "answer" }), null);
             result.Score.Should().Be(90);
         }
-        else if (operation == "stream")
+        else if (operation is "stream" or "voice")
         {
             var chunks = new List<string>();
             await foreach (var chunk in chat.StreamChatMessageAsync("system", [new DialogMessage { Role = "user", Content = "answer" }]))
@@ -70,10 +76,10 @@ public class PromptProviderRoutingTests
             (await chat.GenerateTextAsync("system", "answer", model: "api-override")).Should().Contain("OK");
         }
 
-        handler.Payload.GetProperty("model").GetString().Should().Be("test-codex");
+        handler.Payload.GetProperty("model").GetString().Should().Be(expectedModel);
         handler.Payload.GetProperty("messages")[1].GetProperty("content").GetString().Should().Contain("answer");
         await meter.Received(1).EnsureLlmAllowanceAsync(Arg.Any<string>(), Arg.Any<CancellationToken>());
-        await meter.Received(1).RecordLlmUsageAsync("test-codex", 17, 9, false, Arg.Any<CancellationToken>());
+        await meter.Received(1).RecordLlmUsageAsync(expectedModel, 17, 9, false, Arg.Any<CancellationToken>());
         factory.DidNotReceive().CreateClient("OpenAI");
     }
 

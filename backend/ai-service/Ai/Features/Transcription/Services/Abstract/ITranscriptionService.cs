@@ -13,8 +13,9 @@ public interface ITranscriptionService
     /// real format of the bytes.
     ///
     /// <para>
-    /// Throws <see cref="InvalidOperationException"/> when the managed provider has no key,
-    /// rejects the upload, or returns an unreadable response. A self-hosted endpoint uses no provider key.
+    /// Returns a stub transcript rather than throwing when no provider key is configured. Throws
+    /// <see cref="InvalidOperationException"/> when the provider rejects the upload or answers
+    /// something unreadable; the provider's own body never reaches the exception.
     /// </para>
     /// </summary>
     Task<TranscriptionResult> TranscribeAsync(

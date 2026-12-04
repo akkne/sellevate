@@ -1,0 +1,72 @@
+# Runtime profile for sellevate.site. Apply after compose.yaml and docker-compose.prod.yml.
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  traefik: *restart
+  frontend: *restart
+  gateway: *restart
+  ai: *restart
+  analytics: *restart
+  company: *restart
+  gamification: *restart
+  identity: *restart
+  learning: *restart
+  notification: *restart
+  organization: *restart
+  social: *restart
+  postgres: *restart
+  redis: *restart
+  analytics-redis: *restart
+  loki: *restart
+  grafana: *restart
+  kafka-exporter: *restart
+
+  codex:
+    <<: *restart
+    volumes:
+      - /var/lib/sellevate-codex:/home/app/.codex
+      - /opt/sellevate-codex:/opt/sellevate-codex:ro
+    environment:
+      CODEX_HOME: /home/app/.codex
+      Codex__Executable: /opt/sellevate-codex/bin/codex
+
+  kafka:
+    <<: *restart
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx384m -Xms128m
+  kafka-ui:
+    <<: *restart
+    environment:
+      JAVA_TOOL_OPTIONS: -Xmx192m
+  mongo:
+    <<: *restart
+    command: [mongod, --bind_ip_all, --wiredTigerCacheSizeGB, '0.25']
+  prometheus:
+    <<: *restart
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.size=2GB
+      - --web.enable-lifecycle
+
+  minio:
+    <<: *restart
+    image: sellevate-live/minio:2025-09-07
+    pull_policy: never
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:9000/minio/health/ready']
+
+  whisper:
+    <<: *restart
+    image: sellevate-live/whisper:20261204
+    pull_policy: never
+    volumes:
+      - type: bind
+        source: ${WHISPER_MODEL_FILE:-./.local-run/release/ggml-base.bin}
+        target: /models/base.bin
+        read_only: true
+        bind:
+          create_host_path: false
+    command: [-m, /models/base.bin, --host, 0.0.0.0, --port, '15011', --inference-path, /v1/audio/transcriptions, --convert, -l, auto, -t, '2', --tmp-dir, /tmp]

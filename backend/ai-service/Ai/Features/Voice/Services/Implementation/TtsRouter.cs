@@ -32,7 +32,7 @@ internal sealed class TtsRouter : ITtsRouter
     {
         return ActiveProvider switch
         {
-            YandexProvider => _yandexTtsService.SynthesizeSpeechAsync(text, voice: null, cancellationToken),
+            YandexProvider => _yandexTtsService.SynthesizeSpeechAsync(text, modeVoiceId switch { "male" => "ermil", "female" => "alena", _ => null }, cancellationToken),
             _ => throw new InvalidOperationException("No TTS provider is configured. Set Voice:TtsProvider and the matching API key."),
         };
     }
