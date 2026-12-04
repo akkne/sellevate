@@ -4,6 +4,10 @@ import { renderHook, act } from "@testing-library/react";
 const post = vi.fn();
 const preparePlayback = vi.fn(async () => {});
 const destroy = vi.fn();
+const stopMicrophone = vi.fn();
+const resumeMicrophone = vi.fn();
+const stopPlayback = vi.fn();
+let finishPlayback: (() => void) | undefined;
 vi.mock("@/shared/api/api-client", () => ({
     apiClient: { post: (...args: unknown[]) => post(...args) },
 }));
@@ -12,19 +16,22 @@ vi.mock("@/features/voice/services/web-speech-client", () => ({
     isWebSpeechSupported: () => true,
     WebSpeechClient: class {
         start = vi.fn(async () => {});
-        stop = vi.fn();
+        stop = stopMicrophone;
         pause = vi.fn();
-        resume = vi.fn();
+        resume = resumeMicrophone;
     },
 }));
 
 vi.mock("@/features/voice/services/call-audio-player", () => ({
     CallAudioPlayer: class {
+        constructor(options: { onStateChange: (state: string) => void }) {
+            finishPlayback = () => options.onStateChange("ended");
+        }
         preparePlayback = preparePlayback;
         beginQueue = vi.fn();
         enqueue = vi.fn(async () => {});
         markQueueComplete = vi.fn();
-        stop = vi.fn();
+        stop = stopPlayback;
         destroy = destroy;
     },
 }));
@@ -60,6 +67,9 @@ describe("useVoice — session lifecycle", () => {
     beforeEach(() => {
         preparePlayback.mockClear();
         destroy.mockClear();
+        stopMicrophone.mockClear();
+        resumeMicrophone.mockClear();
+        stopPlayback.mockClear();
         post.mockReset();
         post.mockResolvedValueOnce({ id: "sess-1" }).mockResolvedValueOnce({ id: "sess-2" });
         emitUtterance = null;
@@ -194,6 +204,31 @@ describe("useVoice — session lifecycle", () => {
             expect.objectContaining({ message: "Этот звонок уже завершён. Начните новый" })
         );
         vi.unstubAllGlobals();
+    });
+
+    it("releases the mic on a terminal frame and lets the farewell finish playing", async () => {
+        const onAiResponse = vi.fn();
+        vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, status: 200 })));
+        try {
+            const { result } = renderHook(() => useVoice({
+                sessionId: null, modeVoiceEnabled: true, bundleId: "b1", modeId: "m1", onAiResponse,
+            }));
+            await act(async () => { await result.current.startVoice(); });
+            streamedFrames = [
+                { text: "Всего доброго.", audio: new ArrayBuffer(8), isFinal: false, isStopSignal: false },
+                { text: "", audio: new ArrayBuffer(0), isFinal: true, isStopSignal: true },
+            ];
+            await act(async () => { emitUtterance?.("Реплика"); });
+
+            expect(onAiResponse).toHaveBeenCalledWith("Всего доброго.", true, "sess-1");
+            expect(stopMicrophone).toHaveBeenCalledOnce();
+            expect(stopPlayback).not.toHaveBeenCalled();
+            act(() => finishPlayback?.());
+            expect(resumeMicrophone).not.toHaveBeenCalled();
+            expect(result.current.state).toBe("idle");
+        } finally {
+            vi.unstubAllGlobals();
+        }
     });
 
     it("creates a fresh session for the next call after the persona ended the previous one", async () => {

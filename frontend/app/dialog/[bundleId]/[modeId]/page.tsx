@@ -313,7 +313,7 @@ export default function ChatPage() {
         setMessages((prev) => [...prev, userMessage]);
     }, []);
 
-    const handleVoiceAiResponse = useCallback((content: string, isStopSignal: boolean) => {
+    const handleVoiceAiResponse = (content: string, isStopSignal: boolean, replySessionId: string) => {
         const aiMessage: DialogMessage = {
             role: "assistant",
             content,
@@ -322,11 +322,11 @@ export default function ChatPage() {
         };
         setMessages((prev) => [...prev, aiMessage]);
 
-        if (isStopSignal && sessionId) {
+        if (isStopSignal) {
             setIsEnded(true);
-            autoCompleteSession(sessionId);
+            autoCompleteSession(replySessionId);
         }
-    }, [sessionId]);
+    };
 
     const handleVoiceError = useCallback((error: Error) => {
         setVoiceError(error.message);
