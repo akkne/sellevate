@@ -30,7 +30,9 @@ public sealed class FriendDirectoryTests
         await database.SaveChangesAsync();
 
         var personal = await FriendDirectory.FindAsync(database, people[0].Id, people[0].Id, " @САМ_ ", null, default);
-        personal.Should().ContainSingle().Which.UserId.Should().Be(people[1].Id);
+        personal.Select(person => person.UserId).Should().BeEquivalentTo([people[1].Id, people[4].Id]);
+        var formerMember = await FriendDirectory.FindAsync(database, people[4].Id, people[4].Id, null, people[0].Id, default);
+        formerMember.Should().ContainSingle().Which.UserId.Should().Be(people[0].Id);
         var colleagues = await FriendDirectory.FindAsync(database, company, people[2].Id, "сам_", null, default);
         colleagues.Should().ContainSingle().Which.UserId.Should().Be(people[3].Id);
         (await FriendDirectory.FindAsync(database, company, people[2].Id, null, people[0].Id, default)).Should().BeEmpty();
