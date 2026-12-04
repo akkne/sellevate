@@ -62,6 +62,7 @@ function renderPage() {
 
 describe("CompanyChatCallPage", () => {
     beforeEach(() => {
+        vi.spyOn(navigator, "language", "get").mockReturnValue("ru-RU");
         useCompany.mockReset();
         useCompanyCallMode.mockReset();
         mutateCreatePracticeCall.mockReset();
