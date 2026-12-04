@@ -14,27 +14,18 @@ import { isPlatformStaff, useAuthStore } from "@/shared/stores/auth-store";
 const SUPPORT_EMAIL = "support@sellevate.site";
 
 
-/**
- * Stands between a signed-in account and the learner app when that account belongs to no
- * organization (Phase 40.37).
- *
- * <p>Registration creates an identity and no membership, so this screen — not the skill tree — is
- * what a self-registered person sees until an organization admin invites their address. It is a
- * waiting room, not an error: nothing went wrong, the invitation simply has not arrived.</p>
- *
- * <p>Two deliberate exemptions. Platform staff pass through, because `Admin`/`SuperAdmin` are
- * Sellevate's own roles and are not bounded by tenancy — they hold no membership anywhere and must
- * still reach the exercises. And an unauthenticated visitor passes through untouched, so this gate
- * cannot become a second, competing login redirect: signing in is still the api-client's 401
- * handler's job, and the demo token — which has no user row at all — keeps working.</p>
- */
+/** Older access tokens may need a refresh before tenant-scoped course queries can run. */
 export function AwaitingOrganizationGate({ children }: { children: React.ReactNode }) {
-    const { authenticatedUser } = useAuthStore();
+    const { authenticatedUser, accessToken } = useAuthStore();
     const logoutMutation = useLogout();
 
     const isMounted = useHydrated();
 
-    if (!isMounted) return <>{children}</>;
+    if (!isMounted) return null;
+    if (accessToken && !authenticatedUser) {
+        const english = navigator.language.toLowerCase().startsWith("en");
+        return <p role="status" className="p-6 text-ink-2">{english ? "Opening your workspace…" : "Открываем учебное пространство…"}</p>;
+    }
 
     const isWaitingForAnInvitation =
         !!authenticatedUser &&

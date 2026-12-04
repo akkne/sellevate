@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn() }),
@@ -42,6 +42,16 @@ describe("AwaitingOrganizationGate", () => {
         useAuthStore.getState().clearAuthSession();
         useAuthStore.setState({ authenticatedUser: null });
         logoutMutate.mockClear();
+    });
+
+    it("mounts the course only after the stored session has a resolved scope", () => {
+        useAuthStore.getState().setAccessToken("previous-session");
+        renderGate();
+        expect(screen.getByRole("status")).toBeTruthy();
+        expect(screen.queryByText("tree")).toBeNull();
+
+        act(() => signIn("User", "u1"));
+        expect(screen.getByText("tree")).toBeTruthy();
     });
 
     it("holds an ordinary user who belongs to no organization", () => {
