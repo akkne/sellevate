@@ -64,6 +64,10 @@ public sealed class DialogSession : ITenantScoped
     [BsonElement("assignmentPracticeContext")]
     public AssignmentPracticeContext? AssignmentPracticeContext { get; set; }
 
+    [BsonElement("partnerVoice")]
+    [BsonIgnoreIfNull]
+    public string? PartnerVoice { get; set; }
+
     [BsonElement("voiceSeconds")]
     public int VoiceSeconds { get; set; }
 

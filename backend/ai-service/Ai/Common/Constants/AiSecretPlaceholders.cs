@@ -10,7 +10,7 @@ namespace Sellevate.Ai.Common.Constants;
 /// environment as <c>INJECTED_FROM_ENV</c>. Recognising only the first family made a deployment with
 /// a missing environment variable read as <b>configured</b> and send the marker string to the
 /// provider as the credential — every dialog turn, voice turn and transcription answering 401 from a
-/// paid endpoint.
+/// paid endpoint instead of degrading to an empty bundle list, text-only voice and a stub transcript.
 /// The marker is a committed constant, so it is never a usable credential by construction.
 /// </para>
 /// </summary>

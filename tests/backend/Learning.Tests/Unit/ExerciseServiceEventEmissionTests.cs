@@ -166,6 +166,11 @@ public sealed class ExerciseServiceEventEmissionTests
         var userId = Guid.NewGuid();
         var answer = JsonDocument.Parse("""{"selectedOptionIndex":0}""").RootElement;
 
+        var skillLessons = await service.GetLessonsForSkillAsync(userId, "cold-calling");
+        skillLessons!.Single(lesson => lesson.LessonId == lesson2Id).Status.Should().Be(LessonProgressStatuses.Available,
+            "the first lesson of each topic is available before the preceding topic is finished");
+        (await service.GetLessonsForTopicAsync(userId, topic2Id)).Single().Status.Should().Be(LessonProgressStatuses.Available);
+
         await service.SubmitExerciseAnswerAsync(userId, exercise1Id, answer);
 
         var lesson2Progress = databaseContext.UserLessonProgressRecords

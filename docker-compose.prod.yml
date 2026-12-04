@@ -10,6 +10,10 @@
 # DNS A records for $DOMAIN and *.$DOMAIN must point to this server,
 # and ports 80 + 443 must be open in the firewall.
 
+x-release-build: &release-build
+  labels:
+    org.opencontainers.image.revision: ${SELLEVATE_REVISION:-unversioned}
+
 services:
   traefik:
     image: traefik:v3
@@ -38,6 +42,10 @@ services:
       - gateway
 
   frontend:
+    build:
+      <<: *release-build
+      args:
+        NEXT_PUBLIC_API_URL: https://api.${DOMAIN:-sellevate.site}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.frontend.rule=Host(`${DOMAIN:-sellevate.site}`)"
@@ -48,6 +56,7 @@ services:
   # api.DOMAIN -> the YARP gateway, the single public API entry point. The monolith
   # is retired; the gateway routes every path to its owning microservice.
   gateway:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
     labels:
@@ -71,38 +80,52 @@ services:
   # for the two ai->learning lookups (empty skill names, unpersonalized practice) rather
   # than raising an error anywhere visible.
   identity:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
 
   ai:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
 
   analytics:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
 
   notification:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
 
   gamification:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
 
   social:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
 
   learning:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
 
   company:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
 
   organization:
+    build: *release-build
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+
+  codex:
+    build: *release-build
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
 
