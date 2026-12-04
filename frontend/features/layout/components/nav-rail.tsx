@@ -12,6 +12,8 @@ import { UserAvatar } from "@/shared/components/user-avatar";
 import { useProfile } from "@/features/profile/hooks/use-profile";
 import { useHydrated } from "@/shared/hooks/use-hydrated";
 
+const RAIL_ICON_SIZE = 28;
+
 export function NavRail() {
     const pathname = usePathname();
     const { authenticatedUser } = useAuthStore();
@@ -63,7 +65,7 @@ export function NavRail() {
                         aria-label={item.label}
                         aria-current={isActive ? "page" : undefined}
                     >
-                        <Icon name={item.icon} size={20} />
+                        <Icon name={item.icon} size={RAIL_ICON_SIZE} />
                         {isFriends && incomingRequestCount > 0 && (
                             <span className="rail-badge" aria-label={`Заявок в друзья: ${incomingRequestCount}`}>
                                 {incomingRequestCount > 9 ? "9+" : incomingRequestCount}
@@ -78,7 +80,7 @@ export function NavRail() {
 
             {/* Notifications bell (preserved, above settings) */}
             <span className="rail-bell" title="Уведомления">
-                <NotificationBell />
+                <NotificationBell iconSize={RAIL_ICON_SIZE} />
             </span>
 
             {/* Settings pinned at bottom */}
@@ -89,7 +91,7 @@ export function NavRail() {
                 aria-label="Настройки"
                 aria-current={pathname.startsWith("/settings") ? "page" : undefined}
             >
-                <Icon name="settings" size={19} />
+                <Icon name="settings" size={RAIL_ICON_SIZE} />
             </Link>
         </aside>
     );
