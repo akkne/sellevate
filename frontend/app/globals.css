@@ -915,7 +915,7 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
 
 /* ── Left nav rail (desktop) ── */
 .rail {
-  width: 72px;
+  width: 96px;
   flex: none;
   display: flex;
   flex-direction: column;
@@ -1081,7 +1081,7 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
 }
 
 /* Landscape phones report >=768px wide and get the desktop shell, but they are far too
-   short for a 72px vertical rail. Fall back to mobile chrome there. Scoped to <1024px so
+   short for the vertical rail. Fall back to mobile chrome there. Scoped to <1024px so
    a short-but-wide desktop window keeps the rail (which now compresses via clamp). */
 @media (max-height: 520px) and (max-width: 1023.98px) {
   .rail { display: none; }
