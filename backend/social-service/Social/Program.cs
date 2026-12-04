@@ -52,11 +52,6 @@ builder.Host.UseSerilog((context, loggerConfiguration) =>
 
 BsonSerializer.TryRegisterSerializer(new GuidSerializer(GuidRepresentation.Standard));
 
-builder.Services.AddSellevateTenancy();
-builder.Services.AddHttpContextAccessor();
-builder.Services.AddScoped<ITenantContext>(provider => PersonalFriendScopeAttribute.Resolve(
-    provider.GetRequiredService<IHttpContextAccessor>().HttpContext, provider.GetRequiredService<TenantContext>()));
-
 builder.Services.AddDbContext<SocialDbContext>((serviceProvider, databaseOptions) =>
     databaseOptions
         .UseNpgsql(builder.Configuration.GetConnectionString(
@@ -83,7 +78,8 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
     ConnectionMultiplexer.Connect(builder.Configuration.GetConnectionString(
         ConfigurationKeys.ConnectionStringNames.Redis)!));
 
-builder.Services.AddSocialEventing(builder.Configuration);
+builder.Services.AddSocialEventing(builder.Configuration)
+    .AddFriendFeatureServices();
 
 builder.Services.AddSellevateHealthChecks()
     .AddRedis()
@@ -98,9 +94,7 @@ builder.Services.AddHealthChecks()
 
 builder.Services.AddSocialObjectStorage(builder.Configuration);
 
-builder.Services
-    .AddFriendFeatureServices()
-    .AddDiscussFeatureServices();
+builder.Services.AddDiscussFeatureServices();
 
 const int minimumJwtSigningKeyByteCount = 32;
 var jwtSigningKey = builder.Configuration[ConfigurationKeys.JwtKey];

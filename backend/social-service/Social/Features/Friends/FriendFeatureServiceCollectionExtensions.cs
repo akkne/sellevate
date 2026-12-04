@@ -1,7 +1,10 @@
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Social.Features.Chat.Services.Abstract;
 using Sellevate.Social.Features.Chat.Services.Implementation;
 using Sellevate.Social.Features.Friends.Services.Abstract;
 using Sellevate.Social.Features.Friends.Services.Implementation;
+using Sellevate.Social.Infrastructure.Identity;
 
 namespace Sellevate.Social.Features.Friends;
 
@@ -19,6 +22,9 @@ public static class FriendFeatureServiceCollectionExtensions
 {
     public static IServiceCollection AddFriendFeatureServices(this IServiceCollection services)
     {
+        services.AddHttpContextAccessor();
+        services.Replace(ServiceDescriptor.Scoped<ITenantContext>(provider => PersonalFriendScopeAttribute.Resolve(
+            provider.GetRequiredService<IHttpContextAccessor>().HttpContext, provider.GetRequiredService<TenantContext>())));
         services.AddScoped<IFriendService, FriendService>();
         services.AddScoped<IChatService, ChatService>();
         services.AddScoped<IChatConversationRepository, ChatConversationRepository>();

@@ -38,7 +38,7 @@ COPY identity-service/ identity-service/
 FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 RUN --mount=type=bind,from=nugetcache,target=/nuget-fallback,ro \
-    dotnet publish identity-service/Identity/Sellevate.Identity.csproj -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
+    dotnet publish identity-service/Identity/Sellevate.Identity.csproj -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false && chmod 0444 /app/publish/appsettings.json
 
 FROM base AS final
 WORKDIR /app
