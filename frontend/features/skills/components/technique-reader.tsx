@@ -36,7 +36,7 @@ export function TechniqueReader({ card, copy, onClose }: { card: TechniqueCard; 
     useEffect(() => {
         const panel = dialog.current;
         if (!panel) return;
-        const narrow = window.matchMedia("(max-width: 900px)");
+        const narrow = window.matchMedia("(width < 1024px)");
         function showPanel() {
             if (!panel) return;
             if (panel.open) panel.close();

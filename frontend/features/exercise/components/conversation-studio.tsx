@@ -56,7 +56,7 @@ export function ConversationStudio({ techniquePractice = false, lesson, english,
     }, [focusKey]);
     const block = lesson.block_number;
     const progressLabel = finished ? (techniquePractice ? guidebook.practiceComplete : t.done) : `${t.step} ${step + 1} ${t.of} ${total}`;
-    return <main className="conversation-studio min-h-dvh bg-bg text-ink" lang={english ? "en" : "ru"}>
+    return <main className="conversation-studio min-h-(--screen-height) bg-bg text-ink" lang={english ? "en" : "ru"}>
         <header className="studio-header mx-auto flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-5">
                 {finished ? <button type="button" aria-label={guidebook.lessonHome} className="min-h-11 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-primary" onClick={onGoHome}><Wordmark size={28} /></button> : <LessonHomeButton onGoHome={onGoHome} />}

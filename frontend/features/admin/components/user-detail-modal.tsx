@@ -63,7 +63,7 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
             onClick={onClose}
         >
             <div
-                className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-bg-1 p-6 shadow-xl"
+                className="w-full max-w-lg max-h-[min(90dvh,100%)] overflow-y-auto rounded-xl bg-bg-1 p-6 shadow-xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 {isLoading || !user ? (

@@ -249,7 +249,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     if (leaving) return <SessionLoader />;
     if (isLoading) {
         return (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "var(--bg)" }}>
+            <div className="flex min-h-(--screen-height) items-center justify-center bg-bg">
                 <div style={{ width: 40, height: 40, borderRadius: "50%", border: "4px solid var(--primary)", borderTopColor: "transparent", animation: "spin 0.8s linear infinite" }} />
             </div>
         );
@@ -263,7 +263,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     // repeated here too.
     if (!exercises || exercises.length === 0) {
         return (
-            <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "var(--bg)" }}>
+            <div className="flex min-h-(--screen-height) flex-col bg-bg">
                 <div className="session-top">
                     <button
                         className="icon-btn"
@@ -283,7 +283,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
 
     if (exerciseQueue.length === 0) {
         return (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "var(--bg)" }}>
+            <div className="flex min-h-(--screen-height) items-center justify-center bg-bg">
                 <div style={{ width: 40, height: 40, borderRadius: "50%", border: "4px solid var(--primary)", borderTopColor: "transparent", animation: "spin 0.8s linear infinite" }} />
             </div>
         );
@@ -334,7 +334,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     // X-5: same dead-end shape as the empty-list guard above — give it the same exit.
     if (!currentExercise) {
         return (
-            <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "var(--bg)" }}>
+            <div className="flex min-h-(--screen-height) flex-col bg-bg">
                 <div className="session-top">
                     <button
                         className="icon-btn"
@@ -693,7 +693,7 @@ function MistakesIntroScreen({ mistakeCount, onStart, exitHref, onGoHome }: Mist
             : "упражнениях";
 
     return (
-        <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
+        <div className="flex min-h-(--screen-height) flex-col">
             <div className="session-top">
                 <LessonHomeButton onGoHome={onGoHome} />
                 <button
@@ -734,7 +734,7 @@ function MistakesIntroScreen({ mistakeCount, onStart, exitHref, onGoHome }: Mist
 
 function SessionLoader() {
     return (
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh", background: "var(--bg)" }}>
+        <div className="flex min-h-(--screen-height) items-center justify-center bg-bg">
             <div style={{ width: 40, height: 40, borderRadius: "50%", border: "4px solid var(--primary)", borderTopColor: "transparent", animation: "spin 0.8s linear infinite" }} />
         </div>
     );
@@ -833,7 +833,7 @@ function SessionRouter({ lessonId }: { lessonId: string }) {
     // unmount the whole in-progress SessionFlow/TheoryLessonFlow and discard queue/timer state.
     if (isLoadingError || !exercises) {
         return (
-            <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh", background: "var(--bg)" }}>
+            <div className="flex min-h-(--screen-height) flex-col bg-bg">
                 <div className="session-top">
                     <button
                         className="icon-btn"

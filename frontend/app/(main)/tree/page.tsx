@@ -27,7 +27,7 @@ function LearningPath() {
             <ActiveAssignmentCard />
             <div className="mx-auto max-w-[1200px] px-5 pt-5 sm:px-6 md:px-8 md:pt-9 xl:px-12">
                 <header className="mb-5 border-b border-line-strong pb-5 md:mb-8 md:pb-7">
-                    <h1 className="text-[clamp(2rem,3.2vw,3.25rem)] leading-none font-bold tracking-[-.045em] text-ink-heading">{copy.path}</h1>
+                    <h1 className="screen-title">{copy.path}</h1>
                 </header>
                 {failed ? <ErrorState title={copy.treeError} message={copy.retryHint} retryLabel={copy.retry} onRetry={() => failed.refetch()} />
                     : loading ? <p role="status">{copy.loading}</p>

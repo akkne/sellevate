@@ -116,7 +116,7 @@ export function Modal({ open, onClose, title, closeLabel = "Закрыть", siz
                 aria-labelledby={titleElementId}
                 tabIndex={-1}
                 onMouseDown={(mouseEvent) => mouseEvent.stopPropagation()}
-                className="w-full max-h-[90vh] flex flex-col outline-none"
+                className="w-full max-h-[min(90dvh,100%)] flex flex-col outline-none"
                 style={{
                     maxWidth: SIZE_WIDTHS[size],
                     background: "var(--surface)",

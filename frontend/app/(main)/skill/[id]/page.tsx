@@ -89,7 +89,7 @@ export default function SkillPage({ params }: SkillPageProps) {
 
     if (isLoading) {
         return (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
+            <div className="flex min-h-(--screen-height) items-center justify-center">
                 <Spinner />
             </div>
         );
@@ -102,7 +102,7 @@ export default function SkillPage({ params }: SkillPageProps) {
     // failure on an already-loaded skill must not replace the whole page with the error state.
     if (lessonsLoadingError || skillsLoadingError) {
         return (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", minHeight: "100vh" }}>
+            <div className="flex min-h-(--screen-height) items-center justify-center">
                 <ErrorState
                     title="Не удалось загрузить навык"
                     onRetry={() => {
