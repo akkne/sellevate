@@ -38,5 +38,19 @@ public sealed class FriendDirectoryTests
         (await FriendDirectory.FindAsync(database, company, people[2].Id, null, people[0].Id, default)).Should().BeEmpty();
         (await FriendDirectory.FindAsync(database, people[0].Id, people[0].Id, null, people[2].Id, default)).Should().BeEmpty();
         (await FriendDirectory.FindAsync(database, company, people[4].Id, null, people[2].Id, default)).Should().BeEmpty();
+
+        async Task<List<DirectoryPerson>> FromTeam(string? query, Guid? targetId = null, bool pending = false) =>
+            await FriendDirectory.FindAsync(database, company, people[2].Id, query, targetId, default, personal: true, existingRequest: pending);
+        (await FromTeam(" @САМ_1 ")).Should().ContainSingle().Which.UserId.Should().Be(people[0].Id);
+        (await FromTeam("@сам_")).Should().BeEmpty();
+        (await FromTeam("sam1@example.invalid")).Should().BeEmpty();
+        (await FromTeam(null, people[0].Id)).Should().BeEmpty();
+        (await FromTeam("@сам_2", people[0].Id)).Should().BeEmpty();
+        (await FromTeam("@сам_1", people[0].Id)).Should().ContainSingle();
+        (await FromTeam(null, people[0].Id, true)).Should().ContainSingle();
+        (await FriendDirectory.FindAsync(database, people[0].Id, people[0].Id, "@сам_3", people[2].Id, default, personal: true))
+            .Should().ContainSingle();
+        (await FriendDirectory.FindAsync(database, company, people[4].Id, "@сам_1", null, default, personal: true))
+            .Should().BeEmpty();
     }
 }

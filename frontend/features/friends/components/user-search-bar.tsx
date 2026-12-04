@@ -37,7 +37,7 @@ export function FriendSearchBar({ onChatClick }: { onChatClick: (friendId: strin
                             {person.friendshipStatus === "friends" ?
                                 <Button size="sm" onClick={() => { setOpen(false); onChatClick(person.userId); }}>{t.message}</Button> :
                                 person.friendshipStatus === "pending_outgoing" ? <span role="status" className="text-xs font-semibold text-ink-3">{t.pending}</span> :
-                                <FriendshipButton userId={person.userId} friendshipStatus={person.friendshipStatus} friendshipId={person.friendshipId ?? undefined} />}
+                                <FriendshipButton userId={person.userId} nickname={query.startsWith("@") ? query : undefined} friendshipStatus={person.friendshipStatus} friendshipId={person.friendshipId ?? undefined} />}
                         </div>
                     )) : <p role="status" className="frd-search-empty">{t.noResults}</p>}
             </div>}

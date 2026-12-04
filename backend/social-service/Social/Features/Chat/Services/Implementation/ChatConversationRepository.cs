@@ -76,6 +76,10 @@ internal sealed class ChatConversationRepository : IChatConversationRepository
             .Find(ConversationOfParticipantForReadFilter(conversationId, participantUserId))
             .FirstOrDefaultAsync(cancellationToken);
 
+    public async Task<bool> HasParticipantAsync(string conversationId, Guid participantUserId, CancellationToken cancellationToken) =>
+        await _conversations.Find(ConversationOfParticipantForReadFilter(conversationId, participantUserId))
+            .Project(conversation => conversation.Id).FirstOrDefaultAsync(cancellationToken) is not null;
+
     public async Task<List<ChatConversation>> ListForParticipantAsync(
         Guid participantUserId,
         CancellationToken cancellationToken = default)

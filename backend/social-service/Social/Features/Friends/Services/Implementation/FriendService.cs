@@ -10,12 +10,8 @@ using Sellevate.Social.Infrastructure.Data;
 namespace Sellevate.Social.Features.Friends.Services.Implementation;
 
 /// <summary>
-/// Phase 40.13. Friendships are tenant data: the row carries the organization, the query filter in
-/// <see cref="SocialDbContext"/> hides other organizations' rows, and the row-level-security policy
-/// enforces it even when the filter is bypassed. Two people in different organizations therefore
-/// cannot become friends — the row one of them creates is invisible to the other, so it can never be
-/// accepted — and because <c>ChatService</c> refuses to open a conversation without an accepted
-/// friendship, a chat cannot cross the boundary either.
+/// Manages friendships within one storage partition. The workspace service combines participant-owned
+/// results from the current organization and the personal partition.
 ///
 /// <para>
 /// Every method opens a <see cref="TenantTransactionScope"/> as its first statement. Without one,
@@ -30,6 +26,14 @@ internal sealed class FriendService(
     ISocialEventPublisher eventPublisher, IFriendDirectory directory) : IFriendService
 {
     private const string UnknownDisplayName = "Пользователь";
+
+    internal async Task<FriendshipStatus?> FindStatusAsync(Guid userId, Guid peerId, CancellationToken cancellationToken)
+    {
+        await using var scope = await TenantTransactionScope.BeginReadAsync(databaseContext, cancellationToken);
+        return await databaseContext.Friendships.Where(row =>
+                (row.RequesterId == userId && row.AddresseeId == peerId) || (row.RequesterId == peerId && row.AddresseeId == userId))
+            .Select(row => (FriendshipStatus?)row.Status).SingleOrDefaultAsync(cancellationToken);
+    }
 
     public async Task<List<FriendDto>> GetFriendsAsync(
         Guid userId,
@@ -117,7 +121,7 @@ internal sealed class FriendService(
     public async Task<Friendship> SendFriendRequestAsync(
         Guid requesterId,
         Guid addresseeId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, string? nickname = null)
     {
         await using var scope = await TenantTransactionScope.BeginWriteAsync(databaseContext, cancellationToken);
 
@@ -126,7 +130,7 @@ internal sealed class FriendService(
             throw new InvalidOperationException(ErrorMessages.FriendRequestToSelf);
         }
 
-        var matches = await directory.FindAsync(requesterId, null, addresseeId, cancellationToken);
+        var matches = await directory.FindAsync(requesterId, nickname, addresseeId, cancellationToken);
         if (matches.Count == 0)
         {
             throw new KeyNotFoundException(ErrorMessages.FriendRequestTargetNotFound);
@@ -214,7 +218,7 @@ internal sealed class FriendService(
             throw new InvalidOperationException(ErrorMessages.FriendRequestNotPending);
         }
 
-        if ((await directory.FindAsync(userId, null, friendship.RequesterId, cancellationToken)).Count == 0)
+        if ((await directory.FindAsync(userId, null, friendship.RequesterId, cancellationToken, existingRequest: true)).Count == 0)
         {
             throw new KeyNotFoundException(ErrorMessages.FriendRequestTargetNotFound);
         }

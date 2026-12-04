@@ -31,7 +31,7 @@ public sealed class FriendServiceTests
 
     private sealed class TestDirectory : IFriendDirectory
     {
-        public Task<List<DirectoryPerson>> FindAsync(Guid callerId, string? query, Guid? targetId, CancellationToken cancellationToken)
+        public Task<List<DirectoryPerson>> FindAsync(Guid callerId, string? query, Guid? targetId, CancellationToken cancellationToken, bool existingRequest = false)
         {
             List<DirectoryPerson> matches = targetId == AddresseeId || targetId == RequesterId
                 ? [new(targetId.Value, "Member", null)] : [];

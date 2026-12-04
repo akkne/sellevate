@@ -97,8 +97,8 @@ export function useSendFriendRequest() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (addresseeId: string) =>
-            apiClient.post("/friends/requests", { addresseeId }),
+        mutationFn: (request: { addresseeId: string; nickname?: string }) =>
+            apiClient.post("/friends/requests", request),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ["friends"] });
             queryClient.invalidateQueries({ queryKey: ["friendRequests"] });

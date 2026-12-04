@@ -13,6 +13,7 @@ import {
 
 interface FriendshipButtonProps {
     userId: string;
+    nickname?: string;
     friendshipStatus: "none" | "pending_outgoing" | "pending_incoming" | "friends";
     friendshipId?: string;
     size?: ButtonSize;
@@ -22,6 +23,7 @@ interface FriendshipButtonProps {
 
 export function FriendshipButton({
     userId,
+    nickname,
     friendshipStatus,
     friendshipId,
     size = "sm",
@@ -98,7 +100,7 @@ export function FriendshipButton({
             fullWidth={fullWidth}
             iconLeft="user"
             loading={sendRequestMutation.isPending}
-            onClick={() => sendRequestMutation.mutate(userId)}
+            onClick={() => sendRequestMutation.mutate({ addresseeId: userId, nickname })}
         >
             {t.add}
         </Button>

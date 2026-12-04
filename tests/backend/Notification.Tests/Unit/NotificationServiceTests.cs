@@ -66,6 +66,25 @@ public class NotificationServiceTests
         new(RecipientUserId, type, "Title", "Body", "/profile", relatedEntityId);
 
     [Test]
+    public async Task Team_inbox_includes_only_own_personal_chat_and_friend_notifications()
+    {
+        var store = new InMemoryNotificationStore();
+        var team = CreateService(store);
+        var personal = CreateService(store, organizationId: RecipientUserId);
+        await personal.CreateAsync(BuildRequest(NotificationType.FriendRequestReceived));
+        await personal.CreateAsync(BuildRequest(NotificationType.ChatMessageReceived));
+        await personal.CreateAsync(BuildRequest(NotificationType.AssignmentIssued));
+
+        var inbox = await team.GetRecentAsync(RecipientUserId, 20, false);
+        inbox.Should().HaveCount(2);
+        await team.MarkAsReadAsync(RecipientUserId, inbox[0].Id);
+        (await team.GetUnreadCountAsync(RecipientUserId)).Should().Be(1);
+        await team.MarkAllAsReadAsync(RecipientUserId);
+        (await personal.GetRecentAsync(RecipientUserId, 20, false)).Should().ContainSingle()
+            .Which.NotificationType.Should().Be(nameof(NotificationType.AssignmentIssued));
+    }
+
+    [Test]
     public async Task CreateAsync_WritesNotificationIntoRecipientInbox()
     {
         var store = new InMemoryNotificationStore();
