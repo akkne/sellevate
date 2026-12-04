@@ -1,8 +1,12 @@
 using System.Security.Claims;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Sellevate.BuildingBlocks.Tenancy;
+using Sellevate.Social.Eventing;
+using Sellevate.Social.Features.Friends;
 using Sellevate.Social.Infrastructure.Identity;
 
 namespace Sellevate.Social.Tests.Unit;
@@ -13,11 +17,19 @@ public sealed class PersonalFriendScopeTests
     [Test]
     public void Two_personal_accounts_share_the_friend_partition_and_keep_their_own_identity_scope()
     {
+        var services = new ServiceCollection()
+            .AddSocialEventing(new ConfigurationBuilder().Build())
+            .AddFriendFeatureServices();
+        using var provider = services.BuildServiceProvider();
         foreach (var userId in new[] { Guid.NewGuid(), Guid.NewGuid() })
         {
-            var scope = new TenantContext();
+            using var requestScope = provider.CreateScope();
+            var scope = requestScope.ServiceProvider.GetRequiredService<TenantContext>();
+            var accessor = requestScope.ServiceProvider.GetRequiredService<IHttpContextAccessor>();
+            accessor.HttpContext = Request(userId, userId, true);
             scope.SetOrganization(userId);
-            var resolved = PersonalFriendScopeAttribute.Resolve(Request(userId, userId, true), scope);
+            var resolved = requestScope.ServiceProvider.GetRequiredService<ITenantContext>();
+            accessor.HttpContext = null;
             resolved.OrganizationId.Should().Be(PersonalFriendScopeAttribute.PartitionId);
             resolved.IsPlatformWide.Should().BeFalse();
             scope.OrganizationId.Should().Be(userId);
