@@ -303,10 +303,10 @@ html[data-theme="dark"] {
   --color-warn-soft: var(--warn-soft);
 }
 
-/* Shared content scale, measured from the Companies list and detail screens. */
-:root { --screen-scale: 1.1; }
+/* Shared content scale for pages and full-screen activities. */
+:root { --screen-scale: 1.05; }
 @media (min-width: 48rem) {
-  :root { --screen-scale: 1.2; }
+  :root { --screen-scale: 1.15; }
 }
 
 @utility screen-scale {
