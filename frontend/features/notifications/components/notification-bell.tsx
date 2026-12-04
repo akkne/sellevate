@@ -5,7 +5,7 @@ import { Icon } from "@/shared/components/icon";
 import { useUnreadNotificationCount } from "@/features/notifications/hooks/use-notifications";
 import { NotificationPanel } from "./notification-panel";
 
-export function NotificationBell() {
+export function NotificationBell({ iconSize = 18 }: { iconSize?: number }) {
     const [isPanelOpen, setIsPanelOpen] = useState(false);
     const containerReference = useRef<HTMLDivElement>(null);
     const { data: unreadCountData } = useUnreadNotificationCount();
@@ -33,7 +33,7 @@ export function NotificationBell() {
                 aria-label="Уведомления"
                 aria-expanded={isPanelOpen}
             >
-                <Icon name="bell" size="md" className="text-ink-3" />
+                <Icon name="bell" size={iconSize} className="text-ink-3" />
                 {unreadCount > 0 && (
                     <span
                         aria-label={`${unreadCount} непрочитанных`}
