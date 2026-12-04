@@ -62,7 +62,7 @@ public sealed class FriendController(IFriendService friendService) : ControllerB
 
         try
         {
-            var friendship = await friendService.SendFriendRequestAsync(userId, request.AddresseeId, cancellationToken);
+            var friendship = await friendService.SendFriendRequestAsync(userId, request.AddresseeId, cancellationToken, request.Nickname);
             return Created($"/friends/requests/{friendship.Id}", new { friendshipId = friendship.Id });
         }
         catch (InvalidOperationException exception)

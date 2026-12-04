@@ -23,10 +23,15 @@ public static class FriendFeatureServiceCollectionExtensions
     public static IServiceCollection AddFriendFeatureServices(this IServiceCollection services)
     {
         services.AddHttpContextAccessor();
+        services.AddScoped<PersonalWorkspace>();
+        services.AddScoped<PersonalScopeSelection>();
         services.Replace(ServiceDescriptor.Scoped<ITenantContext>(provider => PersonalFriendScopeAttribute.Resolve(
-            provider.GetRequiredService<IHttpContextAccessor>().HttpContext, provider.GetRequiredService<TenantContext>())));
-        services.AddScoped<IFriendService, FriendService>();
-        services.AddScoped<IChatService, ChatService>();
+            provider.GetRequiredService<IHttpContextAccessor>().HttpContext, provider.GetRequiredService<TenantContext>(),
+            provider.GetRequiredService<PersonalScopeSelection>().Enabled)));
+        services.AddScoped<FriendService>();
+        services.AddScoped<ChatService>();
+        services.AddScoped<IFriendService, WorkspaceFriendService>();
+        services.AddScoped<IChatService, WorkspaceChatService>();
         services.AddScoped<IChatConversationRepository, ChatConversationRepository>();
         return services;
     }

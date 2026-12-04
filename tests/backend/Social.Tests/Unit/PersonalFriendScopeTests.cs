@@ -50,6 +50,33 @@ public sealed class PersonalFriendScopeTests
         PersonalFriendScopeAttribute.Resolve(Request(userId, userId, false), personalScope).Should().BeSameAs(personalScope);
     }
 
+    [Test]
+    public void Team_friend_endpoint_can_open_a_personal_session_without_changing_the_signed_scope()
+    {
+        var services = new ServiceCollection().AddSocialEventing(new ConfigurationBuilder().Build()).AddFriendFeatureServices();
+        using var provider = services.BuildServiceProvider();
+        using var requestScope = provider.CreateScope();
+        var request = requestScope.ServiceProvider;
+        var company = Guid.NewGuid();
+        var user = Guid.NewGuid();
+        var accessor = request.GetRequiredService<IHttpContextAccessor>();
+        accessor.HttpContext = Request(user, company, true);
+        try
+        {
+            request.GetRequiredService<TenantContext>().SetOrganization(company);
+            var workspace = request.GetRequiredService<PersonalWorkspace>();
+            workspace.Get<ITenantContext>().OrganizationId.Should().Be(PersonalFriendScopeAttribute.PartitionId);
+            workspace.Get<TenantContext>().OrganizationId.Should().Be(company);
+            request.GetRequiredService<ITenantContext>().OrganizationId.Should().Be(company);
+            accessor.HttpContext = Request(user, company, false);
+            workspace.Available.Should().BeFalse();
+        }
+        finally
+        {
+            accessor.HttpContext = null;
+        }
+    }
+
     private static HttpContext Request(Guid userId, Guid signedScope, bool isFriendEndpoint)
     {
         var request = new DefaultHttpContext

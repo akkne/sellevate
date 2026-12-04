@@ -777,6 +777,22 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "personal",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "existingRequest",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {

@@ -37,6 +37,8 @@ public interface IChatConversationRepository
         Guid participantUserId,
         CancellationToken cancellationToken = default);
 
+    Task<bool> HasParticipantAsync(string conversationId, Guid participantUserId, CancellationToken cancellationToken);
+
     /// <summary>Every conversation this user takes part in, newest activity first.</summary>
     Task<List<ChatConversation>> ListForParticipantAsync(
         Guid participantUserId,

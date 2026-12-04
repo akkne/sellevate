@@ -18,7 +18,7 @@ public interface IFriendService
 {
     Task<List<FriendDto>> GetFriendsAsync(Guid userId, CancellationToken cancellationToken = default);
     Task<List<FriendRequestDto>> GetPendingRequestsAsync(Guid userId, CancellationToken cancellationToken = default);
-    Task<Friendship> SendFriendRequestAsync(Guid requesterId, Guid addresseeId, CancellationToken cancellationToken = default);
+    Task<Friendship> SendFriendRequestAsync(Guid requesterId, Guid addresseeId, CancellationToken cancellationToken = default, string? nickname = null);
     Task AcceptFriendRequestAsync(Guid userId, Guid friendshipId, CancellationToken cancellationToken = default);
     Task DeclineFriendRequestAsync(Guid userId, Guid friendshipId, CancellationToken cancellationToken = default);
     Task CancelFriendRequestAsync(Guid userId, Guid friendshipId, CancellationToken cancellationToken = default);

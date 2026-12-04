@@ -140,16 +140,32 @@ internal sealed class NotificationService : INotificationService
         !string.IsNullOrWhiteSpace(request.RelatedEntityId)
         && request.NotificationType != NotificationType.ChatMessageReceived;
 
+    private static bool IsPersonalSocial(NotificationRecord record) =>
+        record.NotificationType is NotificationType.FriendRequestReceived or NotificationType.FriendRequestAccepted or NotificationType.ChatMessageReceived;
+
+    private async Task<List<(Guid Scope, NotificationRecord Record)>> ReadInboxAsync(Guid recipientUserId, CancellationToken cancellationToken)
+    {
+        var scope = CurrentOrganizationId;
+        var current = await _notificationStore.GetAllAsync(scope, recipientUserId, cancellationToken);
+        var inbox = current.Select(record => (scope, record)).ToList();
+        if (scope != recipientUserId)
+        {
+            var personal = await _notificationStore.GetAllAsync(recipientUserId, recipientUserId, cancellationToken);
+            inbox.AddRange(personal.Where(IsPersonalSocial).Select(record => (recipientUserId, record)));
+        }
+
+        return inbox;
+    }
+
     public async Task<IReadOnlyList<NotificationDto>> GetRecentAsync(
         Guid recipientUserId,
         int limit,
         bool includeRead,
         CancellationToken cancellationToken = default)
     {
-        var notifications = await _notificationStore.GetAllAsync(
-            CurrentOrganizationId, recipientUserId, cancellationToken);
+        var notifications = await ReadInboxAsync(recipientUserId, cancellationToken);
 
-        return notifications
+        return notifications.Select(item => item.Record)
             .Where(notification => includeRead || !notification.IsRead)
             .OrderByDescending(notification => notification.CreatedAt)
             .Take(limit)
@@ -159,9 +175,8 @@ internal sealed class NotificationService : INotificationService
 
     public async Task<int> GetUnreadCountAsync(Guid recipientUserId, CancellationToken cancellationToken = default)
     {
-        var notifications = await _notificationStore.GetAllAsync(
-            CurrentOrganizationId, recipientUserId, cancellationToken);
-        return notifications.Count(notification => !notification.IsRead);
+        var notifications = await ReadInboxAsync(recipientUserId, cancellationToken);
+        return notifications.Count(item => !item.Record.IsRead);
     }
 
     public async Task MarkAsReadAsync(
@@ -169,39 +184,40 @@ internal sealed class NotificationService : INotificationService
         Guid notificationId,
         CancellationToken cancellationToken = default)
     {
-        var organizationId = CurrentOrganizationId;
-        var notifications = await _notificationStore.GetAllAsync(organizationId, recipientUserId, cancellationToken);
-
-        var target = notifications.FirstOrDefault(notification => notification.Id == notificationId)
-            ?? throw new KeyNotFoundException(ErrorMessages.NotificationNotFound);
-
-        if (target.IsRead)
+        var inbox = await ReadInboxAsync(recipientUserId, cancellationToken);
+        var (scope, target) = inbox.FirstOrDefault(item => item.Record.Id == notificationId);
+        if (target is null)
         {
-            return;
+            throw new KeyNotFoundException(ErrorMessages.NotificationNotFound);
         }
 
-        var updated = target with { IsRead = true, ReadAt = DateTime.UtcNow };
-        await _notificationStore.ReplaceAsync(organizationId, recipientUserId, updated, Retention, cancellationToken);
+        if (!target.IsRead)
+        {
+            var updated = target with { IsRead = true, ReadAt = DateTime.UtcNow };
+            await _notificationStore.ReplaceAsync(scope, recipientUserId, updated, Retention, cancellationToken);
+        }
     }
 
     public async Task MarkAllAsReadAsync(Guid recipientUserId, CancellationToken cancellationToken = default)
     {
-        var organizationId = CurrentOrganizationId;
-        var notifications = await _notificationStore.GetAllAsync(organizationId, recipientUserId, cancellationToken);
-
-        if (notifications.Count == 0 || notifications.All(notification => notification.IsRead))
+        var scope = CurrentOrganizationId;
+        await MarkScopeReadAsync(scope, recipientUserId, false, cancellationToken);
+        if (scope != recipientUserId)
         {
-            return;
+            await MarkScopeReadAsync(recipientUserId, recipientUserId, true, cancellationToken);
         }
+    }
 
-        var readTimestamp = DateTime.UtcNow;
-        var updated = notifications
-            .Select(notification => notification.IsRead
-                ? notification
-                : notification with { IsRead = true, ReadAt = readTimestamp })
-            .ToList();
-
-        await _notificationStore.ReplaceAllAsync(organizationId, recipientUserId, updated, Retention, cancellationToken);
+    private async Task MarkScopeReadAsync(Guid scope, Guid recipientUserId, bool socialOnly, CancellationToken cancellationToken)
+    {
+        var records = await _notificationStore.GetAllAsync(scope, recipientUserId, cancellationToken);
+        bool ShouldMark(NotificationRecord record) => !record.IsRead && (!socialOnly || IsPersonalSocial(record));
+        if (records.Any(ShouldMark))
+        {
+            var now = DateTime.UtcNow;
+            var updated = records.Select(record => ShouldMark(record) ? record with { IsRead = true, ReadAt = now } : record).ToList();
+            await _notificationStore.ReplaceAllAsync(scope, recipientUserId, updated, Retention, cancellationToken);
+        }
     }
 
     private TimeSpan Retention => TimeSpan.FromDays(Math.Max(1, _storageConfiguration.RetentionDays));
