@@ -7,6 +7,8 @@ public static class TechniqueServiceCollectionExtensions
 {
     public static IServiceCollection AddTechniqueFeatureServices(this IServiceCollection services)
     {
+        services.AddScoped<GuidebookWorkspace>();
+        services.AddScoped<TechniqueRecommender>();
         services.AddScoped<ITechniqueService, TechniqueService>();
         return services;
     }

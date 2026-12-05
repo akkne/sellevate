@@ -77,6 +77,27 @@ public sealed class InternalChatController(
         }
     }
 
+    [HttpPost("text")]
+    public async Task<ActionResult<InternalTextCompletionResponse>> CompleteText(
+        [FromBody] InternalTextCompletionRequest request, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(request.SystemPrompt) || string.IsNullOrWhiteSpace(request.UserPrompt)
+            || request.SystemPrompt.Length + request.UserPrompt.Length > AiRequestSizeLimits.MaximumSourceMaterialCharacters)
+        {
+            return BadRequest();
+        }
+
+        try
+        {
+            var content = await chatService.GenerateTextAsync(request.SystemPrompt, request.UserPrompt, cancellationToken);
+            return Ok(new InternalTextCompletionResponse(content));
+        }
+        catch (OpenAiException exception)
+        {
+            return TranslateProviderFailure(exception);
+        }
+    }
+
     /// <summary>
     /// Newline-delimited JSON, one <c>{"d":"…"}</c> object per content delta.
     ///
@@ -206,6 +227,10 @@ public sealed record InternalChatMessage(string Role, string Content);
 public sealed record InternalChatCompletionRequest(string? SystemPrompt, List<InternalChatMessage>? Messages);
 
 public sealed record InternalChatCompletionResponse(string Content, bool IsStopSignal);
+
+public sealed record InternalTextCompletionRequest(string SystemPrompt, string UserPrompt);
+
+public sealed record InternalTextCompletionResponse(string Content);
 
 public sealed record InternalChatDelta(string D);
 

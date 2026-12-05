@@ -3,13 +3,8 @@ import type { TechniqueCard } from "@/features/skills/hooks/use-techniques";
 
 export function TechniqueBadges({ card, copy }: { card: TechniqueCard; copy: GuidebookCopy }) {
     const tone = card.difficulty <= 1 ? "badge-easy" : card.difficulty === 2 ? "badge-medium" : "badge-hard";
-    return (
-        <>
-            {card.teamSource != null ? <span className="chip primary">{copy.team}</span> : (
-                <span className={`badge ${tone}`}>{copy.difficulty[card.difficulty - 1] ?? card.difficultyName}</span>
-            )}
-            {card.isNew && <span className="badge badge-new">{copy.new}</span>}
-        </>
+    return card.teamSource != null ? <span className="chip primary">{copy.team}</span> : (
+        <span className={`badge ${tone}`}>{copy.difficulty[card.difficulty - 1] ?? card.difficultyName}</span>
     );
 }
 

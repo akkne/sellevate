@@ -1,8 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/api-client";
 import { useAuthStore } from "@/shared/stores/auth-store";
-import { useGuidebookCopy } from "@/features/skills/constants/guidebook-copy";
-import { toast } from "@/features/notifications/store/toast-store";
 
 export interface TechniqueCard {
     id: string;
@@ -65,20 +63,9 @@ export interface TechniqueDetail {
     coach: TechniqueCoach | null;
 }
 
-export interface TechniqueSkillFacet {
-    iconicName: string;
-    title: string;
-    techniqueCount: number;
-}
-
-export interface TechniqueMeta {
-    skills: TechniqueSkillFacet[];
-    totalCount: number;
-    userCounts: {
-        mastered: number;
-        master: number;
-        unseen: number;
-    };
+interface TechniqueRecommendation {
+    technique: TechniqueCard | null;
+    reason: string | null;
 }
 
 function useGuidebookScope() {
@@ -111,11 +98,13 @@ export function useTechniques(params: {
     });
 }
 
-export function useTechniquesMeta() {
+export function useRecommendTechnique() {
     const scope = useGuidebookScope();
-    return useQuery({
-        queryKey: ["techniques-meta", scope],
-        queryFn: () => apiClient.get<TechniqueMeta>("/techniques/meta"),
+    return useMutation({
+        mutationKey: ["technique-recommendation", scope],
+        mutationFn: (request: { goal: string; language: string; tags: string[]; teamOnly: boolean }) =>
+            apiClient.post<TechniqueRecommendation>("/techniques/recommend", request),
+        retry: false,
     });
 }
 
@@ -132,7 +121,6 @@ export function useTechnique(slug: string | null) {
 export function useMarkTechniqueSeen() {
     const queryClient = useQueryClient();
     const scope = useGuidebookScope();
-    const copy = useGuidebookCopy();
     return useMutation({
         mutationFn: (slug: string) =>
             apiClient.post<void>(`/techniques/${encodeURIComponent(slug)}/seen`, {}),
@@ -141,10 +129,6 @@ export function useMarkTechniqueSeen() {
                 ...previous, card: { ...previous.card, isNew: false },
             }));
             queryClient.invalidateQueries({ queryKey: ["techniques", scope] });
-            queryClient.invalidateQueries({ queryKey: ["techniques-meta", scope] });
-        },
-        onError: () => {
-            toast.error(copy.seenError);
         },
     });
 }

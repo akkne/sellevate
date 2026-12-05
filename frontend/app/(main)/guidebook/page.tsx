@@ -1,16 +1,15 @@
 "use client";
 
-import { Suspense, useDeferredValue, useRef, useState, type Ref } from "react";
+import { Suspense, useDeferredValue, useRef, useState, type MouseEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { MasteryRing, TechniqueBadges } from "@/features/skills/components/technique-indicators";
 import { TechniqueReader } from "@/features/skills/components/technique-reader";
 import { useGuidebookCopy, type GuidebookCopy } from "@/features/skills/constants/guidebook-copy";
-import { useTechniques, useTechniquesMeta, type TechniqueCard } from "@/features/skills/hooks/use-techniques";
+import { useRecommendTechnique, useTechniques, type TechniqueCard } from "@/features/skills/hooks/use-techniques";
+import { ApiError } from "@/shared/api/api-client";
 import { ErrorState } from "@/shared/components/error-state";
 import { Icon } from "@/shared/components/icon";
 import { Skeleton } from "@/shared/components/skeleton";
-
-type Filter = { kind: "all" | "team" } | { kind: "skill"; skill: string };
 
 export default function GuidebookPage() {
     return <Suspense><Guidebook /></Suspense>;
@@ -20,20 +19,21 @@ function Guidebook() {
     const copy = useGuidebookCopy();
     const requestedSlug = useSearchParams()?.get("technique");
     const [search, setSearch] = useState("");
-    const [filter, setFilter] = useState<Filter>({ kind: "all" });
+    const [teamOnly, setTeamOnly] = useState(false);
     const [tags, setTags] = useState<string[]>([]);
     const [openedSlug, setOpenedSlug] = useState<string | null>(null);
     const selectedSlug = openedSlug ?? requestedSlug;
     const opener = useRef<HTMLButtonElement>(null);
     const query = useDeferredValue(search.trim());
-    const meta = useTechniquesMeta();
-    const list = useTechniques({ skill: filter.kind === "skill" ? filter.skill : undefined, search: query || undefined, tags });
+    const list = useTechniques({ search: query || undefined, tags });
+    const suggestion = useRecommendTechnique();
+    const recommended = suggestion.data?.technique;
     const allMatches = list.data ?? [];
-    const cards = filter.kind === "team" ? allMatches.filter((card) => card.teamSource != null) : allMatches;
-    const selected = cards.find((card) => card.slug === selectedSlug);
-    const filtered = Boolean(query || tags.length || filter.kind !== "all");
-    const count = filtered ? list.data && cards.length : meta.data?.totalCount ?? list.data?.length;
-    const mastered = filtered ? list.data && cards.filter((card) => card.masteryLevel >= 2).length : meta.data?.userCounts.mastered;
+    const cards = teamOnly ? allMatches.filter((card) => card.teamSource != null) : allMatches;
+    const selected = selectedSlug === recommended?.slug ? recommended : cards.find((card) => card.slug === selectedSlug);
+    const filtered = Boolean(query || tags.length || teamOnly);
+    const hasSuggestionState = !suggestion.isIdle;
+    const limitReached = suggestion.error instanceof ApiError && suggestion.error.status === 429;
 
     function setSelectedSlug(slug: string | null) {
         setOpenedSlug(slug);
@@ -44,14 +44,26 @@ function Guidebook() {
         }
     }
 
-    function selectFilter(next: Filter) {
-        setFilter(next);
+    function resetSelection() {
+        suggestion.reset();
         setSelectedSlug(null);
     }
 
     function toggleTag(tag: string) {
         setTags((current) => current.includes(tag) ? current.filter((value) => value !== tag) : [...current, tag]);
+        resetSelection();
+    }
+
+    function openCard(event: MouseEvent<HTMLButtonElement>, card: TechniqueCard) {
+        opener.current = event.currentTarget;
+        setSelectedSlug(selected?.slug === card.slug ? null : card.slug);
+    }
+
+    function recommend() {
+        const goal = search.trim();
+        if (!goal || suggestion.isPending) return;
         setSelectedSlug(null);
+        suggestion.mutate({ goal, language: copy.language, tags, teamOnly });
     }
 
     return (
@@ -59,31 +71,24 @@ function Guidebook() {
             <div className="ref-content">
                 <header className="ref-header">
                     <h1 className="ref-title">{copy.title}</h1>
-                    <p className="ref-subtitle" role="status">{copy.count(count)} · {copy.mastered} {mastered ?? "—"}</p>
+                    <p className="ref-subtitle" role="status">{copy.count(list.data && cards.length)} · {copy.mastered} {list.data ? cards.filter((card) => card.masteryLevel >= 2).length : "—"}</p>
                     <div className="ref-tools">
-                        <label className="ref-search-wrap">
-                            <span className="ref-search-ic" aria-hidden="true"><Icon name="search" size="sm" /></span>
-                            <input type="search" className="ref-search" value={search} aria-label={copy.search} placeholder={copy.placeholder}
-                                onChange={(event) => { setSearch(event.target.value); setSelectedSlug(null); }} />
-                        </label>
-                        <div className="ref-tags" role="group" aria-label={copy.skills}>
-                            <button className={`ref-tag${filter.kind === "all" ? " active" : ""}`} aria-pressed={filter.kind === "all"}
-                                onClick={() => selectFilter({ kind: "all" })}>{copy.all}</button>
-                            {meta.data?.skills.map((item) => {
-                                const active = filter.kind === "skill" && filter.skill === item.iconicName;
-                                return (
-                                    <button key={item.iconicName} className={`ref-tag${active ? " active" : ""}`} aria-pressed={active}
-                                        onClick={() => selectFilter({ kind: "skill", skill: item.iconicName })}>
-                                        {item.title}<span className="ml-1 opacity-50">{item.techniqueCount}</span>
-                                    </button>
-                                );
-                            })}
-                            {(filter.kind === "team" || allMatches.some((card) => card.teamSource != null)) && (
-                                <button className={`ref-tag${filter.kind === "team" ? " active" : ""}`} aria-pressed={filter.kind === "team"}
-                                    onClick={() => selectFilter({ kind: "team" })}>{copy.team}</button>
-                            )}
-                            {meta.isError && <button className="ref-tag" onClick={() => meta.refetch()}>{copy.skillError}. {copy.retry}</button>}
-                        </div>
+                        <form className="flex max-w-2xl flex-wrap items-stretch gap-2" role="search"
+                            onSubmit={(event) => { event.preventDefault(); recommend(); }}>
+                            <label className="ref-search-wrap min-w-0 grow basis-64">
+                                <span className="ref-search-ic" aria-hidden="true"><Icon name="search" size="sm" /></span>
+                                <input type="search" className="ref-search h-full" value={search} maxLength={500}
+                                    aria-label={copy.search} placeholder={copy.placeholder}
+                                    onChange={(event) => { setSearch(event.target.value); resetSelection(); }} />
+                            </label>
+                            <button type="submit" className="btn btn-soft min-h-10" disabled={!search.trim() || suggestion.isPending}>
+                                {copy.recommend}
+                            </button>
+                        </form>
+                        {(teamOnly || allMatches.some((card) => card.teamSource != null)) && (
+                            <button className={`ref-tag self-start${teamOnly ? " active" : ""}`} aria-pressed={teamOnly}
+                                onClick={() => { setTeamOnly(!teamOnly); resetSelection(); }}>{copy.team}</button>
+                        )}
                         {tags.length > 0 && (
                             <div className="ref-active-tags" role="group" aria-label={copy.tags}>
                                 {tags.map((tag) => (
@@ -91,19 +96,34 @@ function Guidebook() {
                                         #{tag}<Icon name="close" size="xs" />
                                     </button>
                                 ))}
-                                <button className="ref-clear-tags" onClick={() => setTags([])}>{copy.clearTags}</button>
+                                <button className="ref-clear-tags" onClick={() => { setTags([]); resetSelection(); }}>{copy.clearTags}</button>
                             </div>
                         )}
                     </div>
                 </header>
-                <div className="ref-main-scroll">
+                <div className="ref-results">
+                    <div aria-live="polite">
+                        {suggestion.isPending && <p className="mb-4 text-sm text-ink-3">{copy.recommending}</p>}
+                        {suggestion.isError && <p className="mb-4 text-sm text-ink-3">
+                            {limitReached ? copy.recommendationLimit : copy.recommendationError}
+                        </p>}
+                        {suggestion.isSuccess && (recommended ? (
+                            <section aria-label={copy.recommended} className="mb-5 grid max-w-2xl gap-2 rounded-xl border border-line bg-surface p-4">
+                                <span className="text-xs font-semibold text-primary-ink">{copy.recommended}</span>
+                                <h2 className="font-bold text-ink-heading">{recommended.name}</h2>
+                                <p className="text-sm text-ink-3">{suggestion.data.reason}</p>
+                                <button className="btn btn-soft justify-self-start" aria-haspopup="dialog" aria-expanded={selected?.slug === recommended.slug}
+                                    onClick={(event) => openCard(event, recommended)}>{copy.openTechnique}</button>
+                            </section>
+                        ) : <p className="mb-4 text-sm text-ink-3">{copy.noRecommendation}</p>)}
+                    </div>
                     {list.isError && <ErrorState compact title={copy.error} message={copy.retryHint} retryLabel={copy.retry} onRetry={() => list.refetch()} />}
                     {list.isPending ? (
                         <div className="ref-grid" role="status" aria-label={copy.loading}>
                             {[1, 2, 3, 4, 5, 6].map((item) => <Skeleton key={item} height={160} rounded={15} />)}
                         </div>
                     ) : list.data && !cards.length ? (
-                        <div className="ref-empty">
+                        !hasSuggestionState && <div className="ref-empty">
                             <Icon name="search" size="lg" />
                             <h2 className="text-sm font-semibold text-ink-3">{filtered ? copy.noResults : copy.empty}</h2>
                             <span>{filtered ? copy.filterHint : copy.emptyHint}</span>
@@ -112,8 +132,7 @@ function Guidebook() {
                         <div className="ref-grid">
                             {cards.map((card) => <GuidebookCard key={card.id} card={card} copy={copy} tags={tags}
                                 selected={selected?.slug === card.slug} onTag={toggleTag}
-                                buttonRef={selected?.slug === card.slug ? opener : undefined}
-                                onOpen={() => setSelectedSlug(selected?.slug === card.slug ? null : card.slug)} />)}
+                                onOpen={(event) => openCard(event, card)} />)}
                         </div>
                     )}
                 </div>
@@ -126,8 +145,8 @@ function Guidebook() {
     );
 }
 
-function GuidebookCard({ card, copy, tags, selected, buttonRef, onOpen, onTag }: {
-    card: TechniqueCard; copy: GuidebookCopy; tags: string[]; selected: boolean; buttonRef?: Ref<HTMLButtonElement>; onOpen: () => void; onTag: (tag: string) => void;
+function GuidebookCard({ card, copy, tags, selected, onOpen, onTag }: {
+    card: TechniqueCard; copy: GuidebookCopy; tags: string[]; selected: boolean; onOpen: (event: MouseEvent<HTMLButtonElement>) => void; onTag: (tag: string) => void;
 }) {
     return (
         <article className={`ref-card relative wrap-anywhere${selected ? " selected" : ""}`}>
@@ -138,12 +157,12 @@ function GuidebookCard({ card, copy, tags, selected, buttonRef, onOpen, onTag }:
                 </div>
                 <h2 className="ref-card-name">
                     <button className="text-left after:absolute after:inset-0" aria-haspopup="dialog" aria-expanded={selected}
-                        ref={buttonRef} onClick={onOpen}>{card.name}</button>
+                        onClick={onOpen}><span className="line-clamp-2">{card.name}</span></button>
                 </h2>
-                <p className="ref-card-desc">{card.summary}</p>
+                <p className="ref-card-desc"><span className="line-clamp-3">{card.summary}</span></p>
                 {card.tags.length > 0 && <div className="ref-card-hashtags">
                     {card.tags.slice(0, 3).map((tag) => (
-                        <button key={tag} className={`chip relative z-1 text-[11px]${tags.includes(tag) ? " primary" : ""}`}
+                        <button key={tag} className={`chip relative z-1 max-w-full truncate text-[11px]${tags.includes(tag) ? " primary" : ""}`}
                             aria-pressed={tags.includes(tag)} aria-label={`${copy.filterTag} ${tag}`} onClick={() => onTag(tag)}>#{tag}</button>
                     ))}
                 </div>}

@@ -5817,6 +5817,54 @@
           }
         }
       }
+    },
+    "/techniques/recommend": {
+      "post": {
+        "tags": [
+          "Technique"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Learning.Features.Techniques.Models.TechniqueRecommendationRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Learning.Features.Techniques.Models.TechniqueRecommendationRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Learning.Features.Techniques.Models.TechniqueRecommendationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Learning.Features.Techniques.Models.TechniqueRecommendationDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Learning.Features.Techniques.Models.TechniqueRecommendationDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Learning.Features.Techniques.Models.TechniqueRecommendationDto"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9784,6 +9832,43 @@
           },
           "userCounts": {
             "$ref": "#/components/schemas/Sellevate.Learning.Features.Techniques.Models.TechniqueUserCountsDto"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Learning.Features.Techniques.Models.TechniqueRecommendationDto": {
+        "type": "object",
+        "properties": {
+          "technique": {
+            "$ref": "#/components/schemas/Sellevate.Learning.Features.Techniques.Models.TechniqueCardDto"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Learning.Features.Techniques.Models.TechniqueRecommendationRequest": {
+        "type": "object",
+        "properties": {
+          "goal": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "nullable": true
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "teamOnly": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
