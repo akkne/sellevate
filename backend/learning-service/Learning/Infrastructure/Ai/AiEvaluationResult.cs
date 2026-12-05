@@ -1,8 +1,10 @@
+using System.Text.Json.Serialization;
+
 namespace Sellevate.Learning.Infrastructure.Ai;
 
 public sealed record AiEvaluationResult(
-    bool IsCorrect,
-    int Score,
+    [property: JsonRequired] bool IsCorrect,
+    [property: JsonRequired] int Score,
     string? Explanation,
     string? AiFeedback,
     /// <summary>

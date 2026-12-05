@@ -1,7 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
 using Sellevate.Ai.Features.Evaluation.Services.Implementation;
-using Sellevate.Ai.Features.Quotas.Services.Abstract;
 
 namespace Sellevate.Ai.Tests.Unit;
 
@@ -44,22 +43,6 @@ public class AiEvaluationStrategyBaseParseTests
         result.IsCorrect.Should().BeFalse();
     }
 
-    [Test]
-    public void ParseAiResponse_RatingOutOfRange_High_ClampedTo10()
-    {
-        var result = Exposed.Parse("""{"passed": true, "rating": 99, "feedback": "overrated"}""");
-
-        result.Score.Should().Be(100);
-    }
-
-    [Test]
-    public void ParseAiResponse_RatingOutOfRange_Low_ClampedTo1()
-    {
-        var result = Exposed.Parse("""{"passed": false, "rating": -5, "feedback": "bad"}""");
-
-        result.Score.Should().Be(10);
-    }
-
     /// <summary>
     /// <c>passed</c> arrives as the string <c>"true"</c>, which parses as the boolean. The result is
     /// correct on the strength of that alone: a rating of 6 would not have reached the
@@ -74,39 +57,23 @@ public class AiEvaluationStrategyBaseParseTests
         result.Score.Should().Be(60);
     }
 
-    /// <summary>
-    /// Every field has the wrong type — <c>passed</c> is a number, <c>rating</c> is an object. Nothing
-    /// throws: a non-zero number reads as true and the rating falls back to its default of 5.
-    /// </summary>
-    [Test]
-    public void ParseAiResponse_WrongJsonTypes_PassedIsNumber_DegradeGracefully()
+    [TestCase("not JSON")]
+    [TestCase("null")]
+    [TestCase("[]")]
+    [TestCase("{}")]
+    [TestCase("""{"passed":true,"feedback":"Reviewed"}""")]
+    [TestCase("""{"passed":true,"rating":{"value":5},"feedback":"Reviewed"}""")]
+    [TestCase("""{"passed":true,"rating":"unknown","feedback":"Reviewed"}""")]
+    [TestCase("""{"passed":false,"rating":-1,"feedback":"Reviewed"}""")]
+    [TestCase("""{"passed":true,"rating":11,"feedback":"Reviewed"}""")]
+    [TestCase("""{"passed":true,"rating":5.5,"feedback":"Reviewed"}""")]
+    [TestCase("""{"rating":5,"feedback":"Reviewed"}""")]
+    [TestCase("""{"passed":"unknown","rating":5,"feedback":"Reviewed"}""")]
+    [TestCase("""{"passed":false,"rating":5,"feedback":" "}""")]
+    public void ParseAiResponse_UnusableGrade_RaisesProviderFailure(string json)
     {
-        var result = Exposed.Parse("""{"passed": 1, "rating": {"value": 5}, "feedback": null}""");
-
-        result.Should().NotBeNull();
-        result.Score.Should().Be(50);
-    }
-
-    /// <summary>Not JSON at all: the answer degrades to a failed result rather than an exception.</summary>
-    [Test]
-    public void ParseAiResponse_CompletelyUnparseable_DegradeToFailedResult()
-    {
-        var result = Exposed.Parse("Sorry, I cannot provide a score right now.");
-
-        result.IsCorrect.Should().BeFalse();
-        result.Score.Should().Be(0);
-        result.AiFeedback.Should().BeNull();
-    }
-
-    /// <summary>No fields at all: not passed, and the rating falls back to its default of 5.</summary>
-    [Test]
-    public void ParseAiResponse_EmptyJson_DegradeGracefully()
-    {
-        var result = Exposed.Parse("{}");
-
-        result.Should().NotBeNull();
-        result.Score.Should().Be(50);
-        result.IsCorrect.Should().BeFalse();
+        var parse = () => Exposed.Parse(json);
+        parse.Should().Throw<InvalidOperationException>();
     }
 
     [Test]

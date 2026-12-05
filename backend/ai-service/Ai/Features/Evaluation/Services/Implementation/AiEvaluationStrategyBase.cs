@@ -13,11 +13,8 @@ using Sellevate.Ai.Infrastructure.Http;
 namespace Sellevate.Ai.Features.Evaluation.Services.Implementation;
 
 /// <summary>
-/// The grading strategies' shared provider call. Phase 40.33 wired the meter through it rather than
-/// folding it into <c>IOpenAiChatService</c>: this path has its own failure contract — it throws
-/// <c>HttpRequestException</c> and degrades an unparseable answer into a failed-but-valid result
-/// rather than a 503 — which <c>docs/integrations/README.md</c> pins and tests assert. Merging the
-/// two would have been a behaviour change smuggled in under a metering change.
+/// Obtains a grade from the configured provider and meters the call. An invalid provider response
+/// raises an error before Learning can record an attempt.
 ///
 /// <para>
 /// <b>Prompt-injection boundary (AI3).</b> The scoring instructions stay in the <c>system</c> role and
@@ -150,91 +147,74 @@ internal abstract class AiEvaluationStrategyBase(
             }
         }
 
-        JsonDocument responseJson;
-        try
+        using var responseJson = ReadProviderJson(responseBody);
+        var root = responseJson.RootElement;
+        if (root.TryGetProperty("message", out var message) ||
+            (root.TryGetProperty("choices", out var choices) && choices.ValueKind == JsonValueKind.Array &&
+             choices.GetArrayLength() > 0 && choices[0].TryGetProperty("message", out message)))
         {
-            responseJson = JsonDocument.Parse(responseBody);
-        }
-        catch (JsonException jsonException)
-        {
-            logger.LogWarning(jsonException, "AI evaluation returned a non-JSON body: {Body}", ProviderResponseRedactor.RedactAndTruncate(responseBody));
-            throw new InvalidOperationException("AI provider returned an unreadable response");
-        }
-
-        string aiResponseText;
-        if (responseJson.RootElement.TryGetProperty("message", out var messageEl) &&
-            messageEl.TryGetProperty("content", out var contentEl))
-        {
-            aiResponseText = contentEl.GetString() ?? "{}";
-        }
-        else if (responseJson.RootElement.TryGetProperty("choices", out var choices) &&
-                 choices.ValueKind == JsonValueKind.Array &&
-                 choices.GetArrayLength() > 0 &&
-                 choices[0].TryGetProperty("message", out var choiceMessage) &&
-                 choiceMessage.TryGetProperty("content", out var choiceContent))
-        {
-            aiResponseText = choiceContent.GetString() ?? "{}";
-        }
-        else
-        {
-            logger.LogWarning("Unexpected AI response format: {Body}", ProviderResponseRedactor.RedactAndTruncate(responseBody));
-            throw new InvalidOperationException("Unexpected AI response format");
+            if (message.TryGetProperty("content", out var content) && content.ValueKind == JsonValueKind.String)
+            {
+                return ParseAiResponse(content.GetString()!);
+            }
         }
 
-        return ParseAiResponse(aiResponseText);
+        throw new InvalidOperationException("The evaluation provider returned no grade.");
     }
 
     protected static ExerciseEvaluationResult ParseAiResponse(string aiResponseText)
     {
+        using var document = ReadProviderJson(aiResponseText);
+        var grade = document.RootElement;
+        if (grade.ValueKind != JsonValueKind.Object ||
+            !grade.TryGetProperty("rating", out var ratingElement) ||
+            !grade.TryGetProperty("passed", out var passedElement) ||
+            !grade.TryGetProperty("feedback", out var feedbackElement) ||
+            feedbackElement.ValueKind != JsonValueKind.String)
+        {
+            throw new InvalidOperationException("The evaluation provider returned an incomplete grade.");
+        }
+
+        var rating = ReadRating(ratingElement);
+        var passed = ReadPassed(passedElement);
+        var feedback = feedbackElement.GetString();
+        if (rating is not (>= 1 and <= 10) || passed is null || string.IsNullOrWhiteSpace(feedback))
+        {
+            throw new InvalidOperationException("The evaluation provider returned an invalid grade.");
+        }
+
+        return new ExerciseEvaluationResult(
+            IsCorrect: passed.Value || rating.Value >= 8,
+            Score: rating.Value * 10,
+            Explanation: $"Оценка: {rating.Value}/10",
+            AiFeedback: feedback);
+    }
+
+    private static JsonDocument ReadProviderJson(string json)
+    {
         try
         {
-            var aiResult = JsonDocument.Parse(aiResponseText).RootElement;
-
-            var passed = aiResult.TryGetProperty("passed", out var passedElement) && GetBooleanSafe(passedElement);
-
-            var rating = aiResult.TryGetProperty("rating", out var ratingElement)
-                ? GetInt32Safe(ratingElement, defaultValue: 5)
-                : 5;
-            rating = Math.Clamp(rating, 1, 10);
-
-            var feedback = aiResult.TryGetProperty("feedback", out var feedbackElement)
-                ? feedbackElement.GetString()
-                : null;
-
-            var score = rating * 10;
-            var isCorrect = passed || rating >= 8;
-
-            return new ExerciseEvaluationResult(
-                IsCorrect: isCorrect,
-                Score: score,
-                Explanation: $"Оценка: {rating}/10",
-                AiFeedback: feedback);
+            return JsonDocument.Parse(json);
         }
-        catch (Exception)
+        catch (JsonException exception)
         {
-            return new ExerciseEvaluationResult(
-                IsCorrect: false,
-                Score: 0,
-                Explanation: "Не удалось разобрать ответ AI",
-                AiFeedback: null);
+            throw new InvalidOperationException("The evaluation provider returned unreadable JSON.", exception);
         }
     }
 
-    private static bool GetBooleanSafe(JsonElement element) =>
-        element.ValueKind switch
-        {
-            JsonValueKind.True => true,
-            JsonValueKind.False => false,
-            JsonValueKind.String => bool.TryParse(element.GetString(), out var b) && b,
-            JsonValueKind.Number => element.TryGetInt32(out var n) && n != 0,
-            _ => false
-        };
+    private static int? ReadRating(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.Number when value.TryGetInt32(out var number) => number,
+        JsonValueKind.String when int.TryParse(value.GetString(), out var number) => number,
+        _ => null
+    };
 
-    private static int GetInt32Safe(JsonElement element, int defaultValue) =>
-        element.ValueKind switch
-        {
-            JsonValueKind.Number => element.TryGetInt32(out var n) ? n : defaultValue,
-            JsonValueKind.String => int.TryParse(element.GetString(), out var n) ? n : defaultValue,
-            _ => defaultValue
-        };
+    private static bool? ReadPassed(JsonElement value) => value.ValueKind switch
+    {
+        JsonValueKind.True => true,
+        JsonValueKind.False => false,
+        JsonValueKind.String when bool.TryParse(value.GetString(), out var passed) => passed,
+        JsonValueKind.Number when value.TryGetInt32(out var number) && number is 0 or 1 => number == 1,
+        _ => null
+    };
 }

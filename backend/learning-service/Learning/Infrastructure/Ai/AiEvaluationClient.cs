@@ -72,15 +72,20 @@ internal sealed class AiEvaluationClient : IAiEvaluationClient
                 $"AI evaluation service returned {(int)response.StatusCode} for exercise type '{request.ExerciseType}'.");
         }
 
-        var result = await response.Content.ReadFromJsonAsync<AiEvaluationResult>(
-            SerializerOptions, cancellationToken);
-
-        if (result is null)
+        try
         {
-            throw new InvalidOperationException(
-                $"AI evaluation service returned an empty body for exercise type '{request.ExerciseType}'.");
-        }
+            var result = await response.Content.ReadFromJsonAsync<AiEvaluationResult>(
+                SerializerOptions, cancellationToken);
+            if (result is null || result.Score is < 0 or > 100)
+            {
+                throw new InvalidOperationException("AI evaluation service returned an invalid grade.");
+            }
 
-        return result;
+            return result;
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidOperationException("AI evaluation service returned an unreadable grade.", exception);
+        }
     }
 }

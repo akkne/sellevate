@@ -1,9 +1,12 @@
+using System.Net;
 using System.Text.Json;
 using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using NUnit.Framework;
+using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Learning.Common.Constants;
 using Sellevate.Learning.Eventing;
 using Sellevate.Learning.Features.Assignments.Models;
@@ -15,6 +18,7 @@ using Sellevate.Learning.Features.Lessons.Models;
 using Sellevate.Learning.Features.Lessons.Services.Implementation;
 using Sellevate.Learning.Features.SkillTree.Models;
 using Sellevate.Learning.Infrastructure.Ai;
+using Sellevate.Learning.Infrastructure.Configuration;
 using Sellevate.Learning.Infrastructure.Data;
 using Sellevate.Learning.Tests.Helpers;
 
@@ -23,7 +27,7 @@ namespace Sellevate.Learning.Tests.Unit;
 [TestFixture]
 public sealed class ExerciseServiceEventEmissionTests
 {
-    private static ExerciseEvaluationFactory CreateFactory(LearningDbContext databaseContext)
+    private static ExerciseEvaluationFactory CreateFactory(LearningDbContext databaseContext, IAiEvaluationClient? grader = null)
     {
         var deterministicStrategies = new IExerciseEvaluationStrategy[]
         {
@@ -37,7 +41,7 @@ public sealed class ExerciseServiceEventEmissionTests
 
         return new ExerciseEvaluationFactory(
             deterministicStrategies,
-            Substitute.For<IAiEvaluationClient>(),
+            grader ?? Substitute.For<IAiEvaluationClient>(),
             databaseContext,
             new StubOrganizationProfileProvider());
     }
@@ -209,6 +213,53 @@ public sealed class ExerciseServiceEventEmissionTests
         var learnerContent = learnerExercises!.Single().Content;
         learnerContent.TryGetProperty("ai_prompt", out _).Should().BeFalse();
         learnerContent.GetProperty("evaluation_criteria")[0].GetString().Should().Be("Уточняет срок");
+    }
+
+    private sealed class GradingResponseHandler(string body) : HttpMessageHandler
+    {
+        public string Body { get; set; } = body;
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Body) });
+    }
+
+    [TestCase("""{"isCorrect":false,"aiFeedback":"Reviewed"}""")]
+    [TestCase("""{"score":50,"aiFeedback":"Reviewed"}""")]
+    [TestCase("""{"isCorrect":true,"score":999}""")]
+    [TestCase("invalid JSON")]
+    public async Task UnavailableGradeLeavesAttemptAndProgressEmptyUntilSuccessfulRetry(string incompleteGrade)
+    {
+        await using var db = LearningDbContextFactory.CreateInMemory();
+        var (_, _, exerciseId) = await SeedSingleLessonSkillAsync(db);
+        var exercise = db.Exercises.Single();
+        exercise.Type = ExerciseTypes.FreeText;
+        exercise.SerializedContent = """{"instruction":"Respond","practice_mode":"voice_or_text"}""";
+        await db.SaveChangesAsync();
+
+        var response = new GradingResponseHandler(incompleteGrade);
+        using var http = new HttpClient(response);
+        var tenant = new TenantContext();
+        tenant.SetOrganization(Guid.NewGuid());
+        var grader = new AiEvaluationClient(http, Options.Create(new AiServiceConfiguration { BaseUrl = "http://ai" }),
+            tenant, NullLogger<AiEvaluationClient>.Instance);
+        var events = Substitute.For<ILearningEventPublisher>();
+        var service = new ExerciseService(db, CreateFactory(db, grader), events,
+            Substitute.For<IExerciseDialogService>(), new LessonVersionService(db), new StubOrganizationProfileProvider(),
+            new AssignmentThresholdEvaluator(db, events, NullLogger<AssignmentThresholdEvaluator>.Instance),
+            NullLogger<ExerciseService>.Instance);
+        var user = Guid.NewGuid();
+        using var answer = JsonDocument.Parse("""{"text":"My answer"}""");
+        var submit = () => service.SubmitExerciseAnswerAsync(user, exerciseId, answer.RootElement);
+
+        await submit.Should().ThrowAsync<InvalidOperationException>();
+        db.UserExerciseAttempts.Should().BeEmpty();
+        db.UserLessonProgressRecords.Should().BeEmpty();
+        events.ReceivedCalls().Should().BeEmpty();
+
+        response.Body = """{"isCorrect":true,"score":80,"aiFeedback":"Reviewed"}""";
+        await submit();
+        db.UserExerciseAttempts.Single().Score.Should().Be(80);
+        db.UserLessonProgressRecords.Should().ContainSingle();
     }
 
     [Test]
