@@ -1,5 +1,7 @@
 "use client";
 
+import type { InterfaceText } from "@/shared/utils/interface-text";
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Badge } from "@/shared/components/common";
 import { Button } from "@/shared/components/button";
 import { DataTable, type Column } from "@/shared/components/data-table";
@@ -31,13 +33,13 @@ interface PendingInvitesTableProps {
     onRevoke: (invite: OrganizationInvite) => void;
 }
 
-function buildEmptyState(statusFilter: InviteStatusFilter) {
+function buildEmptyState(text: InterfaceText, statusFilter: InviteStatusFilter) {
     if (statusFilter === "pending") {
         return (
             <EmptyState
                 icon="send"
-                title="Непринятых приглашений нет"
-                description="Здесь ждут те, кому вы уже написали, но кто ещё не завёл учётную запись. Принятое приглашение — это уже участник, ищите его в составе команды."
+                title={text("Непринятых приглашений нет", "No pending invitations")}
+                description={text("Здесь ждут те, кому вы уже написали, но кто ещё не завёл учётную запись. Принятое приглашение — это уже участник, ищите его в составе команды.", "Accepted invitations appear in the team roster.")}
                 compact
             />
         );
@@ -46,8 +48,8 @@ function buildEmptyState(statusFilter: InviteStatusFilter) {
     return (
         <EmptyState
             icon="send"
-            title="Приглашений ещё не было"
-            description="В закрытой системе человек попадает в компанию только по приглашению — других дверей нет."
+            title={text("Приглашений ещё не было", "No invitations yet")}
+            description={text("В закрытой системе человек попадает в компанию только по приглашению — других дверей нет.", "Send an invitation to add someone to the team.")}
             compact
         />
     );
@@ -63,32 +65,33 @@ export function PendingInvitesTable({
     revokingInviteId,
     onRevoke,
 }: PendingInvitesTableProps) {
+    const text = useInterfaceText();
     const columns: Column<OrganizationInvite>[] = [
         {
             key: "email",
-            header: "Адрес",
+            header: text("Адрес", "Email"),
             render: (invite) => <span className="text-ink">{invite.email}</span>,
         },
         {
             key: "role",
-            header: "Роль",
-            render: (invite) => describeOrganizationRole(invite.role),
+            header: text("Роль", "Role"),
+            render: (invite) => describeOrganizationRole(invite.role, text),
         },
         {
             key: "status",
-            header: "Статус",
+            header: text("Статус", "Status"),
             render: (invite) => (
                 <Badge variant={STATUS_BADGE_VARIANTS[invite.status] ?? "neutral"} size="sm">
-                    {describeInviteStatus(invite.status)}
+                    {describeInviteStatus(invite.status, text)}
                 </Badge>
             ),
         },
         {
             key: "expiresAt",
-            header: "Действует до",
+            header: text("Действует до", "Expires"),
             render: (invite) => (
                 <span style={{ fontFamily: "var(--font-mono)" }}>
-                    {formatShortRussianDate(invite.expiresAt)}
+                    {formatShortRussianDate(invite.expiresAt, text("ru-RU", "en-US"))}
                 </span>
             ),
         },
@@ -107,9 +110,7 @@ export function PendingInvitesTable({
                         onClick={() => onRevoke(invite)}
                         loading={revokingInviteId === invite.id}
                         disabled={revokingInviteId !== null}
-                    >
-                        Отозвать
-                    </Button>
+                    >{text("Отозвать", "Revoke")}</Button>
                 ) : null,
         });
     }
@@ -119,7 +120,7 @@ export function PendingInvitesTable({
             columns={columns}
             rows={invites}
             rowKey={(invite) => invite.id}
-            empty={buildEmptyState(statusFilter)}
+            empty={buildEmptyState(text, statusFilter)}
             isLoading={isLoading}
         />
     );

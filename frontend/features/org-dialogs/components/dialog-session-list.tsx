@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { Chip, type ChipTone } from "@/shared/components/chip";
@@ -41,9 +42,10 @@ const SCORE_TEXT_COLORS: Partial<Record<ChipTone, string>> = {
  * different link — nesting one anchor inside another is not markup a browser agrees to render.
  */
 export function DialogSessionList({ sessions, memberNamesByUserId }: DialogSessionListProps) {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     return (
-        <ul className="flex flex-col">
+        <ul className="studio-records flex flex-col">
             {sessions.map((session) => {
                 const panelScore = toPanelScore(session.score);
                 const scoreColor = SCORE_TEXT_COLORS[resolvePanelScoreTone(panelScore)] ?? "var(--ink)";
@@ -57,12 +59,12 @@ export function DialogSessionList({ sessions, memberNamesByUserId }: DialogSessi
                         <Link
                             href={`${workspace}/dialogs/${encodeURIComponent(session.id)}`}
                             className="absolute inset-0"
-                            aria-label={`Открыть разговор от ${formatDialogMomentInFull(session.createdAt)}`}
+                            aria-label={`${text("Открыть разговор от", "Open conversation from")} ${formatDialogMomentInFull(session.createdAt, text)}`}
                         />
 
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                             <span
-                                className="tnum text-base font-semibold"
+                                className="studio-score tnum text-base font-semibold"
                                 style={{
                                     fontFamily: "var(--font-mono)",
                                     color: scoreColor,
@@ -77,18 +79,17 @@ export function DialogSessionList({ sessions, memberNamesByUserId }: DialogSessi
                             </span>
 
                             <span className="text-sm text-ink-2">
-                                {session.modeTitle ?? UNKNOWN_SCENARIO_LABEL}
+                                {session.modeTitle ?? text(UNKNOWN_SCENARIO_LABEL, "Scenario unavailable")}
                             </span>
 
                             <span className="tnum text-sm text-ink-3">
-                                {session.messageCount} реплик
-                            </span>
+                                {session.messageCount} {text("реплик", "messages")}</span>
 
                             <span
                                 className="text-sm text-ink-3 ml-auto"
-                                title={formatDialogMomentInFull(session.createdAt)}
+                                title={formatDialogMomentInFull(session.createdAt, text)}
                             >
-                                {formatDialogMoment(session.createdAt)}
+                                {formatDialogMoment(session.createdAt, undefined, text)}
                             </span>
 
                             <Icon name="chevron-right" size="sm" className="text-ink-4" />
@@ -113,9 +114,7 @@ export function DialogSessionList({ sessions, memberNamesByUserId }: DialogSessi
                                 href={`${workspace}/assignments/${session.assignmentId}`}
                                 className="relative w-fit"
                             >
-                                <Chip tone="indigo" size="sm">
-                                    по заданию
-                                </Chip>
+                                <Chip tone="indigo" size="sm">{text("по заданию", "from assignment")}</Chip>
                             </Link>
                         )}
                     </li>

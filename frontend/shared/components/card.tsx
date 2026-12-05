@@ -38,6 +38,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
         return (
             <div
                 ref={ref}
+                data-card=""
                 className={className}
                 style={baseStyle}
                 onClick={onClick}
@@ -94,7 +95,7 @@ interface CardContentProps extends HTMLAttributes<HTMLDivElement> {
 
 export function CardContent({ className = "", children, style, ...props }: CardContentProps) {
     return (
-        <div className={className} style={{ marginTop: "16px", ...style }} {...props}>
+        <div data-card-content="" className={className} style={{ marginTop: "16px", ...style }} {...props}>
             {children}
         </div>
     );

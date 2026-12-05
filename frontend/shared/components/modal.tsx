@@ -1,6 +1,7 @@
 "use client";
 
 import { ReactNode, useCallback, useEffect, useId, useRef } from "react";
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Icon } from "./icon";
 
 export type ModalSize = "sm" | "md" | "lg" | "xl";
@@ -39,7 +40,8 @@ interface ModalProps {
  *
  * Escape closes, focus is trapped inside while open, and the body stops scrolling behind it.
  */
-export function Modal({ open, onClose, title, closeLabel = "Закрыть", size = "md", footer, children }: ModalProps) {
+export function Modal({ open, onClose, title, closeLabel, size = "md", footer, children }: ModalProps) {
+    const text = useInterfaceText();
     const dialogElementRef = useRef<HTMLDivElement | null>(null);
     const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
     const titleElementId = useId();
@@ -132,7 +134,7 @@ export function Modal({ open, onClose, title, closeLabel = "Закрыть", siz
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label={closeLabel}
+                        aria-label={closeLabel ?? text("Закрыть", "Close")}
                         className="shrink-0 grid place-items-center w-8 h-8 rounded-lg text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors"
                     >
                         <Icon name="close" size="sm" />

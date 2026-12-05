@@ -27,7 +27,7 @@ export function EmptyState({
 }: EmptyStateProps) {
     return (
         <div
-            className={`flex flex-col items-center justify-center text-center ${compact ? "py-8" : "py-16"} ${className}`}
+            className={`studio-state flex flex-col items-center justify-center text-center ${compact ? "py-8" : "py-16"} ${className}`}
         >
             {icon && (
                 <div className="w-14 h-14 rounded-2xl bg-bg-2 flex items-center justify-center mb-4">

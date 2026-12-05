@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type {
     AssignmentCompletionRule,
     AssignmentContentKind,
@@ -58,18 +59,19 @@ function isWholeNumberWithin(value: number, bounds: { minimum: number; maximum: 
  */
 export function validateCompletionRuleDraft(
     draft: CompletionRuleDraft,
-    contentKinds: AssignmentContentKind[]
+    contentKinds: AssignmentContentKind[],
+    text: InterfaceText = russianText
 ): string | null {
     if (draft.kind === "none") {
-        return "Выберите, что считается выполнением. Без порога задание засчитывалось бы за клик.";
+        return text("Выберите, что считается выполнением. Без порога задание засчитывалось бы за клик.", "Choose how people will complete this assignment.");
     }
 
     if (draft.kind === "dialog_score") {
         if (!isWholeNumberWithin(draft.requiredCount, COMPLETION_RULE_LIMITS.requiredCount)) {
-            return `Количество разговоров — целое число от ${COMPLETION_RULE_LIMITS.requiredCount.minimum} до ${COMPLETION_RULE_LIMITS.requiredCount.maximum}.`;
+            return text(`Количество разговоров — целое число от ${COMPLETION_RULE_LIMITS.requiredCount.minimum} до ${COMPLETION_RULE_LIMITS.requiredCount.maximum}.`, `Use a whole number between ${COMPLETION_RULE_LIMITS.requiredCount.minimum} and ${COMPLETION_RULE_LIMITS.requiredCount.maximum} for the conversation count.`);
         }
         if (!isWholeNumberWithin(draft.minimumScore, COMPLETION_RULE_LIMITS.minimumScore)) {
-            return `Оценка — целое число от ${COMPLETION_RULE_LIMITS.minimumScore.minimum} до ${COMPLETION_RULE_LIMITS.minimumScore.maximum}.`;
+            return text(`Оценка — целое число от ${COMPLETION_RULE_LIMITS.minimumScore.minimum} до ${COMPLETION_RULE_LIMITS.minimumScore.maximum}.`, `Use a whole number between ${COMPLETION_RULE_LIMITS.minimumScore.minimum} and ${COMPLETION_RULE_LIMITS.minimumScore.maximum} for the score.`);
         }
     }
 
@@ -80,14 +82,14 @@ export function validateCompletionRuleDraft(
             COMPLETION_RULE_LIMITS.minimumAccuracyPercent
         )
     ) {
-        return `Точность — целое число процентов от ${COMPLETION_RULE_LIMITS.minimumAccuracyPercent.minimum} до ${COMPLETION_RULE_LIMITS.minimumAccuracyPercent.maximum}.`;
+        return text(`Точность — целое число процентов от ${COMPLETION_RULE_LIMITS.minimumAccuracyPercent.minimum} до ${COMPLETION_RULE_LIMITS.minimumAccuracyPercent.maximum}.`, `Enter a whole percentage from ${COMPLETION_RULE_LIMITS.minimumAccuracyPercent.minimum} to ${COMPLETION_RULE_LIMITS.minimumAccuracyPercent.maximum}.`);
     }
 
     const requiredKind = requiredContentKindForRule(draft.kind);
     if (requiredKind !== null && !contentKinds.includes(requiredKind)) {
         return requiredKind === "dialog_scenario"
-            ? "Этот порог измеряется по разговорам, а в задании их нет. Добавьте разговор или выберите другой порог."
-            : "Этот порог измеряется по упражнениям, а в задании их нет. Добавьте упражнения из урока или выберите другой порог.";
+            ? text("Этот порог измеряется по разговорам, а в задании их нет. Добавьте разговор или выберите другой порог.", "Add a conversation to use this passing score, or choose another criterion.")
+            : text("Этот порог измеряется по упражнениям, а в задании их нет. Добавьте упражнения из урока или выберите другой порог.", "Add lesson exercises to use this accuracy threshold, or choose another criterion.");
     }
 
     return null;

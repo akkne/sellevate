@@ -1,10 +1,11 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useMemo, useState } from "react";
 import { Button } from "@/shared/components/button";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { PageHeader } from "@/shared/components/page-header";
+import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
 import { SkeletonList } from "@/shared/components/skeleton";
 import { useTeamMemberNames } from "@/features/org-shell/hooks/use-team-directory";
 import {
@@ -54,6 +55,7 @@ function hasAnyFilter(selection: DialogSessionFilterSelection): boolean {
  * the summary DTO deliberately carries only a `userId`.
  */
 export default function OrganizationDialogsPage() {
+    const text = useInterfaceText();
     const [appliedSelection, setAppliedSelection] =
         useState<DialogSessionFilterSelection>(INITIAL_SELECTION);
     const [limit, setLimit] = useState(DEFAULT_DIALOG_SESSION_LIMIT);
@@ -108,8 +110,8 @@ export default function OrganizationDialogsPage() {
     return (
         <>
             <PageHeader
-                title="Разговоры команды"
-                subtitle="Оценённые разговоры менеджеров, новые сверху. Откройте разговор, чтобы процитировать фрагмент."
+                title={text("Разговоры команды", "Team conversations")}
+                subtitle={text("Оценённые разговоры менеджеров, новые сверху. Откройте разговор, чтобы процитировать фрагмент.", "Scored practice conversations, newest first. Open one to quote a passage.")}
             />
 
             <DialogSessionFilters
@@ -130,8 +132,8 @@ export default function OrganizationDialogsPage() {
 
             {!sessionsQuery.isLoading && sessionsQuery.isError && (
                 <ErrorState
-                    title="Не удалось получить разговоры"
-                    message="Разговоры хранит отдельный сервис — остальная панель может при этом работать. Попробуйте ещё раз."
+                    title={text("Не удалось получить разговоры", "Couldn’t load conversations")}
+                    message={text("Разговоры хранит отдельный сервис — остальная панель может при этом работать. Попробуйте ещё раз.", "The conversation service is unavailable. Try again.")}
                     onRetry={() => sessionsQuery.refetch()}
                 />
             )}
@@ -141,19 +143,17 @@ export default function OrganizationDialogsPage() {
                     icon="message"
                     title={
                         isFiltered
-                            ? "Под фильтр не попал ни один разговор"
-                            : "Команда ещё не провела ни одного оценённого разговора"
+                            ? text("Под фильтр не попал ни один разговор", "No conversations match these filters")
+                            : text("Команда ещё не провела ни одного оценённого разговора", "Your team has no scored conversations yet")
                     }
                     description={
                         isFiltered
-                            ? "Попробуйте поднять порог оценки или снять фильтр по менеджеру и сценарию."
-                            : "Разговоры появятся здесь после первой практики в тренажёре — оценка выставляется в конце разговора."
+                            ? text("Попробуйте поднять порог оценки или снять фильтр по менеджеру и сценарию.", "Try a higher score limit or clear the member and scenario filters.")
+                            : text("Разговоры появятся здесь после первой практики в тренажёре — оценка выставляется в конце разговора.", "Conversations appear here after the first practice session receives a score.")
                     }
                     action={
                         isFiltered ? (
-                            <Button variant="secondary" onClick={resetFilters}>
-                                Показать все разговоры
-                            </Button>
+                            <Button variant="secondary" onClick={resetFilters}>{text("Показать все разговоры", "Show all conversations")}</Button>
                         ) : undefined
                     }
                 />
@@ -168,18 +168,14 @@ export default function OrganizationDialogsPage() {
 
                     <div className="mt-6 flex justify-center">
                         {isDialogSessionLimitAtMaximum(limit) ? (
-                            <p className="text-sm text-ink-3 text-center">
-                                Показаны первые {MAXIMUM_DIALOG_SESSION_PAGE_SIZE}. Сузьте фильтр —
-                                по менеджеру или по оценке.
-                            </p>
+                            <p className="text-sm text-ink-3 text-center">{text("Показаны первые", "Showing the first")} {MAXIMUM_DIALOG_SESSION_PAGE_SIZE}{text(". Сузьте фильтр — по менеджеру или по оценке.", ". Narrow the results by member or score.")}</p>
                         ) : (
                             sessions.length >= limit && (
                                 <Button
                                     variant="secondary"
                                     loading={sessionsQuery.isFetching}
                                     onClick={() => setLimit(nextDialogSessionLimit(limit))}
-                                >
-                                    Показать ещё {DIALOG_SESSION_PAGE_SIZE}
+                                >{text("Показать ещё", "Show more")} {DIALOG_SESSION_PAGE_SIZE}
                                 </Button>
                             )
                         )}

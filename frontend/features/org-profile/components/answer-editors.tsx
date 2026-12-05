@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Button, IconButton } from "@/shared/components/button";
 import { Chip } from "@/shared/components/common";
 import { TextInput, Textarea } from "@/shared/components/input";
@@ -118,6 +119,7 @@ function ScriptStagesEditor({
     onChange: (stages: string[]) => void;
     disabled?: boolean;
 }) {
+    const text = useInterfaceText();
     const replaceStage = (index: number, value: string) =>
         onChange(stages.map((stage, stageIndex) => (stageIndex === index ? value : stage)));
 
@@ -132,7 +134,7 @@ function ScriptStagesEditor({
                         <TextInput
                             value={stage}
                             inputSize="sm"
-                            placeholder="Например: выявление потребности"
+                            placeholder={text("Например: выявление потребности", "For example, identify the need")}
                             onChange={(event) => replaceStage(index, event.target.value)}
                             disabled={disabled}
                         />
@@ -141,7 +143,7 @@ function ScriptStagesEditor({
                         icon="close"
                         variant="ghost"
                         size="sm"
-                        aria-label={`Убрать этап ${index + 1}`}
+                        aria-label={`${text("Убрать этап", "Remove stage")} ${index + 1}`}
                         disabled={disabled || stages.length === 1}
                         onClick={() =>
                             onChange(stages.filter((_, stageIndex) => stageIndex !== index))
@@ -155,9 +157,7 @@ function ScriptStagesEditor({
                 iconLeft="plus"
                 disabled={disabled}
                 onClick={() => onChange([...stages, ""])}
-            >
-                Ещё этап
-            </Button>
+            >{text("Ещё этап", "Add stage")}</Button>
         </div>
     );
 }
@@ -179,15 +179,13 @@ function BannedClaimsEditor({
     onChange: (claims: string[]) => void;
     disabled?: boolean;
 }) {
+    const text = useInterfaceText();
     const replaceClaim = (index: number, value: string) =>
         onChange(claims.map((claim, claimIndex) => (claimIndex === index ? value : claim)));
 
     return (
         <div className="space-y-2">
-            <p className="text-xs text-ink-3">
-                Здесь перечисляются фразы, которые <b className="text-ink">запрещено</b> обещать
-                клиенту. Собеседник-ИИ никогда их не произнесёт, а проверяющий снизит за них оценку.
-            </p>
+            <p className="text-xs text-ink-3">{text("Здесь перечисляются фразы, которые", "List the promises your team is")} <b className="text-ink">{text("запрещено", "prohibited from")}</b> {text("обещать клиенту. Собеседник-ИИ никогда их не произнесёт, а проверяющий снизит за них оценку.", "making. The AI partner follows these restrictions and evaluators check for them in practice.")}</p>
             {claims.map((claim, index) => (
                 <div key={index} className="flex items-center gap-2">
                     <span className="w-6 shrink-0 text-center text-bad" aria-hidden>
@@ -197,7 +195,7 @@ function BannedClaimsEditor({
                         <TextInput
                             value={claim}
                             inputSize="sm"
-                            placeholder="Например: гарантируем рост выручки на 30%"
+                            placeholder={text("Например: гарантируем рост выручки на 30%", "For example, we guarantee a 30% increase in revenue")}
                             onChange={(event) => replaceClaim(index, event.target.value)}
                             disabled={disabled}
                         />
@@ -206,7 +204,7 @@ function BannedClaimsEditor({
                         icon="close"
                         variant="ghost"
                         size="sm"
-                        aria-label={`Убрать строку ${index + 1}`}
+                        aria-label={`${text("Убрать строку", "Remove row")} ${index + 1}`}
                         disabled={disabled || claims.length === 1}
                         onClick={() =>
                             onChange(claims.filter((_, claimIndex) => claimIndex !== index))
@@ -220,9 +218,7 @@ function BannedClaimsEditor({
                 iconLeft="plus"
                 disabled={disabled}
                 onClick={() => onChange([...claims, ""])}
-            >
-                Ещё запрет
-            </Button>
+            >{text("Ещё запрет", "Add restriction")}</Button>
         </div>
     );
 }
@@ -236,6 +232,7 @@ function ObjectionsEditor({
     onChange: (objections: { text: string; bestResponse: string }[]) => void;
     disabled?: boolean;
 }) {
+    const text = useInterfaceText();
     const replaceObjection = (
         index: number,
         patch: Partial<{ text: string; bestResponse: string }>
@@ -255,7 +252,7 @@ function ObjectionsEditor({
                             <TextInput
                                 value={objection.text}
                                 inputSize="sm"
-                                placeholder="Возражение: например, «дорого»"
+                                placeholder={text("Возражение: например, «дорого»", "Objection, such as “too expensive”")}
                                 onChange={(event) =>
                                     replaceObjection(index, { text: event.target.value })
                                 }
@@ -266,7 +263,7 @@ function ObjectionsEditor({
                             icon="close"
                             variant="ghost"
                             size="sm"
-                            aria-label={`Убрать возражение ${index + 1}`}
+                            aria-label={`${text("Убрать возражение", "Remove objection")} ${index + 1}`}
                             disabled={disabled || objections.length === 1}
                             onClick={() =>
                                 onChange(
@@ -280,7 +277,7 @@ function ObjectionsEditor({
                     <TextInput
                         value={objection.bestResponse}
                         inputSize="sm"
-                        placeholder="Как на него отвечают ваши сильные менеджеры (необязательно)"
+                        placeholder={text("Как на него отвечают ваши сильные менеджеры (необязательно)", "How experienced team members respond (optional)")}
                         onChange={(event) =>
                             replaceObjection(index, { bestResponse: event.target.value })
                         }
@@ -294,9 +291,7 @@ function ObjectionsEditor({
                 iconLeft="plus"
                 disabled={disabled}
                 onClick={() => onChange([...objections, { text: "", bestResponse: "" }])}
-            >
-                Ещё возражение
-            </Button>
+            >{text("Ещё возражение", "Add objection")}</Button>
         </div>
     );
 }
@@ -310,6 +305,7 @@ function GlossaryEditor({
     onChange: (entries: { term: string; definition: string }[]) => void;
     disabled?: boolean;
 }) {
+    const text = useInterfaceText();
     const replaceEntry = (index: number, patch: Partial<{ term: string; definition: string }>) =>
         onChange(
             entries.map((entry, entryIndex) =>
@@ -325,7 +321,7 @@ function GlossaryEditor({
                         <TextInput
                             value={entry.term}
                             inputSize="sm"
-                            placeholder="сделка"
+                            placeholder={text("сделка", "deal")}
                             onChange={(event) => replaceEntry(index, { term: event.target.value })}
                             disabled={disabled}
                         />
@@ -337,7 +333,7 @@ function GlossaryEditor({
                         <TextInput
                             value={entry.definition}
                             inputSize="sm"
-                            placeholder="проект"
+                            placeholder={text("проект", "project")}
                             onChange={(event) =>
                                 replaceEntry(index, { definition: event.target.value })
                             }
@@ -348,7 +344,7 @@ function GlossaryEditor({
                         icon="close"
                         variant="ghost"
                         size="sm"
-                        aria-label={`Убрать термин ${index + 1}`}
+                        aria-label={`${text("Убрать термин", "Remove term")} ${index + 1}`}
                         disabled={disabled || entries.length === 1}
                         onClick={() =>
                             onChange(entries.filter((_, entryIndex) => entryIndex !== index))
@@ -362,9 +358,7 @@ function GlossaryEditor({
                 iconLeft="plus"
                 disabled={disabled}
                 onClick={() => onChange([...entries, { term: "", definition: "" }])}
-            >
-                Ещё термин
-            </Button>
+            >{text("Ещё термин", "Add term")}</Button>
         </div>
     );
 }

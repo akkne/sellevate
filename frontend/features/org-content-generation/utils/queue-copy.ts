@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type { ContentQueueCounts } from "@/features/org-content-generation/hooks/use-content-hub-counters";
 
 /**
@@ -40,53 +41,53 @@ const ADAPTATIONS_EMPTY_DESCRIPTION =
 const OVERRIDES_EMPTY_DESCRIPTION =
     "Своих версий уроков пока нет. Как только вы поправите урок из общей библиотеки, здесь появится ваша копия — и мы предупредим, когда исходный урок обновится.";
 
-export function describeOwnLessonsQueue(counts: ContentQueueCounts): QueueCardCopy {
+export function describeOwnLessonsQueue(counts: ContentQueueCounts, text: InterfaceText = russianText): QueueCardCopy {
     const lines: string[] = [];
 
     if (counts.awaitingReviewRunCount > 0) {
         lines.push(
-            `${counts.awaitingReviewRunCount} ${pluralizeRussianCount(counts.awaitingReviewRunCount, "ждёт", "ждут", "ждут")} проверки`
+            text(`${counts.awaitingReviewRunCount} ${pluralizeRussianCount(counts.awaitingReviewRunCount, "ждёт", "ждут", "ждут")} проверки`, `${counts.awaitingReviewRunCount} awaiting review`)
         );
     }
     if (counts.insufficientRunCount > 0) {
         lines.push(
-            `${counts.insufficientRunCount} ${pluralizeRussianCount(counts.insufficientRunCount, "ждёт", "ждут", "ждут")} материала`
+            text(`${counts.insufficientRunCount} ${pluralizeRussianCount(counts.insufficientRunCount, "ждёт", "ждут", "ждут")} материала`, `${counts.insufficientRunCount} need more material`)
         );
     }
     if (counts.completedRunCount > 0) {
         lines.push(
-            `${counts.completedRunCount} ${pluralizeRussianCount(counts.completedRunCount, "готовый", "готовых", "готовых")}`
+            text(`${counts.completedRunCount} ${pluralizeRussianCount(counts.completedRunCount, "готовый", "готовых", "готовых")}`, `${counts.completedRunCount} ready`)
         );
     }
 
-    return { lines, emptyDescription: OWN_LESSONS_EMPTY_DESCRIPTION };
+    return { lines, emptyDescription: text(OWN_LESSONS_EMPTY_DESCRIPTION, "Upload a workshop recording, script or deck. Review the outline before generating the exercises.") };
 }
 
-export function describeAdaptationsQueue(counts: ContentQueueCounts): QueueCardCopy {
+export function describeAdaptationsQueue(counts: ContentQueueCounts, text: InterfaceText = russianText): QueueCardCopy {
     const lines: string[] = [];
 
     if (counts.awaitingReviewProposalCount > 0) {
         lines.push(
-            `${counts.awaitingReviewProposalCount} ${pluralizeRussianCount(counts.awaitingReviewProposalCount, "предложение ждёт", "предложения ждут", "предложений ждут")} вашего ответа`
+            text(`${counts.awaitingReviewProposalCount} ${pluralizeRussianCount(counts.awaitingReviewProposalCount, "предложение ждёт", "предложения ждут", "предложений ждут")} вашего ответа`, `${counts.awaitingReviewProposalCount} awaiting your response`)
         );
     }
 
-    return { lines, emptyDescription: ADAPTATIONS_EMPTY_DESCRIPTION };
+    return { lines, emptyDescription: text(ADAPTATIONS_EMPTY_DESCRIPTION, "Choose a sales stage to adapt its exercises or review their quality. You decide which changes to apply.") };
 }
 
-export function describeOverridesQueue(counts: ContentQueueCounts): QueueCardCopy {
+export function describeOverridesQueue(counts: ContentQueueCounts, text: InterfaceText = russianText): QueueCardCopy {
     const lines: string[] = [];
 
     if (counts.staleOverrideCount > 0) {
         lines.push(
-            `${counts.staleOverrideCount} ${pluralizeRussianCount(counts.staleOverrideCount, "устарела", "устарели", "устарели")}`
+            text(`${counts.staleOverrideCount} ${pluralizeRussianCount(counts.staleOverrideCount, "устарела", "устарели", "устарели")}`, `${counts.staleOverrideCount} outdated`)
         );
     }
     if (counts.totalOverrideCount > 0) {
-        lines.push(`${counts.totalOverrideCount} всего`);
+        lines.push(text(`${counts.totalOverrideCount} всего`, `${counts.totalOverrideCount} in total`));
     }
 
-    return { lines, emptyDescription: OVERRIDES_EMPTY_DESCRIPTION };
+    return { lines, emptyDescription: text(OVERRIDES_EMPTY_DESCRIPTION, "Your edits to shared material appear here. Review changes when Sellevate updates an original.") };
 }
 
 /** «12 упражнений» in a finished run's headline. */
@@ -110,7 +111,7 @@ const RUSSIAN_MONTH_NAMES_GENITIVE = [
     "декабря",
 ] as const;
 
-export function formatRunTimestamp(isoTimestamp: string): string {
+export function formatRunTimestamp(isoTimestamp: string, text: InterfaceText = russianText): string {
     const timestamp = new Date(isoTimestamp);
     if (Number.isNaN(timestamp.getTime())) return "—";
 
@@ -119,5 +120,5 @@ export function formatRunTimestamp(isoTimestamp: string): string {
     const hours = String(timestamp.getHours()).padStart(2, "0");
     const minutes = String(timestamp.getMinutes()).padStart(2, "0");
 
-    return `${day} ${monthName}, ${hours}:${minutes}`;
+    return text(`${day} ${monthName}, ${hours}:${minutes}`, timestamp.toLocaleString("en-US", {month: "short", day: "numeric", hour: "2-digit", minute: "2-digit"}));
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -38,6 +39,7 @@ interface ReviewNoteCardProps {
  * between a queue that can be scanned and a wall of transcript fragments.
  */
 export function ReviewNoteCard({ note, context, isHighlighted }: ReviewNoteCardProps) {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const [isQuoteVisible, setIsQuoteVisible] = useState(isHighlighted);
     const cardElementRef = useRef<HTMLDivElement | null>(null);
@@ -85,7 +87,7 @@ export function ReviewNoteCard({ note, context, isHighlighted }: ReviewNoteCardP
                                 onClick={() => setIsQuoteVisible(!isQuoteVisible)}
                                 className="text-xs text-ink-3 hover:text-ink transition-colors"
                             >
-                                {isQuoteVisible ? "Скрыть цитату" : "Показать цитату"}
+                                {isQuoteVisible ? text("Скрыть цитату", "Hide quote") : text("Показать цитату", "Show quote")}
                                 {quotedRangeLabel ? ` (${quotedRangeLabel})` : ""}
                             </button>
 
@@ -104,9 +106,7 @@ export function ReviewNoteCard({ note, context, isHighlighted }: ReviewNoteCardP
                         <Link
                             href={`${workspace}/dialogs/${encodeURIComponent(note.sessionId)}`}
                             className="inline-flex items-center gap-1.5 text-sm text-ink-3 hover:text-ink transition-colors"
-                        >
-                            Открыть разговор
-                            <Icon name="arrow-right" size="sm" />
+                        >{text("Открыть разговор", "Open conversation")}<Icon name="arrow-right" size="sm" />
                         </Link>
                     </div>
 

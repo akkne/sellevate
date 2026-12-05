@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type { ChipTone } from "@/shared/components/chip";
 import type {
     ContentAdaptationItemStatus,
@@ -31,8 +32,10 @@ export const ADAPTATION_MODE_SHORT_LABELS: Record<ContentAdaptationMode, string>
     quality_review: "Ревью",
 };
 
-export function describeAdaptationMode(mode: string): string {
-    return ADAPTATION_MODE_LABELS[mode as ContentAdaptationMode] ?? mode;
+export function describeAdaptationMode(mode: string, text: InterfaceText = russianText): string {
+    if (mode === "tone_rewrite") return text(ADAPTATION_MODE_LABELS[mode], "Adapt to our product");
+    if (mode === "quality_review") return text(ADAPTATION_MODE_LABELS[mode], "Review existing exercises");
+    return mode;
 }
 
 export function describeAdaptationModeShort(mode: string): string {

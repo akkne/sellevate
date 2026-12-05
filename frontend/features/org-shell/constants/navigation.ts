@@ -3,9 +3,13 @@ import type { IconName } from "@/shared/components/icon";
 /** Which of the three navigation counters a nav entry carries, if any (ADMIN_UI_DESIGN.md §1.6). */
 export type OrganizationNavigationBadge = "assignments" | "reviews" | "staleContent";
 
+export type ManagementPrint = "stopwatch" | "playbook" | "microphone" | "jerseys" | "editions" | "whistle";
+
 export interface OrganizationNavigationItem {
     href: string;
     label: string;
+    englishLabel: string;
+    print: ManagementPrint;
     icon: IconName;
     badge?: OrganizationNavigationBadge;
 }
@@ -22,15 +26,15 @@ export interface OrganizationNavigationItem {
  * it, then what came back, then the settings that shape all three.
  */
 export const ORGANIZATION_NAVIGATION_ITEMS: OrganizationNavigationItem[] = [
-    { href: "/org", label: "Команда", icon: "target" },
-    { href: "/org/assignments", label: "Задания", icon: "grid", badge: "assignments" },
-    { href: "/org/dialogs", label: "Разговоры", icon: "message" },
-    { href: "/org/reviews", label: "Спорные оценки", icon: "warning", badge: "reviews" },
-    { href: "/org/content", label: "Контент", icon: "layers", badge: "staleContent" },
-    { href: "/org/profile", label: "Профиль компании", icon: "building" },
-    { href: "/org/program", label: "Программа", icon: "book" },
-    { href: "/org/people", label: "Люди", icon: "users" },
-    { href: "/org/usage", label: "Расход ИИ", icon: "zap" },
+    { href: "/org", label: "Команда", englishLabel: "Team results", print: "stopwatch", icon: "target" },
+    { href: "/org/assignments", label: "Задания", englishLabel: "Assignments", print: "playbook", icon: "grid", badge: "assignments" },
+    { href: "/org/dialogs", label: "Разговоры", englishLabel: "Conversations", print: "microphone", icon: "message" },
+    { href: "/org/reviews", label: "Спорные оценки", englishLabel: "Score reviews", print: "whistle", icon: "warning", badge: "reviews" },
+    { href: "/org/content", label: "Контент", englishLabel: "Content", print: "editions", icon: "layers", badge: "staleContent" },
+    { href: "/org/profile", label: "Профиль компании", englishLabel: "Company profile", print: "jerseys", icon: "building" },
+    { href: "/org/program", label: "Программа", englishLabel: "Program", print: "playbook", icon: "book" },
+    { href: "/org/people", label: "Люди", englishLabel: "People", print: "jerseys", icon: "users" },
+    { href: "/org/usage", label: "Расход ИИ", englishLabel: "AI usage", print: "stopwatch", icon: "zap" },
 ];
 
 /**

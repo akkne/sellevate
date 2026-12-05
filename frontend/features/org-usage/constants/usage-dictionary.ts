@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 /**
  * O17 «Расход ИИ» (docs/product/team.md §1.4, §2 O17). Every backend value this screen
  * shows to a human is translated exactly once, here, and never as a literal in a component —
@@ -17,8 +18,15 @@ export const AI_USAGE_KIND_LABELS: Record<AiUsageKind, string> = {
     stt: "распознавание",
 };
 
-export function describeUsageKind(kind: string): string {
-    return AI_USAGE_KIND_LABELS[kind as AiUsageKind] ?? kind;
+const AI_USAGE_KIND_LABELS_EN: Record<string, string> = {
+    llm: "Language model",
+    tts: "Speech synthesis",
+    stt: "Speech recognition",
+};
+
+export function describeUsageKind(kind: string, text: InterfaceText = russianText): string {
+    const label = AI_USAGE_KIND_LABELS_EN[kind];
+    return label ? text(AI_USAGE_KIND_LABELS[kind as keyof typeof AI_USAGE_KIND_LABELS], label) : kind;
 }
 
 export interface QuotaStateBannerCopy {

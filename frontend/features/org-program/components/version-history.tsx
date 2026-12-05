@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Button } from "@/shared/components/button";
 import { Chip } from "@/shared/components/chip";
 import {
@@ -53,6 +54,7 @@ export function VersionHistory({
     isRebuildingDraft,
     isPublishing,
 }: VersionHistoryProps) {
+    const text = useInterfaceText();
     const publishedVersions = versions.filter((version) => version.status === "published");
 
     return (
@@ -106,7 +108,7 @@ export function VersionHistory({
                             {describeProgramVersionStatus(draftVersion.status)}
                         </Chip>
                         <span className="text-sm text-ink-2">
-                            {describeLessonCount(draftVersion.itemCount)} · собран{" "}
+                            {describeLessonCount(draftVersion.itemCount)} {text("· собран", "· built")}{" "}
                             {formatProgramDate(draftVersion.createdAt)}
                         </span>
                     </div>
@@ -129,9 +131,7 @@ export function VersionHistory({
                 </div>
             ) : (
                 <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-                    <p className="text-sm text-ink-3">
-                        Черновика нет. Соберите его из дерева навыков, чтобы подготовить следующую версию.
-                    </p>
+                    <p className="text-sm text-ink-3">{text("Черновика нет. Соберите его из дерева навыков, чтобы подготовить следующую версию.", "Build a draft from the skill tree to prepare the next version.")}</p>
                     <Button
                         size="sm"
                         variant="outline"
@@ -143,22 +143,15 @@ export function VersionHistory({
                 </div>
             )}
 
-            <p className="text-xs text-ink-3 px-4">
-                Опубликованная версия заморожена навсегда: ни порядок, ни версии уроков в ней больше не
-                меняются. Следующие правки собираются в новый черновик.
-            </p>
+            <p className="text-xs text-ink-3 px-4">{text("Опубликованная версия заморожена навсегда: ни порядок, ни версии уроков в ней больше не меняются. Следующие правки собираются в новый черновик.", "Publishing fixes the order and versions of the lessons. Further edits go into a new draft.")}</p>
             {publishedVersions.some((version) => version.enrollmentCount > 0) && (
-                <p className="text-xs text-ink-3 px-4">
-                    «Зачислено» — сколько человек прямо сейчас учатся по этой версии, а не сколько
-                    когда-либо на неё попали:{" "}
+                <p className="text-xs text-ink-3 px-4">{text("«Зачислено» — сколько человек прямо сейчас учатся по этой версии, а не сколько когда-либо на неё попали:", "Enrollment counts include everyone currently on this version:")}{" "}
                     {describePersonCount(
                         publishedVersions.reduce(
                             (total, version) => total + version.enrollmentCount,
                             0
                         )
-                    )}{" "}
-                    всего.
-                </p>
+                    )}{" "}{text("всего.", "in total.")}</p>
             )}
         </div>
     );

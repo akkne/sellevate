@@ -1,12 +1,13 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/shared/components/button";
 import { Card, CardContent, CardSkeleton } from "@/shared/components/card";
 import { ErrorState } from "@/shared/components/error-state";
-import { PageHeader } from "@/shared/components/page-header";
+import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
 import { InterviewQuestion } from "@/features/org-profile/components/interview-question";
 import { MaterialRunDialog } from "@/features/org-profile/components/material-run-dialog";
 import { ProfileDraftPreview } from "@/features/org-profile/components/profile-draft-preview";
@@ -47,6 +48,7 @@ type ProfileScreenMode = "interview" | "form" | "draft";
  * a profile stays unfilled. Three questions at a time, one `PATCH` per answer.
  */
 export default function OrganizationProfilePage() {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const router = useRouter();
 
@@ -112,7 +114,7 @@ export default function OrganizationProfilePage() {
     if (isLoading) {
         return (
             <>
-                <PageHeader title="Профиль компании" />
+                <PageHeader title={text("Профиль компании", "Company profile")} />
                 <div className="space-y-4 max-w-3xl">
                     <CardSkeleton lines={2} />
                     <CardSkeleton lines={6} />
@@ -124,9 +126,9 @@ export default function OrganizationProfilePage() {
     if (hasLoadFailed) {
         return (
             <>
-                <PageHeader title="Профиль компании" />
+                <PageHeader title={text("Профиль компании", "Company profile")} />
                 <ErrorState
-                    message="Не удалось загрузить профиль компании. Проверьте подключение и попробуйте снова."
+                    message={text("Не удалось загрузить профиль компании. Проверьте подключение и попробуйте снова.", "Couldn’t load the company profile. Check your connection and try again.")}
                     onRetry={() => {
                         void profileQuery.refetch();
                         void gapsQuery.refetch();
@@ -146,10 +148,10 @@ export default function OrganizationProfilePage() {
         return (
             <>
                 <PageHeader
-                    title="Что ИИ прочитал в ваших материалах"
-                    subtitle="Ничего не изменится, пока вы не нажмёте «Применить»."
+                    title={text("Что ИИ прочитал в ваших материалах", "What AI found in your materials")}
+                    subtitle={text("Ничего не изменится, пока вы не нажмёте «Применить».", "Select Apply to save these changes.")}
                     backHref={`${workspace}/profile`}
-                    backLabel="Профиль"
+                    backLabel={text("Профиль", "Profile")}
                 />
                 <div className="max-w-3xl">
                     <ProfileDraftPreview
@@ -175,7 +177,7 @@ export default function OrganizationProfilePage() {
                         }}
                         onCancel={leaveDraftMode}
                     />
-                    <p className="mt-4 text-xs text-ink-3">{EVENTUAL_CONSISTENCY_NOTE}</p>
+                    <p className="mt-4 text-xs text-ink-3">{text(EVENTUAL_CONSISTENCY_NOTE, "Changes reach lessons and the AI conversation partner within a few seconds.")}</p>
                 </div>
             </>
         );
@@ -185,10 +187,10 @@ export default function OrganizationProfilePage() {
         return (
             <>
                 <PageHeader
-                    title="Все поля профиля"
-                    subtitle="Сохраняется целиком, одной кнопкой."
+                    title={text("Все поля профиля", "All profile fields")}
+                    subtitle={text("Сохраняется целиком, одной кнопкой.", "Save all profile fields together.")}
                     backHref={`${workspace}/profile`}
-                    backLabel="Профиль"
+                    backLabel={text("Профиль", "Profile")}
                 />
                 <div className="max-w-3xl">
                     <ProfileFullForm
@@ -208,7 +210,7 @@ export default function OrganizationProfilePage() {
                             setMode("interview");
                         }}
                     />
-                    <p className="mt-4 text-xs text-ink-3">{EVENTUAL_CONSISTENCY_NOTE}</p>
+                    <p className="mt-4 text-xs text-ink-3">{text(EVENTUAL_CONSISTENCY_NOTE, "Changes reach lessons and the AI conversation partner within a few seconds.")}</p>
                 </div>
             </>
         );
@@ -217,8 +219,8 @@ export default function OrganizationProfilePage() {
     return (
         <>
             <PageHeader
-                title="Профиль компании"
-                subtitle="Из него уроки и собеседник-ИИ берут ваш продукт, ваших клиентов и ваши запреты."
+                title={text("Профиль компании", "Company profile")}
+                subtitle={text("Из него уроки и собеседник-ИИ берут ваш продукт, ваших клиентов и ваши запреты.", "Lessons and the AI conversation partner use your product details, customer profiles and restrictions.")}
             />
 
             <div className="space-y-4 max-w-3xl">
@@ -230,23 +232,18 @@ export default function OrganizationProfilePage() {
                 {isProfileComplete ? (
                     <Card>
                         <CardContent>
-                            <h2 className="text-sm font-medium text-ink mb-3">Профиль заполнен</h2>
+                            <h2 className="text-sm font-medium text-ink mb-3">{text("Профиль заполнен", "Profile complete")}</h2>
                             {profile ? (
                                 <ProfileSummary profile={profile} />
                             ) : (
-                                <p className="text-sm text-ink-3">
-                                    Профиль сохранён, но его не удалось прочитать. Обновите страницу.
-                                </p>
+                                <p className="text-sm text-ink-3">{text("Профиль сохранён, но его не удалось прочитать. Обновите страницу.", "Your profile was saved. Refresh the page to reload it.")}</p>
                             )}
                         </CardContent>
                     </Card>
                 ) : visibleQuestions.length === 0 ? (
                     <Card>
                         <CardContent>
-                            <p className="text-sm text-ink-3">
-                                На сегодня вопросов не осталось. Остальное можно дописать в полной
-                                форме.
-                            </p>
+                            <p className="text-sm text-ink-3">{text("На сегодня вопросов не осталось. Остальное можно дописать в полной форме.", "You’ve answered today’s questions. You can edit the full profile at any time.")}</p>
                         </CardContent>
                     </Card>
                 ) : (
@@ -267,8 +264,7 @@ export default function OrganizationProfilePage() {
                                 ))}
                             </ul>
                             {remainingQuestionCount > 0 && (
-                                <p className="mt-4 text-xs text-ink-3">
-                                    Осталось ещё {formatQuestionCount(remainingQuestionCount)}.
+                                <p className="mt-4 text-xs text-ink-3">{text("Осталось ещё", "Still to answer")} {text(formatQuestionCount(remainingQuestionCount), `${remainingQuestionCount} ${remainingQuestionCount === 1 ? "question" : "questions"}`)}.
                                 </p>
                             )}
                         </CardContent>
@@ -277,10 +273,7 @@ export default function OrganizationProfilePage() {
 
                 <Card>
                     <CardContent className="flex flex-wrap items-center justify-between gap-3">
-                        <p className="text-sm text-ink-3 max-w-md">
-                            Быстрее: загрузите презентацию продукта и скрипт звонка — ИИ заполнит,
-                            что сможет, и спросит только про пробелы.
-                        </p>
+                        <p className="text-sm text-ink-3 max-w-md">{text("Быстрее: загрузите презентацию продукта и скрипт звонка — ИИ заполнит, что сможет, и спросит только про пробелы.", "Upload a product deck and a call script to prefill the profile and identify missing details.")}</p>
                         <Button
                             variant="secondary"
                             iconRightName="arrow-right"
@@ -288,17 +281,13 @@ export default function OrganizationProfilePage() {
                                 setMaterialRunError(null);
                                 setIsMaterialDialogOpen(true);
                             }}
-                        >
-                            Заполнить по материалам
-                        </Button>
+                        >{text("Заполнить по материалам", "Fill from materials")}</Button>
                     </CardContent>
                 </Card>
 
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                    <Button variant="ghost" onClick={() => setMode("form")}>
-                        Показать все поля профиля
-                    </Button>
-                    <p className="text-xs text-ink-3">{EVENTUAL_CONSISTENCY_NOTE}</p>
+                    <Button variant="ghost" onClick={() => setMode("form")}>{text("Показать все поля профиля", "Show all profile fields")}</Button>
+                    <p className="text-xs text-ink-3">{text(EVENTUAL_CONSISTENCY_NOTE, "Changes reach lessons and the AI conversation partner within a few seconds.")}</p>
                 </div>
             </div>
 

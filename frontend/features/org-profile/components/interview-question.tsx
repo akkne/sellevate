@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import {
@@ -7,6 +8,7 @@ import {
     OPTIONAL_ANSWER_FIELDS,
     PROFILE_GAP_PRIORITIES,
     PROFILE_GAP_PRIORITY_LABELS,
+    PROFILE_QUESTIONS_EN,
 } from "../constants/profile-fields";
 import type { OrganizationProfileGap } from "../types/organization-profile";
 import {
@@ -41,6 +43,7 @@ export function InterviewQuestion({
     isSaving,
     saveError,
 }: InterviewQuestionProps) {
+    const text = useInterfaceText();
     const [draft, setDraft] = useState<ProfileAnswerDraft | null>(() =>
         createEmptyAnswerDraft(gap.code)
     );
@@ -64,19 +67,19 @@ export function InterviewQuestion({
     return (
         <li className="py-5 first:pt-0 last:pb-0" data-gap-code={gap.code}>
             <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
-                <p className="text-sm text-ink font-medium max-w-2xl">{gap.question}</p>
+                <p className="text-sm text-ink font-medium max-w-2xl">{text(gap.question, PROFILE_QUESTIONS_EN[gap.code] ?? gap.question)}</p>
                 {priorityLabel && (
                     <span
                         className={`shrink-0 text-xs px-2 py-0.5 rounded-full ${
                             isBlocking ? "bg-bad-soft text-bad" : "bg-bg-2 text-ink-3"
                         }`}
                     >
-                        {priorityLabel}
+                        {text(priorityLabel, isBlocking ? "required" : "recommended")}
                     </span>
                 )}
             </div>
 
-            {isBlocking && <p className="text-xs text-ink-3 mb-3">{BLOCKING_PRIORITY_HINT}</p>}
+            {isBlocking && <p className="text-xs text-ink-3 mb-3">{text(BLOCKING_PRIORITY_HINT, "Answer this question to use your product details in lessons.")}</p>}
 
             <AnswerEditor
                 fieldCode={gap.code}
@@ -93,9 +96,7 @@ export function InterviewQuestion({
 
             <div className="mt-3 flex items-center justify-end gap-2">
                 {canSkip && (
-                    <Button variant="ghost" size="sm" onClick={onSkip} disabled={isSaving}>
-                        Таких нет
-                    </Button>
+                    <Button variant="ghost" size="sm" onClick={onSkip} disabled={isSaving}>{text("Таких нет", "None apply")}</Button>
                 )}
                 <Button
                     variant="primary"
@@ -104,7 +105,7 @@ export function InterviewQuestion({
                     disabled={isSaving}
                     onClick={submitAnswer}
                 >
-                    {isSaving ? "Сохраняем…" : "Ответить"}
+                    {isSaving ? text("Сохраняем…", "Saving…") : text("Ответить", "Answer")}
                 </Button>
             </div>
         </li>

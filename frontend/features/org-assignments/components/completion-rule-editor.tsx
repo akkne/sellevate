@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import type { AssignmentContentKind } from "@/features/assignments/utils/completion-rule";
 import {
     COMPLETION_RULE_LIMITS,
@@ -31,6 +32,7 @@ export function CompletionRuleEditor({
     disabled = false,
     error = null,
 }: CompletionRuleEditorProps) {
+    const text = useInterfaceText();
     const hasDialogContent = contentKinds.includes("dialog_scenario");
     const hasLessonContent = contentKinds.includes("lesson_version");
     const warning = describeHalfMeasuredContentWarning(contentKinds, draft.kind);
@@ -49,11 +51,11 @@ export function CompletionRuleEditor({
                     disabled={disabled || !hasDialogContent}
                     onChange={() => selectKind("dialog_score")}
                 />
-                <span className="font-medium">Разговоры</span>
+                <span className="font-medium">{text("Разговоры", "Conversations")}</span>
                 <input
                     type="number"
                     className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink"
-                    aria-label="Сколько разговоров"
+                    aria-label={text("Сколько разговоров", "Number of conversations")}
                     min={COMPLETION_RULE_LIMITS.requiredCount.minimum}
                     max={COMPLETION_RULE_LIMITS.requiredCount.maximum}
                     value={draft.requiredCount}
@@ -62,11 +64,11 @@ export function CompletionRuleEditor({
                         onChange({ ...draft, requiredCount: Number(changeEvent.target.value) })
                     }
                 />
-                <span>разговора с оценкой не ниже</span>
+                <span>{text("разговора с оценкой не ниже", "conversations with a minimum score of")}</span>
                 <input
                     type="number"
                     className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink"
-                    aria-label="Минимальная оценка разговора"
+                    aria-label={text("Минимальная оценка разговора", "Minimum conversation score")}
                     min={COMPLETION_RULE_LIMITS.minimumScore.minimum}
                     max={COMPLETION_RULE_LIMITS.minimumScore.maximum}
                     value={draft.minimumScore}
@@ -77,9 +79,7 @@ export function CompletionRuleEditor({
                 />
             </label>
             {!hasDialogContent && (
-                <p className="pl-6 text-xs text-ink-4">
-                    Добавьте разговор в шаге «Что делать», чтобы измерять выполнение по нему.
-                </p>
+                <p className="pl-6 text-xs text-ink-4">{text("Добавьте разговор в шаге «Что делать», чтобы измерять выполнение по нему.", "Add a conversation under Activities to use this criterion.")}</p>
             )}
 
             <label
@@ -92,12 +92,12 @@ export function CompletionRuleEditor({
                     disabled={disabled || !hasLessonContent}
                     onChange={() => selectKind("exercise_accuracy")}
                 />
-                <span className="font-medium">Упражнения</span>
-                <span>точность по набору не ниже</span>
+                <span className="font-medium">{text("Упражнения", "Exercises")}</span>
+                <span>{text("точность по набору не ниже", "minimum accuracy across the set")}</span>
                 <input
                     type="number"
                     className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink"
-                    aria-label="Минимальная точность в процентах"
+                    aria-label={text("Минимальная точность в процентах", "Minimum accuracy percentage")}
                     min={COMPLETION_RULE_LIMITS.minimumAccuracyPercent.minimum}
                     max={COMPLETION_RULE_LIMITS.minimumAccuracyPercent.maximum}
                     value={draft.minimumAccuracyPercent}
@@ -112,10 +112,7 @@ export function CompletionRuleEditor({
                 <span>%</span>
             </label>
             {!hasLessonContent && (
-                <p className="pl-6 text-xs text-ink-4">
-                    Добавьте упражнения из урока в шаге «Что делать», чтобы измерять выполнение по
-                    ним.
-                </p>
+                <p className="pl-6 text-xs text-ink-4">{text("Добавьте упражнения из урока в шаге «Что делать», чтобы измерять выполнение по ним.", "Add lesson exercises under Activities to use this criterion.")}</p>
             )}
 
             {warning && (

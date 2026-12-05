@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Select } from "@/shared/components/input";
@@ -54,11 +55,12 @@ export function DialogSessionFilters({
     onApply,
     isRefreshing,
 }: DialogSessionFiltersProps) {
+    const text = useInterfaceText();
     const [draft, setDraft] = useState<DialogSessionFilterSelection>(initialSelection);
 
     return (
         <form
-            className="flex flex-wrap items-end gap-3 mb-6"
+            className="studio-filters flex flex-wrap items-end gap-3 mb-6"
             onSubmit={(submitEvent) => {
                 submitEvent.preventDefault();
                 onApply(draft);
@@ -66,7 +68,7 @@ export function DialogSessionFilters({
         >
             <div className="min-w-[180px]">
                 <Select
-                    label="Менеджер"
+                    label={text("Менеджер", "Team member")}
                     inputSize="sm"
                     value={draft.userId ?? ALL_OPTION_VALUE}
                     onChange={(changeEvent) =>
@@ -76,7 +78,7 @@ export function DialogSessionFilters({
                         })
                     }
                 >
-                    <option value={ALL_OPTION_VALUE}>все</option>
+                    <option value={ALL_OPTION_VALUE}>{text("все", "all")}</option>
                     {memberOptions.map((member) => (
                         <option key={member.userId} value={member.userId}>
                             {member.displayName}
@@ -87,7 +89,7 @@ export function DialogSessionFilters({
 
             <div className="min-w-[180px]">
                 <Select
-                    label="Сценарий"
+                    label={text("Сценарий", "Scenario")}
                     inputSize="sm"
                     value={draft.modeId ?? ALL_OPTION_VALUE}
                     onChange={(changeEvent) =>
@@ -97,7 +99,7 @@ export function DialogSessionFilters({
                         })
                     }
                 >
-                    <option value={ALL_OPTION_VALUE}>все</option>
+                    <option value={ALL_OPTION_VALUE}>{text("все", "all")}</option>
                     {scenarioOptions.map((scenario) => (
                         <option key={scenario.modeId} value={scenario.modeId}>
                             {scenario.title}
@@ -108,7 +110,7 @@ export function DialogSessionFilters({
 
             <div className="min-w-[150px]">
                 <Select
-                    label="Оценка не выше"
+                    label={text("Оценка не выше", "Maximum score")}
                     inputSize="sm"
                     value={
                         draft.maximumPanelScore === null
@@ -124,19 +126,17 @@ export function DialogSessionFilters({
                         })
                     }
                 >
-                    <option value={ALL_OPTION_VALUE}>без ограничения</option>
+                    <option value={ALL_OPTION_VALUE}>{text("без ограничения", "no limit")}</option>
                     {PANEL_SCORE_CEILING_CHOICES.map((ceiling) => (
                         <option key={ceiling} value={ceiling}>
                             {ceiling}
-                            {ceiling === DEFAULT_PANEL_SCORE_CEILING ? " (по умолчанию)" : ""}
+                            {ceiling === DEFAULT_PANEL_SCORE_CEILING ? text("(по умолчанию)", "(default)") : ""}
                         </option>
                     ))}
                 </Select>
             </div>
 
-            <Button type="submit" variant="secondary" loading={isRefreshing}>
-                Показать
-            </Button>
+            <Button type="submit" variant="secondary" loading={isRefreshing}>{text("Показать", "Apply")}</Button>
         </form>
     );
 }

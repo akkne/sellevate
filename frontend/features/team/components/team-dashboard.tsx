@@ -21,7 +21,7 @@ export function TeamDashboard({ homework = false }: { homework?: boolean }) {
     return (
         <div lang={t.locale} className="mx-auto max-w-[76rem] px-3.5 py-4 text-ink sm:px-6 sm:py-6 xl:px-9">
             <header className="relative isolate overflow-hidden rounded-[22px] bg-team-court text-white sm:rounded-[28px]">
-                <Image src="/team/huddle.webp" alt="" fill preload
+                <Image src="/team/courtside.webp" alt="" fill preload
                     sizes="(max-width: 767px) 760px, (max-width: 1023px) 900px, (max-width: 1450px) calc(100vw - 130px), 1260px"
                     className="-z-20 object-cover object-[55%_50%] sm:object-center" />
                 <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-r from-team-court/90 via-team-court/45 to-transparent sm:via-transparent" />

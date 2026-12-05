@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Card, CardContent } from "@/shared/components/card";
@@ -40,6 +41,7 @@ interface AssignmentSettingsPanelProps {
  * because adding a new hire and extending a deadline are ordinary acts of running a team.
  */
 export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelProps) {
+    const text = useInterfaceText();
     const [isExpanded, setIsExpanded] = useState(false);
     const [title, setTitle] = useState(assignment.title);
     const [goal, setGoal] = useState(assignment.goal ?? "");
@@ -65,7 +67,7 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
     const audience = buildAudienceRule(audienceKind, selectedUserIds);
     const audienceFailure = validateAudienceRule(audience);
     const repeatFailure = isRepeatEnabled ? validateRepeatOffsetDays(repeatOffsetDays) : null;
-    const completionRuleSentence = describeCompletionRule(assignment.completionRule);
+    const completionRuleSentence = describeCompletionRule(assignment.completionRule, text("ru", "en"));
 
     const save = async () => {
         setSaveFailure(null);
@@ -93,33 +95,28 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
         <Card>
             <CardContent>
                 <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-3">
-                        Содержание и настройки
-                    </h2>
+                    <h2 className="text-xs font-semibold uppercase tracking-wide text-ink-3">{text("Содержание и настройки", "Content and settings")}</h2>
                     <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => setIsExpanded(!isExpanded)}
                         aria-expanded={isExpanded}
                     >
-                        {isExpanded ? "Свернуть" : "Развернуть"}
+                        {isExpanded ? text("Свернуть", "Collapse") : text("Развернуть", "Expand")}
                     </Button>
                 </div>
 
                 {isExpanded && (
                     <div className="mt-4 flex flex-col gap-4">
                         {isActive && (
-                            <p className="text-xs text-ink-4">
-                                После выдачи содержание и порог заморожены: люди уже отвечают против
-                                них. Название, цель, состав, сроки и повторы менять можно.
-                            </p>
+                            <p className="text-xs text-ink-4">{text("После выдачи содержание и порог заморожены: люди уже отвечают против них. Название, цель, состав, сроки и повторы менять можно.", "After an assignment is issued, its content and passing score stay fixed. You can edit the title, goal, audience, dates and repeats.")}</p>
                         )}
 
                         <div>
-                            <div className="mb-1 text-xs text-ink-3">Содержание</div>
+                            <div className="mb-1 text-xs text-ink-3">{text("Содержание", "Content")}</div>
                             <ol className="flex flex-col gap-1 text-sm text-ink-2">
                                 {assignment.content.length === 0 && (
-                                    <li className="text-ink-4">Содержания нет.</li>
+                                    <li className="text-ink-4">{text("Содержания нет.", "No content yet.")}</li>
                                 )}
                                 {[...assignment.content]
                                     .sort((left, right) => left.orderIndex - right.orderIndex)
@@ -129,8 +126,7 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                                             <span className="text-ink-3">{item.reference}</span>
                                             {item.persona?.name && (
                                                 <span className="text-ink-3">
-                                                    {" "}
-                                                    · персона {item.persona.name}
+                                                    {" "}{text("· персона", "· persona")} {item.persona.name}
                                                 </span>
                                             )}
                                         </li>
@@ -139,20 +135,20 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                         </div>
 
                         <div>
-                            <div className="mb-1 text-xs text-ink-3">Порог</div>
+                            <div className="mb-1 text-xs text-ink-3">{text("Порог", "Passing score")}</div>
                             <p className="text-sm text-ink-2">
-                                {completionRuleSentence ?? "Порог задан правилом, которое эта версия панели не умеет показывать."}
+                                {completionRuleSentence ?? text("Порог задан правилом, которое эта версия панели не умеет показывать.", "This version of the panel cannot display the completion rule.")}
                             </p>
                         </div>
 
                         <TextInput
-                            label="Название"
+                            label={text("Название", "Title")}
                             value={title}
                             disabled={isClosed}
                             onChange={(changeEvent) => setTitle(changeEvent.target.value)}
                         />
                         <Textarea
-                            label="Цель"
+                            label={text("Цель", "Goal")}
                             rows={2}
                             value={goal}
                             disabled={isClosed}
@@ -160,7 +156,7 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                         />
 
                         <div>
-                            <div className="mb-2 text-xs text-ink-3">Кому</div>
+                            <div className="mb-2 text-xs text-ink-3">{text("Кому", "Audience")}</div>
                             <AudiencePicker
                                 audienceKind={audienceKind}
                                 selectedUserIds={selectedUserIds}
@@ -169,23 +165,20 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                                 disabled={isClosed}
                                 error={audienceFailure}
                             />
-                            <p className="mt-1 text-xs text-ink-4">
-                                Нанялся человек после выдачи — добавьте его сюда и нажмите
-                                «Сохранить». Строки дописываются, никто не удаляется.
-                            </p>
+                            <p className="mt-1 text-xs text-ink-4">{text("Нанялся человек после выдачи — добавьте его сюда и нажмите «Сохранить». Строки дописываются, никто не удаляется.", "Add new team members here and save. This keeps the existing enrollments.")}</p>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <TextInput
                                 type="datetime-local"
-                                label="Открыть"
+                                label={text("Открыть", "Opens")}
                                 value={opensAtInput}
                                 disabled={isClosed}
                                 onChange={(changeEvent) => setOpensAtInput(changeEvent.target.value)}
                             />
                             <TextInput
                                 type="date"
-                                label="Срок"
+                                label={text("Срок", "Deadline")}
                                 value={deadlineInput}
                                 disabled={isClosed}
                                 onChange={(changeEvent) => setDeadlineInput(changeEvent.target.value)}
@@ -201,17 +194,13 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                                     onChange={(changeEvent) =>
                                         setIsRepeatEnabled(changeEvent.target.checked)
                                     }
-                                />
-                                Повторить сокращённо
-                            </label>
+                                />{text("Повторить сокращённо", "Repeat with a shorter version")}</label>
                             {isRepeatEnabled && (
-                                <div className="ml-6 flex flex-wrap items-center gap-2 text-sm text-ink-2">
-                                    через
-                                    {repeatOffsetDays.map((offsetDay, index) => (
+                                <div className="ml-6 flex flex-wrap items-center gap-2 text-sm text-ink-2">{text("через", "after")}{repeatOffsetDays.map((offsetDay, index) => (
                                         <input
                                             key={index}
                                             type="number"
-                                            aria-label={`Интервал повтора ${index + 1}`}
+                                            aria-label={`${text("Интервал повтора", "Repeat interval")} ${index + 1}`}
                                             className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink"
                                             min={REPEAT_SCHEDULE_LIMITS.minimumOffsetDays}
                                             max={REPEAT_SCHEDULE_LIMITS.maximumOffsetDays}
@@ -227,9 +216,7 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                                                 )
                                             }
                                         />
-                                    ))}
-                                    дней
-                                </div>
+                                    ))}{text("дней", "days")}</div>
                             )}
                             {repeatFailure && (
                                 <p className="text-xs" style={{ color: "var(--heart)" }} role="alert">
@@ -237,10 +224,7 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                                 </p>
                             )}
                             {isActive && (
-                                <p className="text-xs text-ink-4">
-                                    Отменить оставшиеся волны можно только сейчас: у закрытого
-                                    задания расписание заморожено вместе со всем остальным.
-                                </p>
+                                <p className="text-xs text-ink-4">{text("Отменить оставшиеся волны можно только сейчас: у закрытого задания расписание заморожено вместе со всем остальным.", "Cancel remaining repeats before closing the assignment. Closing locks the schedule.")}</p>
                             )}
                         </div>
 
@@ -249,7 +233,7 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                                 {saveFailure}
                             </p>
                         )}
-                        {wasSaved && <p className="text-sm text-ink-3">Изменения сохранены.</p>}
+                        {wasSaved && <p className="text-sm text-ink-3">{text("Изменения сохранены.", "Changes saved.")}</p>}
 
                         {!isClosed && (
                             <div className="flex justify-end">
@@ -258,9 +242,7 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                                     loading={updateAssignmentMutation.isPending}
                                     disabled={audienceFailure !== null || repeatFailure !== null}
                                     onClick={() => void save()}
-                                >
-                                    Сохранить
-                                </Button>
+                                >{text("Сохранить", "Save")}</Button>
                             </div>
                         )}
                     </div>

@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type { ChipTone } from "@/shared/components/chip";
 import type { AssignmentReminderScope } from "@/features/org-assignments/types/assignment";
 
@@ -43,20 +44,42 @@ const ASSIGNMENT_PROGRESS_STATUS_TONES: Record<string, ChipTone> = {
     completed: "good",
 };
 
-export function describeAssignmentStatus(status: string): string {
-    return ASSIGNMENT_STATUS_LABELS[status] ?? status;
+const ASSIGNMENT_STATUS_LABELS_EN: Record<string, string> = {
+    draft: "Draft",
+    active: "Issued",
+    closed: "Closed",
+};
+
+export function describeAssignmentStatus(status: string, text: InterfaceText = russianText): string {
+    const label = ASSIGNMENT_STATUS_LABELS_EN[status];
+    return label ? text(ASSIGNMENT_STATUS_LABELS[status as keyof typeof ASSIGNMENT_STATUS_LABELS], label) : status;
 }
 
 export function assignmentStatusTone(status: string): ChipTone {
     return ASSIGNMENT_STATUS_TONES[status] ?? "neutral";
 }
 
-export function describeAssignmentSourceType(sourceType: string): string {
-    return ASSIGNMENT_SOURCE_TYPE_LABELS[sourceType] ?? sourceType;
+const ASSIGNMENT_SOURCE_TYPE_LABELS_EN: Record<string, string> = {
+    training: "From a workshop",
+    manual: "Manual",
+    gap_detected: "From team results",
+};
+
+export function describeAssignmentSourceType(sourceType: string, text: InterfaceText = russianText): string {
+    const label = ASSIGNMENT_SOURCE_TYPE_LABELS_EN[sourceType];
+    return label ? text(ASSIGNMENT_SOURCE_TYPE_LABELS[sourceType as keyof typeof ASSIGNMENT_SOURCE_TYPE_LABELS], label) : sourceType;
 }
 
-export function describeProgressStatus(status: string): string {
-    return ASSIGNMENT_PROGRESS_STATUS_LABELS[status] ?? status;
+const ASSIGNMENT_PROGRESS_STATUS_LABELS_EN: Record<string, string> = {
+    not_started: "Not started",
+    in_progress: "In progress",
+    failed_threshold: "Below threshold",
+    completed: "Completed",
+};
+
+export function describeProgressStatus(status: string, text: InterfaceText = russianText): string {
+    const label = ASSIGNMENT_PROGRESS_STATUS_LABELS_EN[status];
+    return label ? text(ASSIGNMENT_PROGRESS_STATUS_LABELS[status as keyof typeof ASSIGNMENT_PROGRESS_STATUS_LABELS], label) : status;
 }
 
 export function progressStatusTone(status: string): ChipTone {
@@ -69,8 +92,15 @@ export const CONTENT_KIND_LABELS: Record<string, string> = {
     reference_material: "Теория",
 };
 
-export function describeContentKind(kind: string): string {
-    return CONTENT_KIND_LABELS[kind] ?? kind;
+const CONTENT_KIND_LABELS_EN: Record<string, string> = {
+    lesson_version: "Exercises",
+    dialog_scenario: "Conversation",
+    reference_material: "Theory",
+};
+
+export function describeContentKind(kind: string, text: InterfaceText = russianText): string {
+    const label = CONTENT_KIND_LABELS_EN[kind];
+    return label ? text(CONTENT_KIND_LABELS[kind as keyof typeof CONTENT_KIND_LABELS], label) : kind;
 }
 
 export const REMINDER_SCOPE_LABELS: Record<AssignmentReminderScope, string> = {
