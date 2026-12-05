@@ -13,7 +13,6 @@ import {
 import { getStageMeta } from "@/features/skills/constants/skill-stages";
 import { useSkillStages } from "@/features/skills/hooks/use-skill-tree";
 import { ImportPanel } from "@/features/admin/components/import-panel";
-import { SKILLS_TEMPLATE } from "@/features/admin/lib/import-templates";
 import { downloadJson, todayStamp } from "@/features/admin/lib/download-json";
 import { ErrorState } from "@/shared/components/error-state";
 
@@ -84,7 +83,7 @@ export default function AdminSkillsPage() {
             <ImportPanel
                 title="Import Skills"
                 description='JSON array: [{ iconicName, title, description, orderInTree, stage }]'
-                templateData={SKILLS_TEMPLATE}
+                getTemplate={fetchSkillsExport}
                 templateFilename="skills_template.json"
                 onImport={async ({ text }) => {
                     const file = new File([text], "import.json", { type: "application/json" });
@@ -107,7 +106,7 @@ export default function AdminSkillsPage() {
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 value={form.iconicName}
                                 onChange={(e) => setForm({ ...form, iconicName: e.target.value })}
-                                placeholder="e.g. cold-calling"
+                                placeholder="sales-basics"
                             />
                         </label>
                         <label className="block">

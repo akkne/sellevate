@@ -5,11 +5,9 @@ import { PathNavigation } from "./path-navigation";
 import { SkillCover } from "./skill-cover";
 import { useEffect, useRef, useState } from "react";
 import type { LessonSummary } from "@/features/exercise/hooks/use-lesson";
-import type { SkillTreeNode } from "@/features/skills/hooks/use-skill-tree";
 import { pathHref, type PathBlock } from "../path-blocks";
 import type { PathCopy } from "@/features/skills/constants/path-copy";
 import { Icon } from "@/shared/components/icon";
-import { ErrorState } from "@/shared/components/error-state";
 
 function lessonHref(id: string, exitPath?: string) {
     return exitPath ? `/session/${id}?${new URLSearchParams({ exit: exitPath })}` : `/session/${id}`;
@@ -55,27 +53,20 @@ function LessonRow({ lesson, index, next, copy, exitPath }: {
 }
 
 interface SkillLessonsProps {
-    skill: SkillTreeNode;
-    stage: string;
-    block?: PathBlock;
+    skillSlug: string;
+    block: PathBlock;
     blocks: PathBlock[];
-    data?: LessonSummary[];
-    isLoading: boolean;
-    isLoadingError: boolean;
-    refetch: () => void;
     copy: PathCopy;
 }
 
-export function SkillLessons({ skill, stage, block, blocks, data, isLoading, isLoadingError, refetch, copy }: SkillLessonsProps) {
-    const lessons = [...(data ?? [])].sort((a, b) => a.topicOrder - b.topicOrder || a.orderInTopic - b.orderInTopic);
+export function SkillLessons({ skillSlug, block, blocks, copy }: SkillLessonsProps) {
+    const lessons = [...(block.lessons ?? [])].sort((a, b) => a.orderInTopic - b.orderInTopic);
     const completed = lessons.filter(lesson => lesson.status === "completed");
-    const count = block || data ? lessons.length : skill.totalLessonCount;
-    const done = block || data ? completed.length : skill.completedLessonCount;
-    const pct = block && !data ? null : count > 0 ? Math.round(done / count * 100) : 0;
-    const accuracy = completed.length ? Math.round(completed.reduce((sum, l) => sum + l.bestScore, 0) / completed.length) : null;
-    const exitPath = block ? pathHref(skill.slug, block) : undefined;
-    const sectionLabel = block?.number ? copy.blockLessons : block ? copy.introLessons : copy.lessons;
-    const coverLabel = block?.number ? skill.title : block ? copy.intro : stage;
+    const count = lessons.length;
+    const done = completed.length;
+    const pct = count > 0 ? Math.round(done / count * 100) : 0;
+    const accuracy = done ? Math.round(completed.reduce((sum, lesson) => sum + lesson.bestScore, 0) / done) : null;
+    const exitPath = pathHref(skillSlug, block);
     const next = lessons.find((l) => l.status === "in_progress" || l.status === "available");
     const list = useRef<HTMLOListElement>(null);
     const [nextOffscreen, setNextOffscreen] = useState(false);
@@ -83,39 +74,27 @@ export function SkillLessons({ skill, stage, block, blocks, data, isLoading, isL
     useEffect(() => {
         const target = list.current?.querySelector<HTMLElement>('[data-next]');
         if (!target) return;
-        if (!block && target !== list.current?.querySelector("li") && target.getBoundingClientRect().top > window.innerHeight) {
-            target.scrollIntoView({ block: "center" });
-        }
         const observer = new IntersectionObserver(([entry]) => setNextOffscreen(!entry.isIntersecting));
         observer.observe(target);
         return () => observer.disconnect();
-    }, [block, next?.lessonId]);
+    }, [next?.lessonId]);
 
     return (
         <section className="min-w-0">
-            <PathNavigation skillSlug={skill.slug} blocks={blocks} selected={block} copy={copy} />
-            <SkillCover slug={skill.slug} blockNumber={block?.number} title={block?.title ?? skill.title} stage={coverLabel} progress={pct} progressLabel={copy.progress} heading="h2" />
-
-            {isLoadingError ? (
-                <ErrorState title={copy.lessonError} message={copy.retryHint} retryLabel={copy.retry} onRetry={() => refetch()} />
-            ) : isLoading ? (
-                <p role="status" className="py-10 text-center text-ink-3">{copy.loading}</p>
-            ) : (
-                <>
-                    <div className="mt-7 mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 sm:mt-9 sm:mb-5">
-                        <h2 className="text-[25px] font-semibold tracking-[-.035em] text-ink-heading sm:text-[30px]">{sectionLabel}</h2>
-                        <p className="text-sm text-ink-3">{copy.complete} <strong className="font-semibold text-ink-2">{done} / {count}</strong></p>
-                    </div>
-                    {count > 0 ? (
-                        <ol ref={list} aria-label={block?.title ?? sectionLabel} className="path-lessons-enter m-0 list-none p-0">
-                            {lessons.map((lesson, index) =>
-                                <LessonRow key={lesson.lessonId} lesson={lesson} index={index} next={next?.lessonId === lesson.lessonId} copy={copy} exitPath={exitPath} />
-                            )}
-                        </ol>
-                    ) : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-ink-3">{copy.noLessons}</p>}
-                    {accuracy !== null && <p className="mt-4 text-xs text-ink-3">{copy.accuracy} · {accuracy}%</p>}
-                </>
-            )}
+            <PathNavigation skillSlug={skillSlug} blocks={blocks} selected={block} copy={copy} />
+            <SkillCover blockNumber={block.number} title={block.title} stage={`${copy.block} ${block.number} / ${blocks.length}`} progress={pct} progressLabel={copy.progress} heading="h2" />
+            <div className="mt-7 mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 sm:mt-9 sm:mb-5">
+                <h2 className="text-[25px] font-semibold tracking-[-.035em] text-ink-heading sm:text-[30px]">{copy.blockLessons}</h2>
+                <p className="text-sm text-ink-3">{copy.complete} <strong className="font-semibold text-ink-2">{done} / {count}</strong></p>
+            </div>
+            {count > 0 ? (
+                <ol ref={list} aria-label={block.title} className="path-lessons-enter m-0 list-none p-0">
+                    {lessons.map((lesson, index) =>
+                        <LessonRow key={lesson.lessonId} lesson={lesson} index={index} next={next?.lessonId === lesson.lessonId} copy={copy} exitPath={exitPath} />
+                    )}
+                </ol>
+            ) : <p className="rounded-2xl border border-dashed border-line-strong px-5 py-8 text-center text-ink-3">{copy.noLessons}</p>}
+            {accuracy !== null && <p className="mt-4 text-xs text-ink-3">{copy.accuracy} · {accuracy}%</p>}
             {next && nextOffscreen && (
                 <Link href={lessonHref(next.lessonId, exitPath)} aria-label={`${copy.next} · ${next.title}`}
                     className="fixed right-4 bottom-[calc(82px+env(safe-area-inset-bottom))] z-30 inline-flex max-w-[calc(100%-2rem)] items-center gap-3 rounded-full bg-path-forest px-5 py-3 text-sm font-bold text-white shadow-lg focus-visible:outline-2 focus-visible:outline-primary md:right-8 md:bottom-6">

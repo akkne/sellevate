@@ -7,15 +7,13 @@ const blockArt: Record<number, string> = {
     3: "bg-[url('/skill-covers/contours.svg')] bg-size-[145%_150%] bg-right-bottom -scale-y-100 [mask-image:linear-gradient(to_right,transparent,black_20%)]",
     4: strata,
 };
-const skillArt = new Map([["customer-questions", moire], ["next-step", strata]]);
 
-export function CoverArtwork({ slug, blockNumber, className }: { slug?: string; blockNumber?: number | null; className: string }) {
-    const art = blockArt[blockNumber ?? 0] ?? skillArt.get(slug ?? "") ?? contours;
+export function CoverArtwork({ blockNumber, className }: { blockNumber?: number | null; className: string }) {
+    const art = blockArt[blockNumber ?? 0] ?? contours;
     return <div aria-hidden="true" className={`pointer-events-none absolute inset-y-0 right-0 -z-1 bg-no-repeat ${className} ${art}`} />;
 }
 
-export function SkillCover({ slug, blockNumber, title, stage, progress, progressLabel, heading: Heading }: {
-    slug: string;
+export function SkillCover({ blockNumber, title, stage, progress, progressLabel, heading: Heading }: {
     blockNumber?: number | null;
     title: string;
     stage: string;
@@ -25,7 +23,7 @@ export function SkillCover({ slug, blockNumber, title, stage, progress, progress
 }) {
     return (
         <header className="relative isolate overflow-hidden rounded-[24px] bg-path-forest text-white sm:rounded-[30px]">
-            <CoverArtwork slug={slug} blockNumber={blockNumber} className="path-cover-pattern w-[47%]" />
+            <CoverArtwork blockNumber={blockNumber} className="path-cover-pattern w-[47%]" />
             <div className="path-cover-copy relative flex min-h-[212px] flex-col items-start justify-between gap-6 p-6 sm:min-h-[255px] sm:px-9 sm:py-8 xl:min-h-[278px] xl:px-10">
                 {stage && <span className="inline-flex max-w-full items-center gap-2 text-xs font-semibold tracking-wide text-white/85">
                     <span className="size-2 shrink-0 rounded-full bg-primary" />{stage}

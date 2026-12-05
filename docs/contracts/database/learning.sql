@@ -69,6 +69,13 @@ CREATE TABLE "ContentGenerationJobs" (
 );
 
 
+CREATE TABLE "CourseIntroductions" (
+    "OrganizationId" uuid NOT NULL,
+    "UserId" uuid NOT NULL,
+    CONSTRAINT "PK_CourseIntroductions" PRIMARY KEY ("OrganizationId", "UserId")
+);
+
+
 CREATE TABLE "DailyQuotes" (
     "Id" uuid NOT NULL,
     "Date" date NOT NULL,
@@ -171,6 +178,7 @@ CREATE TABLE "ReferenceMaterials" (
 CREATE TABLE "Skills" (
     "Id" uuid NOT NULL,
     "OrganizationId" uuid,
+    "IsArchived" boolean NOT NULL DEFAULT FALSE,
     "IconicName" text NOT NULL,
     "OrderInTree" integer NOT NULL,
     "Title" text NOT NULL,
@@ -378,6 +386,7 @@ CREATE TABLE "Topics" (
     "Id" uuid NOT NULL,
     "OrganizationId" uuid,
     "SkillId" uuid NOT NULL,
+    "IsArchived" boolean NOT NULL DEFAULT FALSE,
     "IconicName" text NOT NULL,
     "OrderInSkill" integer NOT NULL,
     "Title" text NOT NULL,
@@ -413,10 +422,12 @@ CREATE TABLE "Lessons" (
     "ParentLessonId" uuid,
     "Slug" character varying(160) NOT NULL,
     "IsArchived" boolean NOT NULL DEFAULT FALSE,
+    "CoursePosition" integer,
     "TopicId" uuid NOT NULL,
     "OrderInTopic" integer NOT NULL,
     "Title" text NOT NULL,
     CONSTRAINT "PK_Lessons" PRIMARY KEY ("Id"),
+    CONSTRAINT "CK_Lessons_CoursePosition" CHECK ("CoursePosition" IS NULL OR ("OrganizationId" IS NULL AND "CoursePosition" BETWEEN 1 AND 20)),
     CONSTRAINT "FK_Lessons_Lessons_ParentLessonId" FOREIGN KEY ("ParentLessonId") REFERENCES "Lessons" ("Id") ON DELETE RESTRICT,
     CONSTRAINT "FK_Lessons_Topics_TopicId" FOREIGN KEY ("TopicId") REFERENCES "Topics" ("Id") ON DELETE CASCADE
 );
@@ -526,6 +537,9 @@ CREATE INDEX "IX_Exercises_OrganizationId_LessonId_OrderInLesson" ON "Exercises"
 
 
 CREATE UNIQUE INDEX "IX_ExerciseTypePrompts_ExerciseType" ON "ExerciseTypePrompts" ("ExerciseType");
+
+
+CREATE UNIQUE INDEX "IX_Lessons_CoursePosition" ON "Lessons" ("CoursePosition") WHERE "CoursePosition" IS NOT NULL;
 
 
 CREATE UNIQUE INDEX "IX_Lessons_OrganizationId_Slug" ON "Lessons" ("OrganizationId", "Slug");

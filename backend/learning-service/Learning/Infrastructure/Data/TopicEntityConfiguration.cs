@@ -16,6 +16,7 @@ public sealed class TopicEntityConfiguration : IEntityTypeConfiguration<Topic>
         builder.ToTable("Topics");
         builder.HasKey(topic => topic.Id);
         builder.Property(topic => topic.OrganizationId);
+        builder.Property(topic => topic.IsArchived).HasDefaultValue(false);
         builder.Property(topic => topic.IconicName).IsRequired();
         builder.Property(topic => topic.Title).IsRequired();
 

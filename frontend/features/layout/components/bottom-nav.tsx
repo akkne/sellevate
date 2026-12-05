@@ -17,6 +17,7 @@ export function BottomNav() {
                     <Link
                         key={navItem.href}
                         href={navItem.href}
+                        aria-label={navItem.label}
                         aria-current={isActive ? "page" : undefined}
                         className={isActive ? "active" : undefined}
                     >
@@ -24,7 +25,7 @@ export function BottomNav() {
                             name={navItem.icon}
                             size="md"
                         />
-                        <span>{navItem.label}</span>
+                        <span>{navItem.shortLabel ?? navItem.label}</span>
                     </Link>
                 );
             })}

@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { ImportPanel } from "@/features/admin/components/import-panel";
-import { BUNDLE_TEMPLATE } from "@/features/admin/lib/import-templates";
 import { useImportBundle, fetchBundleExport } from "@/features/admin/hooks/use-admin";
 import { downloadJson, todayStamp } from "@/features/admin/lib/download-json";
 import {
@@ -121,7 +120,7 @@ export default function AdminBundleImportPage() {
             <ImportPanel
                 title="Import full skill tree"
                 description='JSON: { "skills": [{ ..., "topics": [{ ..., "lessons": [{ ..., "exercises": [...] }] }] }] }'
-                templateData={BUNDLE_TEMPLATE}
+                getTemplate={fetchBundleExport}
                 templateFilename="content_bundle_template.json"
                 validate={validateBundle}
                 onImport={async ({ text }) => {

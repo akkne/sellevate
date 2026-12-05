@@ -8,7 +8,7 @@
 | company | 5 | [EF Core](../backend/company-service/Company/Infrastructure/Data) | [DDL](contracts/database/company.sql) |
 | gamification | 14 | [EF Core](../backend/gamification-service/Gamification/Infrastructure/Data) | [DDL](contracts/database/gamification.sql) |
 | identity | 11 | [EF Core](../backend/identity-service/Identity/Infrastructure/Data) | [DDL](contracts/database/identity.sql) |
-| learning | 30 | [EF Core](../backend/learning-service/Learning/Infrastructure/Data) | [DDL](contracts/database/learning.sql) |
+| learning | 31 | [EF Core](../backend/learning-service/Learning/Infrastructure/Data) | [DDL](contracts/database/learning.sql) |
 | organization | 3 | [EF Core](../backend/organization-service/Organization/Infrastructure/Data) | [DDL](contracts/database/organization.sql) |
 | social | 8 | [EF Core](../backend/social-service/Social/Infrastructure/Data) | [DDL](contracts/database/social.sql) |
 
@@ -52,3 +52,5 @@ AI хранит общий расход времени аудиозвонков 
 Заявки по точному нику между командами и личными кабинетами используют ту же выделенную область Social. [Решение о заявках между командами](decisions/0069-cross-team-friends.md).
 
 В Redis запись входящего уведомления может содержать `inboxSubject` с именем отправителя или названием домашнего задания. При новом сообщении сервис атомарно заменяет предыдущую запись той же переписки в списке получателя. Старые записи без идентификатора чата группируются по сохранённому имени отправителя при чтении.
+
+В Learning глобальные уроки курса занимают уникальные позиции `Lessons.CoursePosition` от 1 до 20. Архивные темы, навыки и уроки сохраняют связи с историей. Ключ `CourseIntroductions` состоит из организации и пользователя. Запись означает, что ученик подтвердил введение.

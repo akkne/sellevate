@@ -1490,27 +1490,6 @@ a.assignment-item:hover { border-color: var(--primary); background: var(--primar
   }
 }
 
-/* lesson path serpentine (kept for LessonPath component used in other contexts) */
-.lesson-path { display: flex; flex-direction: column; gap: 8px; position: relative; max-width: 680px; margin: 0 auto; }
-.lp-scroll { max-height: 640px; overflow-y: auto; padding: 30px 24px 40px; }
-.lp-row { display: flex; padding: 0 30px; }
-.lp-node-wrap { position: relative; display: flex; align-items: center; gap: 16px; }
-.lp-row.right .lp-node-wrap { flex-direction: row-reverse; }
-.lp-row.right .lp-meta { text-align: right; align-items: flex-end; }
-.lp-node { width: 72px; height: 72px; border-radius: 50%; border: none; display: grid; place-items: center; transition: transform var(--transition); flex: none; cursor: pointer; padding: 0; }
-.lp-node:hover { transform: scale(1.06); }
-.lp-node.locked { cursor: default; }
-.lp-node.locked:hover { transform: none; }
-.lp-pulse { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 72px; height: 72px; border-radius: 50%; background: var(--primary); opacity: 0.25; animation: lpPulse 2s ease-out infinite; pointer-events: none; }
-.lp-row.right .lp-pulse { left: auto; right: 0; }
-@keyframes lpPulse { 0% { transform: translateY(-50%) scale(1); opacity: 0.3; } 70%, 100% { transform: translateY(-50%) scale(1.7); opacity: 0; } }
-.lp-meta { display: flex; flex-direction: column; gap: 2px; }
-.lp-type { font-family: var(--font-ui); font-size: 10px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink-4); font-weight: 700; }
-.lp-title { font-weight: 700; font-size: 16px; }
-.lp-trophy { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 16px; color: var(--ink-4); }
-.lp-trophy .ic { width: 72px; height: 72px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; border: 2px dashed var(--line-2); }
-.lp-trophy span { font-family: var(--font-ui); font-size: 11px; letter-spacing: 0.03em; text-transform: uppercase; font-weight: 700; }
-
 /* old skill-band classes (kept for other pages that may reference them) */
 .skill-band { display: flex; align-items: center; justify-content: space-between; gap: 18px 32px; flex-wrap: wrap; }
 .skill-band.stacked { flex-direction: column; align-items: stretch; gap: 16px; }
@@ -3633,10 +3612,6 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
   .voice-cta { min-width: 0; width: 100%; }
 
   /* lesson path: narrower nodes, less side padding, no inner scroll cap */
-  .lp-scroll { padding: 20px 8px 32px; max-height: none; }
-  .lp-row { padding: 0 6px; }
-  .lp-node, .lp-pulse { width: 60px; height: 60px; }
-  .lp-title { font-size: 15px; }
 
   /* modals: near-fullscreen feel */
   .modal-overlay { padding: 12px; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
