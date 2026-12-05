@@ -66,11 +66,14 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
             onClick={onClose}
         >
             <div
-                className="w-full max-w-lg max-h-[min(90dvh,100%)] overflow-y-auto rounded-xl bg-bg-1 p-6 shadow-xl"
+                role="dialog"
+                aria-modal="true"
+                aria-label={t.userSettings}
+                className="w-full max-w-lg max-h-[min(90dvh,100%)] overflow-y-auto rounded-xl bg-surface p-6 text-ink shadow-xl"
                 onClick={(e) => e.stopPropagation()}
             >
                 {isLoading || !user ? (
-                    <p className="text-sm text-ink-3">Loading...</p>
+                    <p role="status" className="text-sm text-ink-3">{t.loading}</p>
                 ) : (
                     <>
                         <div className="mb-5 flex items-start gap-4">
@@ -84,7 +87,7 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                                 <h2 className="truncate text-lg font-bold text-ink">
                                     {user.displayName}
                                     {isSelf && (
-                                        <span className="ml-1 text-xs text-ink-4">(you)</span>
+                                        <span className="ml-1 text-xs text-ink-4">({t.you})</span>
                                     )}
                                 </h2>
                                 <p className="truncate text-sm text-ink-3">{user.email}</p>
@@ -99,14 +102,14 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                                                 : "bg-bg-2 text-ink-3"
                                         }`}
                                     >
-                                        {user.isEmailVerified ? "Email verified" : "Email unverified"}
+                                        {user.isEmailVerified ? t.emailVerified : t.emailUnverified}
                                     </span>
                                 </div>
                             </div>
                             <button
                                 onClick={onClose}
                                 className="text-ink-3 hover:text-ink"
-                                aria-label="Close"
+                                aria-label={t.close}
                             >
                                 ✕
                             </button>
@@ -116,12 +119,12 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
 
                         {/* Photo moderation */}
                         <section className="mb-5">
-                            <h3 className="mb-1.5 text-xs font-medium text-ink-3">Photo</h3>
+                            <h3 className="mb-1.5 text-xs font-medium text-ink-3">{t.photo}</h3>
                             {!canManageUser ? (
                                 <p className="text-xs text-ink-4">
                                     {user.hasCustomAvatar
-                                        ? "Using a custom photo."
-                                        : "Using a default avatar."}
+                                        ? t.customPhoto
+                                        : t.defaultAvatar}
                                 </p>
                             ) : user.hasCustomAvatar ? (
                                 <button
@@ -134,23 +137,24 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                                     className="rounded border border-bad/40 px-3 py-1.5 text-xs text-bad hover:bg-bad-soft disabled:opacity-50"
                                 >
                                     {deleteAvatar.isPending
-                                        ? "Removing..."
-                                        : "Remove photo (reset to default)"}
+                                        ? t.removingPhoto
+                                        : t.removePhoto}
                                 </button>
                             ) : (
-                                <p className="text-xs text-ink-4">Using a default avatar.</p>
+                                <p className="text-xs text-ink-4">{t.defaultAvatar}</p>
                             )}
                         </section>
 
                         {/* Display name */}
                         <section className="mb-5">
-                            <h3 className="mb-1.5 text-xs font-medium text-ink-3">Display name</h3>
+                            <h3 className="mb-1.5 text-xs font-medium text-ink-3">{t.displayName}</h3>
                             {!canManageUser ? (
                                 <p className="text-sm text-ink">{user.displayName}</p>
                             ) : (
                             <>
                             <div className="flex gap-2">
                                 <input
+                                    aria-label={t.displayName}
                                     value={displayName}
                                     onChange={(e) => setDisplayName(e.target.value)}
                                     maxLength={50}
@@ -161,14 +165,14 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                                         updateUser.mutate({ id: user.id, displayName: trimmedName })
                                     }
                                     disabled={!nameValid || !nameChanged || updateUser.isPending}
-                                    className="rounded bg-indigo px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                                    className="rounded bg-primary px-3 py-1.5 text-xs font-medium text-on-primary disabled:opacity-50"
                                 >
-                                    {updateUser.isPending ? "Saving..." : "Save"}
+                                    {updateUser.isPending ? t.saving : t.saveName}
                                 </button>
                             </div>
                             {!nameValid && (
                                 <p className="mt-1 text-xs text-bad">
-                                    Must be 2–50 characters.
+                                    {t.invalidDisplayName}
                                 </p>
                             )}
                             </>
@@ -182,10 +186,11 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                                 <p className="text-sm text-ink">{user.role}</p>
                             ) : isSelf ? (
                                 <p className="text-xs text-ink-4">
-                                    You cannot change your own role.
+                                    {t.ownRole}
                                 </p>
                             ) : (
                                 <select
+                                    aria-label={t.platformRole}
                                     value={user.role}
                                     disabled={changeRole.isPending}
                                     onChange={(e) =>
@@ -211,16 +216,16 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                           * progress lives on the org dashboard (/org), which reads learning-service.
                           */}
                         <section className="mb-2">
-                            <h3 className="mb-2 text-xs font-medium text-ink-3">Account</h3>
+                            <h3 className="mb-2 text-xs font-medium text-ink-3">{t.account}</h3>
                             <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
                                 <Stat
-                                    label="Registered"
+                                    label={t.registered}
                                     value={new Date(user.createdAt).toLocaleDateString()}
                                 />
                             </div>
                             {user.persona && (
                                 <p className="mt-3 text-xs text-ink-3">
-                                    <span className="text-ink-4">Persona:</span> {user.persona}
+                                    <span className="text-ink-4">{t.persona}:</span> {user.persona}
                                 </p>
                             )}
                         </section>
