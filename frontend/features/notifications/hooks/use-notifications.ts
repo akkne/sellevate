@@ -78,7 +78,7 @@ export function useMarkNotificationAsRead() {
 
     return useMutation({
         mutationFn: (notificationId: string) =>
-            apiClient.put<void>(`/notifications/${notificationId}/read`, {}),
+            apiClient.put<void>(`/notifications/${notificationId}/read`, {}, { keepalive: true }),
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_LIST_QUERY_KEY });
             queryClient.invalidateQueries({ queryKey: NOTIFICATIONS_UNREAD_COUNT_QUERY_KEY });

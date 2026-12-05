@@ -51,11 +51,15 @@ describe("notification destinations", () => {
     it.each([["ru", "Новое сообщение"], ["en", "New message"]])("renders the entire notification as a named link in %s", (locale, title) => {
         vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
         const read = vi.fn();
-        render(<NotificationCard notification={chat} onRead={read} onNavigate={vi.fn()} />);
+        const close = vi.fn();
+        render(<NotificationCard notification={chat} onRead={read} onNavigate={close} />);
         const link = screen.getByRole("link", { name: new RegExp(`${title}.*Alex`) });
         expect(link).toHaveAttribute("href", "/inbox/messages?conversation=chat-1");
         fireEvent.click(link, { ctrlKey: true });
         expect(read).toHaveBeenCalledWith(chat);
+        expect(close).not.toHaveBeenCalled();
+        fireEvent.click(link);
+        expect(close).toHaveBeenCalledOnce();
     });
 
     it("resolves a legacy sender only when the conversation is unique", () => {

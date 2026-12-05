@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useNotificationCopy } from "@/features/notifications/hooks/use-notification-copy";
 import { notificationHref } from "@/features/notifications/notification-href";
 import { Icon } from "@/shared/components/icon";
@@ -54,9 +53,12 @@ export function NotificationCard({ notification, onRead, onNavigate }: Notificat
 
     if (href) {
         return (
-            <Link href={href} prefetch={false} onClick={() => onRead(notification)} onNavigate={onNavigate} className={rowClass}>
+            <a href={href} className={rowClass} onClick={event => {
+                onRead(notification);
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onNavigate();
+            }} onAuxClick={event => { if (event.button === 1) onRead(notification); }}>
                 {content}
-            </Link>
+            </a>
         );
     }
 
