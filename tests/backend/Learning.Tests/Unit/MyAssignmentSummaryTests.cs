@@ -20,7 +20,12 @@ public sealed class MyAssignmentSummaryTests
         db.Assignments.Add(new Assignment { Id = id, Title = "Opening the call", Status = status });
         db.AssignmentProgressRecords.Add(new AssignmentProgress
         {
-            Id = Guid.NewGuid(), AssignmentId = id, UserId = user, Status = progressStatus, AttemptCount = 2, BestScore = 90,
+            Id = Guid.NewGuid(),
+            AssignmentId = id,
+            UserId = user,
+            Status = progressStatus,
+            AttemptCount = 2,
+            BestScore = 90,
         });
         await db.SaveChangesAsync();
 

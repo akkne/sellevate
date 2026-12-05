@@ -30,6 +30,7 @@ type IconName =
     | "target"
     | "heart"
     | "book"
+    | "lightbulb"
     | "message"
     | "team"
     | "users"
@@ -140,6 +141,13 @@ export function Icon({
                 <svg {...svgProps}>
                     <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2V5z" />
                     <path d="M4 19a2 2 0 0 0 2 2h12" />
+                </svg>
+            );
+        case "lightbulb":
+            return (
+                <svg {...svgProps}>
+                    <path d="M9 18c0-1.6-.7-2.7-2-4a7 7 0 1 1 10 0c-1.3 1.3-2 2.4-2 4z" />
+                    <path d="M10 9l2 2 2-2M12 11v7M10 21h4" />
                 </svg>
             );
         case "message":
@@ -422,6 +430,7 @@ export const ICON_NAMES = {
     target: "target",
     heart: "heart",
     book: "book",
+    lightbulb: "lightbulb",
     message: "message",
     users: "users",
     user: "user",
