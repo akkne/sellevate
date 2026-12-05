@@ -16,6 +16,9 @@ namespace Sellevate.Learning.Features.Assignments.Services.Abstract;
 /// </summary>
 public interface IMyAssignmentService
 {
+    /// <summary>Returns the personal summary when the caller received this assignment in the current organization.</summary>
+    Task<MyAssignmentSummaryDto?> GetSummaryForUserAsync(Guid userId, Guid assignmentId, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// The caller's own unfinished assignments, soonest deadline first. Never takes a user id from
     /// the request: the caller is the token, the same rule <c>ProgramController</c> follows.

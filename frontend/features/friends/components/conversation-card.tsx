@@ -6,6 +6,7 @@ import { GeoAvatar } from "@/shared/components/geo-avatar";
 import type { ChatConversationSummary } from "@/features/friends/hooks/use-chat";
 
 interface ConversationCardProps {
+    href?: string;
     conversation: ChatConversationSummary;
     isActive?: boolean;
     onSelect?: (conversationId: string) => void;
@@ -24,7 +25,7 @@ function formatConversationTime(dateString: string | null, locale: string): stri
     return date.toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 
-export function ConversationCard({ conversation, isActive, onSelect }: ConversationCardProps) {
+export function ConversationCard({ conversation, isActive, onSelect, href }: ConversationCardProps) {
     const locale = useFriendCopy().locale;
     const activeClasses = isActive
         ? "bg-ink text-bg border-ink"
@@ -75,7 +76,7 @@ export function ConversationCard({ conversation, isActive, onSelect }: Conversat
 
     return (
         <Link
-            href={`/friends/chat/${conversation.conversationId}`}
+            href={href ?? `/friends/chat/${conversation.conversationId}`}
             className={shared}
             style={shadow}
         >

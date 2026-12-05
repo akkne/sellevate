@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { apiClient } from "@/shared/api/api-client";
+import { ApiError, apiClient } from "@/shared/api/api-client";
 import type {
     AssignmentCompletionRule,
     AssignmentContentKind,
@@ -41,6 +41,30 @@ export interface ActiveAssignment {
     attemptCount: number;
     firstOpenedAt: string | null;
     completedAt: string | null;
+}
+
+interface MyAssignmentSummary {
+    title: string;
+    goal: string | null;
+    assignmentStatus: "active" | "closed";
+    progressStatus: AssignmentProgressStatus;
+    opensAt: string | null;
+    attemptCount: number;
+    bestScore: number | null;
+}
+
+export function useMyAssignmentSummary(id: string) {
+    return useQuery({
+        queryKey: ["assignments", "summary", id],
+        queryFn: async () => {
+            try {
+                return await apiClient.get<MyAssignmentSummary>(`/assignments/${encodeURIComponent(id)}/summary`);
+            } catch (error) {
+                if (error instanceof ApiError && error.status === 404) return null;
+                throw error;
+            }
+        },
+    });
 }
 
 /**

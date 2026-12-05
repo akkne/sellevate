@@ -1,16 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useNotificationCopy } from "@/features/notifications/hooks/use-notification-copy";
+import { notificationHref } from "@/features/notifications/notification-href";
 import { Icon } from "@/shared/components/icon";
 import type { NotificationData } from "@/features/notifications/hooks/use-notifications";
 import { formatRelativeTimestamp, getNotificationVisualMeta } from "@/features/notifications/constants/notification-meta";
 
 interface NotificationCardProps {
     notification: NotificationData;
-    onActivate: (notification: NotificationData) => void;
+    onRead: (notification: NotificationData) => void;
+    onNavigate: () => void;
 }
 
-export function NotificationCard({ notification, onActivate }: NotificationCardProps) {
+export function NotificationCard({ notification, onRead, onNavigate }: NotificationCardProps) {
     const t = useNotificationCopy();
     const visualMeta = getNotificationVisualMeta(notification.notificationType);
     const isUnread = !notification.isRead;
@@ -18,16 +21,10 @@ export function NotificationCard({ notification, onActivate }: NotificationCardP
     const isChat = notification.notificationType === "ChatMessageReceived";
     const title = isChat ? t.message : notification.notificationType === "AssignmentIssued" ? t.homework : notification.title;
 
-    return (
-        <button
-            type="button"
-            onClick={() => onActivate(notification)}
-            className={`w-full text-left px-4 py-3 flex items-start gap-3 transition-colors ${
-                isUnread
-                    ? "bg-indigo-soft/40 hover:bg-indigo-soft/60"
-                    : "bg-surface hover:bg-bg-2"
-            } border-b border-line`}
-        >
+    const href = notificationHref(notification);
+    const rowClass = `flex w-full cursor-pointer items-start gap-3 border-b border-line px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${isUnread ? "bg-indigo-soft/40 hover:bg-indigo-soft/60" : "bg-surface hover:bg-bg-2"}`;
+    const content = (
+        <>
             <span
                 className={`flex-shrink-0 w-9 h-9 rounded-full bg-bg-2 flex items-center justify-center ${visualMeta.iconColorClassName}`}
             >
@@ -42,7 +39,7 @@ export function NotificationCard({ notification, onActivate }: NotificationCardP
                         {formatRelativeTimestamp(notification.createdAt, t.locale, t.justNow)}
                     </span>
                 </span>
-                <span className="block text-xs text-ink-3 mt-0.5 line-clamp-2">
+                <span className="mt-0.5 line-clamp-2 text-xs text-ink-3">
                     {isChat && notification.body ? t.from(notification.body) : notification.body}
                 </span>
             </span>
@@ -52,6 +49,21 @@ export function NotificationCard({ notification, onActivate }: NotificationCardP
                     className="flex-shrink-0 mt-1.5 w-2 h-2 rounded-full bg-ink"
                 />
             )}
-        </button>
+        </>
+    );
+
+    if (href) {
+        return (
+            <Link href={href} prefetch={false} onClick={() => onRead(notification)} onNavigate={onNavigate} className={rowClass}>
+                {content}
+            </Link>
+        );
+    }
+
+    return (
+        <details onToggle={event => { if (event.currentTarget.open) onRead(notification); }}>
+            <summary className={rowClass}>{content}</summary>
+            <p className="whitespace-pre-wrap px-4 py-3 text-sm text-ink">{notification.body}</p>
+        </details>
     );
 }

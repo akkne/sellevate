@@ -8,7 +8,16 @@ export type NotificationTypeKey =
     | "FriendRequestReceived"
     | "FriendRequestAccepted"
     | "ChatMessageReceived"
-    | "AssignmentIssued";
+    | "AssignmentIssued"
+    | "AssignmentDeadlineApproaching"
+    | "AssignmentReminder"
+    | "AssignmentDeadlineDigest"
+    | "DialogReviewCommented"
+    | "DialogReviewResolved"
+    | "DialogReviewDisputed"
+    | "DiscussReplyReceived"
+    | "CompanyFollowUpDue"
+    | "UserWelcome";
 
 /**
  * Notification types the product no longer has. The notification service can still hold older

@@ -80,7 +80,7 @@ export function useUserSearch(query: string) {
 export function usePublicProfile(userId: string) {
     return useQuery({
         queryKey: ["publicProfile", userId],
-        queryFn: () => apiClient.get<PublicProfile>(`/friends/profile/${userId}`),
+        queryFn: () => apiClient.get<PublicProfile>(`/friends/profile/${encodeURIComponent(userId)}`),
         enabled: !!userId,
     });
 }
