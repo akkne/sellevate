@@ -1,5 +1,9 @@
 "use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { useNotificationCopy } from "@/features/notifications/hooks/use-notification-copy";
 import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/button";
 import { Skeleton, ErrorState } from "@/shared/components";
@@ -26,13 +30,21 @@ import {
  * </p>
  */
 export default function DialogReviewsPage() {
+    return <Suspense><DialogReviews /></Suspense>;
+}
+
+function DialogReviews() {
     const { data: notes, isLoading, error, refetch } = useDialogReviews();
+    const requestedId = useSearchParams().get("note");
+    const visibleNotes = requestedId ? notes?.filter(note => note.id === requestedId) : notes;
+    const t = useNotificationCopy();
 
     return (
         <div className="page">
             <div className="container">
                 <div className="col" style={{ gap: 4, paddingBottom: 20 }}>
                     <h1 className="screen-title">Разбор разговоров</h1>
+                    {requestedId && <Link href="/dialog-reviews" className="w-fit font-semibold underline">{t.allReviews}</Link>}
                     <p style={{ color: "var(--ink-3)", fontSize: 14 }}>
                         Комментарии руководителя к вашим звонкам и судьба оспоренных оценок
                     </p>
@@ -54,7 +66,8 @@ export default function DialogReviewsPage() {
                     />
                 )}
 
-                {notes && notes.length === 0 && (
+                {requestedId && visibleNotes?.length === 0 && <p role="status">{t.reviewUnavailable}</p>}
+                {!requestedId && notes && notes.length === 0 && (
                     <div className="empty" style={{ paddingTop: 60 }}>
                         <div className="ic">
                             <Icon name="forum" size="lg" />
@@ -69,9 +82,9 @@ export default function DialogReviewsPage() {
                     </div>
                 )}
 
-                {notes && notes.length > 0 && (
+                {visibleNotes && visibleNotes.length > 0 && (
                     <div className="col" style={{ gap: 12 }}>
-                        {notes.map((note) => (
+                        {visibleNotes.map((note) => (
                             <ReviewCard key={note.id} note={note} />
                         ))}
                     </div>

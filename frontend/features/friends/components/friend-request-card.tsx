@@ -20,9 +20,10 @@ const PERSONA_LABELS: Record<string, string> = {
 
 interface FriendRequestCardProps {
     request: FriendRequest;
+    profileHref?: string;
 }
 
-export function FriendRequestCard({ request }: FriendRequestCardProps) {
+export function FriendRequestCard({ request, profileHref = `/friends/${request.userId}` }: FriendRequestCardProps) {
     const t = useFriendCopy();
     const acceptMutation = useAcceptFriendRequest();
     const declineMutation = useDeclineFriendRequest();
@@ -38,7 +39,7 @@ export function FriendRequestCard({ request }: FriendRequestCardProps) {
         <div className="frd-req-card">
             {/* Gradient avatar */}
             <Link
-                href={`/friends/${request.userId}`}
+                href={profileHref}
                 style={{ flexShrink: 0 }}
                 aria-label={request.displayName}
             >
@@ -48,7 +49,7 @@ export function FriendRequestCard({ request }: FriendRequestCardProps) {
             {/* Name + sub label */}
             <div className="frd-req-meta">
                 <Link
-                    href={`/friends/${request.userId}`}
+                    href={profileHref}
                     style={{ textDecoration: "none", color: "inherit" }}
                 >
                     <p className="frd-req-name">{request.displayName}</p>

@@ -1,7 +1,6 @@
 "use client";
 
 import { useNotificationCopy } from "@/features/notifications/hooks/use-notification-copy";
-import { useRouter } from "next/navigation";
 import {
     useMarkAllNotificationsAsRead,
     useMarkNotificationAsRead,
@@ -17,7 +16,6 @@ interface NotificationPanelProps {
 
 export function NotificationPanel({ isOpen, onRequestClose }: NotificationPanelProps) {
     const t = useNotificationCopy();
-    const router = useRouter();
     const { data: notifications, isLoading, isError } = useNotifications(isOpen);
     const markAsReadMutation = useMarkNotificationAsRead();
     const markAllAsReadMutation = useMarkAllNotificationsAsRead();
@@ -26,13 +24,9 @@ export function NotificationPanel({ isOpen, onRequestClose }: NotificationPanelP
 
     const hasUnread = (notifications ?? []).some((notification) => !notification.isRead);
 
-    function handleActivateNotification(notification: NotificationData) {
+    function handleReadNotification(notification: NotificationData) {
         if (!notification.isRead) {
             markAsReadMutation.mutate(notification.id);
-        }
-        onRequestClose();
-        if (notification.actionUrl) {
-            router.push(notification.actionUrl);
         }
     }
 
@@ -44,7 +38,7 @@ export function NotificationPanel({ isOpen, onRequestClose }: NotificationPanelP
         <>
             <div
                 aria-hidden
-                className="fixed inset-0 z-40 md:hidden bg-black/30"
+                className="fixed inset-0 z-40 bg-black/30 in-[.rail]:hidden"
                 onClick={onRequestClose}
             />
             {/* `top` must include the safe-area inset: the mobile topbar is
@@ -53,7 +47,7 @@ export function NotificationPanel({ isOpen, onRequestClose }: NotificationPanelP
             <div
                 role="dialog"
                 aria-label={t.title}
-                className="fixed top-[calc(56px+env(safe-area-inset-top))] right-0 left-0 md:absolute md:top-auto md:bottom-0 md:left-full md:right-auto md:ml-3 md:w-96 z-50 bg-surface border border-line rounded-[var(--r-md)] md:rounded-[var(--r-lg)] shadow-lg overflow-hidden max-h-[calc(100dvh-150px)] md:max-h-[80dvh] flex flex-col"
+                className="fixed inset-x-0 top-[calc(56px+env(safe-area-inset-top))] z-50 flex max-h-[calc(100dvh-150px)] flex-col overflow-hidden rounded-[var(--r-md)] border border-line bg-surface shadow-lg in-[.rail]:absolute in-[.rail]:inset-x-auto in-[.rail]:top-auto in-[.rail]:bottom-0 in-[.rail]:left-full in-[.rail]:ml-3 in-[.rail]:max-h-[80dvh] in-[.rail]:w-96 in-[.rail]:rounded-[var(--r-lg)]"
             >
                 <header className="flex items-center justify-between gap-2 px-4 py-2 border-b border-line bg-bg-2">
                     <h2 className="text-sm font-semibold text-ink">{t.title}</h2>
@@ -87,7 +81,8 @@ export function NotificationPanel({ isOpen, onRequestClose }: NotificationPanelP
                         <NotificationCard
                             key={notification.id}
                             notification={notification}
-                            onActivate={handleActivateNotification}
+                            onRead={handleReadNotification}
+                            onNavigate={onRequestClose}
                         />
                     ))}
                 </div>

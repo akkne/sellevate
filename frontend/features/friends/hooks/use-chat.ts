@@ -50,7 +50,7 @@ export function useCreateConversation() {
 export function useChatMessages(conversationId: string) {
     return useQuery({
         queryKey: ["chatMessages", conversationId],
-        queryFn: () => apiClient.get<ChatMessageData[]>(`/chat/conversations/${conversationId}/messages`),
+        queryFn: () => apiClient.get<ChatMessageData[]>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`),
         enabled: !!conversationId,
         refetchInterval: TimingConstants.chatRefetchIntervalMs,
     });
@@ -62,7 +62,7 @@ export function useSendChatMessage() {
 
     return useMutation({
         mutationFn: ({ conversationId, content }: { conversationId: string; content: string }) =>
-            apiClient.post<ChatMessageData>(`/chat/conversations/${conversationId}/messages`, { content }),
+            apiClient.post<ChatMessageData>(`/chat/conversations/${encodeURIComponent(conversationId)}/messages`, { content }),
         onSuccess: (_data, variables) => {
             queryClient.invalidateQueries({ queryKey: ["chatMessages", variables.conversationId] });
             queryClient.invalidateQueries({ queryKey: ["chatConversations"] });

@@ -22,6 +22,13 @@ import {
     useUploadReplyPhotos,
 } from "@/features/discuss/hooks/use-discuss";
 
+function focusLinkedReply(element: HTMLElement | null) {
+    if (element && window.location.hash === `#${element.id}`) {
+        element.focus({ preventScroll: true });
+        element.scrollIntoView({ block: "center" });
+    }
+}
+
 export default function ThreadDetailPage({ params }: { params: Promise<{ threadId: string }> }) {
     const { threadId } = use(params);
     const { authenticatedUser } = useAuthStore();
@@ -175,7 +182,10 @@ export default function ThreadDetailPage({ params }: { params: Promise<{ threadI
                     {thread.replies.map((reply) => (
                         <article
                             key={reply.id}
-                            className={`dsc-reply${reply.isAccepted ? " accepted" : ""}`}
+                            id={`reply-${reply.id}`}
+                            ref={focusLinkedReply}
+                            tabIndex={-1}
+                            className={`dsc-reply scroll-mt-20 target:outline-2 target:outline-primary${reply.isAccepted ? " accepted" : ""}`}
                         >
                             {/* Upvote */}
                             <div className="dsc-reply-vote">

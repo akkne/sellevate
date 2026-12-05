@@ -1,5 +1,6 @@
+import { Suspense } from "react";
 import { TeamDashboard } from "@/features/team/components/team-dashboard";
 
 export default function HomeworkPage() {
-    return <TeamDashboard homework />;
+    return <Suspense><TeamDashboard homework /></Suspense>;
 }

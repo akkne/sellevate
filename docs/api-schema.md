@@ -53,7 +53,7 @@ Prometheus считывает метрики шлюза через отдель�
 
 Для поиска за пределами команды или личного каталога передайте полный `@ник` в `GET /friends/search`. Для такой заявки `POST /friends/requests` принимает `addresseeId` и `nickname` с точным `@ником`. После принятия оба участника открывают диалог через `POST /chat/conversations`.
 
-В `GET /notifications` и `GET /notifications/unread-count` сообщения одной переписки учитываются по последнему уведомлению. У `ChatMessageReceived` поле `body` содержит имя отправителя, у `AssignmentIssued` — название задания. Ссылка выданного задания открывает `/team/homework`.
+В `GET /notifications` и `GET /notifications/unread-count` сообщения одной переписки учитываются по последнему уведомлению. У `ChatMessageReceived` поле `body` содержит имя отправителя, у `AssignmentIssued` — название задания. Интерфейс использует `notificationType`, `relatedEntityId` и сохранённый `actionUrl`, чтобы открыть объект. Уведомление о выдаче задания с идентификатором ведёт на `/team/homework?assignment={id}`.
 
 Если AI вернул неполную или некорректную оценку, `POST /exercises/{exerciseId}/submit` отвечает HTTP 503. Ученик может повторить отправку с тем же ответом. При отказе запись попытки и прогресса пропускается.
 

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
 import { describeCompletionRule, useActiveAssignments, type ActiveAssignment } from "@/features/assignments/hooks/use-assignments";
 import { assignmentItemHref } from "@/features/assignments/utils/item-link";
@@ -47,12 +49,18 @@ function HomeworkCard({ assignment, updatedAt }: { assignment: ActiveAssignment;
 export function EmployeeWork() {
     const t = useTeamCopy();
     const work = useActiveAssignments();
-    const assignments = work.isFetchedAfterMount ? work.data : undefined;
+    const requestedId = useSearchParams().get("assignment");
+    const active = work.isFetchedAfterMount ? work.data : undefined;
+    const assignments = requestedId ? active?.filter(item => item.id === requestedId) : active;
     return (
         <section className="min-w-0">
-            <h2 className="team-heading mb-4">{t.homework}</h2>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <h2 className="team-heading">{t.homework}</h2>
+                {requestedId && <Link href="/team/homework" className="font-semibold text-team-ink underline">{t.allAssignments}</Link>}
+            </div>
             <TeamQueryState loading={work.isPending || (!work.isFetchedAfterMount && work.isFetching)} failed={work.isError} retry={() => void work.refetch()} />
-            {assignments?.length === 0 && (
+            {requestedId && assignments?.length === 0 && <p role="status">{t.assignmentUnavailable}</p>}
+            {!requestedId && assignments?.length === 0 && (
                 <div className="rounded-[20px] bg-team-wash p-5 sm:p-6">
                     <span className="grid size-11 place-items-center rounded-full bg-team-court text-primary"><Icon name="check" size={23} /></span>
                     <h3 className="mt-4 text-xl font-extrabold tracking-tight text-ink">{t.noHomework}</h3>

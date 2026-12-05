@@ -5,8 +5,10 @@ import HomeworkPage from "@/app/(main)/team/homework/page";
 import { useAuthStore, type OrgRole } from "@/shared/stores/auth-store";
 
 const assignments = vi.hoisted(() => ({ personal: vi.fn(), organization: vi.fn() }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(location.search) }));
 vi.mock("@/features/assignments/hooks/use-assignments", () => ({
     useActiveAssignments: assignments.personal,
+    describeCompletionRule: () => "",
 }));
 vi.mock("@/features/org-assignments/hooks/use-org-assignments", () => ({
     useOrganizationAssignments: assignments.organization,
@@ -34,7 +36,22 @@ function signIn(orgRole: OrgRole) {
 describe("Team workspace", () => {
     beforeEach(() => {
         vi.clearAllMocks();
+        window.history.replaceState(null, "", "/");
         vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+    });
+    it("opens only the homework named by the notification and handles an expired target", () => {
+        signIn("Manager");
+        const work = { id: "first", title: "First task", content: [], attemptCount: 0 };
+        assignments.personal.mockReturnValue({ data: [work, { ...work, id: "second", title: "Second task" }], isFetchedAfterMount: true });
+        window.history.replaceState(null, "", "/team/homework?assignment=second");
+        const view = render(<HomeworkPage />);
+        expect(screen.getByRole("heading", { name: "Second task" })).toBeVisible();
+        expect(screen.queryByText("First task")).toBeNull();
+        expect(screen.getByRole("link", { name: "All assignments" })).toHaveAttribute("href", "/team/homework");
+        assignments.personal.mockReturnValue({ data: [work], isFetchedAfterMount: true });
+        view.rerender(<HomeworkPage />);
+        expect(screen.getByRole("status")).toHaveTextContent("This assignment is no longer in your active list.");
+        expect(screen.queryByText("First task")).toBeNull();
     });
     it("shows personal results on the overview and assignments in their own tab", () => {
         signIn("Manager");

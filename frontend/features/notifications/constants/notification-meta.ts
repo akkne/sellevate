@@ -11,7 +11,7 @@ const DEFAULT_VISUAL_META: NotificationVisualMeta = {
     iconColorClassName: "text-ink-3",
 };
 
-const VISUAL_META_BY_TYPE: Record<NotificationTypeKey, NotificationVisualMeta> = {
+const VISUAL_META_BY_TYPE: Partial<Record<NotificationTypeKey, NotificationVisualMeta>> = {
     FriendRequestReceived: {
         iconName: "user",
         iconColorClassName: "text-indigo",
