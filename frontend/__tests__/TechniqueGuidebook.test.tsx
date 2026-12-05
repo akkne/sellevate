@@ -83,6 +83,7 @@ describe("technique guidebook", () => {
         expect(post).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: submit }));
         expect(await screen.findByText(reason)).toBeVisible();
+        expect(screen.getByText(language === "ru" ? "1 техника · освоено 0" : "1 technique · mastered 0")).toBeVisible();
         expect(post).toHaveBeenCalledWith("/techniques/recommend", { goal, language, tags: [], teamOnly: false });
         const trigger = screen.getByRole("button", { name: open });
         fireEvent.click(trigger);
@@ -91,6 +92,16 @@ describe("technique guidebook", () => {
         expect(trigger).toHaveFocus();
         fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
         expect(screen.queryByText(reason)).toBeNull();
+    });
+
+    it("counts a recommendation already shown in keyword results once", async () => {
+        vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+        vi.spyOn(apiClient, "post").mockResolvedValue({ technique: article, reason: "Practice this question." });
+        renderGuidebook();
+        fireEvent.change(screen.getByRole("searchbox"), { target: { value: article.name } });
+        fireEvent.click(screen.getByRole("button", { name: "Ask AI" }));
+        await screen.findByRole("region", { name: "AI recommendation" });
+        expect(screen.getByText("1 technique · mastered 0")).toBeVisible();
     });
 
     it("keeps keyword browsing usable when AI fails or has no match", async () => {
