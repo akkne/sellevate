@@ -65,6 +65,8 @@ export class SessionExpiredError extends Error {
 export const SESSION_TERMINATED_KEY = "authSessionTerminated";
 
 export interface ApiRequestOptions {
+    /** Allow a small request to finish after navigating away from the document. */
+    keepalive?: boolean;
     /** Abort the request after this many milliseconds and throw `RequestTimeoutError`. */
     timeoutMs?: number;
 }
@@ -113,6 +115,7 @@ async function fetchWithAuthToken<TResponseBody>(
     try {
         response = await fetch(`${API_BASE_URL}${path}`, {
             ...requestOptions,
+            keepalive: apiRequestOptions?.keepalive,
             credentials: "include",
             ...(timeoutController ? { signal: timeoutController.signal } : {}),
             headers: {
@@ -203,11 +206,11 @@ export const apiClient = {
             body: formData,
         }),
 
-    put: <TResponseBody>(path: string, requestBody: unknown) =>
+    put: <TResponseBody>(path: string, requestBody: unknown, options?: ApiRequestOptions) =>
         fetchWithAuthToken<TResponseBody>(path, {
             method: "PUT",
             body: JSON.stringify(requestBody),
-        }),
+        }, options),
 
     patch: <TResponseBody>(path: string, requestBody: unknown) =>
         fetchWithAuthToken<TResponseBody>(path, {

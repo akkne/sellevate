@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { QueryLink } from "@/shared/components/query-link";
 import { useSearchParams } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
 import { describeCompletionRule, useActiveAssignments, useMyAssignmentSummary, type ActiveAssignment } from "@/features/assignments/hooks/use-assignments";
@@ -81,7 +81,7 @@ export function EmployeeWork() {
         <section className="min-w-0">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                 <h2 className="team-heading">{t.homework}</h2>
-                {requestedId && <Link href="/team/homework" className="font-semibold text-team-ink underline">{t.allAssignments}</Link>}
+                {requestedId && <QueryLink href="/team/homework" className="font-semibold text-team-ink underline">{t.allAssignments}</QueryLink>}
             </div>
             <TeamQueryState loading={work.isPending || (!work.isFetchedAfterMount && work.isFetching)} failed={work.isError} retry={() => void work.refetch()} />
             {requestedId && assignments?.length === 0 && <HomeworkSummary assignmentId={requestedId} />}

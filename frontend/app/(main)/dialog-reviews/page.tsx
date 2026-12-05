@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QueryLink } from "@/shared/components/query-link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { useNotificationCopy } from "@/features/notifications/hooks/use-notification-copy";
@@ -44,7 +44,7 @@ function DialogReviews() {
             <div className="container">
                 <div className="col" style={{ gap: 4, paddingBottom: 20 }}>
                     <h1 className="screen-title">Разбор разговоров</h1>
-                    {requestedId && <Link href="/dialog-reviews" className="w-fit font-semibold underline">{t.allReviews}</Link>}
+                    {requestedId && <QueryLink href="/dialog-reviews" className="w-fit font-semibold underline">{t.allReviews}</QueryLink>}
                     <p style={{ color: "var(--ink-3)", fontSize: 14 }}>
                         Комментарии руководителя к вашим звонкам и судьба оспоренных оценок
                     </p>

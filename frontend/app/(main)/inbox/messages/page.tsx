@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { RailChatView } from "@/features/friends/components/chat-window";
 import { ConversationCard } from "@/features/friends/components/conversation-card";
 import { useConversations } from "@/features/friends/hooks/use-chat";
@@ -15,7 +15,6 @@ function Messages() {
     const search = useSearchParams();
     const conversation = search.get("conversation");
     const sender = search.get("sender");
-    const router = useRouter();
     const t = useFriendCopy();
     const chats = useConversations();
     const matches = sender ? chats.data?.filter(chat => chat.friendDisplayName === sender) : undefined;
@@ -24,7 +23,7 @@ function Messages() {
     if (selected) {
         return (
             <section aria-label={t.chat} className="frd-screen mx-auto max-w-3xl border-x border-line bg-surface" data-chat-open="true">
-                <RailChatView key={selected} conversationId={selected} onBack={() => router.replace("/inbox/messages")} />
+                <RailChatView key={selected} conversationId={selected} onBack={() => window.history.replaceState(null, "", "/inbox/messages")} />
             </section>
         );
     }

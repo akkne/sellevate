@@ -1,7 +1,7 @@
 "use client";
 
 import { useFriendCopy } from "../hooks/use-friend-copy";
-import Link from "next/link";
+import { QueryLink } from "@/shared/components/query-link";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
 import type { ChatConversationSummary } from "@/features/friends/hooks/use-chat";
 
@@ -75,12 +75,12 @@ export function ConversationCard({ conversation, isActive, onSelect, href }: Con
     }
 
     return (
-        <Link
+        <QueryLink
             href={href ?? `/friends/chat/${conversation.conversationId}`}
             className={shared}
             style={shadow}
         >
             {content}
-        </Link>
+        </QueryLink>
     );
 }

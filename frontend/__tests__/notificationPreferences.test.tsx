@@ -15,6 +15,7 @@ import {
     useMigrateLegacyNotificationPreferences,
     type NotificationPreferences,
 } from "@/features/notifications/hooks/use-notification-preferences";
+import { useMarkNotificationAsRead } from "@/features/notifications/hooks/use-notifications";
 
 const mockPut = apiClient.put as ReturnType<typeof vi.fn>;
 
@@ -27,6 +28,14 @@ function wrapper({ children }: { children: ReactNode }) {
     });
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
 }
+
+it("keeps the read receipt in flight when following a notification link", async () => {
+    mockPut.mockResolvedValue(undefined);
+    const { result } = renderHook(() => useMarkNotificationAsRead(), { wrapper });
+    await result.current.mutateAsync("notice-1");
+    expect(mockPut).toHaveBeenCalledWith("/notifications/notice-1/read", {}, { keepalive: true });
+    mockPut.mockClear();
+});
 
 const SERVER_DEFAULTS: NotificationPreferences = {
     practiceReminders: true,
