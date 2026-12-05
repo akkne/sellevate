@@ -2,6 +2,7 @@ import { courseName } from "@/features/skills/constants/course";
 import { useHydrated } from "@/shared/hooks/use-hydrated";
 
 const ru = {
+    guidebook: "Справочник",
     companies: "Компании", myTeam: "Моя команда", directory: "Состав команды", people: "Сотрудники",
     leaders: "Руководители", colleagues: "Коллеги", employee: "Сотрудник", leader: "Руководитель",
     you: "Вы", searchMembers: "Поиск по имени", noMatches: "Участников с таким именем нет.",
@@ -22,6 +23,7 @@ const ru = {
     locale: "ru-RU", content: { lesson_version: "Перейти к уроку", dialog_scenario: "Начать практику", reference_material: "Читать материал" },
 };
 const en: typeof ru = {
+    guidebook: "Guidebook",
     companies: "Companies", myTeam: "My team", directory: "Team directory", people: "People",
     leaders: "Team leads", colleagues: "Colleagues", employee: "Team member", leader: "Team lead",
     you: "You", searchMembers: "Search by name", noMatches: "No team members match that name.",
