@@ -1,7 +1,7 @@
 "use client";
 
 import { useFriendCopy } from "../hooks/use-friend-copy";
-import Link from "next/link";
+import { QueryLink } from "@/shared/components/query-link";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
 import {
     useAcceptFriendRequest,
@@ -38,22 +38,22 @@ export function FriendRequestCard({ request, profileHref = `/friends/${request.u
     return (
         <div className="frd-req-card">
             {/* Gradient avatar */}
-            <Link
+            <QueryLink
                 href={profileHref}
                 style={{ flexShrink: 0 }}
                 aria-label={request.displayName}
             >
                 <GeoAvatar seed={request.displayName} size={44} />
-            </Link>
+            </QueryLink>
 
             {/* Name + sub label */}
             <div className="frd-req-meta">
-                <Link
+                <QueryLink
                     href={profileHref}
                     style={{ textDecoration: "none", color: "inherit" }}
                 >
                     <p className="frd-req-name">{request.displayName}</p>
-                </Link>
+                </QueryLink>
                 <p className="frd-req-sub">{subLabel}</p>
             </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { QueryLink } from "@/shared/components/query-link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 import { FriendRequestCard } from "@/features/friends/components/friend-request-card";
@@ -63,6 +63,6 @@ function AcceptedRequests() {
         {isPending && <p role="status">{t.loading}</p>}
         {isLoadingError && <p role="alert">{t.friendsError} <button className="underline" onClick={() => refetch()}>{t.retry}</button></p>}
         {data?.length === 0 && <p>{t.noFriends}</p>}
-        {data?.map(friend => <Link key={friend.userId} className="block underline" href={contactHref(friend.userId)}>{friend.displayName}</Link>)}
+        {data?.map(friend => <QueryLink key={friend.userId} className="block underline" href={contactHref(friend.userId)}>{friend.displayName}</QueryLink>)}
     </>;
 }

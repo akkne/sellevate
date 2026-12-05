@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { QueryLink } from "@/shared/components/query-link";
 import { useHydrated } from "@/shared/hooks/use-hydrated";
 import { isOrganizationStaff, useAuthStore } from "@/shared/stores/auth-store";
 import { Icon } from "@/shared/components/icon";
@@ -45,10 +46,10 @@ export function TeamDashboard({ homework = false }: { homework?: boolean }) {
                     ) : user?.orgRole && (
                         <nav aria-label={t.myTeam} className="inline-flex max-w-full flex-wrap gap-1 rounded-[24px] bg-team-court/90 p-1">
                             {([[t.overview, "/team", "grid", !homework], [t.homeworkTab, "/team/homework", "book", homework]] as const).map(([label, href, icon, current]) => (
-                                <Link key={href} href={href} aria-current={current ? "page" : undefined}
+                                <QueryLink key={href} href={href} aria-current={current ? "page" : undefined}
                                     className={`team-cover-control inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-bold ${current ? "border-primary bg-primary text-on-primary" : "border-white/45 text-white hover:bg-white/15"}`}>
                                     <Icon name={icon} size={15} className="max-[359px]:hidden" />{label}
-                                </Link>
+                                </QueryLink>
                             ))}
                         </nav>
                     )}

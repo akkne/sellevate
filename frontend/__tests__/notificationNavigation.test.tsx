@@ -8,11 +8,11 @@ import { notificationHref } from "@/features/notifications/notification-href";
 const conversations = vi.hoisted(() => vi.fn());
 vi.mock("@/features/friends/hooks/use-chat", () => ({ useConversations: conversations }));
 vi.mock("@/features/friends/components/chat-window", () => ({
-    RailChatView: ({ conversationId }: { conversationId: string }) => <div role="log">{conversationId}</div>,
+    RailChatView: ({ conversationId, onBack }: { conversationId: string; onBack: () => void }) =>
+        <><div role="log">{conversationId}</div><button onClick={onBack}>Back to chats</button></>,
 }));
 vi.mock("next/navigation", () => ({
     useSearchParams: () => new URLSearchParams(location.search),
-    useRouter: () => ({ replace: vi.fn() }),
 }));
 
 const chat: NotificationData = {
@@ -73,5 +73,15 @@ describe("notification destinations", () => {
         expect(screen.queryByRole("log")).toBeNull();
         expect(screen.getAllByRole("link", { name: "Alex" }).map(link => link.getAttribute("href")))
             .toEqual(["/inbox/messages?conversation=chat-1", "/inbox/messages?conversation=chat-2"]);
+    });
+
+    it("clears the selected conversation when returning to the chat list", () => {
+        window.history.replaceState(null, "", "/inbox/messages?conversation=chat-1");
+        conversations.mockReturnValue({ data: [] });
+        const view = render(<MessagesPage />);
+        fireEvent.click(screen.getByRole("button", { name: "Back to chats" }));
+        expect(location.pathname + location.search).toBe("/inbox/messages");
+        view.rerender(<MessagesPage />);
+        expect(screen.getByRole("heading", { name: "Chats" })).toBeVisible();
     });
 });
