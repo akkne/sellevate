@@ -1,5 +1,6 @@
 "use client";
 
+import { courseBlockTitle, courseName } from "@/features/skills/constants/course";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useGuidebookCopy } from "@/features/skills/constants/guidebook-copy";
 import { Icon, type IconName } from "@/shared/components/icon";
@@ -28,8 +29,8 @@ export function getStudioLesson(exercises?: ExerciseData[]): StudioLesson | null
 }
 
 const labels = {
-    ru: { path: "Путь обучения", studio: "Тренажёр разговоров", block: "Блок", lesson: "Урок", outline: "В этом уроке", step: "Шаг", of: "из", review: "Работа над ошибками", done: "Урок пройден", result: "Результат", stages: ["Разберём идею", "Пример разговора", "Проверка знаний", "Твой ответ клиенту"] },
-    en: { path: "Learning path", studio: "Conversation studio", block: "Block", lesson: "Lesson", outline: "In this lesson", step: "Step", of: "of", review: "Review", done: "Lesson complete", result: "Result", stages: ["The idea", "Example conversation", "Knowledge check", "Your reply to the customer"] },
+    ru: { path: courseName.ru, studio: "Тренажёр разговоров", block: "Блок", lesson: "Урок", outline: "В этом уроке", step: "Шаг", of: "из", review: "Работа над ошибками", done: "Урок пройден", result: "Результат", stages: ["Разберём идею", "Пример разговора", "Проверка знаний", "Твой ответ клиенту"] },
+    en: { path: courseName.en, studio: "Conversation studio", block: "Block", lesson: "Lesson", outline: "In this lesson", step: "Step", of: "of", review: "Review", done: "Lesson complete", result: "Result", stages: ["The idea", "Example conversation", "Knowledge check", "Your reply to the customer"] },
 };
 const stageIcons: IconName[] = ["book", "message", "layers", "mic"];
 export type StudioPhase = "lesson" | "review" | "result";
@@ -73,7 +74,7 @@ export function ConversationStudio({ techniquePractice = false, lesson, english,
                         <span className="studio-led" />{t.block} {String(block).padStart(2, "0")}
                         <span aria-hidden="true">/</span>{t.lesson} {String(lesson.lesson_number).padStart(2, "0")}
                     </p>
-                    <h2 lang="ru" className="studio-cover-title">{lesson.block_title}</h2>
+                    <h2 className="studio-cover-title">{courseBlockTitle(lesson.block_title, english)}</h2>
                 </div>
                 <div className="studio-outline">
                     <p className="studio-label">{t.outline}</p>

@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using Sellevate.Learning.Common.Constants;
-using Sellevate.Learning.Features.Content;
 using Sellevate.Learning.Features.SkillTree.Models;
 using Sellevate.Learning.Features.SkillTree.Services.Abstract;
 using Sellevate.Learning.Infrastructure.Data;
@@ -21,13 +20,8 @@ namespace Sellevate.Learning.Features.SkillTree.Services.Implementation;
 /// </para>
 ///
 /// <para>
-/// <b>Lesson counts are resolved for tenant overrides; completion counts are not, and the asymmetry
-/// is deliberate (Phase 40.18).</b> The per-skill lesson total joins through
-/// <c>Lessons.ResolveOverrides</c>, because an organization that overrode a lesson would otherwise
-/// see it counted twice — once as the base row and once as its own copy — making every "3 of 7
-/// lessons" wrong for exactly the customers who customized most. The completed-lesson and
-/// last-activity queries start from the learner's own progress rows, which already point at whichever
-/// single lesson row they actually answered, so resolving there would add a join and change nothing.
+/// Totals and completion counts use the same visible lessons. The shared course counts its
+/// published positions and the organization's live adaptations; retired lessons keep their history.
 /// </para>
 ///
 /// <para>
@@ -44,13 +38,54 @@ internal sealed class SkillTreeService(LearningDbContext databaseContext) : ISki
     /// Slug (<see cref="Skill.IconicName"/>) of the core skill every user is always
     /// enrolled in; it can never be unenrolled.
     /// </summary>
-    private const string AlwaysEnrolledSlug = "sales-basics";
+    private const string AlwaysEnrolledSlug = LearningPathQueries.CourseSlug;
 
     /// <summary>
     /// Material icon name every skill node is rendered with. Skills carry no per-row icon column,
     /// so this is the single place the tree's glyph is decided.
     /// </summary>
     private const string SkillNodeIconName = "school";
+
+    public async Task<bool> NeedsCourseIntroductionAsync(Guid userId, Guid lessonId, CancellationToken cancellationToken)
+    {
+        if (databaseContext.TenantContext.OrganizationId is not { } organizationId)
+        {
+            return false;
+        }
+
+        await using var scope = await TenantTransactionScope.BeginReadAsync(databaseContext, cancellationToken);
+        var acknowledged = databaseContext.CourseIntroductions.Where(record =>
+            record.OrganizationId == organizationId && record.UserId == userId);
+        var started = from progress in databaseContext.UserLessonProgressRecords
+                      join lesson in databaseContext.Lessons on progress.LessonId equals lesson.Id
+                      where progress.OrganizationId == organizationId && progress.UserId == userId
+                          && (progress.Status == LessonProgressStatuses.InProgress || progress.Status == LessonProgressStatuses.Completed)
+                          && (lesson.CoursePosition != null || lesson.ParentLesson!.CoursePosition != null)
+                      select progress.Id;
+        return await databaseContext.PublishedCourseLessons().AnyAsync(lesson =>
+            lesson.Id == lessonId && !acknowledged.Any() && !started.Any(), cancellationToken);
+    }
+
+    public async Task<bool> AcknowledgeCourseIntroductionAsync(Guid userId, Guid lessonId, CancellationToken cancellationToken)
+    {
+        if (databaseContext.TenantContext.OrganizationId is not { } organizationId)
+        {
+            return false;
+        }
+
+        await using var scope = await TenantTransactionScope.BeginWriteAsync(databaseContext, cancellationToken);
+        if (!await databaseContext.PublishedCourseLessons().AnyAsync(lesson => lesson.Id == lessonId, cancellationToken))
+        {
+            return false;
+        }
+
+        await databaseContext.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO "CourseIntroductions" ("OrganizationId", "UserId") VALUES ({organizationId}, {userId})
+            ON CONFLICT ("OrganizationId", "UserId") DO NOTHING
+            """, cancellationToken);
+        await scope.CommitAsync(cancellationToken);
+        return true;
+    }
 
     public async Task<IReadOnlyList<SkillStageDto>> GetStagesAsync(
         CancellationToken cancellationToken = default)
@@ -107,7 +142,7 @@ internal sealed class SkillTreeService(LearningDbContext databaseContext) : ISki
         var hasAnyEnrollment = enrolledSkillIdSet.Count > 0;
 
         var lessonCountBySkill = await databaseContext.Topics
-            .Join(databaseContext.Lessons.ResolveOverrides(databaseContext),
+            .Join(databaseContext.LearningPathLessons(),
                 topic => topic.Id,
                 lesson => lesson.TopicId,
                 (topic, lesson) => new { topic.SkillId, lesson.Id })
@@ -117,7 +152,7 @@ internal sealed class SkillTreeService(LearningDbContext databaseContext) : ISki
 
         var completedLessonCountBySkill = await databaseContext.UserLessonProgressRecords
             .Where(progress => progress.UserId == userId && progress.Status == LessonProgressStatuses.Completed)
-            .Join(databaseContext.Lessons,
+            .Join(databaseContext.LearningPathLessons(),
                 progress => progress.LessonId,
                 lesson => lesson.Id,
                 (progress, lesson) => lesson)
@@ -131,7 +166,7 @@ internal sealed class SkillTreeService(LearningDbContext databaseContext) : ISki
 
         var lastActivityBySkill = await databaseContext.UserLessonProgressRecords
             .Where(progress => progress.UserId == userId && progress.CompletedAt != null)
-            .Join(databaseContext.Lessons,
+            .Join(databaseContext.LearningPathLessons(),
                 progress => progress.LessonId,
                 lesson => lesson.Id,
                 (progress, lesson) => new { lesson.TopicId, progress.CompletedAt })
@@ -247,7 +282,9 @@ internal sealed class SkillTreeService(LearningDbContext databaseContext) : ISki
         await using var tenantScope = await TenantTransactionScope.BeginReadAsync(databaseContext, cancellationToken);
 
         var topics = await databaseContext.Topics
-            .Where(topic => topic.SkillId == skillId)
+            .Where(topic => topic.SkillId == skillId && (topic.Skill!.IconicName != AlwaysEnrolledSlug
+                || topic.Skill.OrganizationId != null || databaseContext.Lessons.Any(lesson =>
+                    lesson.TopicId == topic.Id && lesson.CoursePosition != null)))
             .OrderBy(topic => topic.OrderInSkill)
             .ToListAsync(cancellationToken);
 
@@ -315,7 +352,8 @@ internal sealed class SkillTreeService(LearningDbContext databaseContext) : ISki
         var completedBestScores = await databaseContext.UserLessonProgressRecords
             .Where(progress => progress.UserId == userId
                                && progress.Status == LessonProgressStatuses.Completed)
-            .Select(progress => progress.BestScore)
+            .Join(databaseContext.LearningPathLessons(), progress => progress.LessonId,
+                lesson => lesson.Id, (progress, lesson) => progress.BestScore)
             .ToListAsync(cancellationToken);
 
         var averageExerciseScore = completedBestScores.Count == 0

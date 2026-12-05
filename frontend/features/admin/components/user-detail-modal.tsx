@@ -158,7 +158,7 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                                     value={displayName}
                                     onChange={(e) => setDisplayName(e.target.value)}
                                     maxLength={50}
-                                    className="flex-1 rounded border border-line px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
+                                    className="min-w-0 flex-1 rounded border border-line px-2 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 />
                                 <button
                                     onClick={() =>

@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { useMutation } from "@tanstack/react-query";
+import { downloadJson } from "../lib/download-json";
+import { useHydrated } from "@/shared/hooks/use-hydrated";
 
 export interface ImportSummary {
     created: number;
@@ -16,7 +19,7 @@ interface ImportPanelProps {
     /** Optional one-line hint under the title. */
     description?: string;
     /** Value serialized into the downloadable template file. */
-    templateData: unknown;
+    getTemplate: () => unknown;
     /** File name used for the downloaded template. */
     templateFilename: string;
     /**
@@ -29,14 +32,18 @@ interface ImportPanelProps {
     validate?: (parsed: unknown) => string[];
 }
 
-function downloadJson(data: unknown, filename: string): void {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
-    URL.revokeObjectURL(url);
+export function DownloadTemplateButton({ getTemplate, filename }: { getTemplate: () => unknown; filename: string }) {
+    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
+    const download = useMutation({ mutationFn: async () => downloadJson(await getTemplate(), filename) });
+    return <span>
+        <button type="button" disabled={download.isPending} onClick={() => download.mutate()}
+            className="min-h-11 rounded text-xs text-ink-2 underline focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60">
+            {english ? "Download template" : "Скачать шаблон"}
+        </button>
+        {download.isError && <span role="alert" className="block text-xs text-bad">
+            {english ? "Download failed. Try again." : "Не удалось скачать шаблон. Попробуй ещё раз."}
+        </span>}
+    </span>;
 }
 
 /**
@@ -47,7 +54,7 @@ function downloadJson(data: unknown, filename: string): void {
 export function ImportPanel({
     title,
     description,
-    templateData,
+    getTemplate,
     templateFilename,
     onImport,
     validate,
@@ -114,12 +121,7 @@ export function ImportPanel({
         <div className="bg-surface border border-line rounded-2xl p-5 mb-6">
             <div className="flex items-center justify-between mb-1">
                 <h2 className="text-sm font-medium text-ink">{title}</h2>
-                <button
-                    onClick={() => downloadJson(templateData, templateFilename)}
-                    className="text-xs text-indigo hover:underline"
-                >
-                    ↓ Download template
-                </button>
+                <DownloadTemplateButton getTemplate={getTemplate} filename={templateFilename} />
             </div>
             {description && <p className="text-xs text-ink-3 mb-3">{description}</p>}
 

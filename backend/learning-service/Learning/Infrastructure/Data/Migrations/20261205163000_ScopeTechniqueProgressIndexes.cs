@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Sellevate.Learning.Infrastructure.Data.Migrations;
 
 [DbContext(typeof(LearningDbContext))]
-[Migration("20261205160000_ScopeTechniqueProgressIndexes")]
+[Migration("20261205163000_ScopeTechniqueProgressIndexes")]
 public sealed class ScopeTechniqueProgressIndexes : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)

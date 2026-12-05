@@ -1,3 +1,4 @@
+import { courseName } from "@/features/skills/constants/course";
 import { useHydrated } from "@/shared/hooks/use-hydrated";
 
 const ru = {
@@ -6,12 +7,12 @@ const ru = {
     you: "Вы",
     noLeader: "В команде пока нет руководителя.", noColleagues: "Других сотрудников пока нет.",
     overview: "Обзор", homeworkTab: "Мои ДЗ", stats: "Мои результаты", lessonsDone: "Пройдено уроков",
-    average: "Средняя точность", courseProgress: "Прогресс по курсу", block: "Блок", intro: "Введение",
+    average: "Средняя точность", courseProgress: "Прогресс по курсу", block: "Блок",
     noLessons: "В курсе пока нет уроков.", backToHomework: "Вернуться к моим ДЗ",
     homework: "Домашние задания", noHomework: "Пока нет активных заданий", noHomeworkHint: "Новые задания от руководителя появятся здесь.",
     due: "До", late: "Срок прошёл", noDeadline: "Без срока", attempts: "Попыток",
     best: "Лучший результат", threshold: "Попробуйте ещё раз", assigned: "Назначено", started: "В работе",
-    training: "Обучение", course: "Мой курс", reviews: "Мои разборы", analytics: "Результаты по этапам продаж", unassignedStage: "без этапа продаж — упражнение удалено из библиотеки",
+    training: "Обучение", course: courseName.ru, reviews: "Мои разборы", analytics: "Результаты по этапам продаж", unassignedStage: "без этапа продаж — упражнение удалено из библиотеки",
     manage: "Управление командой", assign: "Выдать задание", allAssignments: "Все задания",
     dialogues: "Разговоры команды", managePeople: "Управление сотрудниками",
     progress: "Выполнение заданий", total: "Выдано сотрудникам", done: "Выполнено", remaining: "Осталось",
@@ -26,12 +27,12 @@ const en: typeof ru = {
     you: "You",
     noLeader: "Your team has no lead yet.", noColleagues: "There are no other team members yet.",
     overview: "Overview", homeworkTab: "My homework", stats: "My results", lessonsDone: "Lessons completed",
-    average: "Average accuracy", courseProgress: "Course progress", block: "Block", intro: "Introduction",
+    average: "Average accuracy", courseProgress: "Course progress", block: "Block",
     noLessons: "There are no lessons in the course yet.", backToHomework: "Back to my homework",
     homework: "Homework assignments", noHomework: "No active assignments", noHomeworkHint: "New assignments from your lead will appear here.",
     due: "Due", late: "Overdue", noDeadline: "No deadline", attempts: "Attempts",
     best: "Best score", threshold: "Try again", assigned: "Assigned", started: "In progress",
-    training: "Learning", course: "My course", reviews: "My reviews", analytics: "Results by sales stage", unassignedStage: "without a sales stage because the exercise was removed from the library",
+    training: "Learning", course: courseName.en, reviews: "My reviews", analytics: "Results by sales stage", unassignedStage: "without a sales stage because the exercise was removed from the library",
     manage: "Manage team", assign: "Assign work", allAssignments: "All assignments",
     dialogues: "Team conversations", managePeople: "Manage people",
     progress: "Assignment completion", total: "Assigned to members", done: "Completed", remaining: "Remaining",

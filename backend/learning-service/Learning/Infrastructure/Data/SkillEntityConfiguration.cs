@@ -21,6 +21,7 @@ public sealed class SkillEntityConfiguration : IEntityTypeConfiguration<Skill>
         builder.ToTable("Skills");
         builder.HasKey(skill => skill.Id);
         builder.Property(skill => skill.OrganizationId);
+        builder.Property(skill => skill.IsArchived).HasDefaultValue(false);
         builder.Property(skill => skill.IconicName).IsRequired();
         builder.Property(skill => skill.Title).IsRequired();
         builder.Property(skill => skill.Stage).IsRequired().HasDefaultValue("general");

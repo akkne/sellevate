@@ -25,7 +25,9 @@ public sealed class LessonEntityConfiguration : IEntityTypeConfiguration<Lesson>
 {
     public void Configure(EntityTypeBuilder<Lesson> builder)
     {
-        builder.ToTable("Lessons");
+        builder.ToTable("Lessons", table => table.HasCheckConstraint(
+            "CK_Lessons_CoursePosition", "\"CoursePosition\" IS NULL OR (\"OrganizationId\" IS NULL AND \"CoursePosition\" BETWEEN 1 AND 20)"));
+        builder.HasIndex(lesson => lesson.CoursePosition).IsUnique().HasFilter("\"CoursePosition\" IS NOT NULL");
         builder.HasKey(lesson => lesson.Id);
         builder.Property(lesson => lesson.OrganizationId);
         builder.Property(lesson => lesson.Title).IsRequired();

@@ -24,11 +24,11 @@ export function TeamMembershipEditor({ userId }: { userId: string }) {
     const role = draftRole ?? previousRole;
     const dirty = teamId !== (current?.organizationId ?? "") || (!!teamId && role !== previousRole);
     return (
-        <fieldset disabled={save.isPending} className="mb-5 rounded-xl border border-line p-3">
+        <fieldset disabled={save.isPending} className="mb-5 min-w-0 rounded-xl border border-line p-3">
             <legend className="px-1 text-sm font-semibold text-ink">{t.team}</legend>
             <div className="flex flex-wrap gap-3">
-                <label className="grid gap-1 text-xs text-ink-3">{t.team}
-                    <select className="rounded-lg border border-line bg-surface p-2 text-sm text-ink" value={teamId}
+                <label className="grid min-w-0 gap-1 text-xs text-ink-3">{t.team}
+                    <select className="min-w-0 rounded-lg border border-line bg-surface p-2 text-sm text-ink" value={teamId}
                         onChange={event => { setDraftTeam(event.target.value); save.reset(); }}>
                         <option value="">{t.personal}</option>
                         {teams.data.map(team => <option key={team.id} value={team.id} disabled={team.status === "Suspended"}>
@@ -36,8 +36,8 @@ export function TeamMembershipEditor({ userId }: { userId: string }) {
                         </option>)}
                     </select>
                 </label>
-                {teamId && <label className="grid gap-1 text-xs text-ink-3">{t.role}
-                    <select className="rounded-lg border border-line bg-surface p-2 text-sm text-ink" value={role}
+                {teamId && <label className="grid min-w-0 gap-1 text-xs text-ink-3">{t.role}
+                    <select className="min-w-0 rounded-lg border border-line bg-surface p-2 text-sm text-ink" value={role}
                         onChange={event => { setDraftRole(event.target.value as AssignedTeamRole); save.reset(); }}>
                         <option value="Manager">{t.employee}</option><option value="TenancyAdmin">{t.leader}</option>
                     </select>

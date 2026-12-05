@@ -164,7 +164,7 @@ export default function AdminDialogPage() {
             <ImportPanel
                 title="Import Dialog Bundles"
                 description='JSON: { "bundles": [{ skillIconicName, title, ..., modes: [{ key, title, chatSystemPrompt, feedbackSystemPrompt, ... }] }] }'
-                templateData={DIALOG_TEMPLATE}
+                getTemplate={() => DIALOG_TEMPLATE}
                 templateFilename="dialog_bundles_template.json"
                 validate={(parsed) => {
                     const root = parsed as Record<string, unknown> | unknown[];

@@ -37,6 +37,9 @@ public sealed class Lesson
     /// </summary>
     public bool IsArchived { get; set; }
 
+    /// <summary>Position of a global lesson in the published Sellevate course (1–20).</summary>
+    public int? CoursePosition { get; set; }
+
     public Guid TopicId { get; set; }
     public int OrderInTopic { get; set; }
     public string Title { get; set; } = "";

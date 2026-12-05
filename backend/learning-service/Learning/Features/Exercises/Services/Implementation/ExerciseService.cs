@@ -4,7 +4,6 @@ using Sellevate.BuildingBlocks.ContentTemplating;
 using Sellevate.Learning.Common.Constants;
 using Sellevate.Learning.Eventing;
 using Sellevate.Learning.Features.Assignments.Services.Abstract;
-using Sellevate.Learning.Features.Content;
 using Sellevate.Learning.Features.Content.Services.Abstract;
 using Sellevate.Learning.Features.Exercises.Constants;
 using Sellevate.Learning.Features.Exercises.Models;
@@ -116,7 +115,7 @@ internal sealed class ExerciseService(
             .ToListAsync(cancellationToken);
         var topicOrderById = topics.ToDictionary(topic => topic.Id, topic => topic.OrderInSkill);
 
-        var allLessons = (await databaseContext.Lessons.ResolveOverrides(databaseContext)
+        var allLessons = (await databaseContext.LearningPathLessons()
             .ToListAsync(cancellationToken))
             .OrderBy(lesson => topicOrderById.GetValueOrDefault(lesson.TopicId))
             .ThenBy(lesson => lesson.OrderInTopic)
@@ -191,7 +190,7 @@ internal sealed class ExerciseService(
             return [];
         }
 
-        var allLessons = await databaseContext.Lessons.ResolveOverrides(databaseContext)
+        var allLessons = await databaseContext.LearningPathLessons()
             .Where(lesson => lesson.TopicId == topicId)
             .OrderBy(lesson => lesson.OrderInTopic)
             .ThenBy(lesson => lesson.Id)
@@ -247,7 +246,9 @@ internal sealed class ExerciseService(
         await using var tenantScope = await TenantTransactionScope.BeginReadAsync(databaseContext, cancellationToken);
 
         var skill = await databaseContext.Skills
-            .FirstOrDefaultAsync(candidate => candidate.IconicName == skillSlug, cancellationToken);
+            .Where(candidate => candidate.IconicName == skillSlug)
+            .OrderByDescending(candidate => candidate.OrganizationId == null)
+            .FirstOrDefaultAsync(cancellationToken);
 
         if (skill is null)
         {
@@ -271,7 +272,7 @@ internal sealed class ExerciseService(
             .Where(progressRecord => progressRecord.UserId == userId)
             .ToDictionaryAsync(progressRecord => progressRecord.LessonId, cancellationToken);
 
-        var allLessons = (await databaseContext.Lessons.ResolveOverrides(databaseContext)
+        var allLessons = (await databaseContext.LearningPathLessons()
             .Where(lesson => topicIds.Contains(lesson.TopicId))
             .ToListAsync(cancellationToken))
             .OrderBy(lesson => topicOrderById[lesson.TopicId])
@@ -339,7 +340,7 @@ internal sealed class ExerciseService(
         await using var tenantScope = await TenantTransactionScope.BeginReadAsync(databaseContext, cancellationToken);
 
         var lessonExists = await databaseContext.Lessons
-            .AnyAsync(lesson => lesson.Id == lessonId, cancellationToken);
+            .AnyAsync(lesson => lesson.Id == lessonId && !lesson.IsArchived, cancellationToken);
 
         if (!lessonExists)
         {
@@ -517,7 +518,7 @@ internal sealed class ExerciseService(
         await using (await TenantTransactionScope.BeginReadAsync(databaseContext, cancellationToken))
         {
             exercise = await databaseContext.Exercises
-                .FirstOrDefaultAsync(exerciseRecord => exerciseRecord.Id == exerciseId, cancellationToken)
+                .FirstOrDefaultAsync(exerciseRecord => exerciseRecord.Id == exerciseId && !exerciseRecord.Lesson!.IsArchived, cancellationToken)
                 ?? throw new KeyNotFoundException($"Exercise {exerciseId} not found.");
         }
 
@@ -789,7 +790,7 @@ internal sealed class ExerciseService(
         Lesson completedLesson,
         CancellationToken cancellationToken)
     {
-        var nextInTopic = await databaseContext.Lessons.ResolveOverrides(databaseContext)
+        var nextInTopic = await databaseContext.LearningPathLessons()
             .Where(lesson => lesson.TopicId == completedLesson.TopicId
                         && lesson.OrderInTopic > completedLesson.OrderInTopic)
             .OrderBy(lesson => lesson.OrderInTopic)
@@ -821,7 +822,7 @@ internal sealed class ExerciseService(
             return null;
         }
 
-        return await databaseContext.Lessons.ResolveOverrides(databaseContext)
+        return await databaseContext.LearningPathLessons()
             .Where(lesson => lesson.TopicId == nextTopic.Id)
             .OrderBy(lesson => lesson.OrderInTopic)
             .ThenBy(lesson => lesson.Id)
@@ -866,7 +867,7 @@ internal sealed class ExerciseService(
             .Select(topic => topic.Id)
             .ToListAsync(cancellationToken);
 
-        var totalLessonCount = await databaseContext.Lessons.ResolveOverrides(databaseContext)
+        var totalLessonCount = await databaseContext.LearningPathLessons()
             .Where(lesson => topicIds.Contains(lesson.TopicId))
             .CountAsync(cancellationToken);
 
@@ -877,7 +878,7 @@ internal sealed class ExerciseService(
 
         var completedLessonCount = await databaseContext.UserLessonProgressRecords
             .Where(progress => progress.UserId == userId && progress.Status == LessonProgressStatuses.Completed)
-            .Join(databaseContext.Lessons,
+            .Join(databaseContext.LearningPathLessons(),
                 progress => progress.LessonId,
                 lesson => lesson.Id,
                 (progress, lesson) => lesson)

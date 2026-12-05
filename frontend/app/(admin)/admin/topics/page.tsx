@@ -13,7 +13,6 @@ import {
     type AdminTopicWithSkill,
 } from "@/features/admin/hooks/use-admin";
 import { ImportPanel } from "@/features/admin/components/import-panel";
-import { TOPICS_TEMPLATE } from "@/features/admin/lib/import-templates";
 import { downloadJson, todayStamp } from "@/features/admin/lib/download-json";
 import { ErrorState } from "@/shared/components/error-state";
 
@@ -155,7 +154,7 @@ export default function AdminTopicsPage() {
             <ImportPanel
                 title="Import Topics"
                 description='JSON array: [{ skillIconicName, iconicName, title, orderInSkill }]'
-                templateData={TOPICS_TEMPLATE}
+                getTemplate={fetchTopicsExport}
                 templateFilename="topics_template.json"
                 onImport={async ({ text }) => {
                     const file = new File([text], "import.json", { type: "application/json" });

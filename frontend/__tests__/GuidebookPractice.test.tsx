@@ -23,7 +23,7 @@ const body = `Как уточнить причину.\n\n[Урок «${title}»]
 const detail: TechniqueDetail = {
     card: {
         id: "guide", slug, name: "Разбор возражения", summary: "", tags: [], primarySkillIconicName: "sales-basics",
-        primarySkillTitle: "Первый разговор", difficulty: 1, difficultyName: "Novice", sortOrder: 1, masteryLevel: 0,
+        primarySkillTitle: "Обучение by Sellevate", difficulty: 1, difficultyName: "Novice", sortOrder: 1, masteryLevel: 0,
         masteryPercent: 0, hasDialog: false, hasCase: false, hasCoach: false, isNew: false,
     },
     body, skillIconicNames: ["sales-basics"], dialogTurns: [], case: null, coach: null,

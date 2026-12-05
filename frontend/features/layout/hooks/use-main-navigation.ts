@@ -8,9 +8,9 @@ interface NavigationItem {
     href: string;
     icon: IconName;
     label: string;
+    shortLabel?: string;
 }
 
-const path: NavigationItem = { href: "/tree", icon: "compass", label: "Путь" };
 const practice: NavigationItem = { href: "/dialog", icon: "message", label: "Практика" };
 const guidebook: NavigationItem = { href: "/guidebook", icon: "book", label: "Справочник" };
 const profile: NavigationItem = { href: "/profile", icon: "user", label: "Профиль" };
@@ -20,6 +20,7 @@ const settings: NavigationItem = { href: "/settings", icon: "settings", label: "
 export function useMainNavigation() {
     const hasTeam = useAuthStore(state => hasTeamMembership(state.authenticatedUser));
     const t = useTeamCopy();
+    const path: NavigationItem = { href: "/tree", icon: "compass", label: t.course, shortLabel: t.training };
     const team: NavigationItem = { href: "/team", icon: "briefcase", label: t.myTeam };
     const companies: NavigationItem = { href: "/companies", icon: "building", label: t.companies };
     const primary = [path, practice, hasTeam ? team : companies];

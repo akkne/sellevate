@@ -87,6 +87,7 @@ public sealed class LearningDbContext : DbContext
     public DbSet<TechniqueSkill> TechniqueSkills => Set<TechniqueSkill>();
     public DbSet<TechniqueCoach> TechniqueCoaches => Set<TechniqueCoach>();
     public DbSet<UserTechniqueProgress> UserTechniqueProgressRecords => Set<UserTechniqueProgress>();
+    public DbSet<CourseIntroduction> CourseIntroductions => Set<CourseIntroduction>();
     public DbSet<UserReplica> UserReplicas => Set<UserReplica>();
     public DbSet<OrganizationProfileReplica> OrganizationProfileReplicas => Set<OrganizationProfileReplica>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
@@ -138,6 +139,9 @@ public sealed class LearningDbContext : DbContext
     /// </summary>
     private void ApplyTenantScopedQueryFilters(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<CourseIntroduction>().HasKey(record => new { record.OrganizationId, record.UserId });
+        modelBuilder.Entity<CourseIntroduction>()
+            .HasQueryFilter(record => _tenantContext.IsPlatformWide || record.OrganizationId == _tenantContext.OrganizationId);
         modelBuilder.Entity<UserSkillProgress>()
             .HasQueryFilter(record => _tenantContext.IsPlatformWide || record.OrganizationId == _tenantContext.OrganizationId);
         modelBuilder.Entity<UserLessonProgress>()
@@ -186,9 +190,9 @@ public sealed class LearningDbContext : DbContext
     private void ApplyContentQueryFilters(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Skill>()
-            .HasQueryFilter(skill => _tenantContext.IsPlatformWide || skill.OrganizationId == null || skill.OrganizationId == _tenantContext.OrganizationId);
+            .HasQueryFilter(skill => !skill.IsArchived && (_tenantContext.IsPlatformWide || skill.OrganizationId == null || skill.OrganizationId == _tenantContext.OrganizationId));
         modelBuilder.Entity<Topic>()
-            .HasQueryFilter(topic => _tenantContext.IsPlatformWide || topic.OrganizationId == null || topic.OrganizationId == _tenantContext.OrganizationId);
+            .HasQueryFilter(topic => !topic.IsArchived && (_tenantContext.IsPlatformWide || topic.OrganizationId == null || topic.OrganizationId == _tenantContext.OrganizationId));
         modelBuilder.Entity<Lesson>()
             .HasQueryFilter(lesson => _tenantContext.IsPlatformWide || lesson.OrganizationId == null || lesson.OrganizationId == _tenantContext.OrganizationId);
         modelBuilder.Entity<Exercise>()

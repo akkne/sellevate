@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using NUnit.Framework;
 using Sellevate.BuildingBlocks.Tenancy;
+using Sellevate.Learning.Features.SkillTree.Services.Implementation;
 using Sellevate.Learning.Features.Techniques.Models;
 using Sellevate.Learning.Features.Techniques.Services.Implementation;
 using Sellevate.Learning.Infrastructure.Data;
@@ -44,6 +45,7 @@ public class LearningTenantIsolationIntegrationTests
     private static readonly Guid OrganizationAId = new("a0000000-0000-4000-8000-000000000001");
     private static readonly Guid OrganizationBId = new("b0000000-0000-4000-8000-000000000002");
 
+    private static readonly Guid CourseId = new("9a328b5d-e45b-4bb5-a326-3aca15c96412");
     private static readonly Guid GlobalSkillId = new("00000000-0000-4000-8000-00000000000a");
     private static readonly Guid GlobalTopicId = new("00000000-0000-4000-8000-00000000000b");
     private static readonly Guid GlobalLessonId = new("00000000-0000-4000-8000-00000000000c");
@@ -223,8 +225,8 @@ public class LearningTenantIsolationIntegrationTests
         var visibleToA = await ReadVisibleSkillIdsAsync(OrganizationAId);
         var visibleToB = await ReadVisibleSkillIdsAsync(OrganizationBId);
 
-        visibleToA.Should().BeEquivalentTo(new[] { GlobalSkillId, OrganizationASkillId });
-        visibleToB.Should().BeEquivalentTo(new[] { GlobalSkillId, OrganizationBSkillId });
+        visibleToA.Should().BeEquivalentTo(new[] { CourseId, GlobalSkillId, OrganizationASkillId });
+        visibleToB.Should().BeEquivalentTo(new[] { CourseId, GlobalSkillId, OrganizationBSkillId });
     }
 
     /// <summary>
@@ -282,6 +284,28 @@ public class LearningTenantIsolationIntegrationTests
         await transaction.CommitAsync();
     }
 
+    [Test]
+    public async Task Published_course_has_four_blocks_and_a_per_learner_introduction()
+    {
+        SkipIfPostgresIsNotReachable();
+        await using var context = CreateApplicationContext(OrganizationAId);
+        var service = new SkillTreeService(context);
+        var userId = Guid.NewGuid();
+        var blocks = await service.GetTopicsForSkillAsync(CourseId);
+        blocks.Select(topic => topic.OrderInSkill).Should().Equal(1, 2, 3, 4);
+        var lessons = await context.PublishedCourseLessons().OrderBy(lesson => lesson.CoursePosition).ToListAsync();
+        lessons.Select(lesson => lesson.CoursePosition!.Value).Should().Equal(Enumerable.Range(1, 20));
+        lessons.GroupBy(lesson => lesson.TopicId).Select(block => block.Count()).Should().Equal(5, 5, 5, 5);
+        (await service.NeedsCourseIntroductionAsync(userId, lessons[0].Id, default)).Should().BeTrue();
+        (await service.AcknowledgeCourseIntroductionAsync(userId, OrganizationBLessonId, default)).Should().BeFalse();
+        (await service.AcknowledgeCourseIntroductionAsync(userId, lessons[0].Id, default)).Should().BeTrue();
+        (await service.AcknowledgeCourseIntroductionAsync(userId, lessons[0].Id, default)).Should().BeTrue();
+        (await service.NeedsCourseIntroductionAsync(userId, lessons[1].Id, default)).Should().BeFalse();
+        (await service.NeedsCourseIntroductionAsync(Guid.NewGuid(), lessons[0].Id, default)).Should().BeTrue();
+        await using var otherTeam = CreateApplicationContext(OrganizationBId);
+        (await new SkillTreeService(otherTeam).NeedsCourseIntroductionAsync(userId, lessons[0].Id, default)).Should().BeTrue();
+    }
+
     /// <summary>
     /// Global content, by contrast, is readable with no organization set — that is the difference
     /// between <c>EnableTenantRls</c> and <c>EnableTenantRlsForContent</c>, and it is why the
@@ -309,7 +333,7 @@ public class LearningTenantIsolationIntegrationTests
             }
         }
 
-        visibleSkillIds.Should().Equal(GlobalSkillId);
+        visibleSkillIds.Should().BeEquivalentTo(new[] { CourseId, GlobalSkillId });
         await transaction.CommitAsync();
     }
 

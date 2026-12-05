@@ -13,7 +13,6 @@ import {
     type AdminLessonWithTopic,
 } from "@/features/admin/hooks/use-admin";
 import { ImportPanel } from "@/features/admin/components/import-panel";
-import { LESSONS_TEMPLATE } from "@/features/admin/lib/import-templates";
 import { downloadJson, todayStamp } from "@/features/admin/lib/download-json";
 import { ErrorState } from "@/shared/components/error-state";
 
@@ -161,7 +160,7 @@ export default function LessonsPage() {
             <ImportPanel
                 title="Import Lessons"
                 description='JSON array: [{ topicIconicName, title, orderInTopic, exercises[] }]. Download template for the full exercise schema.'
-                templateData={LESSONS_TEMPLATE}
+                getTemplate={fetchLessonsExport}
                 templateFilename="lessons_template.json"
                 onImport={async ({ text }) => {
                     const file = new File([text], "import.json", { type: "application/json" });
