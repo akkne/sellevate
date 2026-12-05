@@ -13,7 +13,8 @@ it.each([
 ])("opens a module before offering the channels supported by each scenario (%s)", (locale, open, chat, call) => {
     vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
     const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
-    client.setQueryData(["dialog", "bundles"], [{ id: "sales", title: "Sales", description: "" }]);
+    const skillTitle = "Обучение by Sellevate";
+    client.setQueryData(["dialog", "bundles"], [{ id: "sales", title: "Sales", description: "", skillTitle }]);
     client.setQueryData(["dialog", "sessions"], []);
     client.setQueryData(["dialog", "custom-scenario-mode"], { bundleId: "custom", modeId: "custom" });
     client.setQueryData(["dialog", "bundles", "sales", "modes"], [
@@ -23,6 +24,7 @@ it.each([
 
     const view = render(<QueryClientProvider client={client}><DialogPage /></QueryClientProvider>);
     const card = within(screen.getByRole("listitem"));
+    expect(card.queryByText(skillTitle)).not.toBeInTheDocument();
     expect(card.getAllByRole("link")).toHaveLength(1);
     expect(card.getByRole("link", { name: open + " — Sales" })).toHaveAttribute("href", "/dialog/sales");
 
