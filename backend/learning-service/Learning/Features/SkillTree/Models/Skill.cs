@@ -12,6 +12,8 @@ public sealed class Skill
     /// </summary>
     public Guid? OrganizationId { get; set; }
 
+    public bool IsArchived { get; set; }
+
     public string IconicName { get; set; } = "";
     public int OrderInTree { get; set; }
     public string Title { get; set; } = "";

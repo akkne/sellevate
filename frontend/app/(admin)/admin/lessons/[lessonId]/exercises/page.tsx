@@ -360,7 +360,7 @@ export default function AdminLessonExercisesPage({
             <ImportPanel
                 title="Import Exercises"
                 description="Paste a JSON array of exercise objects. Download the template to see all supported types."
-                templateData={IMPORT_TEMPLATE}
+                getTemplate={() => IMPORT_TEMPLATE}
                 templateFilename="exercises_template.json"
                 validate={(parsed) => {
                     if (!Array.isArray(parsed)) return ["JSON must be an array of exercise objects."];

@@ -63,7 +63,7 @@ public sealed class AdminSeederController(LearningDbContext database, ILogger<Ad
 
     private IQueryable<Topic> GlobalTopics => database.Topics.Where(topic => topic.OrganizationId == null);
 
-    private IQueryable<Lesson> GlobalLessons => database.Lessons.Where(lesson => lesson.OrganizationId == null);
+    private IQueryable<Lesson> GlobalLessons => database.Lessons.Where(lesson => lesson.OrganizationId == null && !lesson.IsArchived);
 
     private IQueryable<Exercise> GlobalExercises => database.Exercises.Where(exercise => exercise.OrganizationId == null);
 

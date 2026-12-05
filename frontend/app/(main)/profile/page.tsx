@@ -1,5 +1,6 @@
 "use client";
 
+import { courseName, courseSlug } from "@/features/skills/constants/course";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { EditProfileModal } from "@/features/profile/components/edit-profile-modal";
@@ -19,7 +20,7 @@ const copy = {
         loading: "Загрузка профиля", error: "Не удалось загрузить профиль",
         hint: "Проверь подключение и попробуй ещё раз.", retry: "Повторить",
         progressError: "Не удалось обновить точность.",
-        changeAvatar: "Сменить аватар", path: "Путь обучения",
+        changeAvatar: "Сменить аватар", path: courseName.ru,
     },
     en: {
         title: "Profile", edit: "Edit profile", accuracy: "Accuracy",
@@ -27,7 +28,7 @@ const copy = {
         loading: "Loading profile", error: "Couldn’t load your profile",
         hint: "Check your connection and try again.", retry: "Try again",
         progressError: "Couldn’t update your accuracy.",
-        changeAvatar: "Change avatar", path: "Learning path",
+        changeAvatar: "Change avatar", path: courseName.en,
     },
 };
 
@@ -60,7 +61,7 @@ export default function ProfilePage() {
         founder: t.founder, other: t.other,
     };
     const avatarSrc = profile.avatarSrc;
-    const totalLessons = catalog.data?.find(course => course.slug === "sales-basics")?.completedLessonCount;
+    const totalLessons = catalog.data?.find(course => course.slug === courseSlug)?.completedLessonCount;
 
     return (
         <div lang={language} className="min-h-full bg-surface-2 text-ink">

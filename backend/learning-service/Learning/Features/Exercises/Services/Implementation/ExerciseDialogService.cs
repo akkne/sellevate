@@ -262,7 +262,7 @@ internal sealed class ExerciseDialogService : IExerciseDialogService
         await using (await TenantTransactionScope.BeginReadAsync(_databaseContext, cancellationToken))
         {
             exercise = await _databaseContext.Exercises
-                .FirstOrDefaultAsync(candidate => candidate.Id == exerciseId, cancellationToken)
+                .FirstOrDefaultAsync(candidate => candidate.Id == exerciseId && !candidate.Lesson!.IsArchived, cancellationToken)
                 ?? throw new KeyNotFoundException($"Exercise {exerciseId} not found.");
         }
 

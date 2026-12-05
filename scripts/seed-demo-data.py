@@ -43,6 +43,7 @@ import random
 import subprocess
 import sys
 import uuid
+from pathlib import Path
 from datetime import datetime, timedelta, timezone
 
 # --------------------------------------------------------------------------------------
@@ -88,29 +89,29 @@ RANDOM_SEED = 20260826
 #  skill strengths — skills this person is good at, everything else is weaker)
 DEMO_TEAMMATES = [
     ("Алина Ковалёва", "alina.kovaleva", 1, "b2b_saas", "5+", "account_executive",
-     ("cold-calling", "discovery-questions", "deal-closing")),
+     ("sales-basics",)),
     ("Дмитрий Соколов", "dmitry.sokolov", 0, "enterprise", "3-5", "account_executive",
-     ("value-pitch", "objection-handling")),
+     ("sales-basics",)),
     ("Марина Ветрова", "marina.vetrova", 0, "b2b_saas", "1-3", "sdr",
-     ("cold-calling",)),
+     ()),
     ("Игорь Панкратов", "igor.pankratov", 0, "smb", "3-5", "account_executive",
-     ("deal-closing", "objection-handling")),
+     ("sales-basics",)),
     ("Ольга Терентьева", "olga.terenteva", 1, "services", "5+", "account_manager",
-     ("client-retention", "discovery-questions", "value-pitch")),
+     ("sales-basics",)),
     ("Роман Лазарев", "roman.lazarev", 0, "b2b_saas", "0-1", "sdr",
-     ("cold-calling",)),
+     ()),
     ("Екатерина Жилина", "ekaterina.zhilina", 0, "enterprise", "3-5", "account_executive",
-     ("discovery-questions", "value-pitch")),
+     ("sales-basics",)),
     ("Артём Гусев", "artem.gusev", 0, "agency", "1-3", "sdr",
-     ("cold-calling", "objection-handling")),
+     ("sales-basics",)),
     ("Светлана Наумова", "svetlana.naumova", 0, "services", "5+", "account_manager",
-     ("client-retention", "deal-closing")),
+     ("sales-basics",)),
     ("Павел Черных", "pavel.chernykh", 0, "smb", "1-3", "other",
-     ("objection-handling",)),
+     ()),
     ("Ника Резник", "nika.reznik", 0, "b2b_saas", "3-5", "account_executive",
-     ("value-pitch", "deal-closing", "client-retention")),
+     ("sales-basics",)),
     ("Тимур Абдулов", "timur.abdulov", 0, "enterprise", "0-1", "sdr",
-     ("discovery-questions",)),
+     ()),
 ]
 
 SKILL_STAGE_DEFINITIONS = [
@@ -460,136 +461,6 @@ DAILY_QUOTES = [
     ("Тот, кто больше готовился, звучит талантливее.", "Народная мудрость отдела продаж"),
 ]
 
-REFERENCE_MATERIALS = {
-    "cold-calling": [
-        ("Структура первых 20 секунд", "Открытие звонка", "открытие,структура",
-         """## Зачем это
-
-Решение «слушать дальше или положить трубку» клиент принимает в первые 15–20 секунд.
-Всё остальное содержание звонка существует только если эти секунды прошли успешно.
-
-## Рабочая структура
-
-1. **Имя и компания** — одно предложение, без должности и без регалий.
-2. **Причина звонка** — почему именно эта компания, а не список из справочника.
-3. **Вопрос-проверка** — короткий закрытый вопрос, на который клиент может ответить «да» или «нет».
-
-## Пример
-
-> «Иван, это Роман, компания N. Звоню по конкретному поводу: у вас в отделе продаж
-> двенадцать человек — правильно понимаю, что новички выходят на план месяцев за пять?»
-
-## Чего не делать
-
-- «Как ваши дела?» — считывается как скрипт за полсекунды.
-- «Удобно ли говорить?» — даёт бесплатный повод отказать.
-- Перечисление возможностей продукта до первого ответа клиента."""),
-        ("Проход секретаря", "Гейткипер", "секретарь,гейткипер",
-         """## Принцип
-
-Секретарь отсеивает не людей, а формулировки. «По вопросу сотрудничества» — это
-готовый маркер, по которому звонок отправляют на общую почту.
-
-## Что работает
-
-- Обращаться к ЛПР по имени, а не по должности.
-- Говорить о поводе так, будто договорённость уже есть.
-- Звонить в 8:30 или после 18:00 — секретаря нет.
-
-## Что не работает
-
-- Спорить.
-- Врать про «он мне сам просил перезвонить» — вскрывается за один вопрос."""),
-    ],
-    "discovery-questions": [
-        ("Воронка вопросов", "Методология", "вопросы,воронка",
-         """## Три уровня
-
-1. **Ситуация** — что происходит сейчас. Фактические вопросы, не больше двух-трёх.
-2. **Проблема** — что в этом не устраивает. Здесь клиент впервые говорит эмоцией.
-3. **Последствие** — во что это обходится. Именно здесь возникает бюджет.
-
-## Ошибка большинства
-
-Задать вопрос уровня 1 и сразу перейти к презентации. Продажа живёт на уровне 3,
-до которого доходит меньше трети разговоров."""),
-        ("Пауза после ответа", "Техника", "пауза,слушание",
-         """## Суть
-
-После того как клиент ответил, промолчите две секунды. В 60% случаев он добавит
-деталь, которую не вытащил бы ни один ваш вопрос.
-
-## Почему это тяжело
-
-Пауза ощущается как провал разговора. На записи она длится две секунды,
-в голове — десять."""),
-    ],
-    "value-pitch": [
-        ("Ценность против функций", "Презентация", "ценность,питч",
-         """## Формула
-
-`Функция` → `что это позволяет` → `что это меняет в цифрах клиента`
-
-Останавливаться на первом звене — самая частая ошибка презентации.
-
-## Пример
-
-- Функция: разбор каждого звонка ИИ.
-- Позволяет: видеть все разговоры, а не выборочные пять процентов.
-- Меняет: срок выхода новичка на план — с пяти месяцев до трёх."""),
-    ],
-    "objection-handling": [
-        ("«Дорого»", "Возражения", "цена,возражение",
-         """## Что означает
-
-Почти никогда — «у нас нет денег». Обычно — «я не понял, за что».
-
-## Порядок действий
-
-1. Пауза.
-2. «Дорого относительно чего?» — или мягче: «Вы сравниваете с конкретным решением
-   или с тем, что сейчас на это вообще ничего не тратится?»
-3. Вернуться к последствию, а не к цене.
-
-## Чего не делать
-
-Скидка в ответ на первое же «дорого» подтверждает, что цена была завышена."""),
-        ("«Мы работаем с другими»", "Возражения", "конкурент,возражение",
-         """## Проверка
-
-«А что в текущем подрядчике устраивает больше всего?»
-
-- Развёрнутый ответ → там действительно хорошо, фиксируйте дату следующего касания.
-- «Ну... всё нормально» → пусто, можно копать дальше."""),
-    ],
-    "deal-closing": [
-        ("Следующий шаг с датой", "Закрытие", "следующий шаг,дата",
-         """## Правило
-
-Звонок без даты следующего шага считается несостоявшимся, каким бы приятным
-он ни был.
-
-## Формулировка
-
-> «Давайте я не буду дёргать вас вслепую. Ясность по бюджету появится
-> в конце этого месяца или в начале следующего?»
-
-Выбор из двух вариантов вместо открытой даты."""),
-    ],
-    "client-retention": [
-        ("Сигналы оттока", "Удержание", "отток,retention",
-         """## Ранние признаки
-
-- Сократилось число активных пользователей внутри аккаунта.
-- Ваш внутренний чемпион перестал отвечать в течение дня.
-- Вопросы сместились с «как сделать» на «сколько стоит отказаться».
-
-## Что делать
-
-Звонить не с отчётом об использовании, а с вопросом о том, что изменилось
-в их бизнесе."""),
-    ],
-}
 
 COACHING_NOTES = [
     ("Здесь ты перешёл к цене на 40-й секунде — клиент ещё не сказал, что ему это нужно. "
@@ -912,7 +783,7 @@ class ContentLibrary:
             for row in query_postgres_rows(
                 postgres_container, "learning",
                 'SELECT "Id", "IconicName", "Title", "Stage", "OrderInTree" '
-                'FROM "Skills" WHERE "OrganizationId" IS NULL ORDER BY "OrderInTree"',
+                'FROM "Skills" WHERE "OrganizationId" IS NULL AND NOT "IsArchived" ORDER BY "OrderInTree"',
             )
         ]
 
@@ -923,7 +794,7 @@ class ContentLibrary:
             'FROM "Skills" skill '
             'JOIN "Topics" topic ON topic."SkillId" = skill."Id" '
             'JOIN "Lessons" lesson ON lesson."TopicId" = topic."Id" '
-            'WHERE skill."OrganizationId" IS NULL '
+            'WHERE skill."OrganizationId" IS NULL AND lesson."CoursePosition" IS NOT NULL AND NOT lesson."IsArchived" '
             'ORDER BY skill."OrderInTree", topic."OrderInSkill", lesson."OrderInTopic"',
         ):
             self.lessons_by_skill.setdefault(row[0], []).append(row[1])
@@ -936,7 +807,7 @@ class ContentLibrary:
             'JOIN "Topics" topic ON topic."SkillId" = skill."Id" '
             'JOIN "Lessons" lesson ON lesson."TopicId" = topic."Id" '
             'JOIN "Exercises" exercise ON exercise."LessonId" = lesson."Id" '
-            'WHERE skill."OrganizationId" IS NULL '
+            'WHERE skill."OrganizationId" IS NULL AND lesson."CoursePosition" IS NOT NULL AND NOT lesson."IsArchived" '
             'ORDER BY skill."OrderInTree", exercise."OrderInLesson"',
         ):
             self.exercises_by_skill.setdefault(row[0], []).append((row[1], row[2]))
@@ -945,9 +816,10 @@ class ContentLibrary:
             row[0]
             for row in query_postgres_rows(
                 postgres_container, "learning",
-                'SELECT "Id" FROM "LessonVersions" '
-                "WHERE \"Status\" = 'published' AND \"OrganizationId\" IS NULL "
-                'ORDER BY "CreatedAt" LIMIT 20',
+                'SELECT DISTINCT ON (l."CoursePosition") v."Id" FROM "LessonVersions" v '
+                'JOIN "Lessons" l ON v."LessonId" = l."Id" '
+                "WHERE v.\"Status\" = 'published' AND l.\"CoursePosition\" IS NOT NULL AND NOT l.\"IsArchived\" "
+                'ORDER BY l."CoursePosition", v."VersionNumber" DESC',
             )
         ]
 
@@ -1025,7 +897,7 @@ def build_demo_people(owner_user_id: str, owner_display_name: str, owner_email: 
             sales_type="b2b_saas",
             experience_level="5+",
             persona="founder",
-            strong_skill_iconic_names=("cold-calling", "value-pitch", "deal-closing"),
+            strong_skill_iconic_names=("sales-basics",),
             is_pre_existing=True,
         )
     ]
@@ -1182,24 +1054,18 @@ def build_learning_statements(
 
     # --- Reference materials ------------------------------------------------------
     material_rows = []
-    for skill_iconic_name, materials in REFERENCE_MATERIALS.items():
-        skill = library.skill_by_iconic_name(skill_iconic_name)
-        if skill is None:
-            continue
-
-        for sort_order, (title, category, tags, markdown_content) in enumerate(materials):
+    skill = library.skill_by_iconic_name("sales-basics")
+    if skill:
+        articles_file = (Path(__file__).resolve().parents[1] / "backend/learning-service/Learning"
+                         / "Infrastructure/Data/Migrations/PhoneCourseTechniques.json")
+        articles = json.loads(articles_file.read_text(encoding="utf-8"))
+        for order, article in enumerate(articles, start=1):
             material_rows.append([
-                sql_text(deterministic_identifier("reference-material", skill_iconic_name, title)),
-                sql_text(skill["id"]),
-                sql_text(title),
-                sql_text(markdown_content),
-                str(sort_order),
-                sql_text(category),
-                sql_text(tags),
-                "NULL",
-                "NULL",
-                sql_boolean(False),
-                "NULL",
+                sql_text(deterministic_identifier("reference-material", skill["iconic_name"], article["slug"])),
+                sql_text(skill["id"]), sql_text(article["name"]),
+                sql_text("\n\n".join(article["paragraphs"])), str(order),
+                sql_text("Техника"), sql_text(",".join(article["tags"])),
+                "NULL", "NULL", sql_boolean(False), "NULL",
             ])
     statements += insert_statement(
         "ReferenceMaterials",
@@ -1580,7 +1446,7 @@ def build_dialog_runs(
             ).hex[:24]
 
             is_strong_run = random_source.random() < (
-                0.6 if len(person.strong_skill_iconic_names) >= 2 else 0.35
+                0.6 if person.strong_skill_iconic_names else 0.35
             )
             score = random_source.randint(66, 94) if is_strong_run else random_source.randint(24, 62)
 

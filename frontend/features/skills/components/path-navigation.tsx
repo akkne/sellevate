@@ -10,13 +10,12 @@ interface PathNavigationProps {
 }
 
 export function PathNavigation({ skillSlug, blocks, selected, copy }: PathNavigationProps) {
-    const numbered = blocks.filter(block => block.number !== null);
-    if (!numbered.length) return null;
+    if (!blocks.length) return null;
 
     return (
         <nav aria-label={copy.blocks} className="mb-5 sm:mb-6">
             <ol className="grid list-none grid-cols-2 gap-2 p-0 sm:gap-3 lg:grid-cols-4">
-                {numbered.map(block => {
+                {blocks.map(block => {
                     const ordinal = String(block.number).padStart(2, "0");
                     return (
                         <li key={block.topicId}>

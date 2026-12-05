@@ -13,6 +13,8 @@ public sealed class Topic
     public Guid? OrganizationId { get; set; }
 
     public Guid SkillId { get; set; }
+    public bool IsArchived { get; set; }
+
     public string IconicName { get; set; } = "";
     public int OrderInSkill { get; set; }
     public string Title { get; set; } = "";

@@ -116,6 +116,8 @@
 | GET | `/internal/skills/lookup` | Межсервисный ключ |
 | GET | `/lessons` | JWT, Контекст организации |
 | GET | `/lessons/{lessonId}/exercises` | JWT, Контекст организации |
+| GET | `/lessons/{lessonId}/introduction` | JWT, Контекст организации |
+| PUT | `/lessons/{lessonId}/introduction` | JWT, Контекст организации |
 | GET | `/program` | JWT, Контекст организации |
 | POST | `/program/switch` | JWT, Контекст организации |
 | GET | `/reference` | JWT, Контекст организации |

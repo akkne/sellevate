@@ -38,12 +38,12 @@ export function EmployeeProgress() {
                 {!loading && !failed && (!course || !courseLessons?.length) && <p className="mt-3 text-sm text-ink-3">{t.noLessons}</p>}
                 {!loading && !failed && course && !!courseLessons?.length && (
                     <ul className="divide-y divide-line">
-                        {(blocks.length ? blocks : [undefined]).map(block => {
-                            const items = block ? block.lessons ?? [] : courseLessons;
+                        {blocks.map(block => {
+                            const items = block.lessons ?? [];
                             const completed = items.filter(lesson => lesson.status === "completed").length;
-                            const title = block ? (block.number === null ? t.intro : `${t.block} ${block.number} · ${block.title}`) : course.title;
+                            const title = `${t.block} ${block.number} · ${block.title}`;
                             return (
-                                <li key={block?.topicId ?? course.skillId} className="py-3">
+                                <li key={block.topicId} className="py-3">
                                     <div className="mb-2 flex items-baseline justify-between gap-3">
                                         <Link href={pathHref(course.slug, block)} className="font-semibold hover:underline">{title}</Link>
                                         <span className="shrink-0 text-sm tabular-nums text-ink-3">{completed} / {items.length}</span>

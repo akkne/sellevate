@@ -11,44 +11,13 @@ import {
     useCreateLesson,
     useDeleteLesson,
     useImportLessons,
+    fetchLessonsExport,
     type AdminTopic,
     type LessonsImportResult,
 } from "@/features/admin/hooks/use-admin";
 import { ErrorState } from "@/shared/components/error-state";
 
-const LESSONS_TEMPLATE = JSON.stringify([
-    {
-        topicIconicName: "introduction",
-        title: "First Steps",
-        orderInTopic: 1,
-        exercises: [
-            {
-                type: "choose_option",
-                orderInLesson: 1,
-                content: {
-                    situation: "The prospect says: 'This is too expensive'",
-                    options: [
-                        { text: "I understand. I can offer a discount.", is_correct: false },
-                        { text: "Expensive compared to what, exactly?", is_correct: true },
-                        { text: "This is the best price on the market.", is_correct: false }
-                    ],
-                    explanation: "It's better to clarify the objection than to immediately lower the price."
-                },
-                customAiPrompt: null
-            }
-        ]
-    }
-], null, 2);
-
-function downloadLessonsTemplate() {
-    const blob = new Blob([LESSONS_TEMPLATE], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchorElement = document.createElement("a");
-    anchorElement.href = url;
-    anchorElement.download = "lessons_template.json";
-    anchorElement.click();
-    URL.revokeObjectURL(url);
-}
+import { DownloadTemplateButton } from "@/features/admin/components/import-panel";
 
 export default function AdminTopicDetailPage({
     params,
@@ -248,12 +217,8 @@ export default function AdminTopicDetailPage({
                 <div className="bg-surface border border-line rounded-2xl p-5 mb-6">
                     <div className="flex flex-wrap gap-3 items-center justify-between mb-3">
                         <h2 className="text-sm font-medium text-ink">Import Lessons from JSON</h2>
-                        <button
-                            onClick={downloadLessonsTemplate}
-                            className="text-xs text-ink-3 hover:text-ink transition-colors underline"
-                        >
-                            Download template
-                        </button>
+                        <DownloadTemplateButton filename="lessons_template.json" getTemplate={async () =>
+                            (await fetchLessonsExport()).filter(lesson => lesson.topicIconicName === topic.iconicName)} />
                     </div>
                     <p className="text-xs text-ink-3 mb-3">
                         JSON array with: <code className="bg-bg-2 px-1 rounded">{"{ topicIconicName, title, orderInTopic, exercises[] }"}</code>

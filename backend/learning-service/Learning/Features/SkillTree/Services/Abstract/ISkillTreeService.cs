@@ -14,6 +14,9 @@ namespace Sellevate.Learning.Features.SkillTree.Services.Abstract;
 /// </summary>
 public interface ISkillTreeService
 {
+    Task<bool> NeedsCourseIntroductionAsync(Guid userId, Guid lessonId, CancellationToken cancellationToken);
+    Task<bool> AcknowledgeCourseIntroductionAsync(Guid userId, Guid lessonId, CancellationToken cancellationToken);
+
     Task<IReadOnlyList<SkillTreeNodeDto>> GetAllSkillsAsync(
         CancellationToken cancellationToken = default);
 

@@ -20,7 +20,7 @@ it("reviews an earlier error before required practice, restores the draft, and c
     vi.spyOn(navigator, "language", "get").mockReturnValue("ru-RU");
     useAuthStore.setState({ authenticatedUser: { id: "qa", email: "", displayName: "", isOnboardingCompleted: true, role: "User" } });
     sessionStorage.setItem("lesson-practice:qa:practice", "Когда вам нужен расчёт?");
-    vi.spyOn(apiClient, "get").mockResolvedValue([
+    vi.spyOn(apiClient, "get").mockImplementation(async path => path.endsWith("/introduction") ? false : [
         { exerciseId: "first", type: "choose_option", sortOrder: 0, content: { situation: "Кому нужен документ?", options: [{ text: "Коллеге" }, { text: "Продавцу" }] } },
         { exerciseId: "choice", type: "choose_option", sortOrder: 1, content: { situation: "Что спросишь о расчёте?", options: [{ text: "Срок" }, { text: "Цена" }] } },
         { exerciseId: "practice", type: "free_text", sortOrder: 2, content: {

@@ -81,6 +81,7 @@ internal sealed class LessonVersionBackfill(
             .Select(version => version.LessonId);
 
         return await databaseContext.Lessons
+            .Where(lesson => lesson.CoursePosition == null || databaseContext.Exercises.Any(exercise => exercise.LessonId == lesson.Id))
             .Where(lesson => !lessonIdsWithPublishedVersion.Contains(lesson.Id))
             .Select(lesson => lesson.Id)
             .ToListAsync(cancellationToken);
