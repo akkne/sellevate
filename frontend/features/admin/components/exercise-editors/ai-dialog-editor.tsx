@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { AiDialogueContent, inputCls, labelCls, textareaCls } from "./types";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function AiDialogEditor({ content, onChange }: Props) {
+    const tr = useAdminText();
     const criteria = content.success_criteria ?? [];
 
     function addCriterion() {
@@ -25,28 +27,28 @@ export function AiDialogEditor({ content, onChange }: Props) {
     return (
         <div className="space-y-3">
             <label className="block">
-                <span className={labelCls}>Persona (AI character description)</span>
+                <span className={labelCls}>{tr("Persona (AI character description)")}</span>
                 <textarea
                     rows={3}
                     className={textareaCls}
                     value={content.persona}
                     onChange={(e) => onChange({ ...content, persona: e.target.value })}
-                    placeholder="Sceptical IT director, responds briefly and is in a hurry…"
+                    placeholder={tr("Sceptical IT director, responds briefly and is in a hurry…")}
                 />
             </label>
 
             <label className="block">
-                <span className={labelCls}>Scenario</span>
+                <span className={labelCls}>{tr("Scenario")}</span>
                 <input
                     className={inputCls}
                     value={content.scenario}
                     onChange={(e) => onChange({ ...content, scenario: e.target.value })}
-                    placeholder="Discovery call with an IT director"
+                    placeholder={tr("Discovery call with an IT director")}
                 />
             </label>
 
             <label className="block">
-                <span className={labelCls}>Context (optional background)</span>
+                <span className={labelCls}>{tr("Context (optional background)")}</span>
                 <textarea
                     rows={2}
                     className={textareaCls}
@@ -56,7 +58,7 @@ export function AiDialogEditor({ content, onChange }: Props) {
             </label>
 
             <label className="block">
-                <span className={labelCls}>Max turns</span>
+                <span className={labelCls}>{tr("Max turns")}</span>
                 <input
                     type="number"
                     min={1}
@@ -68,9 +70,9 @@ export function AiDialogEditor({ content, onChange }: Props) {
 
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Success criteria</span>
+                    <span className={labelCls}>{tr("Success criteria")}</span>
                     <button type="button" onClick={addCriterion} className="text-xs text-ink-3 hover:text-ink">
-                        + Add criterion
+                        {tr("+ Add criterion")}
                     </button>
                 </div>
                 {criteria.map((crit: string, i: number) => (
@@ -79,7 +81,7 @@ export function AiDialogEditor({ content, onChange }: Props) {
                             className={inputCls}
                             value={crit}
                             onChange={(e) => updateCriterion(i, e.target.value)}
-                            placeholder={`Criterion ${i + 1}`}
+                            placeholder={tr("Criterion {0}", i + 1)}
                         />
                         <button type="button" onClick={() => removeCriterion(i)} className="text-xs text-bad shrink-0">
                             ×
@@ -89,13 +91,13 @@ export function AiDialogEditor({ content, onChange }: Props) {
             </div>
 
             <label className="block">
-                <span className={labelCls}>Per-exercise AI prompt (optional addendum)</span>
+                <span className={labelCls}>{tr("Per-exercise AI prompt (optional addendum)")}</span>
                 <textarea
                     rows={2}
                     className={textareaCls}
                     value={content.ai_prompt ?? ""}
                     onChange={(e) => onChange({ ...content, ai_prompt: e.target.value })}
-                    placeholder="Extra instructions appended to the global type prompt for AI grading…"
+                    placeholder={tr("Extra instructions appended to the global type prompt for AI grading…")}
                 />
             </label>
         </div>

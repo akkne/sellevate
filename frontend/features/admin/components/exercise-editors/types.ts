@@ -11,6 +11,7 @@
 // `is_mistake`, `ai_prompt`). Do NOT introduce camelCase content fields — the
 // learner UI and grader will not see them.
 
+import { getAdminText, type AdminText } from "@/features/admin/lib/admin-language";
 import type { TheoryCardContent } from "@/features/exercise/types/theory-card";
 export type { TheoryCardContent } from "@/features/exercise/types/theory-card";
 
@@ -31,7 +32,7 @@ export const EXERCISE_TYPES = [
 
 export type ExerciseType = (typeof EXERCISE_TYPES)[number];
 
-export const TYPE_LABELS: Record<ExerciseType, string> = {
+export const TYPE_LABELS = {
     choose_option: "Choose Option",
     fill_blank: "Fill Blank",
     reorder: "Reorder",
@@ -43,7 +44,7 @@ export const TYPE_LABELS: Record<ExerciseType, string> = {
     evaluate_call: "Evaluate Call",
     free_text: "Free Text",
     theory_card: "Theory Card",
-};
+} as const satisfies Record<ExerciseType, string>;
 
 // AI-evaluated types. These read a per-exercise `ai_prompt` from content and a
 // global system prompt from the ExerciseTypePrompts table (the "AI Prompts" tab).
@@ -416,89 +417,89 @@ function isNonEmptyString(value: unknown): boolean {
     return typeof value === "string" && value.trim().length > 0;
 }
 
-function validateFlaggedOptions(options: unknown, errors: string[]): void {
+function validateFlaggedOptions(options: unknown, errors: string[], tr: AdminText): void {
     if (!Array.isArray(options) || options.length < 2) {
-        errors.push("`options` must be an array of at least 2 items.");
+        errors.push(tr("`options` must be an array of at least 2 items."));
         return;
     }
     let correctCount = 0;
     options.forEach((opt, i) => {
         if (typeof opt !== "object" || opt === null) {
-            errors.push(`options[${i}] must be an object { text, is_correct }.`);
+            errors.push(tr("options[{0}] must be an object { text, is_correct }.", i));
             return;
         }
         const o = opt as Record<string, unknown>;
-        if (!isNonEmptyString(o.text)) errors.push(`options[${i}].text is required.`);
-        if (typeof o.is_correct !== "boolean") errors.push(`options[${i}].is_correct must be a boolean.`);
+        if (!isNonEmptyString(o.text)) errors.push(tr("options[{0}].text is required.", i));
+        if (typeof o.is_correct !== "boolean") errors.push(tr("options[{0}].is_correct must be a boolean.", i));
         else if (o.is_correct) correctCount++;
     });
     if (correctCount !== 1) {
-        errors.push(`Exactly one option must have is_correct: true (found ${correctCount}).`);
+        errors.push(tr("Exactly one option must have is_correct: true (found {0}).", correctCount));
     }
 }
 
-export function validateExerciseContent(type: ExerciseType, content: unknown): string[] {
+export function validateExerciseContent(type: ExerciseType, content: unknown, tr = getAdminText()): string[] {
     const errors: string[] = [];
     if (typeof content !== "object" || content === null || Array.isArray(content)) {
-        return ["content must be a JSON object."];
+        return [tr("content must be a JSON object.")];
     }
     const c = content as Record<string, unknown>;
 
     switch (type) {
         case "choose_option":
-            if (!isNonEmptyString(c.situation)) errors.push("`situation` is required.");
-            validateFlaggedOptions(c.options, errors);
+            if (!isNonEmptyString(c.situation)) errors.push(tr("`situation` is required."));
+            validateFlaggedOptions(c.options, errors, tr);
             break;
         case "fill_blank":
-            if (typeof c.before !== "string") errors.push("`before` must be a string.");
-            if (typeof c.after !== "string") errors.push("`after` must be a string.");
-            validateFlaggedOptions(c.options, errors);
+            if (typeof c.before !== "string") errors.push(tr("`before` must be a string."));
+            if (typeof c.after !== "string") errors.push(tr("`after` must be a string."));
+            validateFlaggedOptions(c.options, errors, tr);
             break;
         case "reorder": {
-            if (!isNonEmptyString(c.instruction)) errors.push("`instruction` is required.");
+            if (!isNonEmptyString(c.instruction)) errors.push(tr("`instruction` is required."));
             const items = c.items;
             if (!Array.isArray(items) || items.length < 2) {
-                errors.push("`items` must be an array of at least 2 items.");
+                errors.push(tr("`items` must be an array of at least 2 items."));
             } else {
                 items.forEach((it, i) => {
                     const o = it as Record<string, unknown>;
-                    if (!isNonEmptyString(o?.text)) errors.push(`items[${i}].text is required.`);
-                    if (typeof o?.correct_position !== "number") errors.push(`items[${i}].correct_position must be a number.`);
+                    if (!isNonEmptyString(o?.text)) errors.push(tr("items[{0}].text is required.", i));
+                    if (typeof o?.correct_position !== "number") errors.push(tr("items[{0}].correct_position must be a number.", i));
                 });
                 const positions = items.map((it) => (it as Record<string, unknown>).correct_position);
                 const unique = new Set(positions);
-                if (unique.size !== positions.length) errors.push("`correct_position` values must be unique.");
+                if (unique.size !== positions.length) errors.push(tr("`correct_position` values must be unique."));
             }
             break;
         }
         case "match_pairs": {
-            if (!isNonEmptyString(c.instruction)) errors.push("`instruction` is required.");
+            if (!isNonEmptyString(c.instruction)) errors.push(tr("`instruction` is required."));
             const pairs = c.pairs;
             if (!Array.isArray(pairs) || pairs.length < 2) {
-                errors.push("`pairs` must be an array of at least 2 items.");
+                errors.push(tr("`pairs` must be an array of at least 2 items."));
             } else {
                 pairs.forEach((p, i) => {
                     const o = p as Record<string, unknown>;
-                    if (!isNonEmptyString(o?.left)) errors.push(`pairs[${i}].left is required.`);
-                    if (!isNonEmptyString(o?.right)) errors.push(`pairs[${i}].right is required.`);
+                    if (!isNonEmptyString(o?.left)) errors.push(tr("pairs[{0}].left is required.", i));
+                    if (!isNonEmptyString(o?.right)) errors.push(tr("pairs[{0}].right is required.", i));
                 });
             }
             break;
         }
         case "categorize": {
-            if (!isNonEmptyString(c.instruction)) errors.push("`instruction` is required.");
+            if (!isNonEmptyString(c.instruction)) errors.push(tr("`instruction` is required."));
             const categories = c.categories;
             const validCategories = Array.isArray(categories) && categories.length >= 2 && categories.every(isNonEmptyString);
-            if (!validCategories) errors.push("`categories` must be an array of at least 2 non-empty strings.");
+            if (!validCategories) errors.push(tr("`categories` must be an array of at least 2 non-empty strings."));
             const items = c.items;
             if (!Array.isArray(items) || items.length < 1) {
-                errors.push("`items` must be a non-empty array.");
+                errors.push(tr("`items` must be a non-empty array."));
             } else if (validCategories) {
                 items.forEach((it, i) => {
                     const o = it as Record<string, unknown>;
-                    if (!isNonEmptyString(o?.text)) errors.push(`items[${i}].text is required.`);
+                    if (!isNonEmptyString(o?.text)) errors.push(tr("items[{0}].text is required.", i));
                     if (!(categories as string[]).includes(o?.category as string)) {
-                        errors.push(`items[${i}].category "${String(o?.category)}" is not in categories.`);
+                        errors.push(tr("items[{0}].category \"{1}\" is not in categories.", i, String(o?.category)));
                     }
                 });
             }
@@ -507,84 +508,84 @@ export function validateExerciseContent(type: ExerciseType, content: unknown): s
         case "spot_mistake": {
             const dialogue = c.dialogue;
             if (!Array.isArray(dialogue) || dialogue.length < 2) {
-                errors.push("`dialogue` must be an array of at least 2 lines.");
+                errors.push(tr("`dialogue` must be an array of at least 2 lines."));
             } else {
                 let mistakeCount = 0;
                 dialogue.forEach((line, i) => {
                     const o = line as Record<string, unknown>;
-                    if (!isNonEmptyString(o?.speaker)) errors.push(`dialogue[${i}].speaker is required.`);
-                    if (!isNonEmptyString(o?.text)) errors.push(`dialogue[${i}].text is required.`);
-                    if (typeof o?.is_mistake !== "boolean") errors.push(`dialogue[${i}].is_mistake must be a boolean.`);
+                    if (!isNonEmptyString(o?.speaker)) errors.push(tr("dialogue[{0}].speaker is required.", i));
+                    if (!isNonEmptyString(o?.text)) errors.push(tr("dialogue[{0}].text is required.", i));
+                    if (typeof o?.is_mistake !== "boolean") errors.push(tr("dialogue[{0}].is_mistake must be a boolean.", i));
                     else if (o.is_mistake) mistakeCount++;
                 });
-                if (mistakeCount !== 1) errors.push(`Exactly one line must have is_mistake: true (found ${mistakeCount}).`);
+                if (mistakeCount !== 1) errors.push(tr("Exactly one line must have is_mistake: true (found {0}).", mistakeCount));
             }
             break;
         }
         case "rewrite":
-            if (!isNonEmptyString(c.instruction)) errors.push("`instruction` is required.");
-            if (!isNonEmptyString(c.original)) errors.push("`original` is required.");
+            if (!isNonEmptyString(c.instruction)) errors.push(tr("`instruction` is required."));
+            if (!isNonEmptyString(c.original)) errors.push(tr("`original` is required."));
             break;
         case "ai_dialogue":
-            if (!isNonEmptyString(c.persona)) errors.push("`persona` is required.");
-            if (!isNonEmptyString(c.scenario)) errors.push("`scenario` is required.");
+            if (!isNonEmptyString(c.persona)) errors.push(tr("`persona` is required."));
+            if (!isNonEmptyString(c.scenario)) errors.push(tr("`scenario` is required."));
             if (c.max_turns !== undefined && (typeof c.max_turns !== "number" || c.max_turns < 1)) {
-                errors.push("`max_turns` must be a positive number.");
+                errors.push(tr("`max_turns` must be a positive number."));
             }
             break;
         case "evaluate_call": {
             const transcript = c.transcript;
             if (!Array.isArray(transcript) || transcript.length < 1) {
-                errors.push("`transcript` must be a non-empty array.");
+                errors.push(tr("`transcript` must be a non-empty array."));
             } else {
                 transcript.forEach((line, i) => {
                     const o = line as Record<string, unknown>;
-                    if (!isNonEmptyString(o?.speaker)) errors.push(`transcript[${i}].speaker is required.`);
-                    if (!isNonEmptyString(o?.text)) errors.push(`transcript[${i}].text is required.`);
+                    if (!isNonEmptyString(o?.speaker)) errors.push(tr("transcript[{0}].speaker is required.", i));
+                    if (!isNonEmptyString(o?.text)) errors.push(tr("transcript[{0}].text is required.", i));
                 });
             }
             const axes = c.evaluation_axes;
             if (!Array.isArray(axes) || axes.length < 1) {
-                errors.push("`evaluation_axes` must be a non-empty array.");
+                errors.push(tr("`evaluation_axes` must be a non-empty array."));
             } else {
                 axes.forEach((ax, i) => {
                     const o = ax as Record<string, unknown>;
-                    if (!isNonEmptyString(o?.name)) errors.push(`evaluation_axes[${i}].name is required.`);
-                    if (!isNonEmptyString(o?.description)) errors.push(`evaluation_axes[${i}].description is required.`);
+                    if (!isNonEmptyString(o?.name)) errors.push(tr("evaluation_axes[{0}].name is required.", i));
+                    if (!isNonEmptyString(o?.description)) errors.push(tr("evaluation_axes[{0}].description is required.", i));
                 });
             }
             break;
         }
         case "free_text":
-            if (!isNonEmptyString(c.instruction)) errors.push("`instruction` is required.");
+            if (!isNonEmptyString(c.instruction)) errors.push(tr("`instruction` is required."));
             break;
         case "theory_card": {
             const layout = c.layout;
             const layouts = ["text", "dialogue", "bullets", "quote"];
             if (typeof layout !== "string" || !layouts.includes(layout)) {
-                errors.push(`\`layout\` must be one of: ${layouts.join(", ")}.`);
+                errors.push(tr("`layout` must be one of: {0}.", layouts.join(", ")));
                 break;
             }
             if (layout === "text") {
-                if (!isNonEmptyString(c.body)) errors.push("`body` is required.");
+                if (!isNonEmptyString(c.body)) errors.push(tr("`body` is required."));
             } else if (layout === "dialogue") {
                 const turns = c.turns;
                 if (!Array.isArray(turns) || turns.length < 1) {
-                    errors.push("`turns` must be a non-empty array.");
+                    errors.push(tr("`turns` must be a non-empty array."));
                 } else {
                     turns.forEach((t, i) => {
                         const o = t as Record<string, unknown>;
-                        if (o?.side !== "me" && o?.side !== "them") errors.push(`turns[${i}].side must be "me" or "them".`);
-                        if (!isNonEmptyString(o?.text)) errors.push(`turns[${i}].text is required.`);
+                        if (o?.side !== "me" && o?.side !== "them") errors.push(tr("turns[{0}].side must be \"me\" or \"them\".", i));
+                        if (!isNonEmptyString(o?.text)) errors.push(tr("turns[{0}].text is required.", i));
                     });
                 }
             } else if (layout === "bullets") {
                 const items = c.items;
                 if (!Array.isArray(items) || items.length < 1 || !items.every(isNonEmptyString)) {
-                    errors.push("`items` must be a non-empty array of non-empty strings.");
+                    errors.push(tr("`items` must be a non-empty array of non-empty strings."));
                 }
             } else if (layout === "quote") {
-                if (!isNonEmptyString(c.text)) errors.push("`text` is required.");
+                if (!isNonEmptyString(c.text)) errors.push(tr("`text` is required."));
             }
             break;
         }

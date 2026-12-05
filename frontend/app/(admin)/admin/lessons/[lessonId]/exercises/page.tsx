@@ -1,5 +1,8 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
+import { getAdminText } from "@/features/admin/lib/admin-language";
 import { useState } from "react";
 import { use } from "react";
 import Link from "next/link";
@@ -16,7 +19,7 @@ import { apiClient } from "@/shared/api/api-client";
 import { clientLogger } from "@/shared/utils/client-logger";
 import { toast } from "@/features/notifications/store/toast-store";
 import { ImportPanel } from "@/features/admin/components/import-panel";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 import {
     EXERCISE_TYPES,
@@ -98,37 +101,38 @@ function contentEditor(
 }
 
 function renderContentPreview(row: ExerciseRow): string {
+    const tr = getAdminText();
     const c = row.content as unknown as Record<string, unknown>;
     switch (row.type) {
         case "choose_option":
-            return String(c.situation || "(no situation)").slice(0, 60);
+            return String(c.situation || tr("(no situation)")).slice(0, 60);
         case "fill_blank":
-            return String(c.before || "(no before)").slice(0, 60);
+            return String(c.before || tr("(no before)")).slice(0, 60);
         case "free_text":
-            return String(c.instruction || "(no instruction)").slice(0, 60);
+            return String(c.instruction || tr("(no instruction)")).slice(0, 60);
         case "reorder":
-            return String(c.instruction || "(no instruction)").slice(0, 60);
+            return String(c.instruction || tr("(no instruction)")).slice(0, 60);
         case "match_pairs":
-            return String(c.instruction || "(no instruction)").slice(0, 60);
+            return String(c.instruction || tr("(no instruction)")).slice(0, 60);
         case "categorize":
-            return String(c.instruction || "(no instruction)").slice(0, 60);
+            return String(c.instruction || tr("(no instruction)")).slice(0, 60);
         case "spot_mistake": {
             const dialogue = c.dialogue as Array<{ speaker: string; text: string }> | undefined;
-            return dialogue ? `${dialogue.length} lines` : "(no dialogue)";
+            return dialogue ? tr("{0} lines", dialogue.length) : tr("(no dialogue)");
         }
         case "rewrite":
-            return String(c.original || "(no original)").slice(0, 60);
+            return String(c.original || tr("(no original)")).slice(0, 60);
         case "ai_dialogue":
-            return String(c.scenario || "(no scenario)").slice(0, 60);
+            return String(c.scenario || tr("(no scenario)")).slice(0, 60);
         case "evaluate_call": {
             const transcript = c.transcript as unknown[] | undefined;
             const axes = c.evaluation_axes as unknown[] | undefined;
-            return `${transcript?.length ?? 0} lines, ${axes?.length ?? 0} axes`;
+            return tr("{0} lines, {1} axes", transcript?.length ?? 0, axes?.length ?? 0);
         }
         case "theory_card":
-            return `theory · ${String(c.layout ?? "?")}`;
+            return tr("theory · {0}", String(c.layout ?? "?"));
         default:
-            return "(preview)";
+            return tr("(preview)");
     }
 }
 
@@ -139,6 +143,7 @@ export default function AdminLessonExercisesPage({
 }: {
     params: Promise<{ lessonId: string }>;
 }) {
+    const tr = useAdminText();
     const { lessonId } = use(params);
     // R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing must not
     // discard an already-rendered list.
@@ -157,13 +162,13 @@ export default function AdminLessonExercisesPage({
         },
         onError: (error, variables) => {
             clientLogger.error("Failed to update exercise", { exerciseId: variables.exerciseId, lessonId, error: (error as Error).message });
-            toast.error(`Failed to update exercise: ${(error as Error).message}`);
+            toast.error(tr("Failed to update exercise: {0}", formatAdminError((error as Error).message)));
         },
     });
 
     const [localRows, setLocalRows] = useState<ExerciseRow[] | null>(null);
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [validationErrors, setValidationErrors] = useState<Record<string, string[]>>({});
+    const [invalidRows, setInvalidRows] = useState<Record<string, boolean>>({});
 
     const rows: ExerciseRow[] = localRows ?? exercises.map((ex) => ({
         id: ex.id,
@@ -185,10 +190,10 @@ export default function AdminLessonExercisesPage({
     async function saveExercise(row: ExerciseRow) {
         const errors = validateExerciseContent(row.type, row.content);
         if (errors.length > 0) {
-            setValidationErrors((prev) => ({ ...prev, [row.id ?? "__new__"]: errors }));
+            setInvalidRows((prev) => ({ ...prev, [row.id ?? "__new__"]: true }));
             return;
         }
-        setValidationErrors((prev) => { const next = { ...prev }; delete next[row.id ?? "__new__"]; return next; });
+        setInvalidRows((prev) => { const next = { ...prev }; delete next[row.id ?? "__new__"]; return next; });
 
         let saved: AdminExercise;
         if (row.id) {
@@ -288,7 +293,7 @@ export default function AdminLessonExercisesPage({
 
     function deleteRow(id: string | null) {
         if (!id) return;
-        if (!confirm("Delete this exercise?")) return;
+        if (!confirm(tr("Delete this exercise?"))) return;
         const deletedRow = rows.find((r) => r.id === id);
         setRows(rows.filter((r) => r.id !== id));
         if (editingId === id) setEditingId(null);
@@ -334,41 +339,41 @@ export default function AdminLessonExercisesPage({
         <div>
             <div className="mb-6">
                 <Link href="/admin/lessons" className="text-xs text-ink-3 hover:text-ink transition-colors">
-                    ← Back to lessons
+                    {tr("← Back to lessons")}
                 </Link>
             </div>
 
             <div className="flex flex-wrap gap-3 items-center justify-between mb-4">
-                <h1 className="text-lg font-semibold text-ink">Edit Exercises</h1>
+                <h1 className="text-lg font-semibold text-ink">{tr("Edit Exercises")}</h1>
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={exportExercises}
                         disabled={exercises.length === 0}
                         className="px-3 py-1.5 text-sm border border-line text-ink-3 rounded-md hover:bg-bg-2 disabled:opacity-40 transition-colors"
                     >
-                        Export JSON
+                        {tr("Export JSON")}
                     </button>
                     <button
                         onClick={addExercise}
                         disabled={isError}
                         className="px-3 py-1.5 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-40 transition-colors"
                     >
-                        + Add exercise
+                        {tr("+ Add exercise")}
                     </button>
                 </div>
             </div>
             <ImportPanel
-                title="Import Exercises"
-                description="Paste a JSON array of exercise objects. Download the template to see all supported types."
+                title={tr("Import Exercises")}
+                description={tr("Paste a JSON array of exercise objects. Download the template to see all supported types.")}
                 getTemplate={() => IMPORT_TEMPLATE}
                 templateFilename="exercises_template.json"
                 validate={(parsed) => {
-                    if (!Array.isArray(parsed)) return ["JSON must be an array of exercise objects."];
+                    if (!Array.isArray(parsed)) return [tr("JSON must be an array of exercise objects.")];
                     const errs: string[] = [];
                     (parsed as Array<Record<string, unknown>>).forEach((item, idx) => {
                         const type = item.type as ExerciseType;
                         if (!EXERCISE_TYPES.includes(type)) {
-                            errs.push(`[${idx}] unknown type "${String(item.type)}"`);
+                            errs.push(tr("[{0}] unknown type \"{1}\"", idx, String(item.type)));
                             return;
                         }
                         const contentErrors = validateExerciseContent(type, item.content);
@@ -387,17 +392,17 @@ export default function AdminLessonExercisesPage({
                 }}
             />
 
-            {isLoading && <p className="text-sm text-ink-3">Loading...</p>}
-            {isError && <ErrorState onRetry={() => refetch()} />}
+            {isLoading && <p className="text-sm text-ink-3">{tr("Loading...")}</p>}
+            {isError && <AdminErrorState onRetry={() => refetch()} />}
             {!isLoading && !isError && rows.length === 0 && (
-                <p className="text-sm text-ink-3">No exercises yet. Click &quot;+ Add exercise&quot; to create one.</p>
+                <p className="text-sm text-ink-3">{tr("No exercises yet. Click \"+ Add exercise\" to create one.")}</p>
             )}
 
             <div className="space-y-4">
                 {rows.map((row, index) => {
                     const isEditing = editingId === row.id || (editingId === "__new__" && row.id === null);
                     const rowKey = row.id ?? "__new__";
-                    const rowErrors = validationErrors[rowKey] ?? [];
+                    const rowErrors = invalidRows[rowKey] ? validateExerciseContent(row.type, row.content) : [];
 
                     return (
                         <div key={rowKey} className={cardCls}>
@@ -408,17 +413,17 @@ export default function AdminLessonExercisesPage({
                                             disabled={index === 0 || isLoadingMut}
                                             onClick={() => void moveExercise(index, index - 1)}
                                             className="text-ink-3 hover:text-ink disabled:opacity-30 text-xs leading-none"
-                                            title="Move up"
+                                            title={tr("Move up")}
                                         >▲</button>
                                         <button
                                             disabled={index === rows.length - 1 || isLoadingMut}
                                             onClick={() => void moveExercise(index, index + 1)}
                                             className="text-ink-3 hover:text-ink disabled:opacity-30 text-xs leading-none"
-                                            title="Move down"
+                                            title={tr("Move down")}
                                         >▼</button>
                                     </div>
                                     <span className={`text-xs px-2 py-0.5 rounded font-mono ${typeBadgeColor()}`}>
-                                        {TYPE_LABELS[row.type] ?? row.type}
+                                        {TYPE_LABELS[row.type] ? tr(TYPE_LABELS[row.type]) : row.type}
                                     </span>
                                     <span className="text-xs text-ink-3">#{row.sortOrder}</span>
                                 </div>
@@ -427,12 +432,12 @@ export default function AdminLessonExercisesPage({
                                         <button
                                             onClick={() => setEditingId(row.id ?? "__new__")}
                                             className="text-xs text-ink-3 hover:text-ink transition-colors"
-                                        >Edit</button>
+                                        >{tr("Edit")}</button>
                                         {row.id && (
                                             <button
                                                 onClick={() => deleteRow(row.id)}
                                                 className="text-xs text-bad hover:text-bad transition-colors"
-                                            >Delete</button>
+                                            >{tr("Delete")}</button>
                                         )}
                                     </div>
                                 )}
@@ -441,7 +446,7 @@ export default function AdminLessonExercisesPage({
                             {isEditing ? (
                                 <div>
                                     <label className="block mb-3">
-                                        <span className={labelCls}>Type</span>
+                                        <span className={labelCls}>{tr("Type")}</span>
                                         <select
                                             className={inputCls}
                                             value={row.type}
@@ -454,7 +459,7 @@ export default function AdminLessonExercisesPage({
                                             }}
                                         >
                                             {EXERCISE_TYPES.map((t) => (
-                                                <option key={t} value={t}>{TYPE_LABELS[t]}</option>
+                                                <option key={t} value={t}>{tr(TYPE_LABELS[t])}</option>
                                             ))}
                                         </select>
                                     </label>
@@ -465,7 +470,7 @@ export default function AdminLessonExercisesPage({
 
                                     {rowErrors.length > 0 && (
                                         <div className="mt-3 p-3 bg-bad/10 rounded-md">
-                                            <p className="text-xs text-bad font-medium">Fix these errors before saving:</p>
+                                            <p className="text-xs text-bad font-medium">{tr("Fix these errors before saving:")}</p>
                                             <ul className="mt-1 text-xs text-bad font-mono list-disc pl-4">
                                                 {rowErrors.map((e, i) => <li key={i}>{e}</li>)}
                                             </ul>
@@ -478,7 +483,7 @@ export default function AdminLessonExercisesPage({
                                             disabled={isLoadingMut}
                                             className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                                         >
-                                            {isLoadingMut ? "Saving..." : (row.id ? "Save changes" : "Create")}
+                                            {isLoadingMut ? tr("Saving...") : (row.id ? tr("Save changes") : tr("Create"))}
                                         </button>
                                         {row.id ? (
                                             <button
@@ -498,12 +503,12 @@ export default function AdminLessonExercisesPage({
                                                     setEditingId(null);
                                                 }}
                                                 className="px-4 py-2 text-sm text-ink-3 hover:text-ink transition-colors"
-                                            >Cancel</button>
+                                            >{tr("Cancel")}</button>
                                         ) : (
                                             <button
                                                 onClick={() => setRows(rows.filter((r) => r.id !== null))}
                                                 className="px-4 py-2 text-sm text-ink-3 hover:text-ink transition-colors"
-                                            >Remove</button>
+                                            >{tr("Remove")}</button>
                                         )}
                                     </div>
                                 </div>

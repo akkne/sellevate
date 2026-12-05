@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { translateAdminMessage } from "@/features/admin/lib/admin-language";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient, ApiError } from "@/shared/api/api-client";
 import { clientLogger } from "@/shared/utils/client-logger";
@@ -108,7 +110,7 @@ export function useUpdateDemoRequestStatus() {
                 status: variables.status,
                 error: (error as Error).message,
             });
-            toast.error(`Failed to change demo request status: ${(error as Error).message}`);
+            toast.error(translateAdminMessage("Failed to change demo request status: {0}", formatAdminError((error as Error).message)));
         },
     });
 }

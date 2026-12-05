@@ -1,3 +1,4 @@
+import { setAdminLanguage } from "@/features/admin/lib/admin-language-preference";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TeamMembershipEditor } from "@/features/admin/components/team-membership-editor";
@@ -16,7 +17,7 @@ beforeEach(() => {
     vi.clearAllMocks();
 });
 it("assigns a registered user as a leader from the Russian form", () => {
-    vi.spyOn(navigator, "language", "get").mockReturnValue("ru-RU");
+    setAdminLanguage("ru");
     render(<TeamMembershipEditor userId="learner" />);
     expect(screen.getByRole("button", { name: "Сохранить команду" })).toBeDisabled();
     fireEvent.change(screen.getByRole("combobox", { name: "Команда" }), { target: { value: "team" } });
@@ -25,7 +26,7 @@ it("assigns a registered user as a leader from the Russian form", () => {
     expect(fixture.mutate).toHaveBeenCalledWith({ organizationId: "team", role: "TenancyAdmin" }, expect.anything());
 });
 it("returns a member to personal practice from the English form", () => {
-    vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
+    setAdminLanguage("en");
     fixture.active = [{ userId: "learner", organizationId: "team", role: "Manager" }];
     render(<TeamMembershipEditor userId="learner" />);
     expect(screen.getByRole("combobox", { name: "Team role" })).toHaveValue("Manager");

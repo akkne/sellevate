@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -30,6 +32,7 @@ function localInputToIso(local: string): string | null {
 }
 
 export default function AdminLeaguesPage() {
+    const tr = useAdminText();
     const [weekStart, setWeekStart] = useState("");
     const [tier, setTier] = useState("");
 
@@ -72,20 +75,20 @@ export default function AdminLeaguesPage() {
     return (
         <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-                <h1 className="text-xl font-bold text-ink">Leagues</h1>
+                <h1 className="text-xl font-bold text-ink">{tr("Leagues")}</h1>
                 <div className="flex flex-wrap items-center gap-2">
                     <Link
                         href="/admin/leagues/tiers"
                         className="text-sm px-3 py-1.5 rounded-lg border border-line text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors"
                     >
-                        Tiers
+                        {tr("Tiers")}
                     </Link>
                     <button
                         onClick={openSettings}
                         disabled={!settings}
                         className="text-sm px-3 py-1.5 rounded-lg border border-line text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors disabled:opacity-50"
                     >
-                        Settings
+                        {tr("Settings")}
                     </button>
                     <button
                         onClick={handleCloseWeek}
@@ -98,30 +101,29 @@ export default function AdminLeaguesPage() {
                         onBlur={() => setConfirmClose(false)}
                     >
                         {closeWeek.isPending
-                            ? "Closing..."
+                            ? tr("Closing...")
                             : confirmClose
-                              ? "Confirm close week?"
-                              : "Close current week"}
+                              ? tr("Confirm close week?")
+                              : tr("Close current week")}
                     </button>
                 </div>
             </div>
 
             {closeWeek.isError && (
                 <p className="-mt-3 mb-6 text-xs text-red-500" role="alert">
-                    Failed to close the week: {(closeWeek.error as Error).message}. Nothing was
-                    closed — the current week is still open, try again.
+                    {tr("Failed to close the week:")} {(closeWeek.error as Error).message}{tr(". Nothing was closed — the current week is still open, try again.")}
                 </p>
             )}
 
             {showSettings && settingsForm && (
                 <div className="mb-6 p-4 border border-line rounded-xl bg-bg-2/50">
-                    <h2 className="text-sm font-semibold text-ink mb-3">League settings</h2>
+                    <h2 className="text-sm font-semibold text-ink mb-3">{tr("League settings")}</h2>
                     <div className="flex flex-wrap items-end gap-4">
                         {(
                             [
-                                ["maximumLeagueParticipantCount", "Max participants"],
-                                ["promotionZoneSize", "Promotion zone"],
-                                ["demotionZoneSize", "Demotion zone"],
+                                ["maximumLeagueParticipantCount", tr("Max participants")],
+                                ["promotionZoneSize", tr("Promotion zone")],
+                                ["demotionZoneSize", tr("Demotion zone")],
                             ] as const
                         ).map(([key, label]) => (
                             <label key={key} className="text-xs text-ink-3">
@@ -141,7 +143,7 @@ export default function AdminLeaguesPage() {
                             </label>
                         ))}
                         <label className="text-xs text-ink-3">
-                            Period ends at
+                            {tr("Period ends at")}
                             <input
                                 type="datetime-local"
                                 value={isoToLocalInput(settingsForm.currentPeriodEndsAt)}
@@ -155,7 +157,7 @@ export default function AdminLeaguesPage() {
                             />
                         </label>
                         <label className="text-xs text-ink-3">
-                            Period length (days)
+                            {tr("Period length (days)")}
                             <input
                                 type="number"
                                 min={1}
@@ -175,19 +177,19 @@ export default function AdminLeaguesPage() {
                                 disabled={updateSettings.isPending}
                                 className="text-sm px-3 py-1.5 rounded-lg bg-indigo text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50"
                             >
-                                {updateSettings.isPending ? "Saving..." : "Save"}
+                                {updateSettings.isPending ? tr("Saving...") : tr("Save")}
                             </button>
                             <button
                                 onClick={() => setShowSettings(false)}
                                 className="text-sm px-3 py-1.5 rounded-lg border border-line text-ink-3 hover:text-ink transition-colors"
                             >
-                                Cancel
+                                {tr("Cancel")}
                             </button>
                         </div>
                     </div>
                     {updateSettings.isError && (
                         <p className="text-xs text-red-500 mt-2">
-                            {(updateSettings.error as Error).message}
+                            {formatAdminError((updateSettings.error as Error).message)}
                         </p>
                     )}
                 </div>
@@ -199,10 +201,10 @@ export default function AdminLeaguesPage() {
                     onChange={(e) => setWeekStart(e.target.value)}
                     className="text-sm border border-line rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo/30"
                 >
-                    <option value="">All weeks</option>
+                    <option value="">{tr("All weeks")}</option>
                     {weeks.map((w) => (
                         <option key={w} value={w}>
-                            Week of {w}
+                            {tr("Week of")} {w}
                         </option>
                     ))}
                 </select>
@@ -211,7 +213,7 @@ export default function AdminLeaguesPage() {
                     onChange={(e) => setTier(e.target.value)}
                     className="text-sm border border-line rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo/30"
                 >
-                    <option value="">All tiers</option>
+                    <option value="">{tr("All tiers")}</option>
                     {tiers.map((t) => (
                         <option key={t.key} value={t.key}>
                             {t.name}
@@ -221,22 +223,22 @@ export default function AdminLeaguesPage() {
             </div>
 
             {isLoading ? (
-                <p className="text-sm text-ink-3">Loading...</p>
+                <p className="text-sm text-ink-3">{tr("Loading...")}</p>
             ) : leagues.length === 0 ? (
-                <p className="text-sm text-ink-3">No leagues found.</p>
+                <p className="text-sm text-ink-3">{tr("No leagues found.")}</p>
             ) : (
                 <div className="overflow-x-auto -mx-4 px-4">
                     <table className="w-full text-sm border-collapse min-w-[480px]">
                         <thead>
                             <tr className="border-b border-line">
                                 <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                    Tier
+                                    {tr("Tier")}
                                 </th>
                                 <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                    Week
+                                    {tr("Week")}
                                 </th>
                                 <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                    Members
+                                    {tr("Members")}
                                 </th>
                                 <th className="py-2 px-3" />
                             </tr>
@@ -267,7 +269,7 @@ export default function AdminLeaguesPage() {
                                             href={`/admin/leagues/${league.id}`}
                                             className="text-xs text-indigo-ink hover:underline"
                                         >
-                                            Manage
+                                            {tr("Manage")}
                                         </Link>
                                     </td>
                                 </tr>

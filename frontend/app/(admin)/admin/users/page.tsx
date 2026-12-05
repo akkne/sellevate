@@ -1,5 +1,7 @@
 "use client";
 
+import { adminRoleName, adminSignInMethod } from "@/features/admin/lib/admin-account-labels";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useAdminUsers } from "@/features/admin/hooks/use-admin";
@@ -9,13 +11,14 @@ import { usePlatformTeamCopy } from "@/features/admin/hooks/use-platform-team-co
 import { UserDetailModal } from "@/features/admin/components/user-detail-modal";
 import { UserAvatar } from "@/shared/components/user-avatar";
 import { canManagePlatformUsers, isPlatformStaff, useAuthStore } from "@/shared/stores/auth-store";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 const roleBadgeClass: Record<string, string> = {
     User: "bg-bg-2 text-ink-3", Admin: "bg-indigo-soft text-indigo-ink", SuperAdmin: "bg-olive-soft text-olive",
 };
 
 export default function AdminUsersPage() {
+    const tr = useAdminText();
     const { authenticatedUser } = useAuthStore();
     const t = usePlatformTeamCopy();
     const canManage = canManagePlatformUsers(authenticatedUser?.role);
@@ -64,13 +67,13 @@ export default function AdminUsersPage() {
                     </select>
                 </label>}
             </div>
-            {error ? <ErrorState onRetry={() => { void users.refetch(); if (canManage) { void teams.refetch(); void memberships.refetch(); } }} />
+            {error ? <AdminErrorState onRetry={() => { void users.refetch(); if (canManage) { void teams.refetch(); void memberships.refetch(); } }} />
                 : loading ? <p role="status">{t.loading}</p>
                 : !filtered.length ? <p className="text-sm text-ink-3">{t.noResults}</p>
                 : <div className="overflow-x-auto">
                     <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                         <thead className="border-b border-line text-xs text-ink-3">
-                            <tr>{["Email", t.displayName, ...(canManage ? [t.team] : []), t.provider, t.platformRole, t.registered, ""].map(label =>
+                            <tr>{[tr("Email"), t.displayName, ...(canManage ? [t.team] : []), t.provider, t.platformRole, t.registered, ""].map(label =>
                                 <th key={label} scope="col" className="px-3 py-2 font-medium">{label}</th>)}</tr>
                         </thead>
                         <tbody>{filtered.map(user => (
@@ -81,9 +84,9 @@ export default function AdminUsersPage() {
                                 </div></td>
                                 <td className="px-3 py-2">{user.displayName}{authenticatedUser?.id === user.id && ` (${t.you})`}</td>
                                 {canManage && <td className="px-3 py-2">{teamsByUser.get(user.id)?.map(id => teamsById.get(id) ?? id).join(", ") || t.personal}</td>}
-                                <td className="px-3 py-2 text-ink-3">{user.authProvider}</td>
-                                <td className="px-3 py-2"><span className={`rounded-full px-2 py-1 text-xs ${roleBadgeClass[user.role] ?? ""}`}>{user.role}</span></td>
-                                <td className="px-3 py-2 text-ink-3">{new Date(user.createdAt).toLocaleDateString()}</td>
+                                <td className="px-3 py-2 text-ink-3">{adminSignInMethod(user.authProvider, tr)}</td>
+                                <td className="px-3 py-2"><span className={`rounded-full px-2 py-1 text-xs ${roleBadgeClass[user.role] ?? ""}`}>{adminRoleName(user.role, tr)}</span></td>
+                                <td className="px-3 py-2 text-ink-3">{new Date(user.createdAt).toLocaleDateString(tr.locale)}</td>
                                 <td className="px-3 py-2 text-right"><button type="button" className="text-indigo-ink hover:underline"
                                     onClick={() => setSelectedId(user.id)}>{canManage ? t.manage : t.view}</button></td>
                             </tr>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { FreeTextContent, inputCls, labelCls, textareaCls } from "./types";
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
  * they are kept as separate exports for backwards compatibility with the pages.
  */
 function FreeTextEditor({ content, onChange }: Props) {
+    const tr = useAdminText();
     const criteria = content.evaluation_criteria ?? [];
 
     function addCriterion() {
@@ -30,31 +32,31 @@ function FreeTextEditor({ content, onChange }: Props) {
     return (
         <div className="space-y-3">
             <label className="block">
-                <span className={labelCls}>Situation (optional context shown to learner)</span>
+                <span className={labelCls}>{tr("Situation (optional context shown to learner)")}</span>
                 <textarea
                     rows={2}
                     className={textareaCls}
                     value={content.situation ?? ""}
                     onChange={(e) => onChange({ ...content, situation: e.target.value })}
-                    placeholder="E.g. Client says: 'It's too expensive for us.'"
+                    placeholder={tr("E.g. Client says: 'It's too expensive for us.'")}
                 />
             </label>
 
             <label className="block">
-                <span className={labelCls}>Instruction</span>
+                <span className={labelCls}>{tr("Instruction")}</span>
                 <input
                     className={inputCls}
                     value={content.instruction}
                     onChange={(e) => onChange({ ...content, instruction: e.target.value })}
-                    placeholder="Write a response to this objection"
+                    placeholder={tr("Write a response to this objection")}
                 />
             </label>
 
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Evaluation criteria</span>
+                    <span className={labelCls}>{tr("Evaluation criteria")}</span>
                     <button type="button" onClick={addCriterion} className="text-xs text-ink-3 hover:text-ink">
-                        + Add criterion
+                        {tr("+ Add criterion")}
                     </button>
                 </div>
                 {criteria.map((crit: string, i: number) => (
@@ -63,7 +65,7 @@ function FreeTextEditor({ content, onChange }: Props) {
                             className={inputCls}
                             value={crit}
                             onChange={(e) => updateCriterion(i, e.target.value)}
-                            placeholder={`Criterion ${i + 1}`}
+                            placeholder={tr("Criterion {0}", i + 1)}
                         />
                         <button type="button" onClick={() => removeCriterion(i)} className="text-xs text-bad shrink-0">
                             ×
@@ -71,18 +73,18 @@ function FreeTextEditor({ content, onChange }: Props) {
                     </div>
                 ))}
                 {criteria.length === 0 && (
-                    <p className="text-[10px] text-ink-3 mt-1">No criteria yet — AI grader will use the global prompt only.</p>
+                    <p className="text-[10px] text-ink-3 mt-1">{tr("No criteria yet — AI grader will use the global prompt only.")}</p>
                 )}
             </div>
 
             <label className="block">
-                <span className={labelCls}>Per-exercise AI prompt (optional addendum)</span>
+                <span className={labelCls}>{tr("Per-exercise AI prompt (optional addendum)")}</span>
                 <textarea
                     rows={2}
                     className={textareaCls}
                     value={content.ai_prompt ?? ""}
                     onChange={(e) => onChange({ ...content, ai_prompt: e.target.value })}
-                    placeholder="Extra instructions appended to the global type prompt for AI grading…"
+                    placeholder={tr("Extra instructions appended to the global type prompt for AI grading…")}
                 />
             </label>
         </div>

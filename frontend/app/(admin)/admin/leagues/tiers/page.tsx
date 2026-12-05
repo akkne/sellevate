@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -9,7 +11,7 @@ import {
     useDeleteLeagueTier,
     type AdminLeagueTier,
 } from "@/features/admin/hooks/use-admin";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 interface TierDraft {
     name: string;
@@ -20,6 +22,7 @@ interface TierDraft {
 const emptyNewTier = { key: "", name: "", color: "#888888", order: 1 };
 
 export default function AdminLeagueTiersPage() {
+    const tr = useAdminText();
     // R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing must not
     // discard an already-rendered list.
     const { data: tiers = [], isLoading, isLoadingError: isError, refetch } = useAdminLeagueTiers();
@@ -84,34 +87,33 @@ export default function AdminLeagueTiersPage() {
                     href="/admin/leagues"
                     className="text-xs text-ink-3 hover:text-ink transition-colors"
                 >
-                    ← All leagues
+                    {tr("← All leagues")}
                 </Link>
             </div>
             <div className="mb-6">
-                <h1 className="text-xl font-bold text-ink">League tiers</h1>
+                <h1 className="text-xl font-bold text-ink">{tr("League tiers")}</h1>
                 <p className="text-xs text-ink-3 mt-0.5">
-                    The promotion ladder runs from the lowest order (entry tier) to the highest (top tier).
-                    The key is permanent; name, color, and order are editable.
+                    {tr("The promotion ladder runs from the lowest order (entry tier) to the highest (top tier). The key is permanent; name, color, and order are editable.")}
                 </p>
             </div>
 
             {mutationError && (
-                <p className="text-xs text-red-500 mb-4">{mutationError}</p>
+                <p className="text-xs text-red-500 mb-4">{formatAdminError(mutationError)}</p>
             )}
 
             {isLoading ? (
-                <p className="text-sm text-ink-3">Loading...</p>
+                <p className="text-sm text-ink-3">{tr("Loading...")}</p>
             ) : isError ? (
-                <ErrorState onRetry={() => refetch()} />
+                <AdminErrorState onRetry={() => refetch()} />
             ) : (
                 <div className="overflow-x-auto -mx-4 px-4">
                 <table className="w-full text-sm border-collapse min-w-[560px]">
                     <thead>
                         <tr className="border-b border-line">
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium w-20">Order</th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Key</th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Name</th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Color</th>
+                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium w-20">{tr("Order")}</th>
+                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Key")}</th>
+                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Name")}</th>
+                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Color")}</th>
                             <th className="py-2 px-3" />
                         </tr>
                     </thead>
@@ -161,7 +163,7 @@ export default function AdminLeagueTiersPage() {
                                                 disabled={!isDirty(tier) || updateTier.isPending}
                                                 className="text-xs px-2 py-1 rounded border border-line text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors disabled:opacity-40"
                                             >
-                                                Save
+                                                {tr("Save")}
                                             </button>
                                             <button
                                                 onClick={() => handleDelete(tier)}
@@ -173,7 +175,7 @@ export default function AdminLeagueTiersPage() {
                                                         : "text-ink-3 hover:text-red-500"
                                                 }`}
                                             >
-                                                {confirmDeleteId === tier.id ? "Confirm?" : "Delete"}
+                                                {confirmDeleteId === tier.id ? tr("Confirm?") : tr("Delete")}
                                             </button>
                                         </td>
                                     </tr>
@@ -185,10 +187,10 @@ export default function AdminLeagueTiersPage() {
             )}
 
             <div className="mt-6 p-4 border border-line rounded-xl bg-bg-2/50">
-                <h2 className="text-sm font-semibold text-ink mb-3">Add tier</h2>
+                <h2 className="text-sm font-semibold text-ink mb-3">{tr("Add tier")}</h2>
                 <div className="flex flex-wrap items-end gap-3">
                     <label className="text-xs text-ink-3">
-                        Order
+                        {tr("Order")}
                         <input
                             type="number"
                             value={newTier.order}
@@ -197,7 +199,7 @@ export default function AdminLeagueTiersPage() {
                         />
                     </label>
                     <label className="text-xs text-ink-3">
-                        Key (slug)
+                        {tr("Key (slug)")}
                         <input
                             value={newTier.key}
                             placeholder="platinum"
@@ -206,16 +208,16 @@ export default function AdminLeagueTiersPage() {
                         />
                     </label>
                     <label className="text-xs text-ink-3">
-                        Name
+                        {tr("Name")}
                         <input
                             value={newTier.name}
-                            placeholder="Platinum"
+                            placeholder={tr("Platinum")}
                             onChange={(e) => setNewTier({ ...newTier, name: e.target.value })}
                             className="block mt-1 w-40 text-sm border border-line rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         />
                     </label>
                     <label className="text-xs text-ink-3">
-                        Color
+                        {tr("Color")}
                         <span className="flex items-center gap-2 mt-1">
                             <input
                                 type="color"
@@ -235,7 +237,7 @@ export default function AdminLeagueTiersPage() {
                         disabled={createTier.isPending || !newTier.key.trim() || !newTier.name.trim()}
                         className="text-sm px-3 py-1.5 rounded-lg bg-indigo text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50"
                     >
-                        {createTier.isPending ? "Adding..." : "Add tier"}
+                        {createTier.isPending ? tr("Adding...") : tr("Add tier")}
                     </button>
                 </div>
             </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { use, useState } from "react";
 import Link from "next/link";
 import { Icon } from "@/shared/components/icon";
@@ -61,33 +63,35 @@ function QuotaEditorForm({
     settings: OrganizationQuotaSettings;
     canSave: boolean;
 }) {
+    const tr = useAdminText();
     const saveQuota = useSaveOrganizationQuota();
     const [formValues, setFormValues] = useState<QuotaFormValues>(() => toFormValues(settings));
-    const [validationMessage, setValidationMessage] = useState<string | null>(null);
-    const [feedback, setFeedback] = useState<string | null>(null);
+    const [showValidation, setShowValidation] = useState(false);
+    const validation = showValidation ? buildQuotaWriteModel(formValues) : null;
+    const [saved, setSaved] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
     const updateField = (field: keyof QuotaFormValues, value: string) => {
         setFormValues((current) => ({ ...current, [field]: value }));
-        setValidationMessage(null);
-        setFeedback(null);
+        setShowValidation(false);
+        setSaved(false);
     };
 
     const submitQuota = async (submitEvent: React.FormEvent) => {
         submitEvent.preventDefault();
-        setFeedback(null);
+        setSaved(false);
         setErrorMessage(null);
 
         const result = buildQuotaWriteModel(formValues);
         if (result.status === "invalid") {
-            setValidationMessage(result.validationMessage);
+            setShowValidation(true);
             return;
         }
-        setValidationMessage(null);
+        setShowValidation(false);
 
         try {
             await saveQuota.mutateAsync(result.writeModel);
-            setFeedback("Quota saved. The next metered call reads the new numbers.");
+            setSaved(true);
         } catch (saveError) {
             setErrorMessage((saveError as Error).message);
         }
@@ -96,12 +100,12 @@ function QuotaEditorForm({
     return (
         <form onSubmit={submitQuota} className="mb-8">
             <p className="text-sm text-ink mb-4 font-medium">
-                An empty field resets that limit to the platform default. It does not remove the limit.
+                {tr("An empty field resets that limit to the platform default. It does not remove the limit.")}
             </p>
 
             <div className="grid gap-5 sm:grid-cols-2">
                 <label className="flex flex-col gap-1 text-xs text-ink-3">
-                    Voice minutes per day
+                    {tr("Voice minutes per day")}
                     <input
                         value={formValues.voiceDailyLimitMinutes}
                         onChange={(changeEvent) =>
@@ -109,21 +113,21 @@ function QuotaEditorForm({
                         }
                         disabled={!canSave}
                         inputMode="numeric"
-                        placeholder="platform default"
+                        placeholder={tr("platform default")}
                         className={inputClassName}
                     />
                     <FieldHint>
                         {describeEffectiveValue(
                             settings.voiceDailyLimitMinutes,
                             settings.effectiveVoiceDailyLimitMinutes,
-                            "minutes"
+                            tr("minutes")
                         )}
                     </FieldHint>
                     <ZeroLimitWarning rawText={formValues.voiceDailyLimitMinutes} />
                 </label>
 
                 <label className="flex flex-col gap-1 text-xs text-ink-3">
-                    Voice minutes per month
+                    {tr("Voice minutes per month")}
                     <input
                         value={formValues.voiceMonthlyLimitMinutes}
                         onChange={(changeEvent) =>
@@ -131,21 +135,21 @@ function QuotaEditorForm({
                         }
                         disabled={!canSave}
                         inputMode="numeric"
-                        placeholder="platform default"
+                        placeholder={tr("platform default")}
                         className={inputClassName}
                     />
                     <FieldHint>
                         {describeEffectiveValue(
                             settings.voiceMonthlyLimitMinutes,
                             settings.effectiveVoiceMonthlyLimitMinutes,
-                            "minutes"
+                            tr("minutes")
                         )}
                     </FieldHint>
                     <ZeroLimitWarning rawText={formValues.voiceMonthlyLimitMinutes} />
                 </label>
 
                 <label className="flex flex-col gap-1 text-xs text-ink-3">
-                    LLM tokens per month
+                    {tr("LLM tokens per month")}
                     <input
                         value={formValues.llmMonthlyTokenLimit}
                         onChange={(changeEvent) =>
@@ -153,25 +157,24 @@ function QuotaEditorForm({
                         }
                         disabled={!canSave}
                         inputMode="numeric"
-                        placeholder="platform default"
+                        placeholder={tr("platform default")}
                         className={inputClassName}
                     />
                     <FieldHint>
                         {describeEffectiveValue(
                             settings.llmMonthlyTokenLimit,
                             settings.effectiveLlmMonthlyTokenLimit,
-                            "tokens"
+                            tr("tokens")
                         )}
                     </FieldHint>
                     <FieldHint>
-                        Prompt plus completion, every model together. This is the number that refuses
-                        calls.
+                        {tr("Prompt plus completion, every model together. This is the number that refuses calls.")}
                     </FieldHint>
                     <ZeroLimitWarning rawText={formValues.llmMonthlyTokenLimit} />
                 </label>
 
                 <label className="flex flex-col gap-1 text-xs text-ink-3">
-                    Background reserve, % (0–{MAXIMUM_BATCH_RESERVE_PERCENT})
+                    {tr("Background reserve, % (0–")}{MAXIMUM_BATCH_RESERVE_PERCENT})
                     <input
                         value={formValues.batchReservePercent}
                         onChange={(changeEvent) =>
@@ -179,7 +182,7 @@ function QuotaEditorForm({
                         }
                         disabled={!canSave}
                         inputMode="numeric"
-                        placeholder="platform default"
+                        placeholder={tr("platform default")}
                         className={inputClassName}
                     />
                     <FieldHint>
@@ -190,36 +193,35 @@ function QuotaEditorForm({
                         )}
                     </FieldHint>
                     <FieldHint>
-                        The share of the token limit background work may not touch. It moves the
-                        background ceiling only; interactive work always runs to 100%.
+                        {tr("The share of the token limit background work may not touch. It moves the background ceiling only; interactive work always runs to 100%.")}
                     </FieldHint>
                 </label>
 
                 <label className="flex flex-col gap-1 text-xs text-ink-3 sm:col-span-2">
-                    Note
+                    {tr("Note")}
                     <input
                         value={formValues.note}
                         onChange={(changeEvent) => updateField("note", changeEvent.target.value)}
                         disabled={!canSave}
-                        placeholder="Which contract this number came from"
+                        placeholder={tr("Which contract this number came from")}
                         className={`${inputClassName} max-w-full`}
                     />
                 </label>
             </div>
 
-            {validationMessage && (
+            {validation?.status === "invalid" && (
                 <p className="mt-4 text-sm text-bad" role="alert">
-                    {validationMessage}
+                    {validation.validationMessage}
                 </p>
             )}
             {errorMessage && (
                 <p className="mt-4 text-sm text-bad" role="alert">
-                    {errorMessage}
+                    {formatAdminError(errorMessage)}
                 </p>
             )}
-            {feedback && (
+            {saved && (
                 <p className="mt-4 text-sm text-olive" role="status">
-                    {feedback}
+                    {tr("Quota saved. The next metered call reads the new numbers.")}
                 </p>
             )}
 
@@ -229,12 +231,12 @@ function QuotaEditorForm({
                     disabled={!canSave || saveQuota.isPending}
                     className="px-4 py-2 text-sm rounded-xl bg-indigo-soft text-indigo-ink font-medium disabled:opacity-50"
                 >
-                    Save quota
+                    {tr("Save quota")}
                 </button>
                 <span className="text-xs text-ink-4">
                     {settings.updatedAt
-                        ? `Last written ${new Date(settings.updatedAt).toLocaleString("en-GB")}`
-                        : "Never written"}
+                        ? tr("Last written {0}", new Date(settings.updatedAt).toLocaleString(tr.locale))
+                        : tr("Never written")}
                 </span>
             </div>
         </form>
@@ -250,6 +252,7 @@ function TwoCeilings({
     report: OrganizationSpendReport | undefined;
     isReportSameScope: boolean;
 }) {
+    const tr = useAdminText();
     const monthlyTokenLimit = settings.effectiveLlmMonthlyTokenLimit;
     const batchCeiling = calculateBatchTokenCeiling(
         monthlyTokenLimit,
@@ -260,9 +263,7 @@ function TwoCeilings({
     if (!hasConfiguredLimit(monthlyTokenLimit)) {
         return (
             <p className="text-sm text-warn" role="note">
-                The monthly token limit is {formatWholeNumber(monthlyTokenLimit)}, and ai-service
-                refuses nothing at or below zero. Both ceilings are off: background and interactive
-                work run without a token gate.
+                {tr("The monthly token limit is")} {formatWholeNumber(monthlyTokenLimit)}{tr(", and ai-service refuses nothing at or below zero. Both ceilings are off: background and interactive work run without a token gate.")}
             </p>
         );
     }
@@ -270,31 +271,30 @@ function TwoCeilings({
     return (
         <div className="grid gap-3 sm:grid-cols-2">
             <div className="rounded-2xl border border-line bg-surface px-4 py-3">
-                <p className="text-xs uppercase tracking-wider text-ink-4">Background work stops at</p>
-                <p className="text-lg font-bold text-ink mt-1">{formatWholeNumber(batchCeiling)} tokens</p>
+                <p className="text-xs uppercase tracking-wider text-ink-4">{tr("Background work stops at")}</p>
+                <p className="text-lg font-bold text-ink mt-1">{formatWholeNumber(batchCeiling)} {tr("tokens")}</p>
                 <p className="text-xs text-ink-3 mt-1">
-                    {100 - settings.effectiveBatchReservePercent}% of the limit. Content generation,
-                    batch rewrite and AI review.
+                    {100 - settings.effectiveBatchReservePercent}{tr("% of the limit. Content generation, batch rewrite and AI review.")}
                 </p>
                 {spentTokens !== undefined && (
                     <p className="text-xs text-ink-3 mt-2">
-                        Remaining: {formatWholeNumber(calculateRemainingTokens(batchCeiling, spentTokens))}{" "}
-                        tokens
+                        {tr("Remaining:")} {formatWholeNumber(calculateRemainingTokens(batchCeiling, spentTokens))}{" "}
+                        {tr("tokens")}
                     </p>
                 )}
             </div>
             <div className="rounded-2xl border border-line bg-surface px-4 py-3">
-                <p className="text-xs uppercase tracking-wider text-ink-4">Interactive work stops at</p>
+                <p className="text-xs uppercase tracking-wider text-ink-4">{tr("Interactive work stops at")}</p>
                 <p className="text-lg font-bold text-ink mt-1">
-                    {formatWholeNumber(monthlyTokenLimit)} tokens
+                    {formatWholeNumber(monthlyTokenLimit)} {tr("tokens")}
                 </p>
                 <p className="text-xs text-ink-3 mt-1">
-                    100% of the limit. Dialog turns, graded exercises, anything a person is waiting on.
+                    {tr("100% of the limit. Dialog turns, graded exercises, anything a person is waiting on.")}
                 </p>
                 {spentTokens !== undefined && (
                     <p className="text-xs text-ink-3 mt-2">
-                        Remaining:{" "}
-                        {formatWholeNumber(calculateRemainingTokens(monthlyTokenLimit, spentTokens))} tokens
+                        {tr("Remaining:")}{" "}
+                        {formatWholeNumber(calculateRemainingTokens(monthlyTokenLimit, spentTokens))} {tr("tokens")}
                     </p>
                 )}
             </div>
@@ -313,6 +313,7 @@ function SpendPanel({
     isError: boolean;
     scopeCaveat: string | null;
 }) {
+    const tr = useAdminText();
     if (isLoading) {
         return <div className="h-40 rounded-2xl bg-surface border border-line animate-pulse" />;
     }
@@ -324,7 +325,7 @@ function SpendPanel({
                 role="alert"
             >
                 <Icon name="warning" size="sm" />
-                Couldn&apos;t load this month&apos;s spend. The quota above is still editable.
+                {tr("Couldn't load this month's spend. The quota above is still editable.")}
             </div>
         );
     }
@@ -342,35 +343,35 @@ function SpendPanel({
                 <span
                     className={`inline-block px-2 py-0.5 text-xs rounded-full ${QUOTA_STATE_BADGE_CLASSES[report.quotaState] ?? "bg-bg-2 text-ink-3"}`}
                 >
-                    {QUOTA_STATE_LABELS[report.quotaState] ?? report.quotaState}
+                    {QUOTA_STATE_LABELS[report.quotaState] ? tr(QUOTA_STATE_LABELS[report.quotaState]) : report.quotaState}
                 </span>
                 <span className="text-xs text-ink-3">
-                    {QUOTA_STATE_DESCRIPTIONS[report.quotaState] ?? ""}
+                    {QUOTA_STATE_DESCRIPTIONS[report.quotaState] && tr(QUOTA_STATE_DESCRIPTIONS[report.quotaState])}
                 </span>
             </div>
 
             <p className="text-sm text-ink-3 mb-4">
-                {formatWholeNumber(report.llmTotalTokens)} tokens used ·{" "}
-                {formatWholeNumber(report.llmCallCount)} model calls ·{" "}
-                {formatWholeNumber(report.speechCharacters)} synthesized characters · voice{" "}
-                {formatWholeNumber(report.voiceUsedMinutesToday)} min today,{" "}
-                {formatWholeNumber(report.voiceUsedMinutesThisMonth)} min this month
+                {formatWholeNumber(report.llmTotalTokens)} {tr("tokens used ·")}{" "}
+                {formatWholeNumber(report.llmCallCount)} {tr("model calls ·")}{" "}
+                {formatWholeNumber(report.speechCharacters)} {tr("synthesized characters · voice")}{" "}
+                {formatWholeNumber(report.voiceUsedMinutesToday)} {tr("min today,")}{" "}
+                {formatWholeNumber(report.voiceUsedMinutesThisMonth)} {tr("min this month")}
             </p>
 
             {report.models.length === 0 ? (
-                <p className="text-sm text-ink-3">No metered calls this month.</p>
+                <p className="text-sm text-ink-3">{tr("No metered calls this month.")}</p>
             ) : (
                 <div className="overflow-x-auto rounded-2xl border border-line bg-surface">
                     <table className="w-full text-sm min-w-[720px]">
                         <thead>
                             <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-4">
-                                <th className="px-4 py-3 font-medium">Model</th>
-                                <th className="px-4 py-3 font-medium">Kind</th>
-                                <th className="px-4 py-3 font-medium text-right">Prompt</th>
-                                <th className="px-4 py-3 font-medium text-right">Completion</th>
-                                <th className="px-4 py-3 font-medium text-right">Characters</th>
-                                <th className="px-4 py-3 font-medium text-right">Calls</th>
-                                <th className="px-4 py-3 font-medium text-right">Cost</th>
+                                <th className="px-4 py-3 font-medium">{tr("Model")}</th>
+                                <th className="px-4 py-3 font-medium">{tr("Kind")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("Prompt")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("Completion")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("Characters")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("Calls")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("Cost")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -380,7 +381,7 @@ function SpendPanel({
                                     className="border-b border-line last:border-b-0"
                                 >
                                     <td className="px-4 py-3 text-ink">{line.model}</td>
-                                    <td className="px-4 py-3 text-ink-3 text-xs">{line.kind}</td>
+                                    <td className="px-4 py-3 text-ink-3 text-xs">{line.kind === "llm" ? tr("LLM") : line.kind === "tts" ? tr("Speech") : line.kind}</td>
                                     <td className="px-4 py-3 text-right text-ink-3">
                                         {formatWholeNumber(line.promptTokens)}
                                     </td>
@@ -427,6 +428,7 @@ export default function AdminOrganizationQuotaPage({
 }: {
     params: Promise<{ organizationId: string }>;
 }) {
+    const tr = useAdminText();
     const { organizationId } = use(params);
     const { authenticatedUser } = useAuthStore();
 
@@ -442,9 +444,9 @@ export default function AdminOrganizationQuotaPage({
 
     const scopeCaveat =
         editability.status === "no_organization_in_session"
-            ? "Your session carries no organization, so this is the installation-wide total across every tenant, not this organization's."
+            ? tr("Your session carries no organization, so this is the installation-wide total across every tenant, not this organization's.")
             : editability.status === "different_organization_in_session"
-              ? `This is the spend of organization ${editability.sessionOrganizationId} — the one your session is scoped to — not of the organization in this URL.`
+              ? tr("This is the spend of organization {0} — the one your session is scoped to — not of the organization in this URL.", editability.sessionOrganizationId)
               : null;
 
     return (
@@ -454,44 +456,36 @@ export default function AdminOrganizationQuotaPage({
                 className="inline-flex items-center gap-2 text-xs text-ink-3 hover:text-ink mb-4"
             >
                 <Icon name="arrow-left" size="sm" />
-                Organizations
+                {tr("Organizations")}
             </Link>
 
-            <h1 className="text-xl font-bold text-ink">AI Quota</h1>
+            <h1 className="text-xl font-bold text-ink">{tr("AI Quota")}</h1>
             <p className="text-sm text-ink-3 mt-1 mb-6">
                 {organizationDetail.data
-                    ? `${organizationDetail.data.name} · ${organizationDetail.data.slug} · ${organizationDetail.data.status}`
+                    ? `${organizationDetail.data.name} · ${organizationDetail.data.slug} · ${organizationDetail.data.status === "Active" ? tr("Active") : tr("Suspended")}`
                     : organizationDetail.isLoading
-                      ? "Loading the organization..."
+                      ? tr("Loading the organization...")
                       : organizationId}
             </p>
 
             {editabilityMessage && (
                 <div className="bg-warn-soft text-warn rounded-xl px-4 py-3 text-sm mb-6" role="alert">
-                    <p className="font-medium">This screen cannot write to that organization.</p>
+                    <p className="font-medium">{tr("This screen cannot write to that organization.")}</p>
                     <p className="mt-1">{editabilityMessage}</p>
                     <p className="mt-2 text-xs">
-                        <code>PUT /admin/ai-quota</code> resolves the organization from the session
-                        token, never from this URL, so saving here would edit your own session&apos;s
-                        organization instead of this one — that is why &quot;Save quota&quot; is
-                        disabled below. Reading is not affected: the numbers below come from{" "}
-                        <code>GET /admin/ai-quota/&#123;organizationId&#125;</code>, which reads this
-                        organization&apos;s own row directly, so they are this organization&apos;s
-                        real numbers even though saving them here is not available.
+                        <code>PUT /admin/ai-quota</code> {tr("resolves the organization from the session token, never from this URL, so saving here would edit your own session's organization instead of this one — that is why \"Save quota\" is disabled below. Reading is not affected: the numbers below come from")}{" "}
+                        <code>GET /admin/ai-quota/&#123;organizationId&#125;</code>{tr(", which reads this organization's own row directly, so they are this organization's real numbers even though saving them here is not available.")}
                     </p>
                 </div>
             )}
 
             <section className="rounded-2xl border border-line bg-bg-2 px-4 py-3 mb-6 text-sm text-ink-3">
                 <p>
-                    <span className="text-ink font-medium">The token limit gates calls.</span> Lowering
-                    it makes ai-service refuse work — background pipelines first, conversations last.
+                    <span className="text-ink font-medium">{tr("The token limit gates calls.")}</span> {tr("Lowering it makes ai-service refuse work — background pipelines first, conversations last.")}
                 </p>
                 <p className="mt-2">
-                    <span className="text-ink font-medium">The price table only changes reports.</span>{" "}
-                    Money on this page is derived from <code>AiQuotas:PricePerMillionTokens</code> in
-                    ai-service configuration. It is not editable here and no endpoint exposes it;
-                    changing it re-renders history and moves no limit.
+                    <span className="text-ink font-medium">{tr("The price table only changes reports.")}</span>{" "}
+                    {tr("Money on this page is derived from")} <code>AiQuotas:PricePerMillionTokens</code> {tr("in ai-service configuration. It is not editable here and no endpoint exposes it; changing it re-renders history and moves no limit.")}
                 </p>
             </section>
 
@@ -512,9 +506,9 @@ export default function AdminOrganizationQuotaPage({
                     role="alert"
                 >
                     <Icon name="warning" size="sm" />
-                    Couldn&apos;t load the quota.
+                    {tr("Couldn't load the quota.")}
                     <button type="button" onClick={() => quotaSettings.refetch()} className="underline">
-                        Try again
+                        {tr("Try again")}
                     </button>
                 </div>
             )}
@@ -523,15 +517,13 @@ export default function AdminOrganizationQuotaPage({
                 <>
                     {!settings.isOrganizationSpecific && (
                         <p className="text-sm text-ink-3 mb-4" data-testid="no-quota-row">
-                            This organization has no quota row yet. It is not unmetered — every number
-                            below is the platform default and is already being enforced. Saving creates
-                            the row.
+                            {tr("This organization has no quota row yet. It is not unmetered — every number below is the platform default and is already being enforced. Saving creates the row.")}
                         </p>
                     )}
 
                     <QuotaEditorForm settings={settings} canSave={canSave} />
 
-                    <h2 className="text-base font-bold text-ink mb-3">The two ceilings</h2>
+                    <h2 className="text-base font-bold text-ink mb-3">{tr("The two ceilings")}</h2>
                     <div className="mb-8">
                         <TwoCeilings
                             settings={settings}
@@ -542,7 +534,7 @@ export default function AdminOrganizationQuotaPage({
                 </>
             )}
 
-            <h2 className="text-base font-bold text-ink mb-3">This month</h2>
+            <h2 className="text-base font-bold text-ink mb-3">{tr("This month")}</h2>
             {/* R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing
                 must not discard an already-rendered spend report. */}
             <SpendPanel

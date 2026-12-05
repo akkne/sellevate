@@ -1,5 +1,7 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
+import { adminRoleName, adminSignInMethod } from "@/features/admin/lib/admin-account-labels";
 import { useEffect, useState } from "react";
 import {
     useAdminUser,
@@ -27,6 +29,7 @@ interface UserDetailModalProps {
 
 export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: UserDetailModalProps) {
     const t = usePlatformTeamCopy();
+    const tr = useAdminText();
     const { data: user, isLoading } = useAdminUser(userId);
     const updateUser = useUpdateUser();
     const changeRole = useChangeUserRole();
@@ -93,7 +96,7 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                                 <p className="truncate text-sm text-ink-3">{user.email}</p>
                                 <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
                                     <span className="rounded-full bg-bg-2 px-2 py-0.5 text-ink-3">
-                                        {user.authProvider}
+                                        {adminSignInMethod(user.authProvider, tr)}
                                     </span>
                                     <span
                                         className={`rounded-full px-2 py-0.5 ${
@@ -183,7 +186,7 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                         <section className="mb-5">
                             <h3 className="mb-1.5 text-xs font-medium text-ink-3">{t.platformRole}</h3>
                             {!canManageUser ? (
-                                <p className="text-sm text-ink">{user.role}</p>
+                                <p className="text-sm text-ink">{adminRoleName(user.role, tr)}</p>
                             ) : isSelf ? (
                                 <p className="text-xs text-ink-4">
                                     {t.ownRole}
@@ -200,7 +203,7 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                                 >
                                     {ROLES.map((r) => (
                                         <option key={r} value={r}>
-                                            {r}
+                                            {adminRoleName(r, tr)}
                                         </option>
                                     ))}
                                 </select>
@@ -220,7 +223,7 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                             <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
                                 <Stat
                                     label={t.registered}
-                                    value={new Date(user.createdAt).toLocaleDateString()}
+                                    value={new Date(user.createdAt).toLocaleDateString(tr.locale)}
                                 />
                             </div>
                             {user.persona && (

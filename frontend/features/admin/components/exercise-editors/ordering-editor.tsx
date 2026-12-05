@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { ReorderContent, ReorderItem, inputCls, labelCls } from "./types";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function OrderingEditor({ content, onChange }: Props) {
+    const tr = useAdminText();
     function updateItemText(index: number, text: string) {
         const items = content.items.map((it, i) => i === index ? { ...it, text } : it);
         onChange({ ...content, items });
@@ -56,24 +58,24 @@ export function OrderingEditor({ content, onChange }: Props) {
     return (
         <div className="space-y-3">
             <label className="block">
-                <span className={labelCls}>Instruction</span>
+                <span className={labelCls}>{tr("Instruction")}</span>
                 <input
                     className={inputCls}
                     value={content.instruction}
                     onChange={(e) => onChange({ ...content, instruction: e.target.value })}
-                    placeholder="Arrange these steps in the correct order"
+                    placeholder={tr("Arrange these steps in the correct order")}
                 />
             </label>
 
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Items (ordered by correct_position — use ↑↓ to reorder)</span>
+                    <span className={labelCls}>{tr("Items (ordered by correct_position — use ↑↓ to reorder)")}</span>
                     <button type="button" onClick={addItem} className="text-xs text-ink-3 hover:text-ink">
-                        + Add item
+                        {tr("+ Add item")}
                     </button>
                 </div>
                 <p className="text-[10px] text-ink-3 mb-2">
-                    The order shown here IS the correct order. Arrows swap positions between adjacent rows.
+                    {tr("The order shown here IS the correct order. Arrows swap positions between adjacent rows.")}
                 </p>
                 {sorted.map((item: ReorderItem & { originalIndex: number }, sortedIdx: number) => (
                     <div key={item.originalIndex} className="flex items-center gap-2 mt-1">
@@ -82,7 +84,7 @@ export function OrderingEditor({ content, onChange }: Props) {
                             className={inputCls}
                             value={item.text}
                             onChange={(e) => updateItemText(item.originalIndex, e.target.value)}
-                            placeholder={`Step ${item.correct_position}`}
+                            placeholder={tr("Step {0}", item.correct_position)}
                         />
                         <div className="flex flex-col gap-0.5 shrink-0">
                             <button
@@ -108,7 +110,7 @@ export function OrderingEditor({ content, onChange }: Props) {
             </div>
 
             <label className="block">
-                <span className={labelCls}>Explanation (shown after answer)</span>
+                <span className={labelCls}>{tr("Explanation (shown after answer)")}</span>
                 <input
                     className={inputCls}
                     value={content.explanation ?? ""}

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
@@ -14,6 +16,7 @@ import {
 } from "@/features/dialog/hooks/use-admin-dialog";
 
 export default function AdminBundleModesPage() {
+    const tr = useAdminText();
     const params = useParams();
     const bundleId = params.bundleId as string;
 
@@ -111,10 +114,10 @@ export default function AdminBundleModesPage() {
         return (
             <div className="p-6">
                 <Link href="/admin/dialog" className="text-indigo-ink hover:underline mb-4 inline-block">
-                    ← Back to Bundles
+                    {tr("← Back to Bundles")}
                 </Link>
-                <h1 className="text-xl font-bold text-ink mb-6">Modes</h1>
-                <p className="text-ink-3">Loading...</p>
+                <h1 className="text-xl font-bold text-ink mb-6">{tr("Modes")}</h1>
+                <p className="text-ink-3">{tr("Loading...")}</p>
             </div>
         );
     }
@@ -123,10 +126,10 @@ export default function AdminBundleModesPage() {
         return (
             <div className="p-6">
                 <Link href="/admin/dialog" className="text-indigo-ink hover:underline mb-4 inline-block">
-                    ← Back to Bundles
+                    {tr("← Back to Bundles")}
                 </Link>
-                <h1 className="text-xl font-bold text-ink mb-6">Modes</h1>
-                <p className="text-bad">Error: {error?.message}</p>
+                <h1 className="text-xl font-bold text-ink mb-6">{tr("Modes")}</h1>
+                <p className="text-bad">{tr("Error:")} {error && formatAdminError(error.message)}</p>
             </div>
         );
     }
@@ -134,35 +137,35 @@ export default function AdminBundleModesPage() {
     return (
         <div className="p-6">
             <Link href="/admin/dialog" className="text-indigo-ink hover:underline mb-4 inline-block">
-                ← Back to Bundles
+                {tr("← Back to Bundles")}
             </Link>
 
             <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
                 <div>
                     <h1 className="text-xl font-bold text-ink flex items-center gap-2">
-                        {currentBundle?.iconEmoji} {currentBundle?.title || "Bundle"} — Modes
+                        {currentBundle?.iconEmoji} {currentBundle?.title || tr("Bundle")} {tr("— Modes")}
                     </h1>
                     <p className="text-ink-3 text-sm mt-1">
-                        Skill: {currentBundle?.skillTitle} ({currentBundle?.skillSlug})
+                        {tr("Skill:")} {currentBundle?.skillTitle} ({currentBundle?.skillSlug})
                     </p>
                 </div>
                 <button
                     onClick={startCreating}
                     className="px-4 py-2 bg-ink text-bg rounded-lg hover:opacity-90"
                 >
-                    + New Mode
+                    {tr("+ New Mode")}
                 </button>
             </div>
 
             {(isCreating || editingModeId) && (
                 <div className="mb-6 p-4 border border-line rounded-2xl bg-surface">
                     <h2 className="text-lg font-semibold text-ink mb-4">
-                        {isCreating ? "Create Mode" : "Edit Mode"}
+                        {isCreating ? tr("Create Mode") : tr("Edit Mode")}
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Key
+                                {tr("Key")}
                             </label>
                             <input
                                 type="text"
@@ -174,19 +177,19 @@ export default function AdminBundleModesPage() {
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Title
+                                {tr("Title")}
                             </label>
                             <input
                                 type="text"
                                 value={formData.title}
                                 onChange={(changeEvent) => setFormData({ ...formData, title: changeEvent.target.value })}
                                 className="w-full px-3 py-2 border border-line rounded-xl bg-surface text-ink focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                                placeholder="Secretary bypass"
+                                placeholder={tr("Secretary bypass")}
                             />
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Sort Order
+                                {tr("Sort Order")}
                             </label>
                             <input
                                 type="number"
@@ -202,7 +205,7 @@ export default function AdminBundleModesPage() {
                                     checked={formData.isActive}
                                     onChange={(changeEvent) => setFormData({ ...formData, isActive: changeEvent.target.checked })}
                                 />
-                                <span className="text-sm text-ink">Active</span>
+                                <span className="text-sm text-ink">{tr("Active")}</span>
                             </label>
                         </div>
                         <div className="flex items-end">
@@ -212,62 +215,62 @@ export default function AdminBundleModesPage() {
                                     checked={formData.voiceEnabled}
                                     onChange={(changeEvent) => setFormData({ ...formData, voiceEnabled: changeEvent.target.checked })}
                                 />
-                                <span className="text-sm text-ink">Voice Enabled</span>
+                                <span className="text-sm text-ink">{tr("Voice Enabled")}</span>
                             </label>
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Voice ID (ElevenLabs)
+                                {tr("Voice ID (ElevenLabs)")}
                             </label>
                             <input
                                 type="text"
                                 value={formData.voiceId || ""}
                                 onChange={(changeEvent) => setFormData({ ...formData, voiceId: changeEvent.target.value || null })}
                                 className="w-full px-3 py-2 border border-line rounded-xl bg-surface text-ink focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                                placeholder="Leave empty for default"
+                                placeholder={tr("Leave empty for default")}
                                 disabled={!formData.voiceEnabled}
                             />
                         </div>
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Description
+                                {tr("Description")}
                             </label>
                             <textarea
                                 value={formData.description}
                                 onChange={(changeEvent) => setFormData({ ...formData, description: changeEvent.target.value })}
                                 className="w-full px-3 py-2 border border-line rounded-xl bg-surface text-ink focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 rows={2}
-                                placeholder="Mode description..."
+                                placeholder={tr("Mode description...")}
                             />
                         </div>
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Chat System Prompt (AI role for conversation)
+                                {tr("Chat System Prompt (AI role for conversation)")}
                             </label>
                             <textarea
                                 value={formData.chatSystemPrompt}
                                 onChange={(changeEvent) => setFormData({ ...formData, chatSystemPrompt: changeEvent.target.value })}
                                 className="w-full px-3 py-2 border border-line rounded-xl bg-surface text-ink focus:outline-none focus:ring-1 focus:ring-indigo/30 font-mono text-sm"
                                 rows={10}
-                                placeholder="You are a secretary at a large company..."
+                                placeholder={tr("You are a secretary at a large company...")}
                             />
                             <p className="text-xs text-ink-3 mt-1">
-                                AI will add [DIALOG_END] when conversation should end.
+                                {tr("AI will add [DIALOG_END] when conversation should end.")}
                             </p>
                         </div>
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Feedback System Prompt (AI evaluation instructions)
+                                {tr("Feedback System Prompt (AI evaluation instructions)")}
                             </label>
                             <textarea
                                 value={formData.feedbackSystemPrompt}
                                 onChange={(changeEvent) => setFormData({ ...formData, feedbackSystemPrompt: changeEvent.target.value })}
                                 className="w-full px-3 py-2 border border-line rounded-xl bg-surface text-ink focus:outline-none focus:ring-1 focus:ring-indigo/30 font-mono text-sm"
                                 rows={8}
-                                placeholder="Analyse the manager's dialogue..."
+                                placeholder={tr("Analyse the manager's dialogue...")}
                             />
                             <p className="text-xs text-ink-3 mt-1">
-                                AI will add [XP:number] at the end (0-100 based on performance).
+                                {tr("AI will add [XP:number] at the end (0-100 based on performance).")}
                             </p>
                         </div>
                     </div>
@@ -277,13 +280,13 @@ export default function AdminBundleModesPage() {
                             disabled={createModeMutation.isPending || updateModeMutation.isPending}
                             className="px-4 py-2 bg-ink text-bg rounded-lg hover:opacity-90 disabled:opacity-40"
                         >
-                            {isCreating ? "Create" : "Save"}
+                            {isCreating ? tr("Create") : tr("Save")}
                         </button>
                         <button
                             onClick={resetForm}
                             className="px-4 py-2 bg-bg-2 text-ink-3 rounded-lg hover:bg-surface-2"
                         >
-                            Cancel
+                            {tr("Cancel")}
                         </button>
                     </div>
                 </div>
@@ -294,12 +297,12 @@ export default function AdminBundleModesPage() {
                 <table className="w-full min-w-[520px]">
                     <thead className="bg-surface">
                         <tr>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Title</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Key</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Order</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Status</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Voice</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Actions</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Title")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Key")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Order")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Status")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Voice")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Actions")}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -316,13 +319,13 @@ export default function AdminBundleModesPage() {
                                                 : "bg-bg-2 text-ink-3"
                                         }`}
                                     >
-                                        {mode.isActive ? "Active" : "Inactive"}
+                                        {mode.isActive ? tr("Active") : tr("Inactive")}
                                     </span>
                                 </td>
                                 <td className="px-4 py-3">
                                     {mode.voiceEnabled ? (
                                         <span className="px-2 py-1 text-xs rounded-full bg-accent-soft text-accent-ink">
-                                            🎤 Voice
+                                            {tr("🎤 Voice")}
                                         </span>
                                     ) : (
                                         <span className="text-ink-3 text-xs">—</span>
@@ -334,13 +337,13 @@ export default function AdminBundleModesPage() {
                                             onClick={() => startEditing(mode)}
                                             className="text-indigo-ink hover:underline text-sm"
                                         >
-                                            Edit
+                                            {tr("Edit")}
                                         </button>
                                         <button
                                             onClick={() => setDeletingModeId(mode.id)}
                                             className="text-bad hover:underline text-sm"
                                         >
-                                            Delete
+                                            {tr("Delete")}
                                         </button>
                                     </div>
                                 </td>
@@ -349,7 +352,7 @@ export default function AdminBundleModesPage() {
                         {(!modes || modes.length === 0) && (
                             <tr>
                                 <td colSpan={6} className="px-4 py-8 text-center text-ink-3">
-                                    No modes yet. Create one to get started.
+                                    {tr("No modes yet. Create one to get started.")}
                                 </td>
                             </tr>
                         )}
@@ -361,9 +364,9 @@ export default function AdminBundleModesPage() {
             {deletingModeId && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
                     <div className="bg-surface rounded-2xl p-6 max-w-sm">
-                        <h3 className="text-lg font-semibold text-ink mb-2">Delete Mode?</h3>
+                        <h3 className="text-lg font-semibold text-ink mb-2">{tr("Delete Mode?")}</h3>
                         <p className="text-ink-3 mb-4">
-                            This action cannot be undone.
+                            {tr("This action cannot be undone.")}
                         </p>
                         <div className="flex gap-2">
                             <button
@@ -371,13 +374,13 @@ export default function AdminBundleModesPage() {
                                 disabled={deleteModeMutation.isPending}
                                 className="px-4 py-2 bg-bad text-white rounded-lg hover:bg-bad/90 disabled:opacity-40"
                             >
-                                Delete
+                                {tr("Delete")}
                             </button>
                             <button
                                 onClick={() => setDeletingModeId(null)}
                                 className="px-4 py-2 bg-bg-2 text-ink-3 rounded-lg hover:bg-surface-2"
                             >
-                                Cancel
+                                {tr("Cancel")}
                             </button>
                         </div>
                     </div>

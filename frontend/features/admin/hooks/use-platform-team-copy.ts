@@ -1,4 +1,4 @@
-import { useHydrated } from "@/shared/hooks/use-hydrated";
+import { useAdminText } from "./use-admin-text";
 
 const ru = {
     users: "Пользователи", teams: "Команды", team: "Команда", role: "Роль в команде", platformRole: "Роль на платформе",
@@ -45,5 +45,5 @@ const en: typeof ru = {
     chooseTeam: "Filter by team", suspended: "suspended", legacyLeader: "Team leader (legacy role)",
 };
 export function usePlatformTeamCopy() {
-    return useHydrated() && navigator.language.toLowerCase().startsWith("en") ? en : ru;
+    return useAdminText().language === "en" ? en : ru;
 }

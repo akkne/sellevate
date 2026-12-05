@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { CategorizeContent, CategorizeItem, inputCls, labelCls } from "./types";
 
 interface Props {
@@ -8,9 +9,10 @@ interface Props {
 }
 
 export function CategorizingEditor({ content, onChange }: Props) {
+    const tr = useAdminText();
     // --- Categories ---
     function addCategory() {
-        onChange({ ...content, categories: [...content.categories, `Category ${content.categories.length + 1}`] });
+        onChange({ ...content, categories: [...content.categories, tr("Category {0}", content.categories.length + 1)] });
     }
 
     function updateCategory(index: number, value: string) {
@@ -53,20 +55,20 @@ export function CategorizingEditor({ content, onChange }: Props) {
     return (
         <div className="space-y-3">
             <label className="block">
-                <span className={labelCls}>Instruction</span>
+                <span className={labelCls}>{tr("Instruction")}</span>
                 <input
                     className={inputCls}
                     value={content.instruction}
                     onChange={(e) => onChange({ ...content, instruction: e.target.value })}
-                    placeholder="Categorise these items"
+                    placeholder={tr("Categorise these items")}
                 />
             </label>
 
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Categories</span>
+                    <span className={labelCls}>{tr("Categories")}</span>
                     <button type="button" onClick={addCategory} className="text-xs text-ink-3 hover:text-ink">
-                        + Add category
+                        {tr("+ Add category")}
                     </button>
                 </div>
                 {content.categories.map((cat: string, i: number) => (
@@ -75,7 +77,7 @@ export function CategorizingEditor({ content, onChange }: Props) {
                             className={inputCls}
                             value={cat}
                             onChange={(e) => updateCategory(i, e.target.value)}
-                            placeholder={`Category ${i + 1}`}
+                            placeholder={tr("Category {0}", i + 1)}
                         />
                         {content.categories.length > 2 && (
                             <button type="button" onClick={() => removeCategory(i)} className="text-xs text-bad shrink-0">
@@ -88,9 +90,9 @@ export function CategorizingEditor({ content, onChange }: Props) {
 
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Items</span>
+                    <span className={labelCls}>{tr("Items")}</span>
                     <button type="button" onClick={addItem} className="text-xs text-ink-3 hover:text-ink">
-                        + Add item
+                        {tr("+ Add item")}
                     </button>
                 </div>
                 {content.items.map((item: CategorizeItem, i: number) => (
@@ -99,7 +101,7 @@ export function CategorizingEditor({ content, onChange }: Props) {
                             className={inputCls}
                             value={item.text}
                             onChange={(e) => updateItemText(i, e.target.value)}
-                            placeholder={`Item ${i + 1}`}
+                            placeholder={tr("Item {0}", i + 1)}
                         />
                         <select
                             className={inputCls}
@@ -107,7 +109,7 @@ export function CategorizingEditor({ content, onChange }: Props) {
                             onChange={(e) => updateItemCategory(i, e.target.value)}
                         >
                             {content.categories.map((cat) => (
-                                <option key={cat} value={cat}>{cat || "(no category)"}</option>
+                                <option key={cat} value={cat}>{cat || tr("(no category)")}</option>
                             ))}
                         </select>
                         <button type="button" onClick={() => removeItem(i)} className="text-xs text-bad shrink-0">
@@ -118,7 +120,7 @@ export function CategorizingEditor({ content, onChange }: Props) {
             </div>
 
             <label className="block">
-                <span className={labelCls}>Explanation (shown after answer)</span>
+                <span className={labelCls}>{tr("Explanation (shown after answer)")}</span>
                 <input
                     className={inputCls}
                     value={content.explanation ?? ""}

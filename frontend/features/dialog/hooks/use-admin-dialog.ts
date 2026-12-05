@@ -1,3 +1,5 @@
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { translateAdminMessage } from "@/features/admin/lib/admin-language";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/api-client";
 import { clientLogger } from "@/shared/utils/client-logger";
@@ -124,7 +126,7 @@ export function useImportDialog() {
         },
         onError: (error) => {
             clientLogger.error("Failed to import dialog bundles", { error: (error as Error).message });
-            toast.error(`Failed to import dialog bundles: ${(error as Error).message}`);
+            toast.error(translateAdminMessage("Failed to import dialog bundles: {0}", formatAdminError((error as Error).message)));
         },
     });
 }
@@ -170,7 +172,7 @@ export function useCreateBundle() {
         },
         onError: (error, variables) => {
             clientLogger.error("Failed to create dialog bundle", { title: variables.title, error: (error as Error).message });
-            toast.error(`Failed to create dialog bundle: ${(error as Error).message}`);
+            toast.error(translateAdminMessage("Failed to create dialog bundle: {0}", formatAdminError((error as Error).message)));
         },
     });
 }
@@ -185,7 +187,7 @@ export function useUpdateBundle() {
         },
         onError: (error, variables) => {
             clientLogger.error("Failed to update dialog bundle", { bundleId: variables.bundleId, error: (error as Error).message });
-            toast.error(`Failed to update dialog bundle: ${(error as Error).message}`);
+            toast.error(translateAdminMessage("Failed to update dialog bundle: {0}", formatAdminError((error as Error).message)));
         },
     });
 }
@@ -200,7 +202,7 @@ export function useDeleteBundle() {
         },
         onError: (error, bundleId) => {
             clientLogger.error("Failed to delete dialog bundle", { bundleId, error: (error as Error).message });
-            toast.error(`Failed to delete dialog bundle: ${(error as Error).message}`);
+            toast.error(translateAdminMessage("Failed to delete dialog bundle: {0}", formatAdminError((error as Error).message)));
         },
     });
 }
@@ -215,7 +217,7 @@ export function useCreateMode() {
         },
         onError: (error, variables) => {
             clientLogger.error("Failed to create dialog mode", { bundleId: variables.bundleId, error: (error as Error).message });
-            toast.error(`Failed to create dialog mode: ${(error as Error).message}`);
+            toast.error(translateAdminMessage("Failed to create dialog mode: {0}", formatAdminError((error as Error).message)));
         },
     });
 }
@@ -230,7 +232,7 @@ export function useUpdateMode() {
         },
         onError: (error, variables) => {
             clientLogger.error("Failed to update dialog mode", { modeId: variables.modeId, error: (error as Error).message });
-            toast.error(`Failed to update dialog mode: ${(error as Error).message}`);
+            toast.error(translateAdminMessage("Failed to update dialog mode: {0}", formatAdminError((error as Error).message)));
         },
     });
 }
@@ -245,7 +247,7 @@ export function useDeleteMode() {
         },
         onError: (error, modeId) => {
             clientLogger.error("Failed to delete dialog mode", { modeId, error: (error as Error).message });
-            toast.error(`Failed to delete dialog mode: ${(error as Error).message}`);
+            toast.error(translateAdminMessage("Failed to delete dialog mode: {0}", formatAdminError((error as Error).message)));
         },
     });
 }

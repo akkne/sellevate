@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { Fragment, useState } from "react";
 import { canManagePlatformUsers, useAuthStore } from "@/shared/stores/auth-store";
 import {
@@ -60,6 +62,7 @@ interface ProvisionedDetails {
 }
 
 export default function AdminDemoRequestsPage() {
+    const tr = useAdminText();
     // R-6 (Q-14): the list gates below use `isLoadingError`, not bare `error` — a background
     // refetch failing must not discard the already-rendered table.
     const { data: demoRequests = [], isLoading, error, isLoadingError } = useAdminDemoRequests();
@@ -178,7 +181,7 @@ export default function AdminDemoRequestsPage() {
                         // Keep the panel open with whatever the admin typed so they can amend the
                         // slug and resubmit without re-opening anything.
                         reportProvisionOutcome({
-                            errorMessage: `The slug "${String(apiError.payload?.slug ?? trimmedSlug)}" is already taken — change it and try again.`,
+                            errorMessage: tr('The slug "{0}" is already taken — change it and try again.', String(apiError.payload?.slug ?? trimmedSlug)),
                         });
                         return;
                     }
@@ -187,7 +190,7 @@ export default function AdminDemoRequestsPage() {
                         reportProvisionOutcome({
                             isRetry: true,
                             errorMessage:
-                                'The organization was created, but the invite failed to send. Press "Finish provisioning" again to finish.',
+                                tr('The organization was created, but the invite failed to send. Press "Finish provisioning" again to finish.'),
                         });
                         return;
                     }
@@ -205,21 +208,19 @@ export default function AdminDemoRequestsPage() {
 
     return (
         <div>
-            <h1 className="text-xl font-bold text-ink mb-1">Demo requests</h1>
+            <h1 className="text-xl font-bold text-ink mb-1">{tr("Demo requests")}</h1>
             <p className="text-xs text-ink-3 mb-1">
-                Leads from the public demo-request form, newest first. Nothing here belongs to an
-                organization — these are prospects who have not signed up yet.
+                {tr("Leads from the public demo-request form, newest first. Nothing here belongs to an organization — these are prospects who have not signed up yet.")}
             </p>
             <p className="text-xs text-ink-4 mb-6">
-                Approving a lead emails the customer, and provisioning sends them their workspace
-                invite. Both are real emails to a real inbox, not a preview.
+                {tr("Approving a lead emails the customer, and provisioning sends them their workspace invite. Both are real emails to a real inbox, not a preview.")}
             </p>
 
-            {isLoading && <p className="text-sm text-ink-3">Loading...</p>}
-            {error && <p className="text-sm text-bad">Error: {(error as Error).message}</p>}
+            {isLoading && <p className="text-sm text-ink-3">{tr("Loading...")}</p>}
+            {error && <p className="text-sm text-bad">{tr("Error:")} {(error as Error).message}</p>}
 
             {!isLoading && !isLoadingError && demoRequests.length === 0 && (
-                <p className="text-sm text-ink-3">No demo requests yet.</p>
+                <p className="text-sm text-ink-3">{tr("No demo requests yet.")}</p>
             )}
 
             {!isLoading && !isLoadingError && demoRequests.length > 0 && (
@@ -227,15 +228,15 @@ export default function AdminDemoRequestsPage() {
                     <table className="w-full text-sm border-collapse min-w-[1350px]">
                         <thead>
                             <tr className="border-b border-line">
-                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Created</th>
-                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Name</th>
-                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Company</th>
-                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Work email</th>
-                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Phone</th>
-                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Team size</th>
-                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Marketing</th>
-                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Status</th>
-                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Provisioning</th>
+                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Created")}</th>
+                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Name")}</th>
+                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Company")}</th>
+                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Work email")}</th>
+                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Phone")}</th>
+                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Team size")}</th>
+                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Marketing")}</th>
+                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Status")}</th>
+                                <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Provisioning")}</th>
                                 <th className="py-2 px-3" />
                             </tr>
                         </thead>
@@ -250,7 +251,7 @@ export default function AdminDemoRequestsPage() {
                                     <Fragment key={request.id}>
                                         <tr className="border-b border-line align-top hover:bg-bg-2">
                                             <td className="py-2.5 px-3 text-ink-3 text-xs whitespace-nowrap">
-                                                {new Date(request.createdAt).toLocaleDateString()}
+                                                {new Date(request.createdAt).toLocaleDateString(tr.locale)}
                                             </td>
                                             <td className="py-2.5 px-3 text-ink">{request.fullName}</td>
                                             <td className="py-2.5 px-3 text-ink">{request.companyName}</td>
@@ -269,7 +270,7 @@ export default function AdminDemoRequestsPage() {
                                                             : "bg-bg-2 text-ink-3"
                                                     }`}
                                                 >
-                                                    {request.marketingConsentGivenAt ? "Yes" : "No"}
+                                                    {request.marketingConsentGivenAt ? tr("Yes") : tr("No")}
                                                 </span>
                                             </td>
                                             <td className="py-2.5 px-3">
@@ -277,10 +278,10 @@ export default function AdminDemoRequestsPage() {
                                                     <span
                                                         className={`inline-block w-fit px-2 py-0.5 text-xs rounded-full ${statusBadgeClass[request.status]}`}
                                                     >
-                                                        {request.status}
+                                                        {tr(request.status)}
                                                     </span>
                                                     <select
-                                                        aria-label={`Status for ${request.fullName}`}
+                                                        aria-label={tr("Status for {0}", request.fullName)}
                                                         value={request.status}
                                                         onChange={(event) =>
                                                             changeStatus(
@@ -293,15 +294,14 @@ export default function AdminDemoRequestsPage() {
                                                     >
                                                         {DEMO_REQUEST_STATUSES.map((status) => (
                                                             <option key={status} value={status}>
-                                                                {status}
+                                                                {tr(status)}
                                                             </option>
                                                         ))}
                                                     </select>
                                                     {pendingApprovalId === request.id && (
                                                         <div className="mt-1 p-2 rounded-lg bg-warn-soft border border-line text-xs max-w-[220px]">
                                                             <p className="text-ink-3 mb-1.5">
-                                                                Approving sends the customer an email saying their
-                                                                request was approved. Confirm?
+                                                                {tr("Approving sends the customer an email saying their request was approved. Confirm?")}
                                                             </p>
                                                             <div className="flex gap-2">
                                                                 <button
@@ -310,14 +310,14 @@ export default function AdminDemoRequestsPage() {
                                                                     disabled={updateStatus.isPending}
                                                                     className="px-2 py-1 text-xs rounded-md bg-good text-white disabled:opacity-50"
                                                                 >
-                                                                    Confirm approval
+                                                                    {tr("Confirm approval")}
                                                                 </button>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setPendingApprovalId(null)}
                                                                     className="px-2 py-1 text-xs rounded-md text-ink-3 hover:bg-bg-2"
                                                                 >
-                                                                    Cancel
+                                                                    {tr("Cancel")}
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -329,7 +329,7 @@ export default function AdminDemoRequestsPage() {
                                                     {request.provisioningState === "AdminInvited" ? (
                                                         <div className="text-xs">
                                                             <span className="inline-block w-fit px-2 py-0.5 rounded-full bg-good-soft text-good mb-1">
-                                                                Provisioned
+                                                                {tr("Provisioned")}
                                                             </span>
                                                             <p className="text-ink">
                                                                 {request.organizationName
@@ -345,20 +345,20 @@ export default function AdminDemoRequestsPage() {
                                                                 )}
                                                             </p>
                                                             <p className="text-ink-3">
-                                                                Invited:{" "}
+                                                                {tr("Invited:")}{" "}
                                                                 {request.bootstrapAdminEmail ?? cachedDetails?.inviteEmail ?? "—"}
                                                             </p>
                                                             <p className="text-ink-3">
-                                                                Expires:{" "}
+                                                                {tr("Expires:")}{" "}
                                                                 {cachedDetails?.inviteExpiresAt
-                                                                    ? new Date(cachedDetails.inviteExpiresAt).toLocaleString()
-                                                                    : "unknown (not provisioned this session)"}
+                                                                    ? new Date(cachedDetails.inviteExpiresAt).toLocaleString(tr.locale)
+                                                                    : tr("unknown (not provisioned this session)")}
                                                             </p>
                                                         </div>
                                                     ) : request.provisioningState === "OrganizationCreated" ? (
                                                         <>
                                                             <span className="inline-block w-fit px-2 py-0.5 text-xs rounded-full bg-warn-soft text-warn">
-                                                                Organization created, invite not sent
+                                                                {tr("Organization created, invite not sent")}
                                                             </span>
                                                             {canProvision && (
                                                                 <button
@@ -367,7 +367,7 @@ export default function AdminDemoRequestsPage() {
                                                                     disabled={provisionDemoRequest.isPending}
                                                                     className="text-xs text-indigo-ink hover:underline disabled:opacity-50 text-left"
                                                                 >
-                                                                    Finish provisioning
+                                                                    {tr("Finish provisioning")}
                                                                 </button>
                                                             )}
                                                         </>
@@ -378,7 +378,7 @@ export default function AdminDemoRequestsPage() {
                                                             disabled={provisionDemoRequest.isPending}
                                                             className="text-xs text-indigo-ink hover:underline disabled:opacity-50 text-left"
                                                         >
-                                                            Provision
+                                                            {tr("Provision")}
                                                         </button>
                                                     ) : (
                                                         <span className="text-xs text-ink-4">—</span>
@@ -388,21 +388,19 @@ export default function AdminDemoRequestsPage() {
                                                         <div className="mt-1 p-2 rounded-lg bg-bg-2 border border-line text-xs w-[260px]">
                                                             {provisionDraft.isRetry ? (
                                                                 <p className="text-ink-3 mb-1.5">
-                                                                    The organization already exists. Finishing sends
-                                                                    the invite below.
+                                                                    {tr("The organization already exists. Finishing sends the invite below.")}
                                                                 </p>
                                                             ) : (
                                                                 <p className="text-ink-3 mb-1.5">
-                                                                    Creates an organization for &quot;{request.companyName}&quot;
-                                                                    and invites the address below as its administrator.
+                                                                    {tr("Creates an organization for \"")}{request.companyName}{tr("\" and invites the address below as its administrator.")}
                                                                 </p>
                                                             )}
 
                                                             {!provisionDraft.isRetry && (
                                                                 <label className="flex flex-col gap-0.5 mb-1.5">
-                                                                    <span className="text-ink-4">Slug</span>
+                                                                    <span className="text-ink-4">{tr("Slug")}</span>
                                                                     <input
-                                                                        aria-label={`Organization slug for ${request.fullName}`}
+                                                                        aria-label={tr("Organization slug for {0}", request.fullName)}
                                                                         value={provisionDraft.slug}
                                                                         onChange={(event) =>
                                                                             editProvisionDraft({ slug: event.target.value })
@@ -413,10 +411,10 @@ export default function AdminDemoRequestsPage() {
                                                             )}
 
                                                             <label className="flex flex-col gap-0.5 mb-1.5">
-                                                                <span className="text-ink-4">Invite email</span>
+                                                                <span className="text-ink-4">{tr("Invite email")}</span>
                                                                 <input
                                                                     type="email"
-                                                                    aria-label={`Invited admin email for ${request.fullName}`}
+                                                                    aria-label={tr("Invited admin email for {0}", request.fullName)}
                                                                     value={provisionDraft.adminEmail}
                                                                     onChange={(event) =>
                                                                         editProvisionDraft({ adminEmail: event.target.value })
@@ -426,7 +424,7 @@ export default function AdminDemoRequestsPage() {
                                                             </label>
 
                                                             {provisionDraft.errorMessage && (
-                                                                <p className="text-bad mb-1.5">{provisionDraft.errorMessage}</p>
+                                                                <p className="text-bad mb-1.5">{formatAdminError(provisionDraft.errorMessage)}</p>
                                                             )}
 
                                                             <div className="flex gap-2">
@@ -437,15 +435,15 @@ export default function AdminDemoRequestsPage() {
                                                                     className="px-2 py-1 rounded-md bg-good text-white disabled:opacity-50"
                                                                 >
                                                                     {provisionDraft.isRetry
-                                                                        ? "Finish provisioning"
-                                                                        : "Confirm provision"}
+                                                                        ? tr("Finish provisioning")
+                                                                        : tr("Confirm provision")}
                                                                 </button>
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => setProvisionDraft(null)}
                                                                     className="px-2 py-1 rounded-md text-ink-3 hover:bg-bg-2"
                                                                 >
-                                                                    Cancel
+                                                                    {tr("Cancel")}
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -461,7 +459,7 @@ export default function AdminDemoRequestsPage() {
                                                         }
                                                         className="text-xs text-indigo-ink hover:underline"
                                                     >
-                                                        {isExpanded ? "Hide" : "Details"}
+                                                        {isExpanded ? tr("Hide") : tr("Details")}
                                                     </button>
                                                 ) : (
                                                     <span className="text-xs text-ink-4">—</span>
@@ -473,13 +471,13 @@ export default function AdminDemoRequestsPage() {
                                                 <td colSpan={DETAIL_COLUMN_COUNT} className="py-3 px-3 text-xs text-ink-3">
                                                     <div className="flex flex-wrap gap-6">
                                                         <div>
-                                                            <span className="block text-ink-4 mb-0.5">Job title</span>
+                                                            <span className="block text-ink-4 mb-0.5">{tr("Job title")}</span>
                                                             <span className="text-ink">
                                                                 {request.jobTitle || "—"}
                                                             </span>
                                                         </div>
                                                         <div className="flex-1 min-w-[240px]">
-                                                            <span className="block text-ink-4 mb-0.5">Comment</span>
+                                                            <span className="block text-ink-4 mb-0.5">{tr("Comment")}</span>
                                                             <span className="text-ink whitespace-pre-wrap">
                                                                 {request.comment || "—"}
                                                             </span>

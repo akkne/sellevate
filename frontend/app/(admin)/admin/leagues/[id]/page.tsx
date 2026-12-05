@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { use, useState } from "react";
 import Link from "next/link";
 import {
@@ -21,6 +22,7 @@ export default function AdminLeagueDetailPage({
 }: {
     params: Promise<{ id: string }>;
 }) {
+    const tr = useAdminText();
     const { id } = use(params);
 
     const { data: league, isLoading } = useAdminLeagueDetail(id);
@@ -34,10 +36,10 @@ export default function AdminLeagueDetailPage({
     const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
     if (isLoading) {
-        return <p className="text-sm text-ink-3">Loading...</p>;
+        return <p className="text-sm text-ink-3">{tr("Loading...")}</p>;
     }
     if (!league) {
-        return <p className="text-sm text-ink-3">League not found.</p>;
+        return <p className="text-sm text-ink-3">{tr("League not found.")}</p>;
     }
 
     const handleApplyXp = (membershipId: string) => {
@@ -69,17 +71,17 @@ export default function AdminLeagueDetailPage({
                     href="/admin/leagues"
                     className="text-xs text-ink-3 hover:text-ink transition-colors"
                 >
-                    ← All leagues
+                    {tr("← All leagues")}
                 </Link>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                 <div>
                     <h1 className="text-xl font-bold text-ink capitalize">
-                        {league.tier} league
+                        {tr("{0} league", league.tier)}
                     </h1>
                     <p className="text-xs text-ink-3 mt-0.5">
                         {league.weekStartDate} — {league.weekEndDate} ·{" "}
-                        {league.members.length} members
+                        {league.members.length} {tr("members")}
                     </p>
                 </div>
                 <button
@@ -87,12 +89,12 @@ export default function AdminLeagueDetailPage({
                     disabled={resync.isPending}
                     className="text-sm px-3 py-1.5 rounded-lg border border-line text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors disabled:opacity-50"
                 >
-                    {resync.isPending ? "Syncing..." : "Force XP re-sync"}
+                    {resync.isPending ? tr("Syncing...") : tr("Force XP re-sync")}
                 </button>
             </div>
 
             {league.members.length === 0 ? (
-                <p className="text-sm text-ink-3">No members in this league.</p>
+                <p className="text-sm text-ink-3">{tr("No members in this league.")}</p>
             ) : (
                 <div className="overflow-x-auto -mx-4 px-4">
                 <table className="w-full text-sm border-collapse min-w-[700px]">
@@ -102,19 +104,19 @@ export default function AdminLeagueDetailPage({
                                 #
                             </th>
                             <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Member
+                                {tr("Member")}
                             </th>
                             <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Weekly XP
+                                {tr("Weekly XP")}
                             </th>
                             <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Outcome
+                                {tr("Outcome")}
                             </th>
                             <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Move to tier
+                                {tr("Move to tier")}
                             </th>
                             <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Adjust XP
+                                {tr("Adjust XP")}
                             </th>
                             <th className="py-2 px-3" />
                         </tr>
@@ -192,7 +194,7 @@ export default function AdminLeagueDetailPage({
                                             }
                                             className="text-xs px-2 py-1 rounded border border-line text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors disabled:opacity-50"
                                         >
-                                            Apply
+                                            {tr("Apply")}
                                         </button>
                                     </div>
                                 </td>
@@ -208,8 +210,8 @@ export default function AdminLeagueDetailPage({
                                         }`}
                                     >
                                         {confirmRemoveId === member.membershipId
-                                            ? "Confirm?"
-                                            : "Remove"}
+                                            ? tr("Confirm?")
+                                            : tr("Remove")}
                                     </button>
                                 </td>
                             </tr>

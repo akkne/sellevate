@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -14,6 +16,7 @@ import {
 } from "@/features/discuss/hooks/use-admin-discuss";
 
 export default function AdminDiscussPage() {
+    const tr = useAdminText();
     const [page, setPage] = useState(1);
     const [searchInput, setSearchInput] = useState("");
     const [search, setSearch] = useState("");
@@ -57,7 +60,7 @@ export default function AdminDiscussPage() {
             {/* Threads moderation */}
             <section>
                 <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
-                    <h1 className="text-xl font-bold text-ink">Discuss — Threads</h1>
+                    <h1 className="text-xl font-bold text-ink">{tr("Discuss — Threads")}</h1>
                     <form
                         className="flex flex-wrap gap-2"
                         onSubmit={(event) => {
@@ -69,15 +72,15 @@ export default function AdminDiscussPage() {
                         <input
                             value={searchInput}
                             onChange={(event) => setSearchInput(event.target.value)}
-                            placeholder="Search threads…"
+                            placeholder={tr("Search threads…")}
                             className="px-3 py-2 border border-line rounded-xl bg-surface text-ink text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         />
-                        <button className="px-4 py-2 bg-ink text-bg rounded-lg hover:opacity-90 text-sm">Search</button>
+                        <button className="px-4 py-2 bg-ink text-bg rounded-lg hover:opacity-90 text-sm">{tr("Search")}</button>
                     </form>
                 </div>
 
-                {isLoading && <p className="text-ink-3">Loading...</p>}
-                {error && <p className="text-bad">Error: {error.message}</p>}
+                {isLoading && <p className="text-ink-3">{tr("Loading...")}</p>}
+                {error && <p className="text-bad">{tr("Error:")} {formatAdminError(error.message)}</p>}
 
                 {threads && (
                     <div className="bg-surface rounded-2xl overflow-hidden">
@@ -85,12 +88,12 @@ export default function AdminDiscussPage() {
                         <table className="w-full min-w-[560px]">
                             <thead className="bg-surface">
                                 <tr>
-                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Title</th>
-                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Author</th>
-                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Votes</th>
-                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Replies</th>
-                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Flags</th>
-                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Actions</th>
+                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Title")}</th>
+                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Author")}</th>
+                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Votes")}</th>
+                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Replies")}</th>
+                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Flags")}</th>
+                                    <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Actions")}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-line">
@@ -101,13 +104,13 @@ export default function AdminDiscussPage() {
                                                 {thread.title}
                                             </Link>
                                         </td>
-                                        <td className="px-4 py-3 text-ink-3 text-sm">{thread.authorName || "Аноним"}</td>
+                                        <td className="px-4 py-3 text-ink-3 text-sm">{thread.authorName || tr("Anonymous")}</td>
                                         <td className="px-4 py-3 text-ink-3">{thread.upvoteCount}</td>
                                         <td className="px-4 py-3 text-ink-3">{thread.replyCount}</td>
                                         <td className="px-4 py-3 text-xs text-ink-3 space-x-1">
-                                            {thread.isPinned && <span className="px-2 py-1 rounded-full bg-indigo-soft text-indigo-ink">Pinned</span>}
-                                            {thread.isHot && <span className="px-2 py-1 rounded-full bg-bg-2">Hot</span>}
-                                            {thread.isSolved && <span className="px-2 py-1 rounded-full bg-bg-2">Solved</span>}
+                                            {thread.isPinned && <span className="px-2 py-1 rounded-full bg-indigo-soft text-indigo-ink">{tr("Pinned")}</span>}
+                                            {thread.isHot && <span className="px-2 py-1 rounded-full bg-bg-2">{tr("Hot")}</span>}
+                                            {thread.isSolved && <span className="px-2 py-1 rounded-full bg-bg-2">{tr("Solved")}</span>}
                                         </td>
                                         <td className="px-4 py-3">
                                             <div className="flex gap-3 text-sm">
@@ -115,19 +118,19 @@ export default function AdminDiscussPage() {
                                                     onClick={() => setPin.mutate({ threadId: thread.id, isPinned: !thread.isPinned })}
                                                     className="text-indigo-ink hover:underline"
                                                 >
-                                                    {thread.isPinned ? "Unpin" : "Pin"}
+                                                    {thread.isPinned ? tr("Unpin") : tr("Pin")}
                                                 </button>
                                                 <button
                                                     onClick={() => setHot.mutate({ threadId: thread.id, isHot: !thread.isHot })}
                                                     className="text-indigo-ink hover:underline"
                                                 >
-                                                    {thread.isHot ? "Unhot" : "Hot"}
+                                                    {thread.isHot ? tr("Unhot") : tr("Hot")}
                                                 </button>
                                                 <button
                                                     onClick={() => setDeletingThreadId(thread.id)}
                                                     className="text-bad hover:underline"
                                                 >
-                                                    Delete
+                                                    {tr("Delete")}
                                                 </button>
                                             </div>
                                         </td>
@@ -135,7 +138,7 @@ export default function AdminDiscussPage() {
                                 ))}
                                 {threads.items.length === 0 && (
                                     <tr>
-                                        <td colSpan={6} className="px-4 py-8 text-center text-ink-3">No threads yet.</td>
+                                        <td colSpan={6} className="px-4 py-8 text-center text-ink-3">{tr("No threads yet.")}</td>
                                     </tr>
                                 )}
                             </tbody>
@@ -151,15 +154,15 @@ export default function AdminDiscussPage() {
                             onClick={() => setPage((current) => current - 1)}
                             className="px-3 py-1.5 bg-bg-2 rounded-lg disabled:opacity-40"
                         >
-                            Prev
+                            {tr("Prev")}
                         </button>
-                        <span className="text-ink-3">Page {threads.page}</span>
+                        <span className="text-ink-3">{tr("Page")} {threads.page}</span>
                         <button
                             disabled={page * threads.pageSize >= threads.totalCount}
                             onClick={() => setPage((current) => current + 1)}
                             className="px-3 py-1.5 bg-bg-2 rounded-lg disabled:opacity-40"
                         >
-                            Next
+                            {tr("Next")}
                         </button>
                     </div>
                 )}
@@ -167,12 +170,12 @@ export default function AdminDiscussPage() {
 
             {/* Tag catalog */}
             <section>
-                <h2 className="text-lg font-bold text-ink mb-4">Tag Catalog</h2>
+                <h2 className="text-lg font-bold text-ink mb-4">{tr("Tag Catalog")}</h2>
                 <div className="flex flex-wrap gap-2 mb-4">
                     <input
                         value={newTagName}
                         onChange={(event) => setNewTagName(event.target.value)}
-                        placeholder="New curated tag name…"
+                        placeholder={tr("New curated tag name…")}
                         className="flex-1 min-w-[160px] px-3 py-2 border border-line rounded-xl bg-surface text-ink text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         onKeyDown={(event) => event.key === "Enter" && handleCreateTag()}
                     />
@@ -181,20 +184,20 @@ export default function AdminDiscussPage() {
                         disabled={createTag.isPending}
                         className="px-4 py-2 bg-ink text-bg rounded-lg hover:opacity-90 disabled:opacity-40 text-sm"
                     >
-                        + Add Tag
+                        {tr("+ Add Tag")}
                     </button>
                 </div>
-                {tagError && <p className="text-bad text-sm mb-3">{tagError}</p>}
+                {tagError && <p className="text-bad text-sm mb-3">{formatAdminError(tagError)}</p>}
 
                 <div className="bg-surface rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto -mx-4 px-4">
                     <table className="w-full min-w-[380px]">
                         <thead className="bg-surface">
                             <tr>
-                                <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Name</th>
-                                <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Slug</th>
-                                <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Type</th>
-                                <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Actions</th>
+                                <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Name")}</th>
+                                <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Slug")}</th>
+                                <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Type")}</th>
+                                <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Actions")}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-line">
@@ -214,15 +217,15 @@ export default function AdminDiscussPage() {
                                     <td className="px-4 py-3 text-ink-3 text-sm font-mono">{tag.slug}</td>
                                     <td className="px-4 py-3 text-xs">
                                         <span className={`px-2 py-1 rounded-full ${tag.isCurated ? "bg-indigo-soft text-indigo-ink" : "bg-bg-2 text-ink-3"}`}>
-                                            {tag.isCurated ? "Curated" : "User"}
+                                            {tag.isCurated ? tr("Curated") : tr("User")}
                                         </span>
                                     </td>
                                     <td className="px-4 py-3">
                                         <div className="flex gap-3 text-sm">
                                             {editingTagId === tag.id ? (
                                                 <>
-                                                    <button onClick={() => handleSaveTag(tag.id)} className="text-indigo-ink hover:underline">Save</button>
-                                                    <button onClick={() => setEditingTagId(null)} className="text-ink-3 hover:underline">Cancel</button>
+                                                    <button onClick={() => handleSaveTag(tag.id)} className="text-indigo-ink hover:underline">{tr("Save")}</button>
+                                                    <button onClick={() => setEditingTagId(null)} className="text-ink-3 hover:underline">{tr("Cancel")}</button>
                                                 </>
                                             ) : (
                                                 <>
@@ -233,9 +236,9 @@ export default function AdminDiscussPage() {
                                                         }}
                                                         className="text-indigo-ink hover:underline"
                                                     >
-                                                        Edit
+                                                        {tr("Edit")}
                                                     </button>
-                                                    <button onClick={() => deleteTag.mutate(tag.id)} className="text-bad hover:underline">Delete</button>
+                                                    <button onClick={() => deleteTag.mutate(tag.id)} className="text-bad hover:underline">{tr("Delete")}</button>
                                                 </>
                                             )}
                                         </div>
@@ -244,7 +247,7 @@ export default function AdminDiscussPage() {
                             ))}
                             {(!tags || tags.length === 0) && (
                                 <tr>
-                                    <td colSpan={4} className="px-4 py-8 text-center text-ink-3">No tags yet.</td>
+                                    <td colSpan={4} className="px-4 py-8 text-center text-ink-3">{tr("No tags yet.")}</td>
                                 </tr>
                             )}
                         </tbody>
@@ -256,8 +259,8 @@ export default function AdminDiscussPage() {
             {deletingThreadId && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
                     <div className="bg-surface rounded-2xl p-6 max-w-sm">
-                        <h3 className="text-lg font-semibold mb-2">Delete Thread?</h3>
-                        <p className="text-ink-3 mb-4">This deletes the thread, its replies, tags links and votes. Cannot be undone.</p>
+                        <h3 className="text-lg font-semibold mb-2">{tr("Delete Thread?")}</h3>
+                        <p className="text-ink-3 mb-4">{tr("This deletes the thread, its replies, tags links and votes. Cannot be undone.")}</p>
                         <div className="flex gap-2">
                             <button
                                 onClick={async () => {
@@ -267,9 +270,9 @@ export default function AdminDiscussPage() {
                                 disabled={deleteThread.isPending}
                                 className="px-4 py-2 bg-bad text-white rounded-lg hover:opacity-90 disabled:opacity-40"
                             >
-                                Delete
+                                {tr("Delete")}
                             </button>
-                            <button onClick={() => setDeletingThreadId(null)} className="px-4 py-2 bg-bg-2 text-ink-3 rounded-lg">Cancel</button>
+                            <button onClick={() => setDeletingThreadId(null)} className="px-4 py-2 bg-bg-2 text-ink-3 rounded-lg">{tr("Cancel")}</button>
                         </div>
                     </div>
                 </div>
