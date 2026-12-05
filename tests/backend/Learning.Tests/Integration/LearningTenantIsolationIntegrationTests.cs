@@ -5,6 +5,8 @@ using Npgsql;
 using NUnit.Framework;
 using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Learning.Features.SkillTree.Services.Implementation;
+using Sellevate.Learning.Features.Techniques.Models;
+using Sellevate.Learning.Features.Techniques.Services.Implementation;
 using Sellevate.Learning.Infrastructure.Data;
 
 namespace Sellevate.Learning.Tests.Integration;
@@ -190,6 +192,29 @@ public class LearningTenantIsolationIntegrationTests
             .Should().NotContain(OrganizationBSkillId);
 
         await transaction.CommitAsync();
+    }
+
+    [Test]
+    public async Task ConcurrentTechniqueReadsCountOncePerWorkspace()
+    {
+        SkipIfPostgresIsNotReachable();
+        var userId = Guid.NewGuid();
+        var technique = new Technique { Id = Guid.NewGuid(), Slug = "concurrent-reads", Name = "Pause" };
+        await using var owner = CreateAdminContext();
+        owner.Techniques.Add(technique);
+        await owner.SaveChangesAsync();
+
+        async Task ReadAsync(Guid organizationId)
+        {
+            await using var context = CreateApplicationContext(organizationId);
+            await new TechniqueService(context).MarkTechniqueSeenAsync(technique.Slug, userId);
+        }
+
+        await Task.WhenAll(ReadAsync(OrganizationAId), ReadAsync(OrganizationAId), ReadAsync(OrganizationBId));
+        var owners = await owner.UserTechniqueProgressRecords.IgnoreQueryFilters()
+            .Where(progress => progress.UserId == userId && progress.TechniqueId == technique.Id)
+            .Select(progress => progress.OrganizationId).ToArrayAsync();
+        owners.Should().BeEquivalentTo([OrganizationAId, OrganizationBId]);
     }
 
     [Test]

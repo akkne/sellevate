@@ -29,6 +29,7 @@
 | GET | `/admin/voice/usage` | RequirePlatformAdmin |
 | POST | `/ai/chat` | Межсервисный ключ |
 | POST | `/ai/chat/stream` | Межсервисный ключ |
+| POST | `/ai/chat/text` | Межсервисный ключ |
 | POST | `/ai/companies/briefing` | Межсервисный ключ |
 | POST | `/ai/companies/parse-log` | Межсервисный ключ |
 | POST | `/ai/companies/persona` | Межсервисный ключ |

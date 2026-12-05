@@ -1,16 +1,17 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Learning.Common.Extensions;
 using Sellevate.Learning.Features.Techniques.Models;
-using Sellevate.Learning.Features.Techniques.Services.Abstract;
+using Sellevate.Learning.Infrastructure.Ai;
 
 namespace Sellevate.Learning.Features.Techniques;
 
 [ApiController]
 [TenantScoped]
 [Authorize]
-public sealed class TechniqueController(ITechniqueService techniqueService) : ControllerBase
+public sealed class TechniqueController(GuidebookWorkspace workspace, ILogger<TechniqueController> logger) : ControllerBase
 {
     [HttpGet("techniques")]
     public async Task<ActionResult<IReadOnlyList<TechniqueCardDto>>> GetTechniques(
@@ -19,8 +20,12 @@ public sealed class TechniqueController(ITechniqueService techniqueService) : Co
         [FromQuery(Name = "tag")] string[]? tag,
         CancellationToken cancellationToken)
     {
-        var currentUserId = TryGetCurrentUserId();
-        var cards = await techniqueService.GetTechniqueCardsAsync(
+        if (!TrySelectLearner(out var currentUserId))
+        {
+            return Unauthorized();
+        }
+
+        var cards = await workspace.Library.GetTechniqueCardsAsync(
             currentUserId, skill, search, tag, cancellationToken);
         return Ok(cards);
     }
@@ -29,8 +34,12 @@ public sealed class TechniqueController(ITechniqueService techniqueService) : Co
     public async Task<ActionResult<TechniqueMetaDto>> GetTechniqueMeta(
         CancellationToken cancellationToken)
     {
-        var currentUserId = TryGetCurrentUserId();
-        var meta = await techniqueService.GetTechniqueMetaAsync(currentUserId, cancellationToken);
+        if (!TrySelectLearner(out var currentUserId))
+        {
+            return Unauthorized();
+        }
+
+        var meta = await workspace.Library.GetTechniqueMetaAsync(currentUserId, cancellationToken);
         return Ok(meta);
     }
 
@@ -39,8 +48,12 @@ public sealed class TechniqueController(ITechniqueService techniqueService) : Co
         string slug,
         CancellationToken cancellationToken)
     {
-        var currentUserId = TryGetCurrentUserId();
-        var detail = await techniqueService.GetTechniqueBySlugAsync(slug, currentUserId, cancellationToken);
+        if (!TrySelectLearner(out var currentUserId))
+        {
+            return Unauthorized();
+        }
+
+        var detail = await workspace.Library.GetTechniqueBySlugAsync(slug, currentUserId, cancellationToken);
         if (detail is null)
         {
             return NotFound();
@@ -54,18 +67,49 @@ public sealed class TechniqueController(ITechniqueService techniqueService) : Co
         string slug,
         CancellationToken cancellationToken)
     {
-        var currentUserId = TryGetCurrentUserId();
-        if (!currentUserId.HasValue)
+        if (!TrySelectLearner(out var currentUserId))
         {
             return Unauthorized();
         }
 
-        await techniqueService.MarkTechniqueSeenAsync(slug, currentUserId.Value, cancellationToken);
+
+        await workspace.Library.MarkTechniqueSeenAsync(slug, currentUserId, cancellationToken);
         return NoContent();
     }
 
-    private Guid? TryGetCurrentUserId()
+    [HttpPost("techniques/recommend")]
+    public async Task<ActionResult<TechniqueRecommendationDto>> Recommend(
+        [FromBody] TechniqueRecommendationRequest request, CancellationToken cancellationToken)
     {
-        return User.TryResolveUserId(out var currentUserId) ? currentUserId : null;
+        if (!TrySelectLearner(out var currentUserId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            return Ok(await workspace.Recommendations.RecommendAsync(currentUserId, request, cancellationToken));
+        }
+        catch (OpenAiRateLimitException)
+        {
+            return StatusCode(StatusCodes.Status429TooManyRequests);
+        }
+        catch (Exception exception) when (exception is OpenAiException or HttpRequestException or JsonException
+            || exception is OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            logger.LogWarning(exception, "Technique recommendation unavailable");
+            return StatusCode(StatusCodes.Status503ServiceUnavailable);
+        }
+    }
+
+    private bool TrySelectLearner(out Guid userId)
+    {
+        if (!User.TryResolveUserId(out userId) || userId == Guid.Empty)
+        {
+            return false;
+        }
+
+        workspace.SelectLearner(userId);
+        return true;
     }
 }

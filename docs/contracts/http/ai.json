@@ -1362,6 +1362,54 @@
         }
       }
     },
+    "/ai/chat/text": {
+      "post": {
+        "tags": [
+          "InternalChat"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.InternalTextCompletionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.InternalTextCompletionRequest"
+              }
+            },
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.InternalTextCompletionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.InternalTextCompletionResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.InternalTextCompletionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.InternalTextCompletionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/ai/chat/stream": {
       "post": {
         "tags": [
@@ -2114,6 +2162,30 @@
             "nullable": true
           },
           "voiceId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Ai.Features.Dialog.InternalTextCompletionRequest": {
+        "type": "object",
+        "properties": {
+          "systemPrompt": {
+            "type": "string",
+            "nullable": true
+          },
+          "userPrompt": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Ai.Features.Dialog.InternalTextCompletionResponse": {
+        "type": "object",
+        "properties": {
+          "content": {
             "type": "string",
             "nullable": true
           }

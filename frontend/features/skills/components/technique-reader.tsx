@@ -30,7 +30,7 @@ export function TechniqueReader({ card, copy, onClose }: { card: TechniqueCard; 
     const dialog = useRef<HTMLDialogElement>(null);
     const marked = useRef(false);
     const detail = useTechnique(card.slug);
-    const { mutate: markSeen } = useMarkTechniqueSeen();
+    const { mutate: markSeen, isError: seenFailed } = useMarkTechniqueSeen();
     const current = detail.data?.card ?? card;
 
     useEffect(() => {
@@ -52,11 +52,11 @@ export function TechniqueReader({ card, copy, onClose }: { card: TechniqueCard; 
     }, []);
 
     useEffect(() => {
-        if (detail.data && card.isNew && !marked.current) {
+        if (detail.data?.card.isNew && !marked.current) {
             marked.current = true;
             markSeen(card.slug);
         }
-    }, [card.isNew, card.slug, detail.data, markSeen]);
+    }, [card.slug, detail.data, markSeen]);
 
     function dismiss() {
         dialog.current?.close();
@@ -95,6 +95,9 @@ export function TechniqueReader({ card, copy, onClose }: { card: TechniqueCard; 
                 {current.tags.length > 0 && <div className="ref-panel-hashtags">
                     {current.tags.map((tag) => <span className="chip text-[11px]" key={tag}>#{tag}</span>)}
                 </div>}
+                {seenFailed && <p role="status" className="text-sm text-ink-3">
+                    {copy.seenError} <button className="font-semibold text-primary-ink underline" onClick={() => markSeen(card.slug)}>{copy.retry}</button>
+                </p>}
                 {detail.isError && <ErrorState compact title={copy.detailError} message={copy.retryHint} retryLabel={copy.retry} onRetry={() => detail.refetch()} />}
                 {detail.data ? <ArticleSections detail={detail.data} copy={copy} /> : detail.isPending && (
                     <div role="status" aria-label={copy.detailLoading} className="grid gap-3"><Skeleton height={24} /><Skeleton height={80} /></div>

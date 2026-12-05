@@ -132,6 +132,7 @@
 | GET | `/skills/{skillSlug}/lessons` | JWT, Контекст организации |
 | GET | `/techniques` | JWT, Контекст организации |
 | GET | `/techniques/meta` | JWT, Контекст организации |
+| POST | `/techniques/recommend` | JWT, Контекст организации |
 | GET | `/techniques/{slug}` | JWT, Контекст организации |
 | POST | `/techniques/{slug}/seen` | JWT, Контекст организации |
 | GET | `/topics/{topicId}/lessons` | JWT, Контекст организации |

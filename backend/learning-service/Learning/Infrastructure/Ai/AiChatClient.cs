@@ -67,35 +67,37 @@ internal sealed class AiChatClient(
         List<DialogMessage> conversationHistory,
         CancellationToken cancellationToken = default)
     {
-        using var request = BuildRequest(_configuration.ChatPath, systemPrompt, conversationHistory);
+        var payload = CreateChatRequest(systemPrompt, conversationHistory);
+        var body = await CompleteAsync<AiChatCompletionResponse>(_configuration.ChatPath, payload, cancellationToken);
+        return new ChatMessageResult { Content = body.Content, IsStopSignal = body.IsStopSignal };
+    }
+
+    public async Task<string> GenerateTextAsync(string systemPrompt, string userPrompt, CancellationToken cancellationToken = default)
+    {
+        var body = await CompleteAsync<AiTextCompletionResponse>("/ai/chat/text", new { systemPrompt, userPrompt }, cancellationToken);
+        return body.Content;
+    }
+
+    private async Task<TResponse> CompleteAsync<TResponse>(string path, object payload, CancellationToken cancellationToken)
+    {
+        using var request = BuildRequest(path, payload);
         using var response = await httpClient.SendAsync(request, cancellationToken);
 
         if (!response.IsSuccessStatusCode)
         {
-            throw await TranslateFailureAsync(response, "chat completion", cancellationToken);
+            throw await TranslateFailureAsync(response, "completion", cancellationToken);
         }
 
-        AiChatCompletionResponse? body;
         try
         {
-            body = await response.Content.ReadFromJsonAsync<AiChatCompletionResponse>(SerializerOptions, cancellationToken);
+            return await response.Content.ReadFromJsonAsync<TResponse>(SerializerOptions, cancellationToken)
+                ?? throw new OpenAiRequestException(GenericProviderFailureMessage);
         }
         catch (Exception exception) when (exception is JsonException or NotSupportedException)
         {
-            logger.LogWarning(exception, "AI service returned an unreadable chat completion body");
+            logger.LogWarning(exception, "AI service returned an unreadable completion body");
             throw new OpenAiRequestException(GenericProviderFailureMessage);
         }
-
-        if (body is null)
-        {
-            throw new OpenAiRequestException(GenericProviderFailureMessage);
-        }
-
-        return new ChatMessageResult
-        {
-            Content = body.Content,
-            IsStopSignal = body.IsStopSignal,
-        };
     }
 
     /// <summary>
@@ -107,7 +109,7 @@ internal sealed class AiChatClient(
         List<DialogMessage> conversationHistory,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
     {
-        using var request = BuildRequest(_configuration.ChatStreamPath, systemPrompt, conversationHistory);
+        using var request = BuildRequest(_configuration.ChatStreamPath, CreateChatRequest(systemPrompt, conversationHistory));
         using var response = await httpClient.SendAsync(
             request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
@@ -149,17 +151,13 @@ internal sealed class AiChatClient(
     /// <see cref="AiCallHeaders.InteractiveWorkload"/> and runs to the organization's full allowance
     /// rather than stopping at the batch reserve.
     /// </summary>
-    private HttpRequestMessage BuildRequest(string path, string systemPrompt, List<DialogMessage> history)
+    private HttpRequestMessage BuildRequest(string path, object payload)
     {
         var request = new HttpRequestMessage(
             HttpMethod.Post,
             _configuration.BaseUrl.TrimEnd('/') + path)
         {
-            Content = JsonContent.Create(
-                new AiChatCompletionRequest(
-                    systemPrompt,
-                    history.Select(message => new AiChatMessage(message.Role, message.Content)).ToList()),
-                options: SerializerOptions),
+            Content = JsonContent.Create(payload, options: SerializerOptions),
         };
 
         AiCallHeaders.Apply(request, tenantContext, AiCallHeaders.InteractiveWorkload);
@@ -217,6 +215,11 @@ internal sealed class AiChatClient(
             _ => new OpenAiRequestException(GenericProviderFailureMessage, (int)response.StatusCode),
         };
     }
+
+    private static AiChatCompletionRequest CreateChatRequest(string systemPrompt, List<DialogMessage> history) =>
+        new(systemPrompt, history.Select(message => new AiChatMessage(message.Role, message.Content)).ToList());
+
+    private sealed record AiTextCompletionResponse(string Content);
 
     private sealed record AiChatMessage(string Role, string Content);
 
