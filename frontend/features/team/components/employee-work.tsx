@@ -1,57 +1,68 @@
 import { Icon } from "@/shared/components/icon";
-import { describeCompletionRule, useActiveAssignments } from "@/features/assignments/hooks/use-assignments";
+import { describeCompletionRule, useActiveAssignments, type ActiveAssignment } from "@/features/assignments/hooks/use-assignments";
 import { assignmentItemHref } from "@/features/assignments/utils/item-link";
 import { useTeamCopy } from "../hooks/use-team-copy";
 import { TeamLink, TeamQueryState } from "./team-section";
+
+function HomeworkCard({ assignment, updatedAt }: { assignment: ActiveAssignment; updatedAt: number }) {
+    const t = useTeamCopy();
+    const retry = assignment.status === "failed_threshold";
+    const status = retry ? t.threshold : assignment.status === "in_progress" ? t.started : t.assigned;
+    const due = assignment.deadline && new Date(assignment.deadline);
+    const late = due && due.getTime() < updatedAt;
+    const rule = describeCompletionRule(assignment.completionRule, t.locale);
+
+    return (
+        <article className="team-panel">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+                <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 ${retry ? "bg-warn-soft text-ink" : "bg-team-wash text-team-ink"}`}>
+                    <Icon name={retry ? "target" : "book"} size={14} />{status}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-ink-secondary">
+                    <Icon name={late ? "warning" : "clock"} size={14} />
+                    {due ? `${late ? t.late : t.due} · ${due.toLocaleDateString(t.locale, { month: "short", day: "numeric" })}` : t.noDeadline}
+                </span>
+            </div>
+            <h3 className="mt-4 text-2xl leading-tight font-extrabold tracking-[-.04em] [overflow-wrap:anywhere]">{assignment.title}</h3>
+            {assignment.goal && <p className="mt-2 text-sm leading-relaxed text-ink-secondary [overflow-wrap:anywhere]">{assignment.goal}</p>}
+            {rule && <p className="mt-3 flex items-start gap-2 text-sm text-ink-2">
+                <Icon name="target" size={16} className="mt-0.5 shrink-0 text-team-ink" />{rule}
+            </p>}
+            {assignment.content.length > 0 && <ul className="mt-4 divide-y divide-line border-t border-line pt-1">
+                {assignment.content.map(item => {
+                    const href = assignmentItemHref(item);
+                    const label = item.title || t.content[item.kind];
+                    return <li key={`${item.kind}-${item.reference}`}>{href
+                        ? <TeamLink href={href} icon="arrow-right">{label}</TeamLink>
+                        : <span className="block py-3 text-sm text-ink-3 [overflow-wrap:anywhere]">{label}</span>}</li>;
+                })}
+            </ul>}
+            {assignment.attemptCount > 0 && <p className="mt-3 border-t border-line pt-3 text-xs text-ink-secondary">
+                {t.attempts} · {assignment.attemptCount}{assignment.bestScore !== null && ` · ${t.best} ${assignment.bestScore}`}
+            </p>}
+        </article>
+    );
+}
 
 export function EmployeeWork() {
     const t = useTeamCopy();
     const work = useActiveAssignments();
     const assignments = work.isFetchedAfterMount ? work.data : undefined;
     return (
-        <div className="min-w-0 space-y-8">
-            <section>
-                <h2 className="mb-4 text-2xl font-bold tracking-tight">{t.homework}</h2>
-                <TeamQueryState loading={work.isPending || (!work.isFetchedAfterMount && work.isFetching)} failed={work.isError} retry={() => void work.refetch()} />
-                {assignments?.length === 0 && (
-                    <div className="rounded-2xl bg-primary-soft p-6 text-primary-ink">
-                        <Icon name="check" size={24} /><h3 className="mt-4 text-xl font-bold">{t.noHomework}</h3>
-                        <p className="mt-1 text-sm">{t.noHomeworkHint}</p>
-                    </div>
-                )}
-                <div className="space-y-4">
-                    {assignments?.map(assignment => (
-                        <article key={assignment.id} className="overflow-hidden rounded-2xl border border-line bg-surface">
-                            <div className="bg-primary-soft p-5 text-primary-ink sm:p-6">
-                                <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-semibold">
-                                    <span className="flex items-center gap-2"><Icon name="book" size={16} />
-                                        {assignment.status === "failed_threshold" ? t.threshold : assignment.status === "in_progress" ? t.started : t.assigned}
-                                    </span>
-                                    <span>{assignment.deadline ? `${Date.parse(assignment.deadline) < work.dataUpdatedAt ? t.late : t.due} · ${new Date(assignment.deadline).toLocaleDateString(t.locale, { month: "short", day: "numeric" })}` : t.noDeadline}</span>
-                                </div>
-                                <h3 className="mt-5 break-words text-2xl font-bold tracking-tight sm:text-3xl">{assignment.title}</h3>
-                                {assignment.goal && <p className="mt-2 text-sm leading-relaxed">{assignment.goal}</p>}
-                            </div>
-                            {describeCompletionRule(assignment.completionRule, t.locale) && <p className="flex items-start gap-2 px-5 pt-4 text-sm text-ink-2 sm:px-6">
-                                <Icon name="target" size={16} className="mt-0.5 shrink-0" />
-                                {describeCompletionRule(assignment.completionRule, t.locale)}
-                            </p>}
-                            <ul className="divide-y divide-line px-5 sm:px-6">
-                                {assignment.content.map(item => {
-                                    const href = assignmentItemHref(item);
-                                    const label = item.title || t.content[item.kind];
-                                    return <li key={`${item.kind}-${item.reference}`}>{href
-                                        ? <TeamLink href={href} icon="arrow-right">{label}</TeamLink>
-                                        : <span className="block py-3 text-ink-3">{label}</span>}</li>;
-                                })}
-                            </ul>
-                            {assignment.attemptCount > 0 && <p className="border-t border-line px-5 py-3 text-sm text-ink-3">
-                                {t.attempts} · {assignment.attemptCount}{assignment.bestScore !== null && ` · ${t.best} ${assignment.bestScore}`}
-                            </p>}
-                        </article>
-                    ))}
+        <section className="min-w-0">
+            <h2 className="team-heading mb-4">{t.homework}</h2>
+            <TeamQueryState loading={work.isPending || (!work.isFetchedAfterMount && work.isFetching)} failed={work.isError} retry={() => void work.refetch()} />
+            {assignments?.length === 0 && (
+                <div className="rounded-[20px] bg-team-wash p-5 sm:p-6">
+                    <span className="grid size-11 place-items-center rounded-full bg-team-court text-primary"><Icon name="check" size={23} /></span>
+                    <h3 className="mt-4 text-xl font-extrabold tracking-tight text-ink">{t.noHomework}</h3>
+                    <p className="mt-1 text-sm text-ink-secondary">{t.noHomeworkHint}</p>
+                    <div className="mt-4 border-t border-team-track pt-2"><TeamLink href="/tree" icon="compass">{t.course}</TeamLink></div>
                 </div>
-            </section>
-        </div>
+            )}
+            <div className="space-y-4">
+                {assignments?.map(assignment => <HomeworkCard key={assignment.id} assignment={assignment} updatedAt={work.dataUpdatedAt} />)}
+            </div>
+        </section>
     );
 }
