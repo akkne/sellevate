@@ -237,15 +237,6 @@ export default function DialogPage() {
                                 <h3 className="bundle-title">{bundle.title}</h3>
                                 <p className="bundle-desc">{bundle.description}</p>
 
-                                {/* skill pill + mode count */}
-                                <div className="bundle-meta">
-                                    {bundle.skillTitle && (
-                                        <span className="bundle-skill-pill">
-                                            {bundle.skillTitle}
-                                        </span>
-                                    )}
-                                </div>
-
                                 <div className="bundle-footer">
                                     <Link
                                         href={`/dialog/${bundle.id}`}
