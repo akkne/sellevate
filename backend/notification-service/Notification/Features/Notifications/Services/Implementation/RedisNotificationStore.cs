@@ -30,9 +30,17 @@ internal sealed class RedisNotificationStore : INotificationStore
     /// <summary>
     /// Prepends the item, trims the list to capacity and refreshes the TTL in one round trip.
     /// KEYS[1] inbox key; ARGV[1] serialized notification; ARGV[2] capacity (minimum 1);
-    /// ARGV[3] TTL in seconds.
+    /// ARGV[3] TTL in seconds; ARGV[4..5] conversation key (empty for other notices) and notification type.
     /// </summary>
     private const string PrependLua = @"
+if ARGV[4] ~= '' then
+    for _, entry in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
+        local ok, rec = pcall(cjson.decode, entry)
+        if ok and rec.notificationType == tonumber(ARGV[5]) and rec.relatedEntityId == ARGV[4] then
+            redis.call('LREM', KEYS[1], 1, entry)
+        end
+    end
+end
 redis.call('LPUSH', KEYS[1], ARGV[1])
 redis.call('LTRIM', KEYS[1], 0, math.max(tonumber(ARGV[2]) - 1, 0))
 redis.call('EXPIRE', KEYS[1], ARGV[3])
@@ -117,6 +125,8 @@ return count
                 Serialize(notification),
                 Math.Max(1, inboxCapacity),
                 (long)retention.TotalSeconds,
+                notification.NotificationType == NotificationType.ChatMessageReceived ? notification.RelatedEntityId ?? string.Empty : string.Empty,
+                (int)notification.NotificationType,
             ]);
     }
 

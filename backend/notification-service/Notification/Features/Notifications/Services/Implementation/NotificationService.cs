@@ -98,6 +98,7 @@ internal sealed class NotificationService : INotificationService
             NotificationType = request.NotificationType,
             Title = sanitizedTitle,
             Body = sanitizedBody,
+            InboxSubject = request.InboxSubject is { } subject ? InputSanitizer.StripControlCharacters(subject) : null,
             ActionUrl = sanitizedActionUrl,
             RelatedEntityId = request.RelatedEntityId,
             IsRead = false,
@@ -130,11 +131,8 @@ internal sealed class NotificationService : INotificationService
     }
 
     /// <summary>
-    /// True only when <c>relatedEntityId</c> uniquely identifies the originating domain fact — a
-    /// friendship, an achievement key, a streak day, a note. Chat messages are excluded on purpose:
-    /// they all carry the conversation id, so every message is genuinely a new notification and
-    /// deduplicating them would silence a whole conversation after its first message. A request with
-    /// no <c>relatedEntityId</c> is likewise never deduplicated, because there is nothing to compare.
+    /// Replayed domain facts are skipped. A new chat message instead refreshes its conversation's
+    /// inbox entry, even when the previous entry was already read.
     /// </summary>
     private static bool IsDeduplicatable(CreateNotificationRequest request) =>
         !string.IsNullOrWhiteSpace(request.RelatedEntityId)
@@ -147,14 +145,32 @@ internal sealed class NotificationService : INotificationService
     {
         var scope = CurrentOrganizationId;
         var current = await _notificationStore.GetAllAsync(scope, recipientUserId, cancellationToken);
-        var inbox = current.Select(record => (scope, record)).ToList();
+        var inbox = current.Select(record => (Scope: scope, Record: record)).ToList();
         if (scope != recipientUserId)
         {
             var personal = await _notificationStore.GetAllAsync(recipientUserId, recipientUserId, cancellationToken);
             inbox.AddRange(personal.Where(IsPersonalSocial).Select(record => (recipientUserId, record)));
         }
 
-        return inbox;
+        var conversations = new HashSet<string>();
+        var senders = new HashSet<string>();
+        var recent = new List<(Guid Scope, NotificationRecord Record)>();
+        foreach (var item in inbox.OrderByDescending(item => item.Record.CreatedAt))
+        {
+            if (item.Record.NotificationType == NotificationType.ChatMessageReceived)
+            {
+                var firstFromSender = senders.Add(InboxBody(item.Record));
+                var firstInChat = item.Record.RelatedEntityId is { } id ? conversations.Add(id) : firstFromSender;
+                if (!firstInChat)
+                {
+                    continue;
+                }
+            }
+
+            recent.Add(item);
+        }
+
+        return recent;
     }
 
     public async Task<IReadOnlyList<NotificationDto>> GetRecentAsync(
@@ -167,7 +183,6 @@ internal sealed class NotificationService : INotificationService
 
         return notifications.Select(item => item.Record)
             .Where(notification => includeRead || !notification.IsRead)
-            .OrderByDescending(notification => notification.CreatedAt)
             .Take(limit)
             .Select(MapToDto)
             .ToList();
@@ -227,10 +242,36 @@ internal sealed class NotificationService : INotificationService
             notification.Id,
             notification.NotificationType.ToString(),
             notification.Title,
-            notification.Body,
-            notification.ActionUrl,
+            InboxBody(notification),
+            notification.NotificationType == NotificationType.AssignmentIssued ? NotificationActionRoutes.Homework : notification.ActionUrl,
             notification.RelatedEntityId,
             notification.IsRead,
             notification.CreatedAt,
             notification.ReadAt);
+
+    private static string InboxBody(NotificationRecord notification)
+    {
+        if (notification.InboxSubject is { } subject)
+        {
+            return subject;
+        }
+
+        var body = notification.Body;
+        if (notification.NotificationType == NotificationType.ChatMessageReceived)
+        {
+            var separator = body.IndexOf(": ", StringComparison.Ordinal);
+            return separator >= 0 ? body[..separator] : string.Empty;
+        }
+
+        if (notification.NotificationType == NotificationType.AssignmentIssued && body.StartsWith('«'))
+        {
+            var separator = body.IndexOf("» — ", StringComparison.Ordinal);
+            if (separator > 0)
+            {
+                return body[1..separator];
+            }
+        }
+
+        return body;
+    }
 }

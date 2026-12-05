@@ -25,7 +25,8 @@ public sealed record ChatMessageSentEvent(
     Guid RecipientId,
     string SenderName,
     string Preview,
-    Guid? ConversationId);
+    Guid? ConversationId,
+    string? ChatId = null);
 
 /// <summary>Published by Social when a recipient opens/reads a conversation. Cancels any
 /// pending "unread chat message" email for that recipient + conversation up to <see cref="ReadAt"/>.</summary>

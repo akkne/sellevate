@@ -39,7 +39,7 @@ export function TeamDashboard({ homework = false }: { homework?: boolean }) {
                 : !accessToken ? <Link className="underline" href="/login">{t.login}</Link>
                 : !user?.orgId ? <p>{t.noOrg}</p>
                 : <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(19rem,2fr)] lg:gap-8">
-                    {isLeader ? <LeaderOverview /> : homework ? <EmployeeWork /> : <EmployeeProgress />}
+                    {homework ? <EmployeeWork /> : isLeader ? <LeaderOverview /> : <EmployeeProgress />}
                     <TeamDirectory key={user.id} orgId={user.orgId} userId={user.id} isLeader={isLeader} />
                 </div>}
         </div>

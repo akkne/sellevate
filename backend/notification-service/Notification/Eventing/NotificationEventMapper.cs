@@ -212,9 +212,8 @@ internal sealed class NotificationEventMapper : INotificationEventMapper
             return null;
         }
 
-        var actionUrl = payload.ConversationId is { } conversationId
-            ? NotificationActionRoutes.ChatConversation(conversationId)
-            : null;
+        var conversationId = payload.ChatId ?? payload.ConversationId?.ToString();
+        var actionUrl = conversationId is null ? null : NotificationActionRoutes.ChatConversation(conversationId);
 
         var preview = TruncateOnRuneBoundary(payload.Preview ?? string.Empty, PreviewMaximumLength);
 
@@ -224,7 +223,8 @@ internal sealed class NotificationEventMapper : INotificationEventMapper
             NotificationTitles.ChatMessageReceived,
             $"{payload.SenderName}: {preview}",
             actionUrl,
-            payload.ConversationId?.ToString());
+            conversationId,
+            InboxSubject: payload.SenderName);
     }
 
     /// <summary>
@@ -302,9 +302,10 @@ internal sealed class NotificationEventMapper : INotificationEventMapper
             NotificationType.AssignmentIssued,
             NotificationTitles.AssignmentIssued,
             body,
-            NotificationActionRoutes.Assignment(payload.AssignmentId),
+            NotificationActionRoutes.Homework,
             payload.AssignmentId.ToString(),
-            SendEmail: true);
+            SendEmail: true,
+            InboxSubject: title);
     }
 
     /// <summary>

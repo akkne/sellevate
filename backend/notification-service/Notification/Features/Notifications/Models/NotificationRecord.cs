@@ -7,6 +7,7 @@ public sealed record NotificationRecord
     public required NotificationType NotificationType { get; init; }
     public required string Title { get; init; }
     public required string Body { get; init; }
+    public string? InboxSubject { get; init; }
     public string? ActionUrl { get; init; }
     public string? RelatedEntityId { get; init; }
     public required bool IsRead { get; init; }

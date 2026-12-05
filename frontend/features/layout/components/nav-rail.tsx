@@ -68,9 +68,7 @@ export function NavRail() {
             <span className="rail-spacer" aria-hidden="true" />
 
             {/* Notifications bell (preserved, above settings) */}
-            <span className="rail-bell" title="Уведомления">
-                <NotificationBell iconSize={RAIL_ICON_SIZE} />
-            </span>
+            <NotificationBell iconSize={RAIL_ICON_SIZE} />
 
             {/* Settings pinned at bottom */}
             <Link

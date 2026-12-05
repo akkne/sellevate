@@ -220,7 +220,8 @@ internal sealed class ChatService(
                 recipientUserId,
                 senderDisplayName,
                 preview,
-                ParseConversationId(conversation.Id)),
+                ParseConversationId(conversation.Id),
+                conversation.Id),
             cancellationToken);
     }
 
