@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Button } from "@/shared/components/button";
 import { Chip } from "@/shared/components/chip";
 import { DataTable, type Column } from "@/shared/components/data-table";
@@ -43,10 +44,11 @@ export function EnrollmentTable({
     isLoading,
     onShowPendingDiff,
 }: EnrollmentTableProps) {
+    const text = useInterfaceText();
     const columns: Column<ProgramEnrollment>[] = [
         {
             key: "person",
-            header: "Человек",
+            header: text("Человек", "Person"),
             render: (enrollment) => (
                 <span className="font-medium text-ink">
                     {memberNamesByUserId.get(enrollment.userId) ??
@@ -56,7 +58,7 @@ export function EnrollmentTable({
         },
         {
             key: "version",
-            header: "Версия",
+            header: text("Версия", "Version"),
             render: (enrollment) => (
                 <span className="flex items-center gap-2">
                     <span className="tnum text-ink" style={{ fontFamily: "var(--font-mono)" }}>
@@ -64,12 +66,12 @@ export function EnrollmentTable({
                     </span>
                     {isEnrollmentBehind(enrollment, currentPublishedVersion) ? (
                         <Chip size="sm" tone="warn">
-                            {BEHIND_CHIP_LABEL}
+                            {text(BEHIND_CHIP_LABEL, "Earlier version")}
                         </Chip>
                     ) : (
                         currentPublishedVersion !== null && (
                             <Chip size="sm" tone="good">
-                                {CURRENT_CHIP_LABEL}
+                                {text(CURRENT_CHIP_LABEL, "Current")}
                             </Chip>
                         )
                     )}
@@ -78,15 +80,14 @@ export function EnrollmentTable({
         },
         {
             key: "since",
-            header: "С какого дня",
+            header: text("С какого дня", "Enrolled on"),
             render: (enrollment) =>
                 enrollment.switchedAt ? (
                     <span className="text-ink-2">
-                        {SWITCHED_HIMSELF_LABEL} {formatProgramDate(enrollment.switchedAt)}
+                        {text(SWITCHED_HIMSELF_LABEL, "Switched on")} {formatProgramDate(enrollment.switchedAt)}
                     </span>
                 ) : (
-                    <span className="text-ink-2">
-                        зачислен {formatProgramDate(enrollment.enrolledAt)}
+                    <span className="text-ink-2">{text("зачислен", "enrolled")} {formatProgramDate(enrollment.enrolledAt)}
                     </span>
                 ),
         },
@@ -97,7 +98,7 @@ export function EnrollmentTable({
             render: (enrollment) =>
                 isEnrollmentBehind(enrollment, currentPublishedVersion) ? (
                     <Button size="sm" variant="ghost" onClick={() => onShowPendingDiff(enrollment)}>
-                        {WHAT_CHANGES_FOR_PERSON_LABEL}
+                        {text(WHAT_CHANGES_FOR_PERSON_LABEL, "View changes")}
                     </Button>
                 ) : null,
         },
@@ -112,8 +113,8 @@ export function EnrollmentTable({
             empty={
                 <EmptyState
                     icon="users"
-                    title={NO_ENROLLMENTS_TITLE}
-                    description={NO_ENROLLMENTS_DESCRIPTION}
+                    title={text(NO_ENROLLMENTS_TITLE, "No enrollments yet")}
+                    description={text(NO_ENROLLMENTS_DESCRIPTION, "Enroll team members in a published version. Other members continue using the live skill tree.")}
                 />
             }
         />

@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 /**
  * Every backend value O14/O15/O19 shows a human is translated exactly once, here
  * (docs/product/team.md §1.4). A literal in a component is how `is_stale` becomes
@@ -24,8 +25,11 @@ export const OVERRIDE_KIND_ORDER: Record<OverrideKind, number> = {
     modes: 3,
 };
 
-export function describeOverrideKind(kind: string): string {
-    return OVERRIDE_KIND_LABELS[kind as OverrideKind] ?? kind;
+const KIND_EN: Record<OverrideKind, string> = { lessons: "lesson", techniques: "technique", "reference-materials": "reference", modes: "conversation mode" };
+
+export function describeOverrideKind(kind: string, text: InterfaceText = russianText): string {
+    const key = kind as OverrideKind;
+    return OVERRIDE_KIND_LABELS[key] ? text(OVERRIDE_KIND_LABELS[key], KIND_EN[key]) : kind;
 }
 
 /**
@@ -93,8 +97,16 @@ export function resolveOverrideState({ isStale, forkedFrom, baseCurrent }: Overr
     return baseCurrent === null ? "base_unpublished" : "in_sync";
 }
 
-export function describeOverrideState(state: OverrideState): OverrideStateCopy {
-    return OVERRIDE_STATE_COPY[state];
+const STATE_EN: Record<OverrideState, Pick<OverrideStateCopy, "label" | "hint">> = {
+    in_sync: { label: "current", hint: "The original has stayed the same since you made your copy." },
+    base_moved: { label: "original updated", hint: "Sellevate has updated the original. Review the changes and choose which version your team will use." },
+    base_unknown: { label: "original version unknown", hint: "Compare the two texts and choose which one to keep." },
+    base_unpublished: { label: "original unpublished", hint: "The original has no published versions yet." },
+};
+
+export function describeOverrideState(state: OverrideState, text: InterfaceText = russianText): OverrideStateCopy {
+    const copy = OVERRIDE_STATE_COPY[state];
+    return { ...copy, label: text(copy.label, STATE_EN[state].label), hint: text(copy.hint, STATE_EN[state].hint) };
 }
 
 /** `LessonVersionStatuses`, for the line under the lesson title in O19. */

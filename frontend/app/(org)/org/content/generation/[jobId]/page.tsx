@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useCallback, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -8,7 +9,7 @@ import { Card } from "@/shared/components/card";
 import { Chip } from "@/shared/components/chip";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { PageHeader } from "@/shared/components/page-header";
+import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
 import { Skeleton } from "@/shared/components/skeleton";
 import { PROFILE_DRAFT_HANDOFF_STORAGE_KEY } from "@/features/org-profile/constants/profile-fields";
 import { CompletedRunPanel } from "@/features/org-content-generation/components/completed-run-panel";
@@ -86,6 +87,7 @@ function handOverStructureToProfile(job: ContentGenerationJob): void {
  * or type the structure — and never waivable.
  */
 export default function ContentGenerationRunPage() {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const routeParameters = useParams<{ jobId: string }>();
     const jobId = routeParameters.jobId ?? "";
@@ -121,7 +123,7 @@ export default function ContentGenerationRunPage() {
     if (isLoading) {
         return (
             <>
-                <PageHeader title="Прогон генерации" backHref={`${workspace}/content/generation`} backLabel="Прогоны" />
+                <PageHeader title={text("Прогон генерации", "Generation run")} backHref={`${workspace}/content/generation`} backLabel={text("Прогоны", "Runs")} />
                 <div className="flex flex-col gap-4">
                     <Skeleton height={72} rounded={16} />
                     <Skeleton height={260} rounded={16} />
@@ -133,15 +135,13 @@ export default function ContentGenerationRunPage() {
     if (isError && isNotFoundFailure(error)) {
         return (
             <>
-                <PageHeader title="Прогон генерации" backHref={`${workspace}/content/generation`} backLabel="Прогоны" />
+                <PageHeader title={text("Прогон генерации", "Generation run")} backHref={`${workspace}/content/generation`} backLabel={text("Прогоны", "Runs")} />
                 <EmptyState
                     icon="layers"
-                    title="Прогон не найден"
-                    description="Возможно, ссылка устарела или прогон удалили."
+                    title={text("Прогон не найден", "Run not found")}
+                    description={text("Возможно, ссылка устарела или прогон удалили.", "The link may have expired or the run may have been deleted.")}
                     action={
-                        <Button variant="outline" size="md" onClick={() => router.push(`${workspace}/content/generation`)}>
-                            Ко всем прогонам
-                        </Button>
+                        <Button variant="outline" size="md" onClick={() => router.push(`${workspace}/content/generation`)}>{text("Ко всем прогонам", "Back to runs")}</Button>
                     }
                 />
             </>
@@ -151,10 +151,10 @@ export default function ContentGenerationRunPage() {
     if (isError || !job) {
         return (
             <>
-                <PageHeader title="Прогон генерации" backHref={`${workspace}/content/generation`} backLabel="Прогоны" />
+                <PageHeader title={text("Прогон генерации", "Generation run")} backHref={`${workspace}/content/generation`} backLabel={text("Прогоны", "Runs")} />
                 <ErrorState
-                    title="Не удалось загрузить прогон"
-                    message="Проверьте подключение и попробуйте снова."
+                    title={text("Не удалось загрузить прогон", "Couldn’t load this run")}
+                    message={text("Проверьте подключение и попробуйте снова.", "Check your connection and try again.")}
                     onRetry={() => refetch()}
                 />
             </>
@@ -172,12 +172,12 @@ export default function ContentGenerationRunPage() {
         <>
             <PageHeader
                 title={job.title}
-                subtitle={`${describeRunOrigin(job.gapSourceRef)} · создан ${formatRunTimestamp(job.createdAt)}`}
+                subtitle={`${describeRunOrigin(job.gapSourceRef, text)} · ${text("создан", "created")} ${formatRunTimestamp(job.createdAt, text)}`}
                 backHref={`${workspace}/content/generation`}
-                backLabel="Прогоны"
+                backLabel={text("Прогоны", "Runs")}
                 action={
                     <Chip tone={jobStatusTone(job.status)} size="md">
-                        {describeJobStatus(job.status)}
+                        {describeJobStatus(job.status, text)}
                     </Chip>
                 }
             />
@@ -186,17 +186,13 @@ export default function ContentGenerationRunPage() {
                 {layout === "in_progress" && (
                     <RunProgressPanel
                         status={job.status}
-                        startedAtLabel={formatRunTimestamp(job.createdAt)}
+                        startedAtLabel={formatRunTimestamp(job.createdAt, text)}
                     />
                 )}
 
                 {layout === "unknown" && (
                     <Card padding={20}>
-                        <p className="text-sm text-ink-2">
-                            Прогон находится в состоянии «{job.status}», которого эта версия панели
-                            не знает. Обновите страницу; если состояние не меняется — напишите вашему
-                            менеджеру Sellevate.
-                        </p>
+                        <p className="text-sm text-ink-2">{text("Прогон находится в состоянии «", "This run has the status “")}{job.status}{text("», которого эта версия панели не знает. Обновите страницу; если состояние не меняется — напишите вашему менеджеру Sellevate.", "”, which this version cannot display. Refresh the page or contact your Sellevate representative.")}</p>
                     </Card>
                 )}
 

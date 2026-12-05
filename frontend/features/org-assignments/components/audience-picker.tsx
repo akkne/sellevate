@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useTeamMemberNames } from "@/features/org-shell/hooks/use-team-directory";
 import type { AssignmentAudienceKind } from "@/features/org-assignments/types/assignment";
 
@@ -29,6 +30,7 @@ export function AudiencePicker({
     disabled = false,
     error = null,
 }: AudiencePickerProps) {
+    const text = useInterfaceText();
     const { memberNames, isRosterKnown, isLoading, isError } = useTeamMemberNames();
 
     const toggleMember = (userId: string) => {
@@ -48,9 +50,7 @@ export function AudiencePicker({
                     checked={audienceKind === "whole_team"}
                     disabled={disabled}
                     onChange={() => onAudienceKindChange("whole_team")}
-                />
-                Вся команда
-            </label>
+                />{text("Вся команда", "Entire team")}</label>
 
             <label className="flex items-center gap-2 text-sm text-ink-2">
                 <input
@@ -59,25 +59,18 @@ export function AudiencePicker({
                     checked={audienceKind === "users"}
                     disabled={disabled}
                     onChange={() => onAudienceKindChange("users")}
-                />
-                Выбрать людей
-            </label>
+                />{text("Выбрать людей", "Choose people")}</label>
 
             {audienceKind === "users" && (
                 <div className="ml-6 flex flex-col gap-2">
-                    {isLoading && <p className="text-xs text-ink-3">Загружаем состав команды…</p>}
+                    {isLoading && <p className="text-xs text-ink-3">{text("Загружаем состав команды…", "Loading team members…")}</p>}
 
                     {isError && (
-                        <p className="text-xs" style={{ color: "var(--heart)" }}>
-                            Не удалось получить список людей. Можно выдать задание всей команде.
-                        </p>
+                        <p className="text-xs" style={{ color: "var(--heart)" }}>{text("Не удалось получить список людей. Можно выдать задание всей команде.", "Couldn’t load team members. You can still assign to the entire team.")}</p>
                     )}
 
                     {!isLoading && !isError && memberNames.length === 0 && (
-                        <p className="text-xs text-ink-3">
-                            Пока некого выбрать: ни у кого из команды нет решённых заданий.
-                            Используйте «вся команда».
-                        </p>
+                        <p className="text-xs text-ink-3">{text("Пока некого выбрать: ни у кого из команды нет решённых заданий. Используйте «вся команда».", "No members have completed an activity yet. Choose Entire team to include everyone.")}</p>
                     )}
 
                     <div className="flex max-h-56 flex-col gap-1 overflow-y-auto">
@@ -94,18 +87,13 @@ export function AudiencePicker({
                                 />
                                 <span>{member.displayName}</span>
                                 {isRosterKnown && member.isActiveMember === false && (
-                                    <span className="text-xs text-ink-4">
-                                        уже не работает в компании
-                                    </span>
+                                    <span className="text-xs text-ink-4">{text("уже не работает в компании", "no longer with the company")}</span>
                                 )}
                             </label>
                         ))}
                     </div>
 
-                    <p className="text-xs text-ink-4">
-                        Здесь только те, кто уже что-то решал. Новичка без единой попытки можно
-                        охватить через «вся команда».
-                    </p>
+                    <p className="text-xs text-ink-4">{text("Здесь только те, кто уже что-то решал. Новичка без единой попытки можно охватить через «вся команда».", "This list shows people who have practiced. Choose Entire team to include new members.")}</p>
                 </div>
             )}
 

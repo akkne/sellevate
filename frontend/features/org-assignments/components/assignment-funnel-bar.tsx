@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import type { AssignmentSummary } from "@/features/org-assignments/types/assignment";
 import { buildListFunnelSegments } from "@/features/org-assignments/utils/funnel";
 
@@ -15,7 +16,8 @@ interface AssignmentFunnelBarProps {
  * one line of the list worth opening an assignment for, and printing a zero would bury it.
  */
 export function AssignmentFunnelBar({ summary }: AssignmentFunnelBarProps) {
-    const segments = buildListFunnelSegments(summary);
+    const text = useInterfaceText();
+    const segments = buildListFunnelSegments(summary, text);
     const total = summary.assignedCount;
 
     if (total === 0) {
@@ -52,8 +54,7 @@ export function AssignmentFunnelBar({ summary }: AssignmentFunnelBarProps) {
             </div>
             {summary.failedThresholdCount > 0 && (
                 <div className="mt-1 text-xs" style={{ color: "var(--heart)" }}>
-                    ▲ {summary.failedThresholdCount} ниже порога
-                </div>
+                    ▲ {summary.failedThresholdCount} {text("ниже порога", "below threshold")}</div>
             )}
         </div>
     );

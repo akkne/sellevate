@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Chip } from "@/shared/components/chip";
 import { describeOverrideState, type OverrideState } from "../constants/override-dictionary";
 
@@ -13,7 +14,8 @@ interface OverrideStateBadgeProps {
  * on two screens — that is how a review queue teaches people to stop reading it.
  */
 export function OverrideStateBadge({ state }: OverrideStateBadgeProps) {
-    const copy = describeOverrideState(state);
+    const text = useInterfaceText();
+    const copy = describeOverrideState(state, text);
 
     return (
         <Chip tone={copy.tone} size="sm">

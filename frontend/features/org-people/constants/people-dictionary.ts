@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 /// Every backend value this screen renders, translated once (docs/design-system.md). Nothing here
 /// is written as a literal in JSX: `TenancySuperAdmin` reading «Суперадминистратор» in the roster
 /// and «суперадмин» in the invite select is how two screens start disagreeing about one enum.
@@ -47,16 +48,37 @@ export const INVITE_REJECTION_LABELS: Record<string, string> = {
     "invite-already-pending": "приглашение уже отправлено",
 };
 
-export function describeOrganizationRole(role: string): string {
-    return ORGANIZATION_ROLE_LABELS[role] ?? role;
+const ORGANIZATION_ROLE_LABELS_EN: Record<string, string> = {
+    Manager: "Team member",
+    TenancyAdmin: "Administrator",
+    TenancySuperAdmin: "Superadministrator",
+};
+
+export function describeOrganizationRole(role: string, text: InterfaceText = russianText): string {
+    const label = ORGANIZATION_ROLE_LABELS_EN[role];
+    return label ? text(ORGANIZATION_ROLE_LABELS[role as keyof typeof ORGANIZATION_ROLE_LABELS], label) : role;
 }
 
-export function describeMembershipStatus(status: string): string {
-    return MEMBERSHIP_STATUS_LABELS[status] ?? status;
+const MEMBERSHIP_STATUS_LABELS_EN: Record<string, string> = {
+    Active: "Active",
+    Deactivated: "Deactivated",
+};
+
+export function describeMembershipStatus(status: string, text: InterfaceText = russianText): string {
+    const label = MEMBERSHIP_STATUS_LABELS_EN[status];
+    return label ? text(MEMBERSHIP_STATUS_LABELS[status as keyof typeof MEMBERSHIP_STATUS_LABELS], label) : status;
 }
 
-export function describeInviteStatus(status: string): string {
-    return INVITE_STATUS_LABELS[status] ?? status;
+const INVITE_STATUS_LABELS_EN: Record<string, string> = {
+    pending: "Pending",
+    accepted: "Accepted",
+    revoked: "Revoked",
+    expired: "Expired",
+};
+
+export function describeInviteStatus(status: string, text: InterfaceText = russianText): string {
+    const label = INVITE_STATUS_LABELS_EN[status];
+    return label ? text(INVITE_STATUS_LABELS[status as keyof typeof INVITE_STATUS_LABELS], label) : status;
 }
 
 export function describeInviteRejection(reason: string): string {

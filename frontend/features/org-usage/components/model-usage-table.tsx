@@ -1,5 +1,7 @@
 "use client";
 
+import type { InterfaceText } from "@/shared/utils/interface-text";
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { DataTable, type Column } from "@/shared/components/data-table";
 import { EmptyState } from "@/shared/components/empty-state";
 import { describeUsageKind } from "@/features/org-usage/constants/usage-dictionary";
@@ -16,11 +18,11 @@ interface ModelUsageTableProps {
     isLoading?: boolean;
 }
 
-function describeUnits(line: AiSpendModelLine): string {
+function describeUnits(line: AiSpendModelLine, text: InterfaceText): string {
     if (line.kind === "llm") {
-        return `${formatWholeNumberRu(line.promptTokens)} + ${formatWholeNumberRu(line.completionTokens)} токенов`;
+        return `${formatWholeNumberRu(line.promptTokens)} + ${formatWholeNumberRu(line.completionTokens)} ${text("токенов", "tokens")}`;
     }
-    return `${formatWholeNumberRu(line.speechCharacters)} символов`;
+    return `${formatWholeNumberRu(line.speechCharacters)} ${text("символов", "characters")}`;
 }
 
 /**
@@ -29,35 +31,36 @@ function describeUnits(line: AiSpendModelLine): string {
  * bare table, matching every other list in this panel.
  */
 export function ModelUsageTable({ models, currency, isLoading = false }: ModelUsageTableProps) {
+    const text = useInterfaceText();
     const columns: Column<AiSpendModelLine>[] = [
         {
             key: "model",
-            header: "Модель",
+            header: text("Модель", "Model"),
             render: (line) => <span className="font-medium text-ink">{line.model}</span>,
         },
         {
             key: "kind",
-            header: "Тип",
-            render: (line) => describeUsageKind(line.kind),
+            header: text("Тип", "Type"),
+            render: (line) => describeUsageKind(line.kind, text),
         },
         {
             key: "units",
-            header: "Расход",
-            render: describeUnits,
+            header: text("Расход", "Usage"),
+            render: line => describeUnits(line, text),
         },
         {
             key: "calls",
-            header: "Вызовы",
+            header: text("Вызовы", "Calls"),
             align: "right",
-            render: (line) => describeCallCount(line.callCount),
+            render: (line) => describeCallCount(line.callCount, text),
         },
         {
             key: "cost",
-            header: "Стоимость",
+            header: text("Стоимость", "Cost"),
             align: "right",
             render: (line) => (
                 <span className="tnum" style={{ fontFamily: "var(--font-mono)" }}>
-                    {formatModelCost(line.estimatedCost, currency)}
+                    {formatModelCost(line.estimatedCost, currency, text)}
                 </span>
             ),
         },
@@ -72,8 +75,8 @@ export function ModelUsageTable({ models, currency, isLoading = false }: ModelUs
             empty={
                 <EmptyState
                     icon="zap"
-                    title="В этом месяце расхода ещё не было"
-                    description="Как только команда начнёт разговоры или запустит генерацию контента, расход по каждой модели появится здесь."
+                    title={text("В этом месяце расхода ещё не было", "No usage this month")}
+                    description={text("Как только команда начнёт разговоры или запустит генерацию контента, расход по каждой модели появится здесь.", "Usage by model will appear after your team starts conversations or generates content.")}
                 />
             }
         />

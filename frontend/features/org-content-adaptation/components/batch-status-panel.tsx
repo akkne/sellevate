@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { Button } from "@/shared/components/button";
@@ -40,6 +41,7 @@ export function BatchStatusPanel({
     isRetrying,
     retryFailureMessage,
 }: BatchStatusPanelProps) {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const isPreparing = shouldPollJob(summary.status);
     const answeredByModel = countItemsAnsweredByModel(summary);
@@ -51,7 +53,7 @@ export function BatchStatusPanel({
             {isPreparing && (
                 <div className="flex flex-col gap-2">
                     <div className="flex items-baseline justify-between gap-3">
-                        <span className="text-sm text-ink-2">Готовим предложения</span>
+                        <span className="text-sm text-ink-2">{text("Готовим предложения", "Preparing suggestions")}</span>
                         <span
                             className="tnum text-sm text-ink-3"
                             style={{ fontFamily: "var(--font-mono)" }}
@@ -60,10 +62,7 @@ export function BatchStatusPanel({
                         </span>
                     </div>
                     <Progress value={answeredByModel} max={summary.itemCount} tone="indigo" />
-                    <p className="text-xs text-ink-3">
-                        Одна модель на упражнение — это минуты, а не секунды. Страницу можно закрыть:
-                        пакет продолжится и дождётся вас здесь.
-                    </p>
+                    <p className="text-xs text-ink-3">{text("Одна модель на упражнение — это минуты, а не секунды. Страницу можно закрыть: пакет продолжится и дождётся вас здесь.", "Each exercise is processed individually. You can leave this page and return to the batch later.")}</p>
                 </div>
             )}
 
@@ -83,9 +82,7 @@ export function BatchStatusPanel({
                             onClick={onRetry}
                             loading={isRetrying}
                             className="self-start"
-                        >
-                            Повторить неудавшиеся
-                        </Button>
+                        >{text("Повторить неудавшиеся", "Retry failed items")}</Button>
                     )}
                     {retryFailureMessage && (
                         <p role="alert" className="text-sm text-ink-2">
@@ -101,14 +98,11 @@ export function BatchStatusPanel({
                     style={{ background: "var(--good-soft)" }}
                 >
                     <p className="text-sm" style={{ color: "var(--good)" }}>
-                        {describeResolvedBatch(summary)}
+                        {describeResolvedBatch(summary, text)}
                     </p>
                     {lessonsToPublish.length > 0 && (
                         <>
-                            <p className="text-xs text-ink-2">
-                                Правки записаны в упражнения, но команда увидит их только после
-                                публикации новой версии урока:
-                            </p>
+                            <p className="text-xs text-ink-2">{text("Правки записаны в упражнения, но команда увидит их только после публикации новой версии урока:", "Publish a new lesson version to show accepted changes to the team:")}</p>
                             <ul className="flex flex-col gap-1">
                                 {lessonsToPublish.map((lesson) => (
                                     <li key={lesson.lessonId}>
@@ -116,7 +110,7 @@ export function BatchStatusPanel({
                                             href={`${workspace}/content/lessons/${lesson.lessonId}`}
                                             className="text-sm underline text-ink-2"
                                         >
-                                            {lesson.lessonTitle} · принято {lesson.acceptedCount}
+                                            {lesson.lessonTitle} {text("· принято", "· accepted")} {lesson.acceptedCount}
                                         </Link>
                                     </li>
                                 ))}

@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import { STALE_ITEM_EXPLANATION } from "@/features/org-content-adaptation/constants/adaptation-dictionary";
 import type {
     ContentAdaptationItemSummary,
@@ -207,17 +208,17 @@ export function formatExerciseCount(count: number): string {
  * question nobody asked, and a batch the model resolved by itself gets a sentence of its own
  * instead of three zeroes.
  */
-export function describeResolvedBatch(summary: ContentAdaptationJobSummary): string {
+export function describeResolvedBatch(summary: ContentAdaptationJobSummary, text: InterfaceText = russianText): string {
     const parts: string[] = [];
-    if (summary.acceptedCount > 0) parts.push(`принято ${summary.acceptedCount}`);
-    if (summary.rejectedCount > 0) parts.push(`отклонено ${summary.rejectedCount}`);
-    if (summary.unchangedCount > 0) parts.push(`без изменений ${summary.unchangedCount}`);
+    if (summary.acceptedCount > 0) parts.push(`${text("принято", "accepted")} ${summary.acceptedCount}`);
+    if (summary.rejectedCount > 0) parts.push(`${text("отклонено", "declined")} ${summary.rejectedCount}`);
+    if (summary.unchangedCount > 0) parts.push(`${text("без изменений", "unchanged")} ${summary.unchangedCount}`);
 
     if (parts.length === 0) {
-        return "Разбирать нечего: модель не предложила ни одной правки.";
+        return text("Разбирать нечего: модель не предложила ни одной правки.", "The review produced no suggested changes.");
     }
 
-    return `Все предложения разобраны: ${parts.join(", ")}.`;
+    return `${text("Все предложения разобраны", "Review complete")}: ${parts.join(", ")}.`;
 }
 
 /**

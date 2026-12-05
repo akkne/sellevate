@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -8,7 +9,7 @@ import { DataTable, type Column } from "@/shared/components/data-table";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
 import { Icon } from "@/shared/components/icon";
-import { PageHeader } from "@/shared/components/page-header";
+import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
 import { OverrideStateBadge } from "@/features/org-content-overrides/components/override-state-badge";
 import { describeOverrideKind } from "@/features/org-content-overrides/constants/override-dictionary";
 import {
@@ -39,6 +40,7 @@ const SUBTITLE =
  * «редактировать» on a specific material, which is the whole of docs/product/generation.md §1.
  */
 export default function OrganizationContentOverridesPage() {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const [filter, setFilter] = useState<OverridesFilter>("stale");
 
@@ -56,7 +58,7 @@ export default function OrganizationContentOverridesPage() {
     const columns: Column<OverrideRow>[] = [
         {
             key: "title",
-            header: "Материал",
+            header: text("Материал", "Material"),
             render: (row) => (
                 <Link href={buildOverrideHref(row.kind, row.overrideId, workspace)} className="text-sm text-ink hover:underline">
                     {row.title}
@@ -65,13 +67,13 @@ export default function OrganizationContentOverridesPage() {
         },
         {
             key: "kind",
-            header: "Тип",
+            header: text("Тип", "Type"),
             width: "160px",
-            render: (row) => <span className="text-sm text-ink-3">{describeOverrideKind(row.kind)}</span>,
+            render: (row) => <span className="text-sm text-ink-3">{describeOverrideKind(row.kind, text)}</span>,
         },
         {
             key: "state",
-            header: "Состояние",
+            header: text("Состояние", "State"),
             width: "200px",
             render: (row) => <OverrideStateBadge state={row.state} />,
         },
@@ -82,7 +84,7 @@ export default function OrganizationContentOverridesPage() {
             align: "right",
             render: (row) => (
                 <Link href={buildOverrideHref(row.kind, row.overrideId, workspace)} className="text-sm text-ink-3 hover:text-ink">
-                    {row.isStale ? "Разобрать" : "Открыть"}
+                    {row.isStale ? text("Разобрать", "Review") : text("Открыть", "Opens")}
                 </Link>
             ),
         },
@@ -94,13 +96,13 @@ export default function OrganizationContentOverridesPage() {
         return (
             <>
                 <PageHeader
-                    title="Свои версии материалов"
-                    subtitle={SUBTITLE}
+                    title={text("Свои версии материалов", "Custom versions")}
+                    subtitle={text(SUBTITLE, "Editing shared material creates a copy for your team. When Sellevate updates an original, you can review the changes here.")}
                     backHref={`${workspace}/content`}
-                    backLabel="Контент"
+                    backLabel={text("Контент", "Content")}
                 />
                 <ErrorState
-                    message="Не удалось прочитать список ваших копий."
+                    message={text("Не удалось прочитать список ваших копий.", "Couldn’t load your copies.")}
                     onRetry={() => {
                         void learningQuery.refetch();
                         void dialogModesQuery.refetch();
@@ -115,10 +117,10 @@ export default function OrganizationContentOverridesPage() {
     return (
         <>
             <PageHeader
-                title="Свои версии материалов"
-                subtitle={SUBTITLE}
+                title={text("Свои версии материалов", "Custom versions")}
+                subtitle={text(SUBTITLE, "Editing shared material creates a copy for your team. When Sellevate updates an original, you can review the changes here.")}
                 backHref={`${workspace}/content`}
-                backLabel="Контент"
+                backLabel={text("Контент", "Content")}
             />
 
             {dialogModesQuery.isError && (
@@ -128,10 +130,7 @@ export default function OrganizationContentOverridesPage() {
                     style={{ background: "var(--bg-2)" }}
                 >
                     <Icon name="info" size="sm" style={{ flexShrink: 0, marginTop: 2 }} />
-                    <span>
-                        Режимы диалога сейчас недоступны — показаны уроки, техники и справки. Ваши
-                        правки промптов никуда не делись.
-                    </span>
+                    <span>{text("Режимы диалога сейчас недоступны — показаны уроки, техники и справки. Ваши правки промптов никуда не делись.", "Conversation modes are unavailable. Your lessons, techniques and reference materials are listed below.")}</span>
                 </div>
             )}
 
@@ -141,11 +140,9 @@ export default function OrganizationContentOverridesPage() {
                         tone="neutral"
                         active={filter === "stale"}
                         onClick={() => setFilter("stale")}
-                    >
-                        Только устаревшие {staleRows.length}
+                    >{text("Только устаревшие", "Outdated only")} {staleRows.length}
                     </Chip>
-                    <Chip tone="neutral" active={filter === "all"} onClick={() => setFilter("all")}>
-                        Все {rows.length}
+                    <Chip tone="neutral" active={filter === "all"} onClick={() => setFilter("all")}>{text("Все", "All")} {rows.length}
                     </Chip>
                 </div>
             )}
@@ -159,14 +156,14 @@ export default function OrganizationContentOverridesPage() {
                     rows.length === 0 ? (
                         <EmptyState
                             icon="layers"
-                            title="Своих версий нет"
-                            description="Вы читаете общую библиотеку целиком, и все её улучшения приходят к вам автоматически. Это нормальное и лучшее состояние: копия нужна, только когда текст надо поменять под себя."
+                            title={text("Своих версий нет", "No custom versions")}
+                            description={text("Вы читаете общую библиотеку целиком, и все её улучшения приходят к вам автоматически. Это нормальное и лучшее состояние: копия нужна, только когда текст надо поменять под себя.", "Your team uses the shared library and receives its updates. Create a copy when you want to edit material for your company.")}
                         />
                     ) : (
                         <EmptyState
                             icon="check"
-                            title="Устаревших копий нет"
-                            description="Все ваши версии сделаны от текущих оригиналов. Разбирать нечего."
+                            title={text("Устаревших копий нет", "No outdated copies")}
+                            description={text("Все ваши версии сделаны от текущих оригиналов. Разбирать нечего.", "All your versions are based on the latest originals.")}
                         />
                     )
                 }

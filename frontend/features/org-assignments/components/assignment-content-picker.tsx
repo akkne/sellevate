@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useState } from "react";
@@ -55,6 +56,7 @@ export function AssignmentContentPicker({
     onChange,
     disabled = false,
 }: AssignmentContentPickerProps) {
+    const text = useInterfaceText();
     const [openPickerKind, setOpenPickerKind] = useState<PickerKind>(null);
     const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
@@ -84,32 +86,23 @@ export function AssignmentContentPicker({
                     size="sm"
                     disabled={disabled}
                     onClick={() => setOpenPickerKind("lesson_version")}
-                >
-                    + Упражнения из урока
-                </Button>
+                >{text("+ Упражнения из урока", "+ Lesson exercises")}</Button>
                 <Button
                     variant="secondary"
                     size="sm"
                     disabled={disabled}
                     onClick={() => setOpenPickerKind("dialog_scenario")}
-                >
-                    + Разговор
-                </Button>
+                >{text("+ Разговор", "+ Conversation")}</Button>
                 <Button
                     variant="secondary"
                     size="sm"
                     disabled={disabled}
                     onClick={() => setOpenPickerKind("reference_material")}
-                >
-                    + Теория
-                </Button>
+                >{text("+ Теория", "+ Theory")}</Button>
             </div>
 
             {items.length === 0 && (
-                <p className="text-sm text-ink-3">
-                    Пока пусто. Задание без содержания просит людей ничего не делать — добавьте
-                    упражнения, разговор или теорию.
-                </p>
+                <p className="text-sm text-ink-3">{text("Пока пусто. Задание без содержания просит людей ничего не делать — добавьте упражнения, разговор или теорию.", "Add exercises, a conversation or a reading to this assignment.")}</p>
             )}
 
             <ol className="flex flex-col gap-2">
@@ -134,13 +127,13 @@ export function AssignmentContentPicker({
                             <span className="tnum mt-0.5 text-sm text-ink-3">{index + 1}.</span>
                             <div className="min-w-0 flex-1">
                                 <div className="text-sm text-ink">
-                                    {describeContentKind(item.kind)} ·{" "}
+                                    {describeContentKind(item.kind, text)} ·{" "}
                                     {item.title ?? item.reference}
                                 </div>
                             </div>
                             <button
                                 type="button"
-                                aria-label="Поднять выше"
+                                aria-label={text("Поднять выше", "Move up")}
                                 disabled={disabled || index === 0}
                                 onClick={() => onChange(moveContentItem(items, index, index - 1))}
                                 className="text-ink-3 disabled:opacity-30"
@@ -149,7 +142,7 @@ export function AssignmentContentPicker({
                             </button>
                             <button
                                 type="button"
-                                aria-label="Опустить ниже"
+                                aria-label={text("Опустить ниже", "Move down")}
                                 disabled={disabled || index === items.length - 1}
                                 onClick={() => onChange(moveContentItem(items, index, index + 1))}
                                 className="text-ink-3 disabled:opacity-30"
@@ -158,7 +151,7 @@ export function AssignmentContentPicker({
                             </button>
                             <button
                                 type="button"
-                                aria-label="Убрать из задания"
+                                aria-label={text("Убрать из задания", "Remove from assignment")}
                                 disabled={disabled}
                                 onClick={() => removeItem(index)}
                                 className="text-ink-3 hover:text-ink"
@@ -170,7 +163,7 @@ export function AssignmentContentPicker({
                         {item.kind === "dialog_scenario" && (
                             <div className="mt-3 grid gap-2 pl-8 sm:grid-cols-2">
                                 <TextInput
-                                    label="Имя"
+                                    label={text("Имя", "Name")}
                                     inputSize="sm"
                                     disabled={disabled}
                                     value={item.persona?.name ?? ""}
@@ -179,7 +172,7 @@ export function AssignmentContentPicker({
                                     }
                                 />
                                 <TextInput
-                                    label="Должность"
+                                    label={text("Должность", "Job title")}
                                     inputSize="sm"
                                     disabled={disabled}
                                     value={item.persona?.position ?? ""}
@@ -190,7 +183,7 @@ export function AssignmentContentPicker({
                                     }
                                 />
                                 <Select
-                                    label="Сложность"
+                                    label={text("Сложность", "Difficulty")}
                                     inputSize="sm"
                                     disabled={disabled}
                                     value={item.persona?.difficulty ?? ""}
@@ -207,7 +200,7 @@ export function AssignmentContentPicker({
                                     ))}
                                 </Select>
                                 <Textarea
-                                    label="Характер"
+                                    label={text("Характер", "Persona")}
                                     inputSize="sm"
                                     rows={2}
                                     disabled={disabled}
@@ -251,22 +244,21 @@ interface PickerProps {
 }
 
 function LessonVersionPicker({ items, onPick }: PickerProps) {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const lessonsQuery = useAssignableLessons();
     const [expandedLesson, setExpandedLesson] = useState<LessonChoice | null>(null);
     const versionsQuery = useLessonVersions(expandedLesson?.id ?? null);
     const latestPublishedVersion = findLatestPublishedVersion(versionsQuery.data);
 
-    if (lessonsQuery.isLoading) return <p className="text-sm text-ink-3">Загружаем уроки…</p>;
+    if (lessonsQuery.isLoading) return <p className="text-sm text-ink-3">{text("Загружаем уроки…", "Loading lessons…")}</p>;
     if (lessonsQuery.isError) {
         return (
-            <p className="text-sm" style={{ color: "var(--heart)" }}>
-                Не удалось загрузить список уроков.
-            </p>
+            <p className="text-sm" style={{ color: "var(--heart)" }}>{text("Не удалось загрузить список уроков.", "Couldn’t load lessons.")}</p>
         );
     }
     if ((lessonsQuery.data ?? []).length === 0) {
-        return <p className="text-sm text-ink-3">Уроков пока нет.</p>;
+        return <p className="text-sm text-ink-3">{text("Уроков пока нет.", "No lessons yet.")}</p>;
     }
 
     return (
@@ -288,20 +280,15 @@ function LessonVersionPicker({ items, onPick }: PickerProps) {
                         {isExpanded && (
                             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
                                 {versionsQuery.isLoading && (
-                                    <span className="text-ink-3">Смотрим версии…</span>
+                                    <span className="text-ink-3">{text("Смотрим версии…", "Loading versions…")}</span>
                                 )}
                                 {!versionsQuery.isLoading && latestPublishedVersion === null && (
                                     <>
-                                        <span className="text-ink-3">
-                                            у урока нет опубликованной версии — опубликуйте её в
-                                            редакторе
-                                        </span>
+                                        <span className="text-ink-3">{text("у урока нет опубликованной версии — опубликуйте её в редакторе", "This lesson has no published version. Publish one in the editor.")}</span>
                                         <Link
                                             href={`${workspace}/content/lessons/${lesson.id}`}
                                             className="text-primary-ink underline"
-                                        >
-                                            Открыть редактор
-                                        </Link>
+                                        >{text("Открыть редактор", "Open editor")}</Link>
                                     </>
                                 )}
                                 {latestPublishedVersion !== null && (
@@ -327,7 +314,7 @@ function LessonVersionPicker({ items, onPick }: PickerProps) {
                                             "lesson_version",
                                             latestPublishedVersion.id
                                         )
-                                            ? "✓ уже добавлено"
+                                            ? text("✓ уже добавлено", "✓ Added")
                                             : `Выбрать версию ${latestPublishedVersion.versionNumber}`}
                                     </Button>
                                 )}
@@ -341,27 +328,26 @@ function LessonVersionPicker({ items, onPick }: PickerProps) {
 }
 
 function DialogScenarioPicker({ items, onPick }: PickerProps) {
+    const text = useInterfaceText();
     const bundlesQuery = useDialogBundles();
     const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null);
     const modesQuery = useDialogModes(selectedBundleId);
 
-    if (bundlesQuery.isLoading) return <p className="text-sm text-ink-3">Загружаем сценарии…</p>;
+    if (bundlesQuery.isLoading) return <p className="text-sm text-ink-3">{text("Загружаем сценарии…", "Loading scenarios…")}</p>;
     if (bundlesQuery.isError) {
         return (
-            <p className="text-sm" style={{ color: "var(--heart)" }}>
-                Не удалось загрузить сценарии разговоров.
-            </p>
+            <p className="text-sm" style={{ color: "var(--heart)" }}>{text("Не удалось загрузить сценарии разговоров.", "Couldn’t load conversation scenarios.")}</p>
         );
     }
 
     return (
         <div className="flex flex-col gap-3">
             <Select
-                label="Набор"
+                label={text("Набор", "Collection")}
                 value={selectedBundleId ?? ""}
                 onChange={(changeEvent) => setSelectedBundleId(changeEvent.target.value || null)}
             >
-                <option value="">Выберите набор</option>
+                <option value="">{text("Выберите набор", "Choose a collection")}</option>
                 {(bundlesQuery.data ?? []).map((bundle) => (
                     <option key={bundle.id} value={bundle.id}>
                         {bundle.title}
@@ -370,7 +356,7 @@ function DialogScenarioPicker({ items, onPick }: PickerProps) {
             </Select>
 
             {selectedBundleId && modesQuery.isLoading && (
-                <p className="text-sm text-ink-3">Загружаем режимы…</p>
+                <p className="text-sm text-ink-3">{text("Загружаем режимы…", "Loading modes…")}</p>
             )}
 
             <div className="flex flex-col gap-1">
@@ -404,26 +390,25 @@ function DialogScenarioPicker({ items, onPick }: PickerProps) {
 }
 
 function ReferenceMaterialPicker({ items, onPick }: PickerProps) {
+    const text = useInterfaceText();
     const [searchTerm, setSearchTerm] = useState("");
     const referenceQuery = useReferenceMaterialSearch(searchTerm);
 
     return (
         <div className="flex flex-col gap-3">
             <TextInput
-                label="Поиск"
-                placeholder="Название или тема"
+                label={text("Поиск", "Search")}
+                placeholder={text("Название или тема", "Title or topic")}
                 value={searchTerm}
                 onChange={(changeEvent) => setSearchTerm(changeEvent.target.value)}
             />
 
-            {referenceQuery.isLoading && <p className="text-sm text-ink-3">Ищем…</p>}
+            {referenceQuery.isLoading && <p className="text-sm text-ink-3">{text("Ищем…", "Searching…")}</p>}
             {referenceQuery.isError && (
-                <p className="text-sm" style={{ color: "var(--heart)" }}>
-                    Не удалось загрузить справочные материалы.
-                </p>
+                <p className="text-sm" style={{ color: "var(--heart)" }}>{text("Не удалось загрузить справочные материалы.", "Couldn’t load reference materials.")}</p>
             )}
             {!referenceQuery.isLoading && (referenceQuery.data ?? []).length === 0 && (
-                <p className="text-sm text-ink-3">Ничего не нашлось.</p>
+                <p className="text-sm text-ink-3">{text("Ничего не нашлось.", "No results.")}</p>
             )}
 
             <div className="flex flex-col gap-1">

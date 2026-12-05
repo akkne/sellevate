@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { ReactNode } from "react";
 import { Icon } from "./icon";
 import { Skeleton } from "./skeleton";
@@ -57,9 +58,10 @@ export function DataTable<TRow>({
     onSortChange,
     className = "",
 }: DataTableProps<TRow>) {
+    const text = useInterfaceText();
     if (isLoading) {
         return (
-            <div className={`flex flex-col gap-2 ${className}`} aria-label="Загрузка...">
+            <div className={`flex flex-col gap-2 ${className}`} aria-label={text("Загрузка...", "Loading…")}>
                 {Array.from({ length: LOADING_ROW_COUNT }, (_, rowIndex) => (
                     <Skeleton key={rowIndex} height={44} rounded={12} />
                 ))}
@@ -72,7 +74,7 @@ export function DataTable<TRow>({
     }
 
     return (
-        <div className={`w-full overflow-x-auto ${className}`}>
+        <div data-table-scroll="" className={`w-full overflow-x-auto ${className}`}>
             <table className="w-full border-collapse text-sm">
                 <thead>
                     <tr style={{ borderBottom: "1px solid var(--line)" }}>

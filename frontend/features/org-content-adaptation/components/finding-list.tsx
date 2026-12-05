@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useMemo } from "react";
 import { Chip } from "@/shared/components/chip";
 import { EmptyState } from "@/shared/components/empty-state";
@@ -33,6 +34,7 @@ interface FindingListProps {
 }
 
 export function FindingList({ findings }: FindingListProps) {
+    const text = useInterfaceText();
     const sortedFindings = useMemo(() => {
         return [...findings].sort((left, right) => {
             const leftIsBlocking = left.severity === BLOCKING_SEVERITY;
@@ -47,8 +49,8 @@ export function FindingList({ findings }: FindingListProps) {
             <EmptyState
                 icon="check"
                 compact
-                title="Замечаний нет"
-                description="Модель прочитала упражнение и не нашла, к чему придраться. Это ожидаемый ответ, а не сбой."
+                title={text("Замечаний нет", "No findings")}
+                description={text("Модель прочитала упражнение и не нашла, к чему придраться. Это ожидаемый ответ, а не сбой.", "The review found no issues with this exercise.")}
             />
         );
     }

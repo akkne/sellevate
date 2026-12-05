@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Button } from "@/shared/components/button";
 import { Modal } from "@/shared/components/modal";
 import { REMINDER_SCOPE_LABELS } from "@/features/org-assignments/constants/assignment-dictionary";
@@ -57,6 +58,7 @@ export function RemindDialog({
     isPending,
     error,
 }: RemindDialogProps) {
+    const text = useInterfaceText();
     const recipients = selectReminderRecipients(rows, scope);
     const funnelCount = countReminderRecipients(funnel, scope);
 
@@ -64,16 +66,12 @@ export function RemindDialog({
         <Modal
             open={open}
             onClose={onClose}
-            title="Напомнить о задании"
+            title={text("Напомнить о задании", "Assignment reminder")}
             size="md"
             footer={
                 <>
-                    <Button variant="ghost" onClick={onClose} disabled={isPending}>
-                        Отмена
-                    </Button>
-                    <Button variant="primary" onClick={onConfirm} loading={isPending}>
-                        Отправить напоминание
-                    </Button>
+                    <Button variant="ghost" onClick={onClose} disabled={isPending}>{text("Отмена", "Cancel")}</Button>
+                    <Button variant="primary" onClick={onConfirm} loading={isPending}>{text("Отправить напоминание", "Send reminder")}</Button>
                 </>
             }
         >
@@ -90,30 +88,24 @@ export function RemindDialog({
                                 checked={scope === candidateScope}
                                 disabled={isPending}
                                 onChange={() => onScopeChange(candidateScope)}
-                            />
-                            Напомнить {REMINDER_SCOPE_LABELS[candidateScope]} (
+                            />{text("Напомнить", "Remind")} {REMINDER_SCOPE_LABELS[candidateScope]} (
                             {countReminderRecipients(funnel, candidateScope)})
                         </label>
                     ))}
                 </div>
 
                 <div>
-                    <p className="mb-2 text-xs text-ink-3">
-                        Получат напоминание: {funnelCount} {pluralizePeople(funnelCount)}
+                    <p className="mb-2 text-xs text-ink-3">{text("Получат напоминание:", "Will receive a reminder:")} {funnelCount} {pluralizePeople(funnelCount)}
                     </p>
                     {recipients.length === 0 ? (
-                        <p className="text-sm text-ink-3">
-                            Никого напоминать не нужно — в этой группе никого нет.
-                        </p>
+                        <p className="text-sm text-ink-3">{text("Никого напоминать не нужно — в этой группе никого нет.", "No one in this group needs a reminder.")}</p>
                     ) : (
                         <ul className="flex max-h-52 flex-col gap-1 overflow-y-auto text-sm text-ink-2">
                             {recipients.map((row) => (
                                 <li key={row.userId}>
                                     {describeRecipientName(row)}
                                     {row.isActiveMember === false && (
-                                        <span className="ml-2 text-xs text-ink-4">
-                                            уже не работает в компании — напоминание не придёт
-                                        </span>
+                                        <span className="ml-2 text-xs text-ink-4">{text("уже не работает в компании — напоминание не придёт", "no longer with the company and will not receive a reminder")}</span>
                                     )}
                                 </li>
                             ))}
@@ -121,9 +113,7 @@ export function RemindDialog({
                     )}
                 </div>
 
-                <p className="text-xs text-ink-4">
-                    Если кто-то уже получал напоминание в течение часа, повторное ему не придёт.
-                </p>
+                <p className="text-xs text-ink-4">{text("Если кто-то уже получал напоминание в течение часа, повторное ему не придёт.", "Each person can receive one reminder per hour.")}</p>
 
                 {error && (
                     <p className="text-sm" style={{ color: "var(--heart)" }} role="alert">

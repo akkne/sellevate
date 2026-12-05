@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { TextInput, Textarea } from "@/shared/components/input";
@@ -30,6 +31,7 @@ const VERDICT_FAILURE_MESSAGE = "Не удалось вынести решени
  * be overwritten by the next event even if the server tried.
  */
 export function DisputeVerdictForm({ noteId }: DisputeVerdictFormProps) {
+    const text = useInterfaceText();
     const [draft, setDraft] = useState<DisputeVerdictDraft>(EMPTY_DISPUTE_VERDICT_DRAFT);
     const resolveScoreDispute = useResolveScoreDispute();
 
@@ -51,9 +53,7 @@ export function DisputeVerdictForm({ noteId }: DisputeVerdictFormProps) {
     return (
         <div className="mt-4 pt-4" style={{ borderTop: "1px solid var(--line)" }}>
             <fieldset className="flex flex-col gap-3">
-                <legend className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-2">
-                    Ваше решение
-                </legend>
+                <legend className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-2">{text("Ваше решение", "Your decision")}</legend>
 
                 <label className="flex items-center gap-2 text-sm text-ink-2">
                     <input
@@ -68,10 +68,10 @@ export function DisputeVerdictForm({ noteId }: DisputeVerdictFormProps) {
                 {draft.outcome === "upheld" && (
                     <div className="pl-6">
                         <TextInput
-                            label="Справедливая оценка"
+                            label={text("Справедливая оценка", "Adjusted score")}
                             inputSize="sm"
                             inputMode="numeric"
-                            placeholder="необязательно"
+                            placeholder={text("необязательно", "optional")}
                             value={draft.adjustedScore}
                             error={validation.adjustedScoreError ?? undefined}
                             hint={ADJUSTED_SCORE_DISCLAIMER}
@@ -96,15 +96,15 @@ export function DisputeVerdictForm({ noteId }: DisputeVerdictFormProps) {
             {draft.outcome !== null && (
                 <div className="mt-3">
                     <Textarea
-                        label={draft.outcome === "rejected" ? "Почему" : "Комментарий"}
+                        label={draft.outcome === "rejected" ? text("Почему", "Reason") : text("Комментарий", "Comment")}
                         required={draft.outcome === "rejected"}
                         rows={3}
                         value={draft.resolution}
                         error={validation.resolutionError ?? undefined}
                         placeholder={
                             draft.outcome === "rejected"
-                                ? "Оценка остаётся в силе, потому что…"
-                                : "необязательно"
+                                ? text("Оценка остаётся в силе, потому что…", "The score stands because…")
+                                : text("необязательно", "optional")
                         }
                         onChange={(changeEvent) =>
                             setDraft({ ...draft, resolution: changeEvent.target.value })
@@ -125,9 +125,7 @@ export function DisputeVerdictForm({ noteId }: DisputeVerdictFormProps) {
                     onClick={submit}
                     disabled={!validation.canSubmit}
                     loading={resolveScoreDispute.isPending}
-                >
-                    Вынести решение
-                </Button>
+                >{text("Вынести решение", "Submit decision")}</Button>
             </div>
         </div>
     );

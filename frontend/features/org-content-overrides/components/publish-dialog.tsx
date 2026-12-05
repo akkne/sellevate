@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Modal } from "@/shared/components/modal";
@@ -33,31 +34,30 @@ function OpenPublishDialog({
     isPending,
     notice,
 }: Omit<PublishDialogProps, "open">) {
+    const text = useInterfaceText();
     const [chosenScope, setChosenScope] = useState<boolean | null>(null);
 
     return (
         <Modal
             open
             onClose={isPending ? () => {} : onCancel}
-            title="Что вы поменяли?"
+            title={text("Что вы поменяли?", "What changed?")}
             size="md"
             footer={
                 <>
-                    <Button variant="ghost" onClick={onCancel} disabled={isPending}>
-                        Отмена
-                    </Button>
+                    <Button variant="ghost" onClick={onCancel} disabled={isPending}>{text("Отмена", "Cancel")}</Button>
                     <Button
                         variant="primary"
                         onClick={() => chosenScope !== null && onConfirm(chosenScope)}
                         disabled={chosenScope === null || isPending}
                     >
-                        {isPending ? "Публикуем…" : "Опубликовать"}
+                        {isPending ? text("Публикуем…", "Publishing…") : text("Опубликовать", "Publish")}
                     </Button>
                 </>
             }
         >
             <fieldset className="flex flex-col gap-3">
-                <legend className="sr-only">Характер правки</legend>
+                <legend className="sr-only">{text("Характер правки", "Type of change")}</legend>
                 {PUBLISH_SCOPE_OPTIONS.map((option) => (
                     <label
                         key={String(option.isBreaking)}

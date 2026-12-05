@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { Suspense, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -10,7 +11,7 @@ import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { DataTable, type Column } from "@/shared/components/data-table";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { PageHeader } from "@/shared/components/page-header";
+import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
 import { Skeleton } from "@/shared/components/skeleton";
 import { Tabs } from "@/shared/components/tabs";
 import { describeCompletionRule } from "@/features/assignments/utils/completion-rule";
@@ -72,6 +73,7 @@ export default function AssignmentDetailPage() {
  * scanner.
  */
 function AssignmentDetailContent() {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const routeParameters = useParams();
@@ -105,7 +107,7 @@ function AssignmentDetailContent() {
     if (dashboardQuery.isLoading) {
         return (
             <>
-                <PageHeader title="Задание" backHref={`${workspace}/assignments`} backLabel="Задания" />
+                <PageHeader title={text("Задание", "Assignment")} backHref={`${workspace}/assignments`} backLabel={text("Задания", "Assignments")} />
                 <Skeleton height={120} rounded={16} />
                 <div className="mt-4 flex flex-col gap-2">
                     {[0, 1, 2, 3, 4].map((rowIndex) => (
@@ -119,15 +121,13 @@ function AssignmentDetailContent() {
     if (dashboardQuery.isError && isNotFoundFailure(dashboardQuery.error)) {
         return (
             <>
-                <PageHeader title="Задание" backHref={`${workspace}/assignments`} backLabel="Задания" />
+                <PageHeader title={text("Задание", "Assignment")} backHref={`${workspace}/assignments`} backLabel={text("Задания", "Assignments")} />
                 <EmptyState
                     icon="grid"
-                    title="Задание не найдено"
-                    description="Возможно, черновик удалили."
+                    title={text("Задание не найдено", "Assignment not found")}
+                    description={text("Возможно, черновик удалили.", "The draft may have been deleted.")}
                     action={
-                        <Button variant="secondary" onClick={() => router.push(`${workspace}/assignments`)}>
-                            К списку заданий
-                        </Button>
+                        <Button variant="secondary" onClick={() => router.push(`${workspace}/assignments`)}>{text("К списку заданий", "Back to assignments")}</Button>
                     }
                 />
             </>
@@ -137,16 +137,14 @@ function AssignmentDetailContent() {
     if (dashboardQuery.isError || !dashboardQuery.data) {
         return (
             <>
-                <PageHeader title="Задание" backHref={`${workspace}/assignments`} backLabel="Задания" />
+                <PageHeader title={text("Задание", "Assignment")} backHref={`${workspace}/assignments`} backLabel={text("Задания", "Assignments")} />
                 <ErrorState
-                    title="Не удалось загрузить карточку задания"
-                    message="Воронка и имена читаются вместе с сервисом пользователей — он мог не ответить."
+                    title={text("Не удалось загрузить карточку задания", "Couldn’t load the assignment")}
+                    message={text("Воронка и имена читаются вместе с сервисом пользователей — он мог не ответить.", "The member directory may be unavailable. Try loading the progress report again.")}
                     onRetry={() => void dashboardQuery.refetch()}
                 />
                 <div className="mt-4 text-center">
-                    <Button variant="ghost" onClick={() => setShowRawProgress(true)}>
-                        Показать сырые строки
-                    </Button>
+                    <Button variant="ghost" onClick={() => setShowRawProgress(true)}>{text("Показать сырые строки", "Show raw records")}</Button>
                 </div>
                 {showRawProgress && <RawProgressTable rows={rawProgressQuery.data ?? []} />}
             </>
@@ -155,8 +153,8 @@ function AssignmentDetailContent() {
 
     const dashboard = dashboardQuery.data;
     const summary = dashboard.assignment;
-    const deadline = describeDeadline(summary.deadline);
-    const completionRuleSentence = describeCompletionRule(assignmentQuery.data?.completionRule);
+    const deadline = describeDeadline(summary.deadline, undefined, text);
+    const completionRuleSentence = describeCompletionRule(assignmentQuery.data?.completionRule, text("ru", "en"));
     const completionRuleKind = assignmentQuery.data?.completionRule?.kind ?? null;
     const isDraft = summary.status === "draft";
     const isActive = summary.status === "active";
@@ -179,7 +177,7 @@ function AssignmentDetailContent() {
     const rowColumns: Column<AssignmentDashboardRow>[] = [
         {
             key: "displayName",
-            header: "Кто",
+            header: text("Кто", "Person"),
             render: (row) => (
                 <span className="text-ink">
                     {describeRecipientName(row)}
@@ -191,16 +189,16 @@ function AssignmentDetailContent() {
         },
         {
             key: "status",
-            header: "Состояние",
+            header: text("Состояние", "State"),
             render: (row) => (
                 <Chip tone={progressStatusTone(row.status)} size="sm">
-                    {describeProgressStatus(row.status)}
+                    {describeProgressStatus(row.status, text)}
                 </Chip>
             ),
         },
         {
             key: "bestScore",
-            header: "Результат",
+            header: text("Результат", "Result"),
             render: (row) => (
                 <span className="tnum text-ink-2" style={{ fontFamily: "var(--font-mono)" }}>
                     {describeBestScore(row.bestScore, completionRuleKind)}
@@ -209,7 +207,7 @@ function AssignmentDetailContent() {
         },
         {
             key: "attemptCount",
-            header: "Попыток",
+            header: text("Попыток", "Attempts"),
             align: "right",
             render: (row) => (
                 <span className="tnum text-ink-2" style={{ fontFamily: "var(--font-mono)" }}>
@@ -219,7 +217,7 @@ function AssignmentDetailContent() {
         },
         {
             key: "when",
-            header: "Когда",
+            header: text("Когда", "When"),
             render: (row) => (
                 <span className="text-ink-3">
                     {row.completedAt
@@ -237,28 +235,26 @@ function AssignmentDetailContent() {
             <PageHeader
                 title={summary.title}
                 backHref={`${workspace}/assignments`}
-                backLabel="Задания"
+                backLabel={text("Задания", "Assignments")}
                 subtitle={[
-                    describeAssignmentSourceType(summary.sourceType),
-                    describeAudienceKind(summary.audienceKind, summary.assignedCount || null),
-                    summary.deadline ? `срок ${formatLongDate(summary.deadline)} (${deadline.text})` : "без срока",
+                    describeAssignmentSourceType(summary.sourceType, text),
+                    describeAudienceKind(summary.audienceKind, summary.assignedCount || null, text),
+                    summary.deadline ? `срок ${formatLongDate(summary.deadline)} (${deadline.text})` : text("без срока", "no deadline"),
                 ].join(" · ")}
                 action={
                     <div className="flex items-center gap-2">
                         <Chip tone={assignmentStatusTone(summary.status)}>
-                            {describeAssignmentStatus(summary.status)}
+                            {describeAssignmentStatus(summary.status, text)}
                         </Chip>
                         {isActive && (
-                            <Button variant="secondary" onClick={() => setIsCloseDialogOpen(true)}>
-                                Закрыть
-                            </Button>
+                            <Button variant="secondary" onClick={() => setIsCloseDialogOpen(true)}>{text("Закрыть", "Close")}</Button>
                         )}
                     </div>
                 }
             />
 
             {completionRuleSentence && (
-                <p className="mb-4 text-sm text-ink-2">Порог: {completionRuleSentence}</p>
+                <p className="mb-4 text-sm text-ink-2">{text("Порог:", "Passing score:")} {completionRuleSentence}</p>
             )}
 
             {writeFailure && (
@@ -273,8 +269,8 @@ function AssignmentDetailContent() {
                         <EmptyState
                             icon="grid"
                             compact
-                            title="Задание ещё не выдано"
-                            description="Пока это черновик: строк прогресса не существует, воронку показывать не из чего."
+                            title={text("Задание ещё не выдано", "This assignment hasn’t been issued yet")}
+                            description={text("Пока это черновик: строк прогресса не существует, воронку показывать не из чего.", "Progress will appear here once you issue the draft to the team.")}
                             action={
                                 <Button
                                     variant="primary"
@@ -288,9 +284,7 @@ function AssignmentDetailContent() {
                                                 ),
                                         });
                                     }}
-                                >
-                                    Выдать команде
-                                </Button>
+                                >{text("Выдать команде", "Issue to team")}</Button>
                             }
                         />
                     </CardContent>
@@ -298,9 +292,7 @@ function AssignmentDetailContent() {
             ) : (
                 <Card>
                     <CardContent>
-                        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">
-                            Воронка
-                        </h2>
+                        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">{text("Воронка", "Progress funnel")}</h2>
                         <AssignmentFunnel
                             funnel={dashboard.funnel}
                             isRosterKnown={dashboard.rosterKnown}
@@ -332,9 +324,7 @@ function AssignmentDetailContent() {
             {dashboard.series.length > 1 && (
                 <Card className="mt-4">
                     <CardContent>
-                        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-3">
-                            Серия
-                        </h2>
+                        <h2 className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-3">{text("Серия", "Series")}</h2>
                         {waveComparison && (
                             <p className="mb-2 text-sm text-ink-3">{waveComparison}</p>
                         )}
@@ -342,7 +332,7 @@ function AssignmentDetailContent() {
                             items={dashboard.series.map((wave) => ({
                                 key: wave.assignmentId,
                                 label: `Волна ${wave.waveIndex + 1}${
-                                    wave.assignmentId === assignmentId ? " · сейчас" : ""
+                                    wave.assignmentId === assignmentId ? text("· сейчас", "· current") : ""
                                 }`,
                             }))}
                             activeKey={assignmentId}
@@ -359,9 +349,7 @@ function AssignmentDetailContent() {
             {!isDraft && (
                 <Card className="mt-4">
                     <CardContent>
-                        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">
-                            Кто где
-                        </h2>
+                        <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">{text("Кто где", "Individual progress")}</h2>
                         <DataTable
                             columns={rowColumns}
                             rows={dashboard.rows}
@@ -370,21 +358,17 @@ function AssignmentDetailContent() {
                                 <EmptyState
                                     icon="users"
                                     compact
-                                    title="Строк прогресса ещё нет"
-                                    description="Задание выдано, но ни одна строка не создана — обновите страницу через минуту."
+                                    title={text("Строк прогресса ещё нет", "No progress records yet")}
+                                    description={text("Задание выдано, но ни одна строка не создана — обновите страницу через минуту.", "The assignment has been issued. Refresh in a minute to see the first records.")}
                                 />
                             }
                         />
                         {dashboard.rosterKnown ? (
                             dashboard.rows.some((row) => row.isActiveMember === false) && (
-                                <p className="mt-2 text-xs text-ink-4">
-                                    † уже не работает в компании
-                                </p>
+                                <p className="mt-2 text-xs text-ink-4">{text("† уже не работает в компании", "† no longer with the company")}</p>
                             )
                         ) : (
-                            <p className="mt-2 text-xs text-ink-4">
-                                Не удалось проверить, кто ещё работает в компании — пометок нет.
-                            </p>
+                            <p className="mt-2 text-xs text-ink-4">{text("Не удалось проверить, кто ещё работает в компании — пометок нет.", "The member directory is unavailable. Employment status is unknown.")}</p>
                         )}
                     </CardContent>
                 </Card>
@@ -396,10 +380,7 @@ function AssignmentDetailContent() {
                     <AssignmentSettingsPanel assignment={assignmentQuery.data} />
                 )}
                 {assignmentQuery.isError && (
-                    <p className="text-sm text-ink-3">
-                        Содержание и настройки сейчас недоступны — не удалось прочитать задание
-                        целиком.
-                    </p>
+                    <p className="text-sm text-ink-3">{text("Содержание и настройки сейчас недоступны — не удалось прочитать задание целиком.", "The assignment details are unavailable. Try loading the page again.")}</p>
                 )}
             </div>
 
@@ -417,9 +398,9 @@ function AssignmentDetailContent() {
 
             <ConfirmDialog
                 open={isCloseDialogOpen}
-                title="Закрыть задание?"
-                body="После закрытия задание становится историей: напоминания больше не отправляются, оставшиеся волны не выйдут, содержание и сроки заморожены."
-                confirmLabel="Закрыть задание"
+                title={text("Закрыть задание?", "Close this assignment?")}
+                body={text("После закрытия задание становится историей: напоминания больше не отправляются, оставшиеся волны не выйдут, содержание и сроки заморожены.", "Closing stops reminders and future repeats. The content, due dates and progress will stay in the assignment history.")}
+                confirmLabel={text("Закрыть задание", "Close assignment")}
                 tone="danger"
                 isPending={closeAssignmentMutation.isPending}
                 onCancel={() => setIsCloseDialogOpen(false)}
@@ -443,20 +424,19 @@ function AssignmentDetailContent() {
  * so it answers when the dashboard cannot. No names, and that is the honest trade.
  */
 function RawProgressTable({ rows }: { rows: AssignmentProgressRecord[] }) {
+    const text = useInterfaceText();
     if (rows.length === 0) {
-        return <p className="mt-4 text-sm text-ink-3">Сырых строк тоже нет.</p>;
+        return <p className="mt-4 text-sm text-ink-3">{text("Сырых строк тоже нет.", "There are no raw records.")}</p>;
     }
 
     return (
         <div className="mt-4">
-            <p className="mb-2 text-xs text-ink-4">
-                Сырые строки без имён — их отдаёт ручка, не зависящая от сервиса пользователей.
-            </p>
+            <p className="mb-2 text-xs text-ink-4">{text("Сырые строки без имён — их отдаёт ручка, не зависящая от сервиса пользователей.", "These progress records are available even when the member directory is offline.")}</p>
             <DataTable
                 columns={[
                     {
                         key: "userId",
-                        header: "Идентификатор",
+                        header: text("Идентификатор", "Identifier"),
                         render: (row: AssignmentProgressRecord) => (
                             <span className="tnum text-ink-2" style={{ fontFamily: "var(--font-mono)" }}>
                                 {row.userId}
@@ -465,18 +445,18 @@ function RawProgressTable({ rows }: { rows: AssignmentProgressRecord[] }) {
                     },
                     {
                         key: "status",
-                        header: "Состояние",
-                        render: (row: AssignmentProgressRecord) => describeProgressStatus(row.status),
+                        header: text("Состояние", "State"),
+                        render: (row: AssignmentProgressRecord) => describeProgressStatus(row.status, text),
                     },
                     {
                         key: "bestScore",
-                        header: "Лучший результат",
+                        header: text("Лучший результат", "Best score"),
                         align: "right",
                         render: (row: AssignmentProgressRecord) => row.bestScore ?? "—",
                     },
                     {
                         key: "attemptCount",
-                        header: "Попыток",
+                        header: text("Попыток", "Attempts"),
                         align: "right",
                         render: (row: AssignmentProgressRecord) => row.attemptCount,
                     },

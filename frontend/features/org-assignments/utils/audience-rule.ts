@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type {
     AssignmentAudience,
     AssignmentAudienceKind,
@@ -20,13 +21,13 @@ export function buildAudienceRule(
 }
 
 /** The refusal to show under the audience section, or null when it can be sent. */
-export function validateAudienceRule(audience: AssignmentAudience): string | null {
+export function validateAudienceRule(audience: AssignmentAudience, text: InterfaceText = russianText): string | null {
     if (audience.kind === "users" && (audience.userIds ?? []).length === 0) {
-        return "Выберите хотя бы одного человека — или выдайте задание всей команде.";
+        return text("Выберите хотя бы одного человека — или выдайте задание всей команде.", "Choose at least one person or assign to the entire team.");
     }
 
     if (audience.kind === "group" && !audience.groupId) {
-        return "Группа не выбрана.";
+        return text("Группа не выбрана.", "Choose a group.");
     }
 
     return null;
@@ -50,28 +51,29 @@ export function pluralizePeople(count: number): string {
  */
 export function describeAudienceKind(
     audienceKind: string,
-    resolvedPersonCount: number | null = null
+    resolvedPersonCount: number | null = null,
+    text: InterfaceText = russianText
 ): string {
-    if (audienceKind === "whole_team") return "вся команда";
-    if (audienceKind === "group") return "группа";
+    if (audienceKind === "whole_team") return text("вся команда", "entire team");
+    if (audienceKind === "group") return text("группа", "group");
 
     if (audienceKind === "users") {
         return resolvedPersonCount !== null && resolvedPersonCount > 0
-            ? `${resolvedPersonCount} ${pluralizePeople(resolvedPersonCount)}`
-            : "выбранные люди";
+            ? `${resolvedPersonCount} ${text(pluralizePeople(resolvedPersonCount), resolvedPersonCount === 1 ? "person" : "people")}`
+            : text("выбранные люди", "selected people");
     }
 
     return audienceKind;
 }
 
 /** The audience of a fully loaded assignment, where the chosen ids are actually present. */
-export function describeAudience(audience: AssignmentAudience): string {
+export function describeAudience(audience: AssignmentAudience, text: InterfaceText = russianText): string {
     if (audience.kind === "users") {
         const chosenCount = (audience.userIds ?? []).length;
-        return `${chosenCount} ${pluralizePeople(chosenCount)}`;
+        return `${chosenCount} ${text(pluralizePeople(chosenCount), chosenCount === 1 ? "person" : "people")}`;
     }
 
-    return describeAudienceKind(audience.kind);
+    return describeAudienceKind(audience.kind, null, text);
 }
 
 export function pluralizeContentItems(count: number): string {

@@ -1,10 +1,11 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Chip } from "@/shared/components/common";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { ErrorState } from "@/shared/components/error-state";
-import { PageHeader } from "@/shared/components/page-header";
+import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
 import { canManagePlatformUsers, useAuthStore } from "@/shared/stores/auth-store";
 import { InviteComposer } from "@/features/org-people/components/invite-composer";
 import { InviteOutcomeList } from "@/features/org-people/components/invite-outcome-list";
@@ -60,6 +61,7 @@ interface LastInviteOutcome {
  * and a sentence saying why, rather than a row of dead controls that read as breakage.
  */
 export default function OrganizationPeoplePage() {
+    const text = useInterfaceText();
     const authenticatedUser = useAuthStore((state) => state.authenticatedUser);
     const canManagePeople = canManagePlatformUsers(authenticatedUser?.role);
 
@@ -129,7 +131,7 @@ export default function OrganizationPeoplePage() {
 
     return (
         <>
-            <PageHeader title="Люди" subtitle={PAGE_SUBTITLE} />
+            <PageHeader title={text("Люди", "People")} subtitle={text(PAGE_SUBTITLE, "Manage your team roster, invitations and access.")} />
 
             {!canManagePeople && <ReadOnlyNotice />}
 
@@ -138,6 +140,48 @@ export default function OrganizationPeoplePage() {
                     {writeErrorMessage}
                 </p>
             )}
+
+            <section className="studio-people-section">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="text-xs font-medium uppercase tracking-wide text-ink-3">{text("Состав команды", "Team roster")}</h2>
+                    <div className="flex gap-2">
+                        <Chip
+                            selected={memberStatusFilter === "active"}
+                            onClick={() => setMemberStatusFilter("active")}
+                        >{text("Работают", "Active")}</Chip>
+                        <Chip
+                            selected={memberStatusFilter === "all"}
+                            onClick={() => setMemberStatusFilter("all")}
+                        >{text("С отключёнными", "Include deactivated")}</Chip>
+                    </div>
+                </div>
+
+                {membersQuery.isError ? (
+                    <ErrorState
+                        title={text("Не удалось загрузить состав команды", "Couldn’t load the roster")}
+                        message={text("Проверьте подключение и попробуйте снова.", "Check your connection and try again.")}
+                        onRetry={() => membersQuery.refetch()}
+                        compact
+                    />
+                ) : (
+                    <RosterTable
+                        members={membersQuery.data ?? []}
+                        statusFilter={memberStatusFilter}
+                        isLoading={membersQuery.isLoading}
+                        canManagePeople={canManagePeople}
+                        currentUserId={authenticatedUser?.id ?? null}
+                        deactivatingUserId={
+                            deactivateMembership.isPending
+                                ? (deactivateMembership.variables ?? null)
+                                : null
+                        }
+                        onDeactivate={setMemberPendingDeactivation}
+                    />
+                )}
+
+                <p className="mt-4 text-sm text-ink-3">{text(DEACTIVATION_NOTE, "Revoking access preserves progress, conversations and assignment history.")}</p>
+                <p className="mt-2 text-sm text-ink-3">{text(ROLE_CHANGE_NOTE, "To give someone a different role, send a new invitation to the same address.")}</p>
+            </section>
 
             {canManagePeople && (
                 <InviteComposer
@@ -159,31 +203,25 @@ export default function OrganizationPeoplePage() {
                 />
             )}
 
-            <section className="mb-10">
+            <section className="studio-people-section mb-10">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-xs font-medium uppercase tracking-wide text-ink-3">
-                        Приглашения
-                    </h2>
+                    <h2 className="text-xs font-medium uppercase tracking-wide text-ink-3">{text("Приглашения", "Invitations")}</h2>
                     <div className="flex gap-2">
                         <Chip
                             selected={inviteStatusFilter === "pending"}
                             onClick={() => setInviteStatusFilter("pending")}
-                        >
-                            Ждут ответа
-                        </Chip>
+                        >{text("Ждут ответа", "Awaiting response")}</Chip>
                         <Chip
                             selected={inviteStatusFilter === "all"}
                             onClick={() => setInviteStatusFilter("all")}
-                        >
-                            Все
-                        </Chip>
+                        >{text("Все", "All")}</Chip>
                     </div>
                 </div>
 
                 {invitesQuery.isError ? (
                     <ErrorState
-                        title="Не удалось загрузить приглашения"
-                        message="Состав команды ниже это не затрагивает — списки читаются по отдельности."
+                        title={text("Не удалось загрузить приглашения", "Couldn’t load invitations")}
+                        message={text("Попробуйте загрузить приглашения ещё раз.", "Try loading invitations again.")}
                         onRetry={() => invitesQuery.refetch()}
                         compact
                     />
@@ -201,65 +239,14 @@ export default function OrganizationPeoplePage() {
                 )}
             </section>
 
-            <section>
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                    <h2 className="text-xs font-medium uppercase tracking-wide text-ink-3">
-                        Состав команды
-                    </h2>
-                    <div className="flex gap-2">
-                        <Chip
-                            selected={memberStatusFilter === "active"}
-                            onClick={() => setMemberStatusFilter("active")}
-                        >
-                            Работают
-                        </Chip>
-                        <Chip
-                            selected={memberStatusFilter === "all"}
-                            onClick={() => setMemberStatusFilter("all")}
-                        >
-                            С отключёнными
-                        </Chip>
-                    </div>
-                </div>
-
-                {membersQuery.isError ? (
-                    <ErrorState
-                        title="Не удалось загрузить состав команды"
-                        message="Проверьте подключение и попробуйте снова."
-                        onRetry={() => membersQuery.refetch()}
-                        compact
-                    />
-                ) : (
-                    <RosterTable
-                        members={membersQuery.data ?? []}
-                        statusFilter={memberStatusFilter}
-                        isLoading={membersQuery.isLoading}
-                        canManagePeople={canManagePeople}
-                        currentUserId={authenticatedUser?.id ?? null}
-                        deactivatingUserId={
-                            deactivateMembership.isPending
-                                ? (deactivateMembership.variables ?? null)
-                                : null
-                        }
-                        onDeactivate={setMemberPendingDeactivation}
-                    />
-                )}
-
-                <p className="mt-4 text-sm text-ink-3">{DEACTIVATION_NOTE}</p>
-                <p className="mt-2 text-sm text-ink-3">{ROLE_CHANGE_NOTE}</p>
-            </section>
-
             <ConfirmDialog
                 open={memberPendingDeactivation !== null}
-                title="Отключить доступ?"
+                title={text("Отключить доступ?", "Revoke access?")}
                 body={
                     <p className="text-sm text-ink-2">
-                        {pendingDeactivationName} потеряет доступ к тренажёру. Прогресс, разговоры и
-                        строки в заданиях останутся — это история компании. Вернуть человека можно
-                        новым приглашением на тот же адрес.
-                    </p>
+                        {pendingDeactivationName} {text("потеряет доступ к тренажёру. Прогресс, разговоры и строки в заданиях останутся — это история компании. Вернуть человека можно новым приглашением на тот же адрес.", "will lose access to the trainer. Progress, conversations and assignment history are retained. Send a new invitation to restore access.")}</p>
                 }
-                confirmLabel="Отключить"
+                confirmLabel={text("Отключить", "Revoke access")}
                 tone="danger"
                 onConfirm={confirmDeactivation}
                 onCancel={() => setMemberPendingDeactivation(null)}

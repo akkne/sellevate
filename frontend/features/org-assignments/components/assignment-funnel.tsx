@@ -1,5 +1,7 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
+import type { InterfaceText } from "@/shared/utils/interface-text";
 import type { ReactNode } from "react";
 import type { AssignmentFunnel as AssignmentFunnelData } from "@/features/org-assignments/types/assignment";
 import { buildDashboardFunnelStages } from "@/features/org-assignments/utils/funnel";
@@ -20,12 +22,13 @@ interface AssignmentFunnelProps {
  * reading as a failure to load.
  */
 export function AssignmentFunnel({ funnel, isRosterKnown, action }: AssignmentFunnelProps) {
-    const stages = buildDashboardFunnelStages(funnel);
+    const text = useInterfaceText();
+    const stages = buildDashboardFunnelStages(funnel, text);
     const hasNobodyStarted = funnel.startedCount === 0 && funnel.assignedCount > 0;
 
     return (
         <div>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+            <div className="studio-funnel grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                 {stages.map((stage) => (
                     <div key={stage.key}>
                         <div className="text-xs text-ink-3">{stage.label}</div>
@@ -54,26 +57,24 @@ export function AssignmentFunnel({ funnel, isRosterKnown, action }: AssignmentFu
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-ink-3">
                     {!isRosterKnown
-                        ? "Не удалось проверить, кто ещё работает в компании."
-                        : describeRoster(funnel)}
+                        ? text("Не удалось проверить, кто ещё работает в компании.", "Couldn’t load employment status.")
+                        : describeRoster(funnel, text)}
                 </p>
                 {action}
             </div>
 
             {hasNobodyStarted && (
-                <p className="mt-2 text-sm text-ink-3">
-                    Выдано {funnel.assignedCount} · пока никто не начал.
-                </p>
+                <p className="mt-2 text-sm text-ink-3">{text("Выдано", "Issued to")} {funnel.assignedCount} {text("· пока никто не начал.", "· no one has started yet.")}</p>
             )}
         </div>
     );
 }
 
-function describeRoster(funnel: AssignmentFunnelData): string {
+function describeRoster(funnel: AssignmentFunnelData, text: InterfaceText): string {
     const leftCount = funnel.leftOrganizationCount ?? 0;
-    if (leftCount === 0) return "Все, кому выдано задание, работают в компании.";
+    if (leftCount === 0) return text("Все, кому выдано задание, работают в компании.", "All recipients still work at the company.");
 
     const activeCount = funnel.assignedActiveCount ?? funnel.assignedCount - leftCount;
 
-    return `Из ${funnel.assignedCount} ${leftCount} ${pluralizePeople(leftCount)} уже не ${leftCount === 1 ? "работает" : "работают"} в компании. Активных: ${activeCount}.`;
+    return text(`Из ${funnel.assignedCount} ${leftCount} ${pluralizePeople(leftCount)} уже не ${leftCount === 1 ? "работает" : "работают"} в компании. Активных: ${activeCount}.`, `${leftCount} of ${funnel.assignedCount} recipients have left. Active recipients: ${activeCount}.`);
 }

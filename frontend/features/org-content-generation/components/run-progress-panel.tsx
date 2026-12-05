@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Card } from "@/shared/components/card";
 import { describeJobProgress } from "@/features/org-content-generation/utils/job-state";
 
@@ -21,6 +22,7 @@ interface RunProgressPanelProps {
  * should hear it when it settles rather than be interrupted.
  */
 export function RunProgressPanel({ status, startedAtLabel }: RunProgressPanelProps) {
+    const text = useInterfaceText();
     const progressCopy = describeJobProgress(status);
 
     return (
@@ -41,7 +43,7 @@ export function RunProgressPanel({ status, startedAtLabel }: RunProgressPanelPro
                 <div className="min-w-0">
                     <h2 className="text-base font-bold text-ink">{progressCopy.title}</h2>
                     <p className="mt-1 text-sm text-ink-3">{progressCopy.description}</p>
-                    <p className="mt-3 text-xs text-ink-3">Прогон начат {startedAtLabel}</p>
+                    <p className="mt-3 text-xs text-ink-3">{text("Прогон начат", "Run started")} {startedAtLabel}</p>
                 </div>
             </div>
         </Card>

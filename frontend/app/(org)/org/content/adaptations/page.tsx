@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -8,13 +9,14 @@ import { Chip } from "@/shared/components/chip";
 import { DataTable, type Column } from "@/shared/components/data-table";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { PageHeader } from "@/shared/components/page-header";
+import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
 import { Tabs } from "@/shared/components/tabs";
 import { getStageMeta } from "@/features/skills/constants/skill-stages";
 import { useSkillStages } from "@/features/skills/hooks/use-skill-tree";
 import { StartAdaptationDialog } from "@/features/org-content-adaptation/components/start-adaptation-dialog";
 import {
     ADAPTATION_MODE_LABELS,
+    describeAdaptationMode,
     describeAdaptationModeShort,
     describeJobStatus,
     jobStatusTone,
@@ -52,6 +54,7 @@ const EMPTY_STATE_COPY: Record<ContentAdaptationMode, { title: string; descripti
  * about how many batches exist.
  */
 export default function ContentAdaptationsPage() {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const { stages } = useSkillStages();
@@ -78,7 +81,7 @@ export default function ContentAdaptationsPage() {
     const columns: Column<ContentAdaptationJobSummary>[] = [
         {
             key: "stage",
-            header: "Этап",
+            header: text("Этап", "Stage"),
             render: (job) => (
                 <span className="font-medium text-ink">
                     {getStageMeta(job.stageKey, stages).label}
@@ -87,14 +90,14 @@ export default function ContentAdaptationsPage() {
         },
         {
             key: "mode",
-            header: "Режим",
+            header: text("Режим", "Mode"),
             render: (job) => (
                 <span className="text-ink-3">{describeAdaptationModeShort(job.mode)}</span>
             ),
         },
         {
             key: "awaiting",
-            header: "Ждут ответа",
+            header: text("Ждут ответа", "Awaiting response"),
             align: "right",
             render: (job) => (
                 <span className="tnum" style={{ fontFamily: "var(--font-mono)" }}>
@@ -105,7 +108,7 @@ export default function ContentAdaptationsPage() {
         },
         {
             key: "answered",
-            header: "Принято / отклонено",
+            header: text("Принято / отклонено", "Accepted / declined"),
             align: "right",
             render: (job) => (
                 <span className="tnum text-ink-3" style={{ fontFamily: "var(--font-mono)" }}>
@@ -115,7 +118,7 @@ export default function ContentAdaptationsPage() {
         },
         {
             key: "status",
-            header: "Статус",
+            header: text("Статус", "Status"),
             render: (job) => (
                 <Chip tone={jobStatusTone(job.status)} size="sm">
                     {describeJobStatus(job.status)}
@@ -128,13 +131,13 @@ export default function ContentAdaptationsPage() {
         return (
             <>
                 <PageHeader
-                    title="Массовая правка и ревью"
+                    title={text("Массовая правка и ревью", "Batch editing and review")}
                     backHref={`${workspace}/content`}
-                    backLabel="Контент"
+                    backLabel={text("Контент", "Content")}
                 />
                 <ErrorState
-                    title="Не удалось загрузить пакеты"
-                    message="Проверьте подключение и попробуйте снова."
+                    title={text("Не удалось загрузить пакеты", "Couldn’t load batches")}
+                    message={text("Проверьте подключение и попробуйте снова.", "Check your connection and try again.")}
                     onRetry={() => jobsQuery.refetch()}
                 />
             </>
@@ -144,14 +147,12 @@ export default function ContentAdaptationsPage() {
     return (
         <>
             <PageHeader
-                title="Массовая правка и ревью"
-                subtitle="Пакет — это один этап воронки. Модель предлагает, отвечаете вы: по одному упражнению за раз."
+                title={text("Массовая правка и ревью", "Batch editing and review")}
+                subtitle={text("Пакет — это один этап воронки. Модель предлагает, отвечаете вы: по одному упражнению за раз.", "Each batch covers one sales stage. Review the suggested changes one exercise at a time.")}
                 backHref={`${workspace}/content`}
-                backLabel="Контент"
+                backLabel={text("Контент", "Content")}
                 action={
-                    <Button variant="primary" onClick={() => setIsStartDialogOpen(true)}>
-                        Переписать этап под свой продукт
-                    </Button>
+                    <Button variant="primary" onClick={() => setIsStartDialogOpen(true)}>{text("Переписать этап под свой продукт", "Adapt a stage to your product")}</Button>
                 }
             />
 
@@ -162,7 +163,7 @@ export default function ContentAdaptationsPage() {
                 items={(Object.keys(ADAPTATION_MODE_LABELS) as ContentAdaptationMode[]).map(
                     (mode) => ({
                         key: mode,
-                        label: ADAPTATION_MODE_LABELS[mode],
+                        label: describeAdaptationMode(mode, text),
                         badge: awaitingCountByMode[mode],
                     })
                 )}
@@ -177,25 +178,20 @@ export default function ContentAdaptationsPage() {
                 empty={
                     <EmptyState
                         icon="layers"
-                        title={EMPTY_STATE_COPY[activeMode].title}
-                        description={EMPTY_STATE_COPY[activeMode].description}
+                        title={text(EMPTY_STATE_COPY[activeMode].title, activeMode === "tone_rewrite" ? "No editing batches yet" : "No reviews yet")}
+                        description={text(EMPTY_STATE_COPY[activeMode].description, activeMode === "tone_rewrite" ? "Choose a stage to get suggested rewrites for your product and tone. Review each change before applying it." : "Choose a stage to review its exercises for ambiguous answers, weak distractors and unclear criteria.")}
                         action={
-                            <Button variant="secondary" onClick={() => setIsStartDialogOpen(true)}>
-                                Выбрать этап
-                            </Button>
+                            <Button variant="secondary" onClick={() => setIsStartDialogOpen(true)}>{text("Выбрать этап", "Choose a stage")}</Button>
                         }
                     />
                 }
             />
 
             {visibleJobs.length > 0 && (
-                <p className="mt-4 text-xs text-ink-3">
-                    Всего в очередях этой вкладки:{" "}
+                <p className="mt-4 text-xs text-ink-3">{text("Всего в очередях этой вкладки:", "Total in these queues:")}{" "}
                     {formatExerciseCount(
                         visibleJobs.reduce((total, job) => total + job.itemCount, 0)
-                    )}
-                    . Кнопки «применить всё» нет: если очередь кажется длинной — этап был слишком широк.
-                </p>
+                    )}{text(". Кнопки «применить всё» нет: если очередь кажется длинной — этап был слишком широк.", ". Review each proposal individually.")}</p>
             )}
 
             {isStartDialogOpen && (

@@ -1,12 +1,13 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Card, CardContent } from "@/shared/components/card";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { PageHeader } from "@/shared/components/page-header";
+import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
 import { Skeleton } from "@/shared/components/skeleton";
 import { getStageMeta } from "@/features/skills/constants/skill-stages";
 import { useSkillStages } from "@/features/skills/hooks/use-skill-tree";
@@ -42,6 +43,7 @@ import {
  * so the queue renders while it fills, and the progress sits above it rather than replacing it.
  */
 export default function ContentAdaptationQueuePage() {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const workspaceAdaptationsListPath = `${workspace}/content/adaptations`;
     const router = useRouter();
@@ -73,9 +75,9 @@ export default function ContentAdaptationQueuePage() {
         return (
             <>
                 <PageHeader
-                    title="Очередь предложений"
+                    title={text("Очередь предложений", "Suggested changes")}
                     backHref={workspaceAdaptationsListPath}
-                    backLabel="Массовая правка"
+                    backLabel={text("Массовая правка", "Batch editing")}
                 />
                 <Skeleton height={72} rounded={16} />
                 <div className="mt-4 flex flex-col gap-2">
@@ -91,20 +93,20 @@ export default function ContentAdaptationQueuePage() {
         return (
             <>
                 <PageHeader
-                    title="Очередь предложений"
+                    title={text("Очередь предложений", "Suggested changes")}
                     backHref={workspaceAdaptationsListPath}
-                    backLabel="Массовая правка"
+                    backLabel={text("Массовая правка", "Batch editing")}
                 />
                 <ErrorState
                     title={
                         isNotFoundFailure(jobQuery.error)
-                            ? "Пакет не найден"
-                            : "Не удалось загрузить пакет"
+                            ? text("Пакет не найден", "Batch not found")
+                            : text("Не удалось загрузить пакет", "Couldn’t load this batch")
                     }
                     message={
                         isNotFoundFailure(jobQuery.error)
-                            ? "Возможно, его удалили или ссылка ведёт в чужую организацию."
-                            : "Проверьте подключение и попробуйте снова."
+                            ? text("Возможно, его удалили или ссылка ведёт в чужую организацию.", "It may have been deleted or belong to another organization.")
+                            : text("Проверьте подключение и попробуйте снова.", "Check your connection and try again.")
                     }
                     onRetry={() => jobQuery.refetch()}
                 />
@@ -118,10 +120,10 @@ export default function ContentAdaptationQueuePage() {
     return (
         <>
             <PageHeader
-                title={`${stageLabel} · ${describeAdaptationMode(job.summary.mode)}`}
-                subtitle={`Ждут ответа: ${job.summary.awaitingReviewCount} из ${job.summary.itemCount}`}
+                title={`${stageLabel} · ${describeAdaptationMode(job.summary.mode, text)}`}
+                subtitle={text(`Ждут ответа: ${job.summary.awaitingReviewCount} из ${job.summary.itemCount}`, `${job.summary.awaitingReviewCount} of ${job.summary.itemCount} awaiting review`)}
                 backHref={workspaceAdaptationsListPath}
-                backLabel="Массовая правка"
+                backLabel={text("Массовая правка", "Batch editing")}
             />
 
             <BatchStatusPanel
@@ -141,8 +143,8 @@ export default function ContentAdaptationQueuePage() {
             {items.length === 0 ? (
                 <EmptyState
                     icon="layers"
-                    title="В этом пакете нет упражнений"
-                    description="Этап оказался пустым — предлагать нечего. Выберите другой этап на предыдущем экране."
+                    title={text("В этом пакете нет упражнений", "This batch contains no exercises")}
+                    description={text("Этап оказался пустым — предлагать нечего. Выберите другой этап на предыдущем экране.", "This stage has no exercises. Go back and choose another stage.")}
                 />
             ) : (
                 <div className="grid gap-4 md:grid-cols-[minmax(220px,300px)_1fr] items-start">

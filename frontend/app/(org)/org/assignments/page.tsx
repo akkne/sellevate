@@ -1,15 +1,17 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { Icon } from "@/shared/components/icon";
 import { Button } from "@/shared/components/button";
 import { Chip } from "@/shared/components/chip";
 import { DataTable, type Column } from "@/shared/components/data-table";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { PageHeader } from "@/shared/components/page-header";
+import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
 import {
     assignmentStatusTone,
     describeAssignmentSourceType,
@@ -27,11 +29,11 @@ import {
 } from "@/features/org-assignments/utils/audience-rule";
 import { describeDeadline } from "@/features/org-assignments/utils/funnel";
 
-const STATUS_FILTERS: { key: string; label: string }[] = [
-    { key: "all", label: "Все" },
-    { key: "active", label: "Выдано" },
-    { key: "draft", label: "Черновики" },
-    { key: "closed", label: "Закрыто" },
+const STATUS_FILTERS: { key: string; label: string; englishLabel: string }[] = [
+    { key: "all", label: "Все", englishLabel: "All" },
+    { key: "active", label: "Выдано", englishLabel: "Issued" },
+    { key: "draft", label: "Черновики", englishLabel: "Drafts" },
+    { key: "closed", label: "Закрыто", englishLabel: "Closed" },
 ];
 
 /**
@@ -42,6 +44,7 @@ const STATUS_FILTERS: { key: string; label: string }[] = [
  * four chances to disagree with each other about how many drafts there are.
  */
 export default function OrganizationAssignmentsPage() {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const assignmentsQuery = useOrganizationAssignments();
@@ -73,31 +76,29 @@ export default function OrganizationAssignmentsPage() {
     const columns: Column<AssignmentSummary>[] = [
         {
             key: "title",
-            header: "Название",
+            header: text("Название", "Title"),
             render: (assignment) => (
                 <div className="min-w-[220px]">
-                    <div className="font-medium text-ink">
-                        {assignment.title}
+                    <div className="font-bold text-ink">
+                        <Link className="rounded-sm hover:underline" onClick={event => event.stopPropagation()} href={`${workspace}/assignments/${assignment.id}`}>{assignment.title}</Link>
                         {assignment.repeatWaveIndex !== null && (
-                            <span className="text-ink-3"> · волна {assignment.repeatWaveIndex + 1}</span>
+                            <span className="text-ink-3"> {text("· волна", "· repeat")} {assignment.repeatWaveIndex + 1}</span>
                         )}
                     </div>
                     <div className="text-xs text-ink-3">
                         {[
                             describeAudienceKind(
                                 assignment.audienceKind,
-                                assignment.assignedCount || null
+                                assignment.assignedCount || null, text
                             ),
-                            `${assignment.contentItemCount} ${pluralizeContentItems(assignment.contentItemCount)}`,
-                            assignment.hasRepeatSchedule ? "с повторами" : null,
+                            `${assignment.contentItemCount} ${text(pluralizeContentItems(assignment.contentItemCount), assignment.contentItemCount === 1 ? "item" : "items")}`,
+                            assignment.hasRepeatSchedule ? text("с повторами", "with repeats") : null,
                         ]
                             .filter(Boolean)
                             .join(" · ")}
                     </div>
                     {assignment.repeatOfAssignmentId !== null && (
-                        <div className="text-xs text-ink-4">
-                            ↳ повтор
-                            {titleByAssignmentId.has(assignment.repeatOfAssignmentId)
+                        <div className="text-xs text-ink-4">{text("↳ повтор", "↳ repeat")}{titleByAssignmentId.has(assignment.repeatOfAssignmentId)
                                 ? ` задания «${titleByAssignmentId.get(assignment.repeatOfAssignmentId)}»`
                                 : ""}
                         </div>
@@ -107,18 +108,18 @@ export default function OrganizationAssignmentsPage() {
         },
         {
             key: "sourceType",
-            header: "Источник",
+            header: text("Источник", "Source"),
             render: (assignment) => (
                 <Chip tone="neutral" size="sm">
-                    {describeAssignmentSourceType(assignment.sourceType)}
+                    {describeAssignmentSourceType(assignment.sourceType, text)}
                 </Chip>
             ),
         },
         {
             key: "deadline",
-            header: "Срок",
+            header: text("Срок", "Deadline"),
             render: (assignment) => {
-                const deadline = describeDeadline(assignment.deadline);
+                const deadline = describeDeadline(assignment.deadline, undefined, text);
                 const isAmber = deadline.isOverdue && assignment.status === "active";
 
                 return (
@@ -133,17 +134,17 @@ export default function OrganizationAssignmentsPage() {
         },
         {
             key: "funnel",
-            header: "Воронка",
+            header: text("Воронка", "Progress funnel"),
             render: (assignment) => <AssignmentFunnelBar summary={assignment} />,
         },
         {
             key: "status",
-            header: "Статус",
+            header: text("Статус", "Status"),
             align: "right",
             render: (assignment) => (
                 <div className="flex items-center justify-end gap-2">
                     <Chip tone={assignmentStatusTone(assignment.status)} size="sm">
-                        {describeAssignmentStatus(assignment.status)}
+                        {describeAssignmentStatus(assignment.status, text)}
                     </Chip>
                     {assignment.status === "draft" && (
                         <Button
@@ -167,8 +168,8 @@ export default function OrganizationAssignmentsPage() {
                             }}
                         >
                             {assignmentPendingDeletion === assignment.id
-                                ? "Точно удалить?"
-                                : "Удалить"}
+                                ? text("Точно удалить?", "Confirm deletion?")
+                                : text("Удалить", "Delete")}
                         </Button>
                     )}
                 </div>
@@ -179,34 +180,29 @@ export default function OrganizationAssignmentsPage() {
     return (
         <>
             <PageHeader
-                title="Задания"
-                subtitle="Короткая практика с дедлайном и порогом, выданная команде."
+                title={text("Задания", "Assignments")}
+                subtitle={text("Короткая практика с дедлайном и порогом, выданная команде.", "Practice issued to your team, with deadlines and passing scores.")}
                 action={
-                    <Link href={`${workspace}/assignments/new`}>
-                        <Button variant="primary" iconLeft="plus">
-                            Новое задание
-                        </Button>
-                    </Link>
+                    <Link href={`${workspace}/assignments/new`} className="studio-action">
+                        <Icon name="plus" size={16} /> {text("Новое задание", "New assignment")}</Link>
                 }
             />
 
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {STATUS_FILTERS.map((filter) => (
-                    <Chip
-                        key={filter.key}
-                        tone="neutral"
-                        active={activeStatusFilter === filter.key}
+                    <button key={filter.key} type="button" aria-pressed={activeStatusFilter === filter.key}
                         onClick={() => setActiveStatusFilter(filter.key)}
-                    >
-                        {filter.label} {countByStatus[filter.key] ?? 0}
-                    </Chip>
+                        className="studio-status flex min-h-20 cursor-pointer flex-col items-start justify-between gap-2 rounded-xl border border-studio-rule bg-surface px-3.5 py-3 text-left text-ink hover:border-team-ink">
+                        <span className="text-xs font-bold">{text(filter.label, filter.englishLabel)}</span>
+                        <span className="text-3xl leading-none font-extrabold tracking-tight tabular-nums">{assignmentsQuery.data ? countByStatus[filter.key] ?? 0 : "—"}</span>
+                    </button>
                 ))}
             </div>
 
             {assignmentsQuery.isError ? (
                 <ErrorState
-                    title="Не удалось загрузить задания"
-                    message="Попробуйте ещё раз — данные не потеряны."
+                    title={text("Не удалось загрузить задания", "Couldn’t load assignments")}
+                    message={text("Попробуйте ещё раз — данные не потеряны.", "Your assignments are saved. Try loading them again.")}
                     onRetry={() => void assignmentsQuery.refetch()}
                 />
             ) : (
@@ -220,26 +216,22 @@ export default function OrganizationAssignmentsPage() {
                         assignments.length === 0 ? (
                             <EmptyState
                                 icon="grid"
-                                title="Заданий пока нет"
-                                description="Задание — это короткая практика с дедлайном и порогом, которую вы выдаёте команде после внутреннего тренинга."
+                                title={text("Заданий пока нет", "No assignments yet")}
+                                description={text("Задание — это короткая практика с дедлайном и порогом, которую вы выдаёте команде после внутреннего тренинга.", "Turn a team workshop into a short assignment with a deadline and a passing score.")}
                                 action={
-                                    <Link href={`${workspace}/assignments/new`}>
-                                        <Button variant="primary">Создать первое задание</Button>
-                                    </Link>
+                                    <Link href={`${workspace}/assignments/new`} className="studio-action">{text("Создать первое задание", "Create the first assignment")}</Link>
                                 }
                             />
                         ) : (
                             <EmptyState
                                 icon="grid"
                                 compact
-                                title="В этом статусе ничего нет"
+                                title={text("В этом статусе ничего нет", "No assignments with this status")}
                                 action={
                                     <Button
                                         variant="secondary"
                                         onClick={() => setActiveStatusFilter("all")}
-                                    >
-                                        Показать все
-                                    </Button>
+                                    >{text("Показать все", "Show all")}</Button>
                                 }
                             />
                         )
@@ -248,9 +240,7 @@ export default function OrganizationAssignmentsPage() {
             )}
 
             {deleteAssignmentMutation.isError && (
-                <p className="mt-3 text-sm" style={{ color: "var(--heart)" }} role="alert">
-                    Черновик не удалился. Выданное задание удалить нельзя — его можно только закрыть.
-                </p>
+                <p className="mt-3 text-sm" style={{ color: "var(--heart)" }} role="alert">{text("Черновик не удалился. Выданное задание удалить нельзя — его можно только закрыть.", "Couldn’t delete the draft. You can close an assignment after it has been issued.")}</p>
             )}
         </>
     );

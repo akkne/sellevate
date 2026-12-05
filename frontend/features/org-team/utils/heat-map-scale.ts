@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 export type HeatMapTone = "critical" | "weak" | "plain" | "strong" | "unmeasured";
 
 interface HeatMapToneStyle {
@@ -41,6 +42,6 @@ export function formatHeatMapCellValue(accuracyPercent: number | null): string {
 
 /// The sentence behind a dash, built from the threshold the server echoed back rather than from a
 /// constant of ours — two copies of the same number are two numbers that eventually disagree.
-export function describeUnmeasuredCell(minimumAttemptsForAccuracy: number): string {
-    return `меньше ${minimumAttemptsForAccuracy} попыток`;
+export function describeUnmeasuredCell(minimumAttemptsForAccuracy: number, text: InterfaceText = russianText): string {
+    return text(`меньше ${minimumAttemptsForAccuracy} попыток`, `fewer than ${minimumAttemptsForAccuracy} attempts`);
 }

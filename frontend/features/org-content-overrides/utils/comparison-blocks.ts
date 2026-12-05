@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 /**
  * Turns the three raw documents `GET /admin/content/overrides/{kind}/{id}` returns into aligned
  * blocks the review screen can put side by side (docs/product/team.md O15).
@@ -12,26 +13,31 @@
 const SCHEMA_VERSION_KEY = "schemaVersion";
 
 /** Keys these canonical documents use, named in Russian where a Russian name is honest. */
-const DOCUMENT_FIELD_LABELS: Record<string, string> = {
-    title: "Заголовок",
-    name: "Название",
-    summary: "Кратко",
-    body: "Текст",
-    markdownContent: "Текст",
-    category: "Категория",
-    tags: "Метки",
-    difficulty: "Сложность",
-    coach: "Наставник",
-    sortOrder: "Порядок",
-    slug: "Slug",
-    caseJson: "Кейс",
-    dialogJson: "Диалог",
-    primarySkillId: "Основной навык",
-    additionalSkillIds: "Дополнительные навыки",
-    skillId: "Навык",
-    chatSystemPrompt: "Системный промпт разговора",
-    feedbackSystemPrompt: "Системный промпт обратной связи",
+const DOCUMENT_FIELD_LABELS: Record<string, readonly [string, string]> = {
+    title: ["Заголовок", "Title"],
+    name: ["Название", "Name"],
+    summary: ["Кратко", "Summary"],
+    body: ["Текст", "Text"],
+    markdownContent: ["Текст", "Text"],
+    category: ["Категория", "Category"],
+    tags: ["Метки", "Tags"],
+    difficulty: ["Сложность", "Difficulty"],
+    coach: ["Наставник", "Coach"],
+    sortOrder: ["Порядок", "Order"],
+    slug: ["Slug", "Slug"],
+    caseJson: ["Кейс", "Case"],
+    dialogJson: ["Диалог", "Conversation"],
+    primarySkillId: ["Основной навык", "Primary skill"],
+    additionalSkillIds: ["Дополнительные навыки", "Additional skills"],
+    skillId: ["Навык", "Skill"],
+    chatSystemPrompt: ["Системный промпт разговора", "chatSystemPrompt"],
+    feedbackSystemPrompt: ["Системный промпт обратной связи", "feedbackSystemPrompt"],
 };
+
+function fieldLabel(key: string, text: InterfaceText) {
+    const pair = DOCUMENT_FIELD_LABELS[key];
+    return pair ? text(...pair) : key;
+}
 
 export interface ComparisonBlock {
     /** Stable across documents — this is what aligns the columns into one row. */
@@ -77,9 +83,9 @@ function isLessonSnapshot(document: Record<string, unknown>): boolean {
     return Array.isArray(document.exercises);
 }
 
-function buildLessonSnapshotBlocks(document: Record<string, unknown>): ComparisonBlock[] {
+function buildLessonSnapshotBlocks(document: Record<string, unknown>, text: InterfaceText): ComparisonBlock[] {
     const blocks: ComparisonBlock[] = [
-        { key: "title", label: DOCUMENT_FIELD_LABELS.title, text: renderValue(document.title) },
+        { key: "title", label: fieldLabel("title", text), text: renderValue(document.title) },
     ];
 
     const exercises = (document.exercises as SnapshotExercise[]) ?? [];
@@ -89,7 +95,7 @@ function buildLessonSnapshotBlocks(document: Record<string, unknown>): Compariso
 
         blocks.push({
             key: `exercise:${exerciseId}`,
-            label: type ? `Упражнение ${index + 1} · ${type}` : `Упражнение ${index + 1}`,
+            label: type ? `${text("Упражнение", "Exercise")} ${index + 1} · ${type}` : `${text("Упражнение", "Exercise")} ${index + 1}`,
             text: renderValue({ type, content: exercise?.content, customAiPrompt: exercise?.customAiPrompt ?? null }),
         });
     });
@@ -97,23 +103,23 @@ function buildLessonSnapshotBlocks(document: Record<string, unknown>): Compariso
     return blocks;
 }
 
-function buildGenericBlocks(document: Record<string, unknown>): ComparisonBlock[] {
+function buildGenericBlocks(document: Record<string, unknown>, text: InterfaceText): ComparisonBlock[] {
     return Object.keys(document)
         .filter((key) => key !== SCHEMA_VERSION_KEY)
         .map((key) => ({
             key,
-            label: DOCUMENT_FIELD_LABELS[key] ?? key,
+            label: fieldLabel(key, text),
             text: renderValue(document[key]),
         }));
 }
 
 /** One document → its blocks. A document that is not an object at all has none. */
-export function buildComparisonBlocks(document: unknown): ComparisonBlock[] {
+export function buildComparisonBlocks(document: unknown, text: InterfaceText = russianText): ComparisonBlock[] {
     if (!isRecord(document)) return [];
 
     return isLessonSnapshot(document)
-        ? buildLessonSnapshotBlocks(document)
-        : buildGenericBlocks(document);
+        ? buildLessonSnapshotBlocks(document, text)
+        : buildGenericBlocks(document, text);
 }
 
 /**
@@ -121,8 +127,8 @@ export function buildComparisonBlocks(document: unknown): ComparisonBlock[] {
  * the organization's own text keeps its own ordering and blocks that exist only upstream are
  * appended rather than silently dropped.
  */
-export function alignComparisonBlocks(documents: readonly unknown[]): ComparisonRow[] {
-    const perDocument = documents.map(buildComparisonBlocks);
+export function alignComparisonBlocks(documents: readonly unknown[], text: InterfaceText = russianText): ComparisonRow[] {
+    const perDocument = documents.map(document => buildComparisonBlocks(document, text));
 
     const order: string[] = [];
     const labels = new Map<string, string>();
