@@ -22,13 +22,12 @@ export function useMainNavigation() {
     const path: NavigationItem = { href: "/tree", icon: "compass", label: t.course, shortLabel: t.training };
     const team: NavigationItem = { href: "/team", icon: "briefcase", label: t.myTeam };
     const companies: NavigationItem = { href: "/companies", icon: "building", label: t.companies };
-    const guidebook: NavigationItem = { href: "/guidebook", icon: "book", label: t.guidebook };
+    const guidebook: NavigationItem = { href: "/guidebook", icon: "lightbulb", label: t.guidebook };
     const primary = [path, practice, hasTeam ? team : companies];
     const secondary = hasTeam ? [companies] : [];
-    const rail: NavigationItem[] = [...primary, { ...guidebook, icon: "lightbulb" }, ...secondary];
 
     return {
-        rail,
+        rail: [...primary, guidebook, ...secondary],
         bottom: [...primary, profile],
         top: [...secondary, guidebook, settings],
     };

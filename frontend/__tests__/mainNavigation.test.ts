@@ -20,7 +20,7 @@ describe("main navigation", () => {
         expect(bottom[2].icon).toBe("briefcase");
         expect(rail[3].icon).toBe("lightbulb");
         expect(top[0].icon).toBe("building");
-        expect(top[1].icon).toBe("book");
+        expect(top[1].icon).toBe("lightbulb");
     });
 
     it("keeps team links out of every menu for a signed-in personal learner", () => {
@@ -34,5 +34,6 @@ describe("main navigation", () => {
         expect(rail.map(item => item.href)).toEqual(["/tree", "/dialog", "/companies", "/guidebook"]);
         expect(bottom.map(item => item.href)).toEqual(["/tree", "/dialog", "/companies", "/profile"]);
         expect(top.map(item => item.href)).toEqual(["/guidebook", "/settings"]);
+        expect(top[0].icon).toBe("lightbulb");
     });
 });
