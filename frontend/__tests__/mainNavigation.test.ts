@@ -18,7 +18,9 @@ describe("main navigation", () => {
         expect(bottom.map(item => item.href)).toEqual(["/tree", "/dialog", "/team", "/profile"]);
         expect(top.map(item => item.href)).toEqual(["/companies", "/guidebook", "/settings"]);
         expect(bottom[2].icon).toBe("briefcase");
+        expect(rail[3].icon).toBe("lightbulb");
         expect(top[0].icon).toBe("building");
+        expect(top[1].icon).toBe("book");
     });
 
     it("keeps team links out of every menu for a signed-in personal learner", () => {
