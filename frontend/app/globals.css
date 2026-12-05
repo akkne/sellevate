@@ -2576,11 +2576,18 @@ html[data-theme="dark"] .chat-screen {
 .frd-bubble.them { background: #F1F1F4; color: #2A2A30; border-radius: 14px 14px 14px 4px; }
 .frd-bubble-time { display: block; font-size: 10px; margin-top: 4px; opacity: 0.65; font-family: var(--font-mono); }
 /* Chat composer */
-.frd-composer { display: flex; align-items: center; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line-2); flex: none; background: var(--surface); }
-.frd-composer-input { min-width: 0; flex: 1; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 9px 13px; font-size: 13px; font-family: var(--font-ui); color: var(--ink); outline: none; resize: none; max-height: 100px; overflow-y: auto; transition: border-color var(--transition); }
+.frd-composer { display: flex; align-items: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line-2); flex: none; background: var(--surface); }
+.frd-composer-input {
+  @apply min-w-0 flex-1 field-sizing-content resize-none overflow-x-hidden overflow-y-auto overscroll-none;
+  min-height: 40px; max-height: 100px; scrollbar-width: none;
+  padding: 9px 13px; font: 16px/20px var(--font-ui); color: var(--ink);
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px;
+  outline: none; transition: border-color var(--transition);
+}
+.frd-composer-input::-webkit-scrollbar { display: none; }
 .frd-composer-input::placeholder { color: #B4B4BC; }
 .frd-composer-input:focus { border-color: var(--primary-tint-border); box-shadow: 0 0 0 3px var(--primary-ring); }
-.frd-composer-send { display: grid; place-items: center; width: 36px; height: 36px; background: var(--primary); color: var(--on-primary); border: none; border-radius: 10px; cursor: pointer; transition: background var(--transition); flex: none; }
+.frd-composer-send { margin-bottom: 2px; display: grid; place-items: center; width: 36px; height: 36px; background: var(--primary); color: var(--on-primary); border: none; border-radius: 10px; cursor: pointer; transition: background var(--transition); flex: none; }
 .frd-composer-send:hover { background: var(--primary-strong); }
 .frd-composer-send:disabled { opacity: 0.4; cursor: not-allowed; }
 
