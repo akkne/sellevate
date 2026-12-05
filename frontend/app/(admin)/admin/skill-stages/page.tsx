@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -10,7 +12,7 @@ import {
     type AdminSkillStage,
 } from "@/features/admin/hooks/use-admin";
 import { downloadJson, todayStamp } from "@/features/admin/lib/download-json";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 interface StageDraft {
     label: string;
@@ -21,6 +23,7 @@ interface StageDraft {
 const emptyNewStage = { key: "", label: "", accent: "#7C3AED", order: 1 };
 
 export default function AdminSkillStagesPage() {
+    const tr = useAdminText();
     // R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing must not
     // discard an already-rendered list.
     const { data: stages = [], isLoading, isLoadingError: isError, refetch } = useAdminSkillStages();
@@ -96,17 +99,14 @@ export default function AdminSkillStagesPage() {
                     href="/admin/skills"
                     className="text-xs text-ink-3 hover:text-ink transition-colors"
                 >
-                    ← All skills
+                    {tr("← All skills")}
                 </Link>
             </div>
             <div className="mb-6 flex items-start justify-between gap-3">
                 <div>
-                    <h1 className="text-xl font-bold text-ink">Skill stages</h1>
+                    <h1 className="text-xl font-bold text-ink">{tr("Skill stages")}</h1>
                     <p className="text-xs text-ink-3 mt-0.5">
-                        Funnel stages used to group skills on the tree. They run from the lowest order
-                        (shown first) to the highest. The key is permanent — it is stored on every skill —
-                        while label, accent color, and order are editable. Unassigned skills fall back to a
-                        generic “Other” bucket.
+                        {tr("Funnel stages used to group skills on the tree. They run from the lowest order (shown first) to the highest. The key is permanent — it is stored on every skill — while label, accent color, and order are editable. Unassigned skills fall back to a generic “Other” bucket.")}
                     </p>
                 </div>
                 <button
@@ -114,27 +114,27 @@ export default function AdminSkillStagesPage() {
                     disabled={stages.length === 0}
                     className="shrink-0 px-4 py-2 text-sm border border-line text-ink-3 rounded-md hover:bg-bg-2 disabled:opacity-40 transition-colors"
                 >
-                    Export JSON
+                    {tr("Export JSON")}
                 </button>
             </div>
 
             {mutationError && (
-                <p className="text-xs text-red-500 mb-4">{mutationError}</p>
+                <p className="text-xs text-red-500 mb-4">{formatAdminError(mutationError)}</p>
             )}
 
             {isLoading ? (
-                <p className="text-sm text-ink-3">Loading...</p>
+                <p className="text-sm text-ink-3">{tr("Loading...")}</p>
             ) : isError ? (
-                <ErrorState onRetry={() => refetch()} />
+                <AdminErrorState onRetry={() => refetch()} />
             ) : (
                 <div className="overflow-x-auto -mx-4 px-4">
                 <table className="w-full text-sm border-collapse min-w-[560px]">
                     <thead>
                         <tr className="border-b border-line">
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium w-20">Order</th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Key</th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Label</th>
-                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">Accent</th>
+                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium w-20">{tr("Order")}</th>
+                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Key")}</th>
+                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Label")}</th>
+                            <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">{tr("Accent")}</th>
                             <th className="py-2 px-3" />
                         </tr>
                     </thead>
@@ -184,7 +184,7 @@ export default function AdminSkillStagesPage() {
                                                 disabled={!isDirty(stage) || updateStage.isPending}
                                                 className="text-xs px-2 py-1 rounded border border-line text-ink-3 hover:text-ink hover:bg-bg-2 transition-colors disabled:opacity-40"
                                             >
-                                                Save
+                                                {tr("Save")}
                                             </button>
                                             <button
                                                 onClick={() => handleDelete(stage)}
@@ -196,7 +196,7 @@ export default function AdminSkillStagesPage() {
                                                         : "text-ink-3 hover:text-red-500"
                                                 }`}
                                             >
-                                                {confirmDeleteId === stage.id ? "Confirm?" : "Delete"}
+                                                {confirmDeleteId === stage.id ? tr("Confirm?") : tr("Delete")}
                                             </button>
                                         </td>
                                     </tr>
@@ -208,10 +208,10 @@ export default function AdminSkillStagesPage() {
             )}
 
             <div className="mt-6 p-4 border border-line rounded-xl bg-bg-2/50">
-                <h2 className="text-sm font-semibold text-ink mb-3">Add stage</h2>
+                <h2 className="text-sm font-semibold text-ink mb-3">{tr("Add stage")}</h2>
                 <div className="flex flex-wrap items-end gap-3">
                     <label className="text-xs text-ink-3">
-                        Order
+                        {tr("Order")}
                         <input
                             type="number"
                             value={newStage.order}
@@ -220,7 +220,7 @@ export default function AdminSkillStagesPage() {
                         />
                     </label>
                     <label className="text-xs text-ink-3">
-                        Key (slug)
+                        {tr("Key (slug)")}
                         <input
                             value={newStage.key}
                             placeholder="negotiation"
@@ -229,16 +229,16 @@ export default function AdminSkillStagesPage() {
                         />
                     </label>
                     <label className="text-xs text-ink-3">
-                        Label
+                        {tr("Label")}
                         <input
                             value={newStage.label}
-                            placeholder="Negotiation"
+                            placeholder={tr("Negotiation")}
                             onChange={(e) => setNewStage({ ...newStage, label: e.target.value })}
                             className="block mt-1 w-48 text-sm border border-line rounded px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         />
                     </label>
                     <label className="text-xs text-ink-3">
-                        Accent
+                        {tr("Accent")}
                         <span className="flex items-center gap-2 mt-1">
                             <input
                                 type="color"
@@ -258,7 +258,7 @@ export default function AdminSkillStagesPage() {
                         disabled={createStage.isPending || !newStage.key.trim() || !newStage.label.trim()}
                         className="text-sm px-3 py-1.5 rounded-lg bg-indigo text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50"
                     >
-                        {createStage.isPending ? "Adding..." : "Add stage"}
+                        {createStage.isPending ? tr("Adding...") : tr("Add stage")}
                     </button>
                 </div>
             </div>

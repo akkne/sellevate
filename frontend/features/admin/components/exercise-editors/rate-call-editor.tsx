@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { EvaluateCallContent, TranscriptLine, EvaluationAxis, inputCls, labelCls, textareaCls } from "./types";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function RateCallEditor({ content, onChange }: Props) {
+    const tr = useAdminText();
     // --- Transcript ---
     function addTranscriptLine() {
         onChange({
@@ -56,9 +58,9 @@ export function RateCallEditor({ content, onChange }: Props) {
             {/* Transcript */}
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Transcript</span>
+                    <span className={labelCls}>{tr("Transcript")}</span>
                     <button type="button" onClick={addTranscriptLine} className="text-xs text-ink-3 hover:text-ink">
-                        + Add line
+                        {tr("+ Add line")}
                     </button>
                 </div>
                 {content.transcript.map((line: TranscriptLine, i: number) => (
@@ -68,14 +70,14 @@ export function RateCallEditor({ content, onChange }: Props) {
                             value={line.speaker}
                             onChange={(e) => updateTranscriptSpeaker(i, e.target.value)}
                         >
-                            <option value="seller">seller</option>
-                            <option value="client">client</option>
+                            <option value="seller">{tr("seller")}</option>
+                            <option value="client">{tr("client")}</option>
                         </select>
                         <input
                             className={`${inputCls} flex-1`}
                             value={line.text}
                             onChange={(e) => updateTranscriptText(i, e.target.value)}
-                            placeholder="Line text…"
+                            placeholder={tr("Line text…")}
                         />
                         {content.transcript.length > 1 && (
                             <button type="button" onClick={() => removeTranscriptLine(i)} className="text-xs text-bad shrink-0">
@@ -89,9 +91,9 @@ export function RateCallEditor({ content, onChange }: Props) {
             {/* Evaluation axes */}
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Evaluation axes</span>
+                    <span className={labelCls}>{tr("Evaluation axes")}</span>
                     <button type="button" onClick={addAxis} className="text-xs text-ink-3 hover:text-ink">
-                        + Add axis
+                        {tr("+ Add axis")}
                     </button>
                 </div>
                 {content.evaluation_axes.map((ax: EvaluationAxis, i: number) => (
@@ -100,13 +102,13 @@ export function RateCallEditor({ content, onChange }: Props) {
                             className={inputCls}
                             value={ax.name}
                             onChange={(e) => updateAxisName(i, e.target.value)}
-                            placeholder="Axis name"
+                            placeholder={tr("Axis name")}
                         />
                         <input
                             className={`${inputCls} flex-1`}
                             value={ax.description}
                             onChange={(e) => updateAxisDescription(i, e.target.value)}
-                            placeholder="What to assess…"
+                            placeholder={tr("What to assess…")}
                         />
                         {content.evaluation_axes.length > 1 && (
                             <button type="button" onClick={() => removeAxis(i)} className="text-xs text-bad mt-2 shrink-0">
@@ -118,13 +120,13 @@ export function RateCallEditor({ content, onChange }: Props) {
             </div>
 
             <label className="block">
-                <span className={labelCls}>Per-exercise AI prompt (optional addendum)</span>
+                <span className={labelCls}>{tr("Per-exercise AI prompt (optional addendum)")}</span>
                 <textarea
                     rows={2}
                     className={textareaCls}
                     value={content.ai_prompt ?? ""}
                     onChange={(e) => onChange({ ...content, ai_prompt: e.target.value })}
-                    placeholder="Extra instructions appended to the global type prompt for AI grading…"
+                    placeholder={tr("Extra instructions appended to the global type prompt for AI grading…")}
                 />
             </label>
         </div>

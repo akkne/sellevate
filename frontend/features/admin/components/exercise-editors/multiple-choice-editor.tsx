@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { ChooseOptionContent, FlaggedOption, inputCls, labelCls } from "./types";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function MultipleChoiceEditor({ content, onChange }: Props) {
+    const tr = useAdminText();
     function setCorrect(index: number) {
         const options = content.options.map((o, i) => ({ ...o, is_correct: i === index }));
         onChange({ ...content, options });
@@ -33,21 +35,21 @@ export function MultipleChoiceEditor({ content, onChange }: Props) {
     return (
         <div className="space-y-3">
             <label className="block">
-                <span className={labelCls}>Situation (context shown to learner)</span>
+                <span className={labelCls}>{tr("Situation (context shown to learner)")}</span>
                 <textarea
                     rows={2}
                     className={inputCls}
                     value={content.situation}
                     onChange={(e) => onChange({ ...content, situation: e.target.value })}
-                    placeholder="E.g. Client says: 'It's too expensive.'"
+                    placeholder={tr("E.g. Client says: 'It's too expensive.'")}
                 />
             </label>
 
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Options — radio marks the correct answer</span>
+                    <span className={labelCls}>{tr("Options — radio marks the correct answer")}</span>
                     <button type="button" onClick={addOption} className="text-xs text-ink-3 hover:text-ink">
-                        + Add option
+                        {tr("+ Add option")}
                     </button>
                 </div>
                 {content.options.map((opt: FlaggedOption, i: number) => (
@@ -63,7 +65,7 @@ export function MultipleChoiceEditor({ content, onChange }: Props) {
                             className={inputCls}
                             value={opt.text}
                             onChange={(e) => updateText(i, e.target.value)}
-                            placeholder={`Option ${i + 1}`}
+                            placeholder={tr("Option {0}", i + 1)}
                         />
                         {content.options.length > 2 && (
                             <button type="button" onClick={() => removeOption(i)} className="text-xs text-bad">
@@ -75,7 +77,7 @@ export function MultipleChoiceEditor({ content, onChange }: Props) {
             </div>
 
             <label className="block">
-                <span className={labelCls}>Explanation (shown after answer)</span>
+                <span className={labelCls}>{tr("Explanation (shown after answer)")}</span>
                 <input
                     className={inputCls}
                     value={content.explanation ?? ""}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { TheoryCardContent, inputCls, labelCls, textareaCls } from "./types";
 import type { TheoryCardLayout, TheoryDialogueTurn } from "@/features/exercise/types/theory-card";
 
@@ -12,6 +13,7 @@ const LAYOUTS: TheoryCardLayout[] = ["text", "dialogue", "bullets", "quote"];
 
 /** Editor for theory_card exercises (non-graded story cards). Fields depend on `layout`. */
 export function TheoryCardEditor({ content, onChange }: Props) {
+    const tr = useAdminText();
     function changeLayout(layout: TheoryCardLayout) {
         if (layout === content.layout) return;
         // Reset to a minimal valid shape for the chosen layout.
@@ -26,14 +28,14 @@ export function TheoryCardEditor({ content, onChange }: Props) {
     return (
         <div className="space-y-3">
             <label className="block">
-                <span className={labelCls}>Layout</span>
+                <span className={labelCls}>{tr("Layout")}</span>
                 <select
                     className={inputCls}
                     value={content.layout}
                     onChange={(e) => changeLayout(e.target.value as TheoryCardLayout)}
                 >
                     {LAYOUTS.map((l) => (
-                        <option key={l} value={l}>{l}</option>
+                        <option key={l} value={l}>{tr(l)}</option>
                     ))}
                 </select>
             </label>
@@ -41,11 +43,11 @@ export function TheoryCardEditor({ content, onChange }: Props) {
             {content.layout === "text" && (
                 <>
                     <label className="block">
-                        <span className={labelCls}>Title (optional)</span>
+                        <span className={labelCls}>{tr("Title (optional)")}</span>
                         <input className={inputCls} value={content.title ?? ""} onChange={(e) => onChange({ ...content, title: e.target.value })} />
                     </label>
                     <label className="block">
-                        <span className={labelCls}>Body (one paragraph per line)</span>
+                        <span className={labelCls}>{tr("Body (one paragraph per line)")}</span>
                         <textarea rows={6} className={textareaCls} value={content.body} onChange={(e) => onChange({ ...content, body: e.target.value })} />
                     </label>
                 </>
@@ -62,11 +64,11 @@ export function TheoryCardEditor({ content, onChange }: Props) {
             {content.layout === "quote" && (
                 <>
                     <label className="block">
-                        <span className={labelCls}>Quote text</span>
+                        <span className={labelCls}>{tr("Quote text")}</span>
                         <textarea rows={3} className={textareaCls} value={content.text} onChange={(e) => onChange({ ...content, text: e.target.value })} />
                     </label>
                     <label className="block">
-                        <span className={labelCls}>Author (optional)</span>
+                        <span className={labelCls}>{tr("Author (optional)")}</span>
                         <input className={inputCls} value={content.author ?? ""} onChange={(e) => onChange({ ...content, author: e.target.value })} />
                     </label>
                 </>
@@ -76,6 +78,7 @@ export function TheoryCardEditor({ content, onChange }: Props) {
 }
 
 function DialogueEditor({ content, onChange }: { content: Extract<TheoryCardContent, { layout: "dialogue" }>; onChange: (c: TheoryCardContent) => void }) {
+    const tr = useAdminText();
     const turns = content.turns;
 
     function update(i: number, patch: Partial<TheoryDialogueTurn>) {
@@ -91,13 +94,13 @@ function DialogueEditor({ content, onChange }: { content: Extract<TheoryCardCont
     return (
         <>
             <label className="block">
-                <span className={labelCls}>Title (optional)</span>
+                <span className={labelCls}>{tr("Title (optional)")}</span>
                 <input className={inputCls} value={content.title ?? ""} onChange={(e) => onChange({ ...content, title: e.target.value })} />
             </label>
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Turns (me = seller, them = client)</span>
-                    <button type="button" onClick={add} className="text-xs text-ink-3 hover:text-ink">+ Add turn</button>
+                    <span className={labelCls}>{tr("Turns (me = seller, them = client)")}</span>
+                    <button type="button" onClick={add} className="text-xs text-ink-3 hover:text-ink">{tr("+ Add turn")}</button>
                 </div>
                 {turns.map((turn, i) => (
                     <div key={i} className="flex items-center gap-2 mt-1">
@@ -107,10 +110,10 @@ function DialogueEditor({ content, onChange }: { content: Extract<TheoryCardCont
                             value={turn.side}
                             onChange={(e) => update(i, { side: e.target.value as "me" | "them" })}
                         >
-                            <option value="them">them</option>
-                            <option value="me">me</option>
+                            <option value="them">{tr("them")}</option>
+                            <option value="me">{tr("me")}</option>
                         </select>
-                        <input className={inputCls} value={turn.text} onChange={(e) => update(i, { text: e.target.value })} placeholder="Line" />
+                        <input className={inputCls} value={turn.text} onChange={(e) => update(i, { text: e.target.value })} placeholder={tr("Line")} />
                         <button type="button" onClick={() => remove(i)} className="text-xs text-bad shrink-0">×</button>
                     </div>
                 ))}
@@ -120,6 +123,7 @@ function DialogueEditor({ content, onChange }: { content: Extract<TheoryCardCont
 }
 
 function BulletsEditor({ content, onChange }: { content: Extract<TheoryCardContent, { layout: "bullets" }>; onChange: (c: TheoryCardContent) => void }) {
+    const tr = useAdminText();
     const items = content.items;
 
     function update(i: number, value: string) {
@@ -135,17 +139,17 @@ function BulletsEditor({ content, onChange }: { content: Extract<TheoryCardConte
     return (
         <>
             <label className="block">
-                <span className={labelCls}>Title (optional)</span>
+                <span className={labelCls}>{tr("Title (optional)")}</span>
                 <input className={inputCls} value={content.title ?? ""} onChange={(e) => onChange({ ...content, title: e.target.value })} />
             </label>
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Bullets</span>
-                    <button type="button" onClick={add} className="text-xs text-ink-3 hover:text-ink">+ Add bullet</button>
+                    <span className={labelCls}>{tr("Bullets")}</span>
+                    <button type="button" onClick={add} className="text-xs text-ink-3 hover:text-ink">{tr("+ Add bullet")}</button>
                 </div>
                 {items.map((item, i) => (
                     <div key={i} className="flex items-center gap-2 mt-1">
-                        <input className={inputCls} value={item} onChange={(e) => update(i, e.target.value)} placeholder={`Bullet ${i + 1}`} />
+                        <input className={inputCls} value={item} onChange={(e) => update(i, e.target.value)} placeholder={tr("Bullet {0}", i + 1)} />
                         <button type="button" onClick={() => remove(i)} className="text-xs text-bad shrink-0">×</button>
                     </div>
                 ))}

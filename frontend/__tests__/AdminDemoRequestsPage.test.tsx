@@ -1,3 +1,4 @@
+import { setAdminLanguage } from "@/features/admin/lib/admin-language-preference";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -116,6 +117,7 @@ function buildProvisionResult(
 
 describe("AdminDemoRequestsPage", () => {
     beforeEach(() => {
+        setAdminLanguage("en");
         vi.clearAllMocks();
         useAuthStore.getState().clearAuthSession();
         useAuthStore.setState({ authenticatedUser: null });

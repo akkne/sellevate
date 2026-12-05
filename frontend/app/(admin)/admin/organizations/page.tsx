@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -16,7 +18,7 @@ import {
     type PlatformOrganization,
 } from "@/features/admin/hooks/use-organizations";
 import { usePlatformTeamCopy } from "@/features/admin/hooks/use-platform-team-copy";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 const defaultAdminRole: OrganizationAdminRole = "TenancyAdmin";
 
@@ -26,6 +28,7 @@ const statusBadgeClass: Record<string, string> = {
 };
 
 export default function AdminOrganizationsPage() {
+    const tr = useAdminText();
     const router = useRouter();
     const t = usePlatformTeamCopy();
     const adminRoleLabels: Record<OrganizationAdminRole, string> = { TenancyAdmin: t.leader, TenancySuperAdmin: t.legacyLeader };
@@ -149,7 +152,7 @@ export default function AdminOrganizationsPage() {
             )}
             {errorMessage && (
                 <p className="mb-4 text-sm text-red-600" role="alert">
-                    {errorMessage}
+                    {formatAdminError(errorMessage)}
                 </p>
             )}
 
@@ -161,7 +164,7 @@ export default function AdminOrganizationsPage() {
                         onChange={(event) => setNewOrganizationName(event.target.value)}
                         required
                         className="px-3 py-2 text-sm rounded-xl border border-line bg-surface text-ink"
-                        placeholder="Acme Sales"
+                        placeholder={tr("Acme Sales")}
                     />
                 </label>
                 <label className="flex flex-col gap-1 text-xs text-ink-3">
@@ -185,7 +188,7 @@ export default function AdminOrganizationsPage() {
             {isLoading ? (
                 <p className="text-sm text-ink-3">{t.loading}</p>
             ) : isError ? (
-                <ErrorState onRetry={() => refetch()} />
+                <AdminErrorState onRetry={() => refetch()} />
             ) : (
                 <div className="overflow-x-auto -mx-4 px-4">
                     <table className="w-full text-sm border-collapse min-w-[820px]">
@@ -215,7 +218,7 @@ export default function AdminOrganizationsPage() {
                                     <td className="py-2.5 px-3">
                                         {!canManageUsers ? (
                                             <span className="text-xs text-ink-4">
-                                                Superadmins only
+                                                {tr("Superadmins only")}
                                             </span>
                                         ) : (
                                         <div className="flex items-center gap-2">
@@ -299,7 +302,7 @@ export default function AdminOrganizationsPage() {
             {canManageUsers && <>
             <h2 className="text-base font-bold text-ink mt-10 mb-3">{t.entries}</h2>
             {isImpersonationsError ? (
-                <ErrorState compact onRetry={() => refetchImpersonations()} />
+                <AdminErrorState compact onRetry={() => refetchImpersonations()} />
             ) : impersonations.length === 0 ? (
                 <p className="text-sm text-ink-3">{t.noEntries}</p>
             ) : (
@@ -312,7 +315,7 @@ export default function AdminOrganizationsPage() {
                             {" — "}
                             {entry.reason}
                             {" ("}
-                            {new Date(entry.issuedAt).toLocaleString()}
+                            {new Date(entry.issuedAt).toLocaleString(tr.locale)}
                             {")"}
                         </li>
                     ))}

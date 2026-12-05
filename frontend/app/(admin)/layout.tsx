@@ -1,5 +1,8 @@
 "use client";
 
+import { AdminLanguageSwitch } from "@/features/admin/components/admin-language-switch";
+import { adminRoleName } from "@/features/admin/lib/admin-account-labels";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -15,6 +18,7 @@ export default function AdminLayout({
 }: {
     children: React.ReactNode;
 }) {
+    const tr = useAdminText();
     const router = useRouter();
     const pathname = usePathname();
     const teamCopy = usePlatformTeamCopy();
@@ -78,8 +82,8 @@ export default function AdminLayout({
 
     if (accessToken && !authenticatedUser) {
         return (
-            <div className="screen-scale min-h-(--screen-height) flex items-center justify-center text-ink-3 text-sm bg-surface">
-                Loading...
+            <div lang={tr.language} className="screen-scale min-h-(--screen-height) flex items-center justify-center text-ink-3 text-sm bg-surface">
+                {tr("Loading...")}
             </div>
         );
     }
@@ -95,22 +99,23 @@ export default function AdminLayout({
     const navItems = PLATFORM_NAVIGATION_ITEMS.map(item => {
         if (item.href === "/admin/organizations") return { ...item, label: teamCopy.teams };
         if (item.href === "/admin/users") return { ...item, label: teamCopy.users };
-        return item;
+        return { ...item, label: tr(item.label) };
     });
 
     return (
-        <div className="min-h-screen md:flex bg-surface">
+        <div lang={tr.language} className="min-h-screen md:flex bg-surface">
             {/* Mobile top bar with hamburger */}
             <div className="md:hidden sticky top-0 z-30 flex items-center gap-3 h-14 px-4 bg-surface border-b border-line">
                 <button
                     type="button"
                     onClick={() => setSidebarOpen(true)}
-                    aria-label="Open admin menu"
+                    aria-label={tr("Open admin menu")}
                     className="grid place-items-center w-9 h-9 rounded-xl border border-line text-ink-2"
                 >
                     <Icon name="grid" size="md" />
                 </button>
-                <span className="font-bold text-ink text-sm">Admin Panel</span>
+                <span className="flex-1 font-bold text-ink text-sm">{tr("Admin Panel")}</span>
+                <AdminLanguageSwitch />
             </div>
 
             {/* Drawer backdrop (mobile only) */}
@@ -129,15 +134,15 @@ export default function AdminLayout({
             >
                 <div className="px-5 py-4 flex items-center justify-between gap-2">
                     <div>
-                        <span className="font-bold text-ink text-sm">Admin Panel</span>
+                        <span className="font-bold text-ink text-sm">{tr("Admin Panel")}</span>
                         <span className="block text-xs text-ink-3 mt-0.5">
-                            {authenticatedUser.role}
+                            {adminRoleName(authenticatedUser.role, tr)}
                         </span>
                     </div>
                     <button
                         type="button"
                         onClick={() => setSidebarOpen(false)}
-                        aria-label="Close admin menu"
+                        aria-label={tr("Close admin menu")}
                         className="md:hidden grid place-items-center w-8 h-8 rounded-lg text-ink-3 hover:text-ink"
                     >
                         <Icon name="close" size="sm" />
@@ -166,13 +171,14 @@ export default function AdminLayout({
                         );
                     })}
                 </nav>
-                <div className="px-5 py-4">
+                <div className="space-y-3 px-5 py-4">
+                    <div className="hidden md:block"><AdminLanguageSwitch /></div>
                     <Link
                         href="/tree"
                         className="flex items-center gap-2 text-xs text-ink-3 hover:text-ink transition-colors"
                     >
                         <Icon name="arrow-left" size="sm" />
-                        Back to app
+                        {tr("Back to app")}
                     </Link>
                 </div>
             </aside>

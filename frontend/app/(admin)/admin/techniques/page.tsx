@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useMemo, useState, useDeferredValue, useRef } from "react";
 import {
     useAdminTechniques,
@@ -16,14 +17,14 @@ import {
 } from "@/features/admin/hooks/use-admin";
 import { TECHNIQUES_TEMPLATE } from "@/features/admin/lib/import-templates";
 import { downloadJson } from "@/features/admin/lib/download-json";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 const DIFFICULTY_OPTIONS = [
     { value: 1, label: "1 · Novice" },
     { value: 2, label: "2 · Practitioner" },
     { value: 3, label: "3 · Expert" },
     { value: 4, label: "4 · Master" },
-];
+] as const;
 
 const EMPTY_FORM: AdminTechniqueWriteBody = {
     slug: "",
@@ -66,6 +67,7 @@ function toWriteBody(
 }
 
 export default function AdminTechniquesPage() {
+    const tr = useAdminText();
     const [rawSearch, setRawSearch] = useState("");
     const search = useDeferredValue(rawSearch);
     const [selectedSkill, setSelectedSkill] = useState("");
@@ -211,7 +213,7 @@ export default function AdminTechniquesPage() {
     return (
         <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-                <h1 className="text-xl font-semibold text-ink">Techniques</h1>
+                <h1 className="text-xl font-semibold text-ink">{tr("Techniques")}</h1>
                 <div className="flex flex-wrap gap-2">
                     <input
                         ref={importInputRef}
@@ -224,39 +226,39 @@ export default function AdminTechniquesPage() {
                         onClick={() => downloadJson(TECHNIQUES_TEMPLATE, "techniques_template.json")}
                         className="px-4 py-2 text-sm border border-line text-ink-3 rounded-md hover:bg-bg-2 transition-colors"
                     >
-                        Download template
+                        {tr("Download template")}
                     </button>
                     <button
                         onClick={handleExport}
                         disabled={isExporting || techniques.length === 0}
                         className="px-4 py-2 text-sm border border-line text-ink-3 rounded-md hover:bg-bg-2 disabled:opacity-40 transition-colors"
                     >
-                        {isExporting ? "Exporting..." : "Export JSON"}
+                        {isExporting ? tr("Exporting...") : tr("Export JSON")}
                     </button>
                     <button
                         onClick={() => importInputRef.current?.click()}
                         disabled={importTechniques.isPending}
                         className="px-4 py-2 text-sm bg-bg-2 text-ink rounded-md hover:bg-surface-2 disabled:opacity-50 transition-colors"
                     >
-                        {importTechniques.isPending ? "Importing..." : "Import JSON"}
+                        {importTechniques.isPending ? tr("Importing...") : tr("Import JSON")}
                     </button>
                     <button
                         onClick={() => setShowCreateForm((v) => !v)}
                         className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 transition-colors"
                     >
-                        {showCreateForm ? "Cancel" : "+ New technique"}
+                        {showCreateForm ? tr("Cancel") : tr("+ New technique")}
                     </button>
                 </div>
             </div>
 
             {importError && (
                 <div className="bg-bad-soft text-bad rounded-lg px-4 py-3 mb-4 text-sm">
-                    Import failed: {importError}
+                    {tr("Import failed:")} {importError}
                 </div>
             )}
             {importResult && (
                 <div className="bg-accent-soft text-accent-ink rounded-lg px-4 py-3 mb-4 text-sm">
-                    Import finished — created {importResult.createdCount}, updated {importResult.updatedCount}, failed {importResult.failedCount}
+                    {tr("Import finished — created")} {importResult.createdCount}{tr(", updated")} {importResult.updatedCount}{tr(", failed")} {importResult.failedCount}
                     {importResult.errors.length > 0 && (
                         <ul className="mt-2 list-disc list-inside text-xs">
                             {importResult.errors.map((err) => (
@@ -269,14 +271,14 @@ export default function AdminTechniquesPage() {
 
             {showCreateForm && (
                 <div className="bg-surface rounded-2xl border border-line p-5 mb-6 space-y-4">
-                    <h2 className="text-sm font-semibold text-ink">Create technique</h2>
+                    <h2 className="text-sm font-semibold text-ink">{tr("Create technique")}</h2>
                     <TechniqueFormFields form={createForm} onChange={setCreateForm} skillOptions={skillOptions} />
                     <button
                         onClick={handleCreate}
                         disabled={createTechnique.isPending || !createForm.slug || !createForm.name}
                         className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                     >
-                        {createTechnique.isPending ? "Saving..." : "Create"}
+                        {createTechnique.isPending ? tr("Saving...") : tr("Create")}
                     </button>
                 </div>
             )}
@@ -284,7 +286,7 @@ export default function AdminTechniquesPage() {
             <div className="flex flex-wrap gap-3 mb-5">
                 <input
                     type="search"
-                    placeholder="Search name, summary or body..."
+                    placeholder={tr("Search name, summary or body...")}
                     value={rawSearch}
                     onChange={(e) => setRawSearch(e.target.value)}
                     className="border border-line rounded-md px-3 py-1.5 text-sm w-72 focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -294,7 +296,7 @@ export default function AdminTechniquesPage() {
                     onChange={(e) => setSelectedSkill(e.target.value)}
                     className="border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                 >
-                    <option value="">All skills</option>
+                    <option value="">{tr("All skills")}</option>
                     {skillOptions.map((option) => (
                         <option key={option.value} value={option.iconicName}>
                             {option.label}
@@ -311,17 +313,17 @@ export default function AdminTechniquesPage() {
                             checked={allVisibleSelected}
                             onChange={toggleSelectAllVisible}
                         />
-                        Select all visible ({techniques.length})
+                        {tr("Select all visible (")}{techniques.length})
                     </label>
                     {selectedVisible.length > 0 && (
                         <div className="flex flex-wrap items-center gap-2 bg-bg-2 rounded-md px-3 py-1.5">
-                            <span className="text-ink-3">{selectedVisible.length} selected</span>
+                            <span className="text-ink-3">{selectedVisible.length} {tr("selected")}</span>
                             <select
                                 value={bulkSkillId}
                                 onChange={(e) => setBulkSkillId(e.target.value)}
                                 className="border border-line rounded-md px-2 py-1 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                             >
-                                <option value="">Choose a skill…</option>
+                                <option value="">{tr("Choose a skill…")}</option>
                                 {skillOptions.map((option) => (
                                     <option key={option.value} value={option.value}>
                                         {option.label}
@@ -334,14 +336,14 @@ export default function AdminTechniquesPage() {
                                 className="px-3 py-1.5 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                             >
                                 {bulkAssignSkill.isPending
-                                    ? "Assigning..."
-                                    : `Assign primary skill to ${selectedVisible.length}`}
+                                    ? tr("Assigning...")
+                                    : tr("Assign primary skill to {0}", selectedVisible.length)}
                             </button>
                             <button
                                 onClick={() => setSelectedIds(new Set())}
                                 className="text-sm text-ink-3 hover:text-ink transition-colors"
                             >
-                                Clear
+                                {tr("Clear")}
                             </button>
                         </div>
                     )}
@@ -349,17 +351,15 @@ export default function AdminTechniquesPage() {
             )}
 
             {isLoading ? (
-                <p className="text-sm text-ink-3">Loading...</p>
+                <p className="text-sm text-ink-3">{tr("Loading...")}</p>
             ) : isError ? (
-                <ErrorState onRetry={() => refetch()} />
+                <AdminErrorState onRetry={() => refetch()} />
             ) : techniques.length === 0 ? (
                 <p className="text-sm text-ink-3">
                     {selectedSkill
-                        ? `No techniques are linked to "${
-                              skillOptions.find((option) => option.iconicName === selectedSkill)?.label ??
-                              selectedSkill
-                          }" yet.`
-                        : "No techniques found."}
+                        ? tr("No techniques are linked to \"{0}\" yet.", skillOptions.find((option) => option.iconicName === selectedSkill)?.label ??
+                              selectedSkill)
+                        : tr("No techniques found.")}
                 </p>
             ) : (
                 <div className="space-y-4">
@@ -374,13 +374,13 @@ export default function AdminTechniquesPage() {
                                             disabled={updateTechnique.isPending}
                                             className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                                         >
-                                            {updateTechnique.isPending ? "Saving..." : "Save"}
+                                            {updateTechnique.isPending ? tr("Saving...") : tr("Save")}
                                         </button>
                                         <button
                                             onClick={() => setEditingId(null)}
                                             className="px-4 py-2 text-sm text-ink-3 hover:text-ink transition-colors"
                                         >
-                                            Cancel
+                                            {tr("Cancel")}
                                         </button>
                                     </div>
                                 </div>
@@ -393,7 +393,7 @@ export default function AdminTechniquesPage() {
                                                 checked={selectedIds.has(technique.id)}
                                                 onChange={() => toggleSelected(technique.id)}
                                                 className="mt-1.5"
-                                                aria-label={`Select ${technique.name}`}
+                                                aria-label={tr("Select {0}", technique.name)}
                                             />
                                             <div>
                                                 <h3 className="font-medium text-ink">
@@ -410,15 +410,15 @@ export default function AdminTechniquesPage() {
                                                             {tag}
                                                         </span>
                                                     ))}
-                                                    <span className="text-xs text-ink-3">order: {technique.sortOrder}</span>
+                                                    <span className="text-xs text-ink-3">{tr("order:")} {technique.sortOrder}</span>
                                                     {technique.dialog ? (
-                                                        <span className="text-xs bg-indigo-soft text-indigo-ink rounded px-2 py-0.5">dialog</span>
+                                                        <span className="text-xs bg-indigo-soft text-indigo-ink rounded px-2 py-0.5">{tr("dialog")}</span>
                                                     ) : null}
                                                     {technique.case ? (
-                                                        <span className="text-xs bg-indigo-soft text-indigo-ink rounded px-2 py-0.5">case</span>
+                                                        <span className="text-xs bg-indigo-soft text-indigo-ink rounded px-2 py-0.5">{tr("case")}</span>
                                                     ) : null}
                                                     {technique.coach && (
-                                                        <span className="text-xs bg-indigo-soft text-indigo-ink rounded px-2 py-0.5">coach</span>
+                                                        <span className="text-xs bg-indigo-soft text-indigo-ink rounded px-2 py-0.5">{tr("coach")}</span>
                                                     )}
                                                 </div>
                                             </div>
@@ -428,7 +428,7 @@ export default function AdminTechniquesPage() {
                                                 onClick={() => startEdit(technique)}
                                                 className="text-sm text-ink-3 hover:text-ink transition-colors"
                                             >
-                                                Edit
+                                                {tr("Edit")}
                                             </button>
                                             {confirmDeleteId === technique.id ? (
                                                 <>
@@ -439,13 +439,13 @@ export default function AdminTechniquesPage() {
                                                         }}
                                                         className="text-sm text-bad hover:underline"
                                                     >
-                                                        Confirm
+                                                        {tr("Confirm")}
                                                     </button>
                                                     <button
                                                         onClick={() => setConfirmDeleteId(null)}
                                                         className="text-sm text-ink-3 hover:underline"
                                                     >
-                                                        Cancel
+                                                        {tr("Cancel")}
                                                     </button>
                                                 </>
                                             ) : (
@@ -453,7 +453,7 @@ export default function AdminTechniquesPage() {
                                                     onClick={() => setConfirmDeleteId(technique.id)}
                                                     className="text-sm text-ink-3 hover:text-bad transition-colors"
                                                 >
-                                                    Delete
+                                                    {tr("Delete")}
                                                 </button>
                                             )}
                                         </div>
@@ -488,6 +488,7 @@ function TechniqueSkillQuickEditor({
     technique: AdminTechnique;
     skillOptions: SkillOption[];
 }) {
+    const tr = useAdminText();
     const updateTechnique = useUpdateTechnique(technique.id);
     const hasSkill = Boolean(technique.primarySkillId);
 
@@ -498,7 +499,7 @@ function TechniqueSkillQuickEditor({
                     hasSkill ? "bg-bg-2 text-ink-3" : "bg-bad-soft text-bad"
                 }`}
             >
-                {hasSkill ? technique.primarySkillTitle : "No skill"}
+                {hasSkill ? technique.primarySkillTitle : tr("No skill")}
             </span>
             <select
                 value={technique.primarySkillId ?? ""}
@@ -506,10 +507,10 @@ function TechniqueSkillQuickEditor({
                     updateTechnique.mutate(toWriteBody(technique, { primarySkillId: e.target.value || null }))
                 }
                 disabled={updateTechnique.isPending}
-                aria-label={`Primary skill for ${technique.name}`}
+                aria-label={tr("Primary skill for {0}", technique.name)}
                 className="text-xs border border-line rounded-md px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-indigo/30 disabled:opacity-50"
             >
-                <option value="">— none —</option>
+                <option value="">{tr("— none —")}</option>
                 {skillOptions.map((option) => (
                     <option key={option.value} value={option.value}>
                         {option.label}
@@ -529,46 +530,47 @@ function TechniqueFormFields({
     onChange: (updated: AdminTechniqueWriteBody) => void;
     skillOptions: SkillOption[];
 }) {
+    const tr = useAdminText();
     const [dialogText, setDialogText] = useState(form.dialog ? JSON.stringify(form.dialog, null, 2) : "");
-    const [dialogError, setDialogError] = useState<string | null>(null);
+    const [dialogError, setDialogError] = useState(false);
     const [caseText, setCaseText] = useState(form.case ? JSON.stringify(form.case, null, 2) : "");
-    const [caseError, setCaseError] = useState<string | null>(null);
+    const [caseError, setCaseError] = useState(false);
     const [tagsText, setTagsText] = useState(form.tags.join(", "));
     const [coachEnabled, setCoachEnabled] = useState(!!form.coach);
     const [challengesText, setChallengesText] = useState(
         form.coach?.challenges ? JSON.stringify(form.coach.challenges, null, 2) : ""
     );
-    const [challengesError, setChallengesError] = useState<string | null>(null);
+    const [challengesError, setChallengesError] = useState(false);
 
     function updateDialog(text: string) {
         setDialogText(text);
         if (!text.trim()) {
-            setDialogError(null);
+            setDialogError(false);
             onChange({ ...form, dialog: null });
             return;
         }
         try {
             const parsed = JSON.parse(text);
-            setDialogError(null);
+            setDialogError(false);
             onChange({ ...form, dialog: parsed });
-        } catch (err) {
-            setDialogError((err as Error).message);
+        } catch {
+            setDialogError(true);
         }
     }
 
     function updateCase(text: string) {
         setCaseText(text);
         if (!text.trim()) {
-            setCaseError(null);
+            setCaseError(false);
             onChange({ ...form, case: null });
             return;
         }
         try {
             const parsed = JSON.parse(text);
-            setCaseError(null);
+            setCaseError(false);
             onChange({ ...form, case: parsed });
-        } catch (err) {
-            setCaseError((err as Error).message);
+        } catch {
+            setCaseError(true);
         }
     }
 
@@ -601,16 +603,16 @@ function TechniqueFormFields({
     function updateChallenges(text: string) {
         setChallengesText(text);
         if (!text.trim()) {
-            setChallengesError(null);
+            setChallengesError(false);
             updateCoach({ challenges: null });
             return;
         }
         try {
             const parsed = JSON.parse(text);
-            setChallengesError(null);
+            setChallengesError(false);
             updateCoach({ challenges: parsed });
-        } catch (err) {
-            setChallengesError((err as Error).message);
+        } catch {
+            setChallengesError(true);
         }
     }
 
@@ -618,7 +620,7 @@ function TechniqueFormFields({
         <>
             <div className="flex flex-wrap gap-3">
                 <label className="block flex-1 min-w-[140px]">
-                    <span className="text-xs text-ink-3">Slug *</span>
+                    <span className="text-xs text-ink-3">{tr("Slug *")}</span>
                     <input
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         value={form.slug}
@@ -626,7 +628,7 @@ function TechniqueFormFields({
                     />
                 </label>
                 <label className="block flex-1 min-w-[140px]">
-                    <span className="text-xs text-ink-3">Name *</span>
+                    <span className="text-xs text-ink-3">{tr("Name *")}</span>
                     <input
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         value={form.name}
@@ -636,7 +638,7 @@ function TechniqueFormFields({
             </div>
 
             <label className="block">
-                <span className="text-xs text-ink-3">Summary</span>
+                <span className="text-xs text-ink-3">{tr("Summary")}</span>
                 <input
                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                     value={form.summary}
@@ -646,13 +648,13 @@ function TechniqueFormFields({
 
             <div className="flex flex-wrap gap-3">
                 <label className="block flex-1 min-w-[160px]">
-                    <span className="text-xs text-ink-3">Primary skill</span>
+                    <span className="text-xs text-ink-3">{tr("Primary skill")}</span>
                     <select
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         value={form.primarySkillId ?? ""}
                         onChange={(e) => onChange({ ...form, primarySkillId: e.target.value || null })}
                     >
-                        <option value="">— none —</option>
+                        <option value="">{tr("— none —")}</option>
                         {skillOptions.map((option) => (
                             <option key={option.value} value={option.value}>
                                 {option.label}
@@ -661,7 +663,7 @@ function TechniqueFormFields({
                     </select>
                 </label>
                 <label className="block w-40">
-                    <span className="text-xs text-ink-3">Difficulty</span>
+                    <span className="text-xs text-ink-3">{tr("Difficulty")}</span>
                     <select
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         value={form.difficulty}
@@ -669,13 +671,13 @@ function TechniqueFormFields({
                     >
                         {DIFFICULTY_OPTIONS.map((option) => (
                             <option key={option.value} value={option.value}>
-                                {option.label}
+                                {tr(option.label)}
                             </option>
                         ))}
                     </select>
                 </label>
                 <label className="block w-28">
-                    <span className="text-xs text-ink-3">Sort order</span>
+                    <span className="text-xs text-ink-3">{tr("Sort order")}</span>
                     <input
                         type="number"
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -686,17 +688,17 @@ function TechniqueFormFields({
             </div>
 
             <label className="block">
-                <span className="text-xs text-ink-3">Tags (comma-separated)</span>
+                <span className="text-xs text-ink-3">{tr("Tags (comma-separated)")}</span>
                 <input
                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                    placeholder="discovery, objection-handling"
+                    placeholder={tr("discovery, objection-handling")}
                     value={tagsText}
                     onChange={(e) => updateTags(e.target.value)}
                 />
             </label>
 
             <label className="block">
-                <span className="text-xs text-ink-3">Body (Markdown)</span>
+                <span className="text-xs text-ink-3">{tr("Body (Markdown)")}</span>
                 <textarea
                     rows={6}
                     className="mt-1 w-full border border-line rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -707,7 +709,7 @@ function TechniqueFormFields({
 
             <label className="block">
                 <span className="text-xs text-ink-3">
-                    Dialog JSON (optional) — array of turns with {"{ orderIndex, side, text, annotations }"}
+                    {tr("Dialog JSON (optional) — array of turns with")} {"{ orderIndex, side, text, annotations }"}
                 </span>
                 <textarea
                     rows={6}
@@ -715,12 +717,12 @@ function TechniqueFormFields({
                     value={dialogText}
                     onChange={(e) => updateDialog(e.target.value)}
                 />
-                {dialogError && <span className="text-xs text-bad">{dialogError}</span>}
+                {dialogError && <span className="text-xs text-bad">{tr("Invalid JSON. Check the quotes, commas and brackets.")}</span>}
             </label>
 
             <label className="block">
                 <span className="text-xs text-ink-3">
-                    Case JSON (optional) — object with {"{ title, body, metrics? }"}
+                    {tr("Case JSON (optional) — object with")} {"{ title, body, metrics? }"}
                 </span>
                 <textarea
                     rows={5}
@@ -728,7 +730,7 @@ function TechniqueFormFields({
                     value={caseText}
                     onChange={(e) => updateCase(e.target.value)}
                 />
-                {caseError && <span className="text-xs text-bad">{caseError}</span>}
+                {caseError && <span className="text-xs text-bad">{tr("Invalid JSON. Check the quotes, commas and brackets.")}</span>}
             </label>
 
             <div className="border border-line rounded-xl p-4 space-y-3">
@@ -738,13 +740,13 @@ function TechniqueFormFields({
                         checked={coachEnabled}
                         onChange={(e) => toggleCoach(e.target.checked)}
                     />
-                    Attach coach
+                    {tr("Attach coach")}
                 </label>
                 {coachEnabled && form.coach && (
                     <>
                         <div className="flex flex-wrap gap-3">
                             <label className="block flex-1 min-w-[120px]">
-                                <span className="text-xs text-ink-3">Avatar seed</span>
+                                <span className="text-xs text-ink-3">{tr("Avatar seed")}</span>
                                 <input
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                     value={form.coach.avatarSeed}
@@ -752,7 +754,7 @@ function TechniqueFormFields({
                                 />
                             </label>
                             <label className="block flex-1 min-w-[120px]">
-                                <span className="text-xs text-ink-3">Name</span>
+                                <span className="text-xs text-ink-3">{tr("Name")}</span>
                                 <input
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                     value={form.coach.name}
@@ -760,7 +762,7 @@ function TechniqueFormFields({
                                 />
                             </label>
                             <label className="block flex-1 min-w-[120px]">
-                                <span className="text-xs text-ink-3">Role</span>
+                                <span className="text-xs text-ink-3">{tr("Role")}</span>
                                 <input
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                     value={form.coach.role}
@@ -769,7 +771,7 @@ function TechniqueFormFields({
                             </label>
                         </div>
                         <label className="block">
-                            <span className="text-xs text-ink-3">Quote</span>
+                            <span className="text-xs text-ink-3">{tr("Quote")}</span>
                             <input
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 value={form.coach.quote}
@@ -778,7 +780,7 @@ function TechniqueFormFields({
                         </label>
                         <label className="block">
                             <span className="text-xs text-ink-3">
-                                Challenges JSON — array of {"{ label, kind?, targetSlug? }"}
+                                {tr("Challenges JSON — array of")} {"{ label, kind?, targetSlug? }"}
                             </span>
                             <textarea
                                 rows={4}
@@ -786,7 +788,7 @@ function TechniqueFormFields({
                                 value={challengesText}
                                 onChange={(e) => updateChallenges(e.target.value)}
                             />
-                            {challengesError && <span className="text-xs text-bad">{challengesError}</span>}
+                            {challengesError && <span className="text-xs text-bad">{tr("Invalid JSON. Check the quotes, commas and brackets.")}</span>}
                         </label>
                     </>
                 )}

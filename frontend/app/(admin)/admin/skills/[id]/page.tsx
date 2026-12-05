@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import Link from "next/link";
 import { use } from "react";
@@ -11,15 +12,15 @@ import {
     useDeleteTopic,
     type AdminSkill,
 } from "@/features/admin/hooks/use-admin";
-import { getStageMeta } from "@/features/skills/constants/skill-stages";
 import { useSkillStages } from "@/features/skills/hooks/use-skill-tree";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 export default function AdminSkillDetailPage({
     params,
 }: {
     params: Promise<{ id: string }>;
 }) {
+    const tr = useAdminText();
     const { id } = use(params);
 
     // R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing must not
@@ -79,15 +80,15 @@ export default function AdminSkillDetailPage({
     }
 
     if (skillsLoading) {
-        return <p className="text-sm text-ink-3">Loading skill...</p>;
+        return <p className="text-sm text-ink-3">{tr("Loading skill...")}</p>;
     }
 
     if (skillsError) {
-        return <ErrorState onRetry={() => refetchSkills()} />;
+        return <AdminErrorState onRetry={() => refetchSkills()} />;
     }
 
     if (!skill) {
-        return <p className="text-sm text-ink-3">Skill not found.</p>;
+        return <p className="text-sm text-ink-3">{tr("Skill not found.")}</p>;
     }
 
     return (
@@ -97,7 +98,7 @@ export default function AdminSkillDetailPage({
                     href="/admin/skills"
                     className="text-xs text-ink-3 hover:text-ink transition-colors"
                 >
-                    ← All skills
+                    {tr("← All skills")}
                 </Link>
             </div>
 
@@ -110,7 +111,7 @@ export default function AdminSkillDetailPage({
                             onClick={startEdit}
                             className="text-sm text-ink-3 hover:text-ink transition-colors"
                         >
-                            Edit
+                            {tr("Edit")}
                         </button>
                     )}
                 </div>
@@ -119,7 +120,7 @@ export default function AdminSkillDetailPage({
                     <div>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <label className="block">
-                                <span className="text-xs text-ink-3">Iconic Name (English ID)</span>
+                                <span className="text-xs text-ink-3">{tr("Iconic Name (English ID)")}</span>
                                 <input
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                     value={form.iconicName}
@@ -127,7 +128,7 @@ export default function AdminSkillDetailPage({
                                 />
                             </label>
                             <label className="block">
-                                <span className="text-xs text-ink-3">Title</span>
+                                <span className="text-xs text-ink-3">{tr("Title")}</span>
                                 <input
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                     value={form.title}
@@ -135,7 +136,7 @@ export default function AdminSkillDetailPage({
                                 />
                             </label>
                             <label className="block">
-                                <span className="text-xs text-ink-3">Order in tree</span>
+                                <span className="text-xs text-ink-3">{tr("Order in tree")}</span>
                                 <input
                                     type="number"
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -146,14 +147,14 @@ export default function AdminSkillDetailPage({
                                 />
                             </label>
                             <label className="block">
-                                <span className="text-xs text-ink-3">Stage</span>
+                                <span className="text-xs text-ink-3">{tr("Stage")}</span>
                                 <select
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30 bg-surface"
                                     value={form.stage}
                                     onChange={(e) => setForm({ ...form, stage: e.target.value })}
                                 >
                                     {!stages.some((s) => s.key === form.stage) && (
-                                        <option value={form.stage}>{`— не назначена (${form.stage}) —`}</option>
+                                        <option value={form.stage}>{tr("— Unassigned ({0}) —", form.stage)}</option>
                                     )}
                                     {stages.map((s) => (
                                         <option key={s.key} value={s.key}>
@@ -163,7 +164,7 @@ export default function AdminSkillDetailPage({
                                 </select>
                             </label>
                             <label className="block md:col-span-2">
-                                <span className="text-xs text-ink-3">Description</span>
+                                <span className="text-xs text-ink-3">{tr("Description")}</span>
                                 <textarea
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                     rows={2}
@@ -178,32 +179,32 @@ export default function AdminSkillDetailPage({
                                 disabled={updateSkill.isPending}
                                 className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                             >
-                                {updateSkill.isPending ? "Saving..." : "Save"}
+                                {updateSkill.isPending ? tr("Saving...") : tr("Save")}
                             </button>
                             <button
                                 onClick={() => setEditMode(false)}
                                 className="px-4 py-2 text-sm text-ink-3 hover:text-ink transition-colors"
                             >
-                                Cancel
+                                {tr("Cancel")}
                             </button>
                         </div>
                     </div>
                 ) : (
                     <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                         <div>
-                            <dt className="text-xs text-ink-3">Iconic Name</dt>
+                            <dt className="text-xs text-ink-3">{tr("Iconic Name")}</dt>
                             <dd className="text-ink font-mono text-xs">{skill.iconicName}</dd>
                         </div>
                         <div>
-                            <dt className="text-xs text-ink-3">Order</dt>
+                            <dt className="text-xs text-ink-3">{tr("Order")}</dt>
                             <dd className="text-ink">{skill.orderInTree}</dd>
                         </div>
                         <div>
-                            <dt className="text-xs text-ink-3">Stage</dt>
-                            <dd className="text-ink">{getStageMeta(skill.stage, stages).label}</dd>
+                            <dt className="text-xs text-ink-3">{tr("Stage")}</dt>
+                            <dd className="text-ink">{stages.find(stage => stage.key === skill.stage)?.label ?? tr("Other")}</dd>
                         </div>
                         <div className="sm:col-span-2">
-                            <dt className="text-xs text-ink-3">Description</dt>
+                            <dt className="text-xs text-ink-3">{tr("Description")}</dt>
                             <dd className="text-ink">{skill.description || "—"}</dd>
                         </div>
                     </dl>
@@ -212,19 +213,19 @@ export default function AdminSkillDetailPage({
 
             {/* Topics */}
             <div className="flex flex-wrap gap-3 items-center justify-between mb-4">
-                <h2 className="text-base font-semibold text-ink">Topics</h2>
+                <h2 className="text-base font-semibold text-ink">{tr("Topics")}</h2>
                 <div className="flex items-center gap-3">
                     <Link
                         href={`/admin/skills/${id}/reference`}
                         className="text-sm text-ink-3 hover:text-ink transition-colors"
                     >
-                        Reference materials →
+                        {tr("Reference materials →")}
                     </Link>
                     <button
                         onClick={() => setShowTopicForm((v) => !v)}
                         className="px-3 py-1.5 text-sm bg-ink text-bg rounded-md hover:opacity-90 transition-colors"
                     >
-                        {showTopicForm ? "Cancel" : "+ New topic"}
+                        {showTopicForm ? tr("Cancel") : tr("+ New topic")}
                     </button>
                 </div>
             </div>
@@ -233,18 +234,18 @@ export default function AdminSkillDetailPage({
                 <div className="bg-surface rounded-2xl p-5 mb-4">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <label className="block">
-                            <span className="text-xs text-ink-3">Iconic Name (English ID)</span>
+                            <span className="text-xs text-ink-3">{tr("Iconic Name (English ID)")}</span>
                             <input
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 value={topicForm.iconicName}
                                 onChange={(e) =>
                                     setTopicForm({ ...topicForm, iconicName: e.target.value })
                                 }
-                                placeholder="e.g. introduction-to-sales"
+                                placeholder={tr("e.g. introduction-to-sales")}
                             />
                         </label>
                         <label className="block">
-                            <span className="text-xs text-ink-3">Title</span>
+                            <span className="text-xs text-ink-3">{tr("Title")}</span>
                             <input
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 value={topicForm.title}
@@ -254,7 +255,7 @@ export default function AdminSkillDetailPage({
                             />
                         </label>
                         <label className="block">
-                            <span className="text-xs text-ink-3">Order in skill</span>
+                            <span className="text-xs text-ink-3">{tr("Order in skill")}</span>
                             <input
                                 type="number"
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -273,30 +274,30 @@ export default function AdminSkillDetailPage({
                         disabled={createTopic.isPending || !topicForm.iconicName || !topicForm.title}
                         className="mt-4 px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                     >
-                        {createTopic.isPending ? "Saving..." : "Create topic"}
+                        {createTopic.isPending ? tr("Saving...") : tr("Create topic")}
                     </button>
                 </div>
             )}
 
             {topicsLoading ? (
-                <p className="text-sm text-ink-3">Loading...</p>
+                <p className="text-sm text-ink-3">{tr("Loading...")}</p>
             ) : topicsError ? (
-                <ErrorState onRetry={() => refetchTopics()} />
+                <AdminErrorState onRetry={() => refetchTopics()} />
             ) : topics.length === 0 ? (
-                <p className="text-sm text-ink-3">No topics yet.</p>
+                <p className="text-sm text-ink-3">{tr("No topics yet.")}</p>
             ) : (
                 <div className="overflow-x-auto -mx-4 px-4">
                 <table className="w-full text-sm border-collapse min-w-[400px]">
                     <thead>
                         <tr className="border-b border-line">
                             <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Iconic Name
+                                {tr("Iconic Name")}
                             </th>
                             <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Title
+                                {tr("Title")}
                             </th>
                             <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                Order
+                                {tr("Order")}
                             </th>
                             <th className="py-2 px-3" />
                         </tr>
@@ -331,13 +332,13 @@ export default function AdminSkillDetailPage({
                                                 }}
                                                 className="text-xs text-bad hover:underline"
                                             >
-                                                Confirm
+                                                {tr("Confirm")}
                                             </button>
                                             <button
                                                 onClick={() => setConfirmDeleteTopicId(null)}
                                                 className="text-xs text-ink-3 hover:underline"
                                             >
-                                                Cancel
+                                                {tr("Cancel")}
                                             </button>
                                         </span>
                                     ) : (
@@ -345,7 +346,7 @@ export default function AdminSkillDetailPage({
                                             onClick={() => setConfirmDeleteTopicId(topic.id)}
                                             className="text-xs text-ink-3 hover:text-bad transition-colors"
                                         >
-                                            Delete
+                                            {tr("Delete")}
                                         </button>
                                     )}
                                 </td>

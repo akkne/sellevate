@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
@@ -14,12 +16,13 @@ import {
 } from "@/features/admin/hooks/use-admin";
 import { ImportPanel } from "@/features/admin/components/import-panel";
 import { downloadJson, todayStamp } from "@/features/admin/lib/download-json";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 type SortKey = "topicTitle" | "title" | "orderInTopic";
 type SortDir = "asc" | "desc";
 
 export default function LessonsPage() {
+    const tr = useAdminText();
     // R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing must not
     // discard an already-rendered list.
     const { data: lessons = [], isLoading, isLoadingError: isError, refetch } = useAdminAllLessons();
@@ -145,21 +148,21 @@ export default function LessonsPage() {
         <div className="max-w-7xl">
             <div className="flex items-center justify-between mb-6">
                 <div>
-                    <h1 className="text-xl font-semibold text-ink">Lessons</h1>
-                    <p className="text-sm text-ink-3 mt-0.5">{lessons.length} total</p>
+                    <h1 className="text-xl font-semibold text-ink">{tr("Lessons")}</h1>
+                    <p className="text-sm text-ink-3 mt-0.5">{lessons.length} {tr("total")}</p>
                 </div>
                 <button
                     onClick={handleExport}
                     disabled={isExporting || lessons.length === 0}
                     className="px-4 py-2 text-sm border border-line text-ink-3 rounded-md hover:bg-bg-2 disabled:opacity-40 transition-colors"
                 >
-                    {isExporting ? "Exporting..." : "Export JSON"}
+                    {isExporting ? tr("Exporting...") : tr("Export JSON")}
                 </button>
             </div>
 
             <ImportPanel
-                title="Import Lessons"
-                description='JSON array: [{ topicIconicName, title, orderInTopic, exercises[] }]. Download template for the full exercise schema.'
+                title={tr("Import Lessons")}
+                description={tr("JSON array: [{ topicIconicName, title, orderInTopic, exercises[] }]. Download template for the full exercise schema.")}
                 getTemplate={fetchLessonsExport}
                 templateFilename="lessons_template.json"
                 onImport={async ({ text }) => {
@@ -175,35 +178,35 @@ export default function LessonsPage() {
 
             <div className="bg-surface rounded-2xl p-4 mb-4 flex flex-wrap gap-3 items-end">
                 <div className="w-full sm:w-auto">
-                    <label className="block text-xs text-ink-3 mb-1">Search</label>
+                    <label className="block text-xs text-ink-3 mb-1">{tr("Search")}</label>
                     <input
                         className="border-line rounded px-3 py-1.5 text-sm w-full sm:w-52 focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                        placeholder="Title or topic…"
+                        placeholder={tr("Title or topic…")}
                         value={search}
                         onChange={e => setSearch(e.target.value)}
                     />
                 </div>
                 <div>
-                    <label className="block text-xs text-ink-3 mb-1">Skill</label>
+                    <label className="block text-xs text-ink-3 mb-1">{tr("Skill")}</label>
                     <select
                         className="border-line rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         value={filterSkillId}
                         onChange={e => { setFilterSkillId(e.target.value); setFilterTopicId(""); }}
                     >
-                        <option value="">All skills</option>
+                        <option value="">{tr("All skills")}</option>
                         {skills.map(s => (
                             <option key={s.id} value={s.id}>{s.title}</option>
                         ))}
                     </select>
                 </div>
                 <div>
-                    <label className="block text-xs text-ink-3 mb-1">Topic</label>
+                    <label className="block text-xs text-ink-3 mb-1">{tr("Topic")}</label>
                     <select
                         className="border-line rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         value={filterTopicId}
                         onChange={e => setFilterTopicId(e.target.value)}
                     >
-                        <option value="">All topics</option>
+                        <option value="">{tr("All topics")}</option>
                         {filteredTopicsBySkill.map(t => (
                             <option key={t.id} value={t.id}>{t.title}</option>
                         ))}
@@ -214,18 +217,18 @@ export default function LessonsPage() {
                         onClick={() => { setFilterTopicId(""); setFilterSkillId(""); setSearch(""); }}
                         className="text-xs text-ink-3 hover:text-ink transition-colors pb-1.5"
                     >
-                        Clear filters
+                        {tr("Clear filters")}
                     </button>
                 )}
-                <span className="text-xs text-ink-3 ml-auto pb-1.5">{filtered.length} shown</span>
+                <span className="text-xs text-ink-3 ml-auto pb-1.5">{filtered.length} {tr("shown")}</span>
             </div>
 
             {isLoading ? (
-                <p className="text-sm text-ink-3 py-8 text-center">Loading…</p>
+                <p className="text-sm text-ink-3 py-8 text-center">{tr("Loading…")}</p>
             ) : isError ? (
-                <ErrorState onRetry={() => refetch()} />
+                <AdminErrorState onRetry={() => refetch()} />
             ) : filtered.length === 0 ? (
-                <p className="text-sm text-ink-3 py-8 text-center">No lessons found.</p>
+                <p className="text-sm text-ink-3 py-8 text-center">{tr("No lessons found.")}</p>
             ) : (
                 <div className="space-y-6">
                     {groupedByTopic.map(([topicId, group]) => (
@@ -235,7 +238,7 @@ export default function LessonsPage() {
                                     {group.topicTitle}
                                 </span>
                                 <span className="text-xs text-ink-3">
-                                    {group.lessons.length} lesson{group.lessons.length !== 1 ? 's' : ''}
+                                    {tr("Lessons: {0}", group.lessons.length)}
                                 </span>
                             </h3>
                             <div className="bg-surface rounded-2xl overflow-hidden">
@@ -247,15 +250,15 @@ export default function LessonsPage() {
                                                 className="text-left py-2.5 px-4 text-xs font-medium text-ink-3 cursor-pointer hover:text-ink select-none"
                                                 onClick={() => toggleSort("title")}
                                             >
-                                                Title<SortIcon col="title" />
+                                                {tr("Title")}<SortIcon col="title" />
                                             </th>
                                             <th
                                                 className="text-left py-2.5 px-4 text-xs font-medium text-ink-3 cursor-pointer hover:text-ink select-none w-24"
                                                 onClick={() => toggleSort("orderInTopic")}
                                             >
-                                                Order<SortIcon col="orderInTopic" />
+                                                {tr("Order")}<SortIcon col="orderInTopic" />
                                             </th>
-                                            <th className="py-2.5 px-4 text-xs font-medium text-ink-3 text-right w-48">Actions</th>
+                                            <th className="py-2.5 px-4 text-xs font-medium text-ink-3 text-right w-48">{tr("Actions")}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -280,19 +283,19 @@ export default function LessonsPage() {
                                                         </td>
                                                         <td className="py-2 px-4 text-right">
                                                             <div className="flex items-center justify-end gap-2">
-                                                                {editError && <span className="text-xs text-bad">{editError}</span>}
+                                                                {editError && <span className="text-xs text-bad">{formatAdminError(editError)}</span>}
                                                                 <button
                                                                     onClick={handleUpdate}
                                                                     disabled={updateLesson.isPending}
                                                                     className="text-xs px-3 py-1 bg-ink text-bg rounded hover:opacity-90 disabled:opacity-40 transition-colors"
                                                                 >
-                                                                    {updateLesson.isPending ? "Saving…" : "Save"}
+                                                                    {updateLesson.isPending ? tr("Saving…") : tr("Save")}
                                                                 </button>
                                                                 <button
                                                                     onClick={() => setEditState(null)}
                                                                     className="text-xs text-ink-3 hover:text-ink transition-colors"
                                                                 >
-                                                                    Cancel
+                                                                    {tr("Cancel")}
                                                                 </button>
                                                             </div>
                                                         </td>
@@ -314,19 +317,19 @@ export default function LessonsPage() {
                                                                     href={`/admin/lessons/${lesson.id}/exercises`}
                                                                     className="text-xs text-ink-3 hover:text-ink transition-colors"
                                                                 >
-                                                                    Exercises →
+                                                                    {tr("Exercises →")}
                                                                 </Link>
                                                                 <button
                                                                     onClick={() => startEdit(lesson)}
                                                                     className="text-xs text-ink-3 hover:text-ink transition-colors"
                                                                 >
-                                                                    Edit
+                                                                    {tr("Edit")}
                                                                 </button>
                                                                 <button
                                                                     onClick={() => setDeleteConfirm(lesson)}
                                                                     className="text-xs text-bad hover:text-bad transition-colors"
                                                                 >
-                                                                    Delete
+                                                                    {tr("Delete")}
                                                                 </button>
                                                             </div>
                                                         </td>
@@ -346,26 +349,26 @@ export default function LessonsPage() {
             {deleteConfirm && (
                 <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50">
                     <div className="bg-surface rounded-2xl p-6 w-96 shadow-lg">
-                        <h3 className="text-sm font-semibold text-ink mb-2">Delete lesson?</h3>
+                        <h3 className="text-sm font-semibold text-ink mb-2">{tr("Delete lesson?")}</h3>
                         <p className="text-sm text-ink-3 mb-1">
                             <span className="font-medium text-ink">{deleteConfirm.title}</span>
                         </p>
                         <p className="text-xs text-ink-3 mb-5">
-                            Topic: {deleteConfirm.topicTitle}. All exercises in this lesson will also be deleted.
+                            {tr("Topic:")} {deleteConfirm.topicTitle}{tr(". All exercises in this lesson will also be deleted.")}
                         </p>
                         <div className="flex gap-3 justify-end">
                             <button
                                 onClick={() => setDeleteConfirm(null)}
                                 className="px-4 py-2 text-sm border border-line rounded-md text-ink-3 hover:bg-bg-2 transition-colors"
                             >
-                                Cancel
+                                {tr("Cancel")}
                             </button>
                             <button
                                 onClick={handleDelete}
                                 disabled={deleteLesson.isPending}
                                 className="px-4 py-2 text-sm bg-bad text-white rounded-md hover:bg-bad/90 disabled:opacity-40 transition-colors"
                             >
-                                {deleteLesson.isPending ? "Deleting…" : "Delete"}
+                                {deleteLesson.isPending ? tr("Deleting…") : tr("Delete")}
                             </button>
                         </div>
                     </div>

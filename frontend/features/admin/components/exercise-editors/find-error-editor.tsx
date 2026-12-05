@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { SpotMistakeContent, DialogueLine, inputCls, labelCls, textareaCls } from "./types";
 
 interface Props {
@@ -8,6 +9,7 @@ interface Props {
 }
 
 export function FindErrorEditor({ content, onChange }: Props) {
+    const tr = useAdminText();
     function setMistake(index: number) {
         const dialogue = content.dialogue.map((line, i) => ({ ...line, is_mistake: i === index }));
         onChange({ ...content, dialogue });
@@ -43,9 +45,9 @@ export function FindErrorEditor({ content, onChange }: Props) {
         <div className="space-y-3">
             <div>
                 <div className="flex items-center justify-between mb-1">
-                    <span className={labelCls}>Dialogue — radio marks the single mistaken line</span>
+                    <span className={labelCls}>{tr("Dialogue — radio marks the single mistaken line")}</span>
                     <button type="button" onClick={addLine} className="text-xs text-ink-3 hover:text-ink">
-                        + Add line
+                        {tr("+ Add line")}
                     </button>
                 </div>
                 {content.dialogue.map((line: DialogueLine, i: number) => (
@@ -60,21 +62,21 @@ export function FindErrorEditor({ content, onChange }: Props) {
                             checked={line.is_mistake}
                             onChange={() => setMistake(i)}
                             className="shrink-0 mt-2"
-                            title="Mark as the mistake"
+                            title={tr("Mark as the mistake")}
                         />
                         <select
                             className="mt-1 border border-line rounded-md px-2 py-1.5 text-xs bg-surface focus:outline-none focus:ring-1 focus:ring-indigo/30 shrink-0"
                             value={line.speaker}
                             onChange={(e) => updateSpeaker(i, e.target.value)}
                         >
-                            <option value="seller">seller</option>
-                            <option value="client">client</option>
+                            <option value="seller">{tr("seller")}</option>
+                            <option value="client">{tr("client")}</option>
                         </select>
                         <input
                             className={`${inputCls} flex-1`}
                             value={line.text}
                             onChange={(e) => updateText(i, e.target.value)}
-                            placeholder="Line text…"
+                            placeholder={tr("Line text…")}
                         />
                         {content.dialogue.length > 2 && (
                             <button type="button" onClick={() => removeLine(i)} className="text-xs text-bad mt-2 shrink-0">
@@ -83,11 +85,11 @@ export function FindErrorEditor({ content, onChange }: Props) {
                         )}
                     </div>
                 ))}
-                <p className="text-[10px] text-ink-3 mt-1">Exactly one line must be the mistake.</p>
+                <p className="text-[10px] text-ink-3 mt-1">{tr("Exactly one line must be the mistake.")}</p>
             </div>
 
             <label className="block">
-                <span className={labelCls}>Explanation (shown after answer)</span>
+                <span className={labelCls}>{tr("Explanation (shown after answer)")}</span>
                 <textarea
                     rows={2}
                     className={textareaCls}
@@ -97,13 +99,13 @@ export function FindErrorEditor({ content, onChange }: Props) {
             </label>
 
             <label className="block">
-                <span className={labelCls}>Per-exercise AI prompt (optional addendum)</span>
+                <span className={labelCls}>{tr("Per-exercise AI prompt (optional addendum)")}</span>
                 <textarea
                     rows={2}
                     className={textareaCls}
                     value={content.ai_prompt ?? ""}
                     onChange={(e) => onChange({ ...content, ai_prompt: e.target.value })}
-                    placeholder="Extra instructions appended to the global type prompt for AI grading…"
+                    placeholder={tr("Extra instructions appended to the global type prompt for AI grading…")}
                 />
             </label>
         </div>

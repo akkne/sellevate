@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import Link from "next/link";
 import { use } from "react";
@@ -11,7 +12,7 @@ import {
     type AdminReferenceMaterial,
     type CreateReferenceMaterialBody,
 } from "@/features/admin/hooks/use-admin";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 export default function AdminReferencePageWrapper({
     params,
@@ -23,6 +24,7 @@ export default function AdminReferencePageWrapper({
 }
 
 function AdminReferencePage({ skillId }: { skillId: string }) {
+    const tr = useAdminText();
     // R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing must not
     // discard an already-rendered list.
     const { data: materials = [], isLoading, isLoadingError: isError, refetch } = useAdminReference(skillId);
@@ -68,17 +70,17 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                     href={`/admin/skills/${skillId}`}
                     className="text-xs text-ink-3 hover:text-ink transition-colors"
                 >
-                    ← Back to skill
+                    {tr("← Back to skill")}
                 </Link>
             </div>
 
             <div className="flex items-center justify-between mb-6">
-                <h1 className="text-xl font-semibold text-ink">Reference materials</h1>
+                <h1 className="text-xl font-semibold text-ink">{tr("Reference materials")}</h1>
                 <button
                     onClick={() => setShowForm((v) => !v)}
                     className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 transition-colors"
                 >
-                    {showForm ? "Cancel" : "+ New material"}
+                    {showForm ? tr("Cancel") : tr("+ New material")}
                 </button>
             </div>
 
@@ -86,7 +88,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                 <div className="bg-surface rounded-2xl border border-line p-5 mb-6">
                     <div className="space-y-4">
                         <label className="block">
-                            <span className="text-xs text-ink-3">Title</span>
+                            <span className="text-xs text-ink-3">{tr("Title")}</span>
                             <input
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 value={form.title}
@@ -95,25 +97,25 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                         </label>
                         <div className="flex gap-3">
                             <label className="block flex-1">
-                                <span className="text-xs text-ink-3">Category</span>
+                                <span className="text-xs text-ink-3">{tr("Category")}</span>
                                 <input
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                                    placeholder="e.g. objections"
+                                    placeholder={tr("e.g. objections")}
                                     value={form.category ?? ""}
                                     onChange={(e) => setForm({ ...form, category: e.target.value || null })}
                                 />
                             </label>
                             <label className="block flex-1">
-                                <span className="text-xs text-ink-3">Tags (comma-separated)</span>
+                                <span className="text-xs text-ink-3">{tr("Tags (comma-separated)")}</span>
                                 <input
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                                    placeholder="e.g. rapport,discovery"
+                                    placeholder={tr("e.g. rapport,discovery")}
                                     value={form.tags ?? ""}
                                     onChange={(e) => setForm({ ...form, tags: e.target.value || null })}
                                 />
                             </label>
                             <label className="block w-28">
-                                <span className="text-xs text-ink-3">Sort order</span>
+                                <span className="text-xs text-ink-3">{tr("Sort order")}</span>
                                 <input
                                     type="number"
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -125,7 +127,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                             </label>
                         </div>
                         <label className="block">
-                            <span className="text-xs text-ink-3">Content (Markdown)</span>
+                            <span className="text-xs text-ink-3">{tr("Content (Markdown)")}</span>
                             <textarea
                                 rows={12}
                                 className="mt-1 w-full border border-line rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -141,17 +143,17 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                         disabled={createMaterial.isPending || !form.title}
                         className="mt-4 px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                     >
-                        {createMaterial.isPending ? "Saving..." : "Create"}
+                        {createMaterial.isPending ? tr("Saving...") : tr("Create")}
                     </button>
                 </div>
             )}
 
             {isLoading ? (
-                <p className="text-sm text-ink-3">Loading...</p>
+                <p className="text-sm text-ink-3">{tr("Loading...")}</p>
             ) : isError ? (
-                <ErrorState onRetry={() => refetch()} />
+                <AdminErrorState onRetry={() => refetch()} />
             ) : materials.length === 0 ? (
-                <p className="text-sm text-ink-3">No reference materials yet.</p>
+                <p className="text-sm text-ink-3">{tr("No reference materials yet.")}</p>
             ) : (
                 <div className="space-y-4">
                     {materials.map((m) => (
@@ -162,7 +164,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                             {editId === m.id ? (
                                 <div className="space-y-4">
                                     <label className="block">
-                                        <span className="text-xs text-ink-3">Title</span>
+                                        <span className="text-xs text-ink-3">{tr("Title")}</span>
                                         <input
                                             className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                             value={editForm.title}
@@ -173,7 +175,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                                     </label>
                                     <div className="flex gap-3">
                                         <label className="block flex-1">
-                                            <span className="text-xs text-ink-3">Category</span>
+                                            <span className="text-xs text-ink-3">{tr("Category")}</span>
                                             <input
                                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                                 value={editForm.category ?? ""}
@@ -181,7 +183,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                                             />
                                         </label>
                                         <label className="block flex-1">
-                                            <span className="text-xs text-ink-3">Tags (comma-separated)</span>
+                                            <span className="text-xs text-ink-3">{tr("Tags (comma-separated)")}</span>
                                             <input
                                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                                 value={editForm.tags ?? ""}
@@ -189,7 +191,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                                             />
                                         </label>
                                         <label className="block w-28">
-                                            <span className="text-xs text-ink-3">Sort order</span>
+                                            <span className="text-xs text-ink-3">{tr("Sort order")}</span>
                                             <input
                                                 type="number"
                                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -205,7 +207,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                                     </div>
                                     <label className="block">
                                         <span className="text-xs text-ink-3">
-                                            Content (Markdown)
+                                            {tr("Content (Markdown)")}
                                         </span>
                                         <textarea
                                             rows={12}
@@ -225,13 +227,13 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                                             disabled={updateMaterial.isPending}
                                             className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                                         >
-                                            {updateMaterial.isPending ? "Saving..." : "Save"}
+                                            {updateMaterial.isPending ? tr("Saving...") : tr("Save")}
                                         </button>
                                         <button
                                             onClick={() => setEditId(null)}
                                             className="px-4 py-2 text-sm text-ink-3 hover:text-ink transition-colors"
                                         >
-                                            Cancel
+                                            {tr("Cancel")}
                                         </button>
                                     </div>
                                 </div>
@@ -243,7 +245,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                                                 {m.title}
                                             </h3>
                                             <span className="text-xs text-ink-3">
-                                                order: {m.sortOrder}
+                                                {tr("order:")} {m.sortOrder}
                                             </span>
                                         </div>
                                         <div className="flex gap-3">
@@ -251,7 +253,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                                                 onClick={() => startEdit(m)}
                                                 className="text-sm text-ink-3 hover:text-ink transition-colors"
                                             >
-                                                Edit
+                                                {tr("Edit")}
                                             </button>
                                             {confirmDeleteId === m.id ? (
                                                 <>
@@ -262,13 +264,13 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                                                         }}
                                                         className="text-sm text-bad hover:underline"
                                                     >
-                                                        Confirm
+                                                        {tr("Confirm")}
                                                     </button>
                                                     <button
                                                         onClick={() => setConfirmDeleteId(null)}
                                                         className="text-sm text-ink-3 hover:underline"
                                                     >
-                                                        Cancel
+                                                        {tr("Cancel")}
                                                     </button>
                                                 </>
                                             ) : (
@@ -276,7 +278,7 @@ function AdminReferencePage({ skillId }: { skillId: string }) {
                                                     onClick={() => setConfirmDeleteId(m.id)}
                                                     className="text-sm text-ink-3 hover:text-bad transition-colors"
                                                 >
-                                                    Delete
+                                                    {tr("Delete")}
                                                 </button>
                                             )}
                                         </div>

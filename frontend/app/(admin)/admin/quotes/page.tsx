@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useMemo, useState } from "react";
 import {
     useAdminDailyQuotes,
@@ -8,14 +10,7 @@ import {
     useDeleteDailyQuote,
     type AdminDailyQuote,
 } from "@/features/admin/hooks/use-admin";
-import { ErrorState } from "@/shared/components/error-state";
-
-const MONTH_NAMES = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-];
-
-const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 function toIsoDate(year: number, month: number, day: number): string {
     return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
@@ -50,7 +45,13 @@ function buildCalendarCells(year: number, month: number): CalendarCell[] {
 }
 
 export default function AdminQuotesPage() {
+    const tr = useAdminText();
     const now = new Date();
+    const weekdays = useMemo(() => {
+        const formatter = new Intl.DateTimeFormat(tr.locale, { weekday: "short" });
+        // January 1, 2024 was a Monday, the first column of the quote calendar.
+        return Array.from({ length: 7 }, (_, index) => formatter.format(new Date(2024, 0, index + 1)));
+    }, [tr.locale]);
     const [viewYear, setViewYear] = useState(now.getFullYear());
     const [viewMonth, setViewMonth] = useState(now.getMonth());
 
@@ -123,18 +124,20 @@ export default function AdminQuotesPage() {
     return (
         <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-                <h1 className="text-xl font-semibold text-ink">Daily Quotes</h1>
+                <h1 className="text-xl font-semibold text-ink">{tr("Daily Quotes")}</h1>
                 <div className="flex items-center gap-3">
                     <button
+                        aria-label={tr("Previous month")}
                         onClick={() => shiftMonth(-1)}
                         className="px-3 py-1.5 text-sm bg-bg-2 text-ink rounded-md hover:bg-surface-2 transition-colors"
                     >
                         ←
                     </button>
                     <span className="text-sm font-medium text-ink w-36 text-center">
-                        {MONTH_NAMES[viewMonth]} {viewYear}
+                        {new Intl.DateTimeFormat(tr.locale, { month: "long", year: "numeric" }).format(new Date(viewYear, viewMonth, 1))}
                     </span>
                     <button
+                        aria-label={tr("Next month")}
                         onClick={() => shiftMonth(1)}
                         className="px-3 py-1.5 text-sm bg-bg-2 text-ink rounded-md hover:bg-surface-2 transition-colors"
                     >
@@ -147,15 +150,15 @@ export default function AdminQuotesPage() {
                 {/* Calendar */}
                 <div className="bg-surface rounded-2xl border border-line p-5 flex-1 min-w-0 w-full">
                     {isError && (
-                        <ErrorState
+                        <AdminErrorState
                             compact
-                            title="Couldn't load this month's quotes"
-                            message="The calendar below may be missing quotes that already exist. Retry before adding a day that looks empty."
+                            title={tr("Couldn't load this month's quotes")}
+                            message={tr("The calendar below may be missing quotes that already exist. Retry before adding a day that looks empty.")}
                             onRetry={() => refetch()}
                         />
                     )}
                     <div className="grid grid-cols-7 gap-1 mb-1">
-                        {WEEKDAY_NAMES.map((weekday) => (
+                        {weekdays.map((weekday) => (
                             <div key={weekday} className="text-center text-xs text-ink-3 py-1">
                                 {weekday}
                             </div>
@@ -194,7 +197,7 @@ export default function AdminQuotesPage() {
                             );
                         })}
                     </div>
-                    {isLoading && <p className="text-sm text-ink-3 mt-3">Loading...</p>}
+                    {isLoading && <p className="text-sm text-ink-3 mt-3">{tr("Loading...")}</p>}
                 </div>
 
                 {/* Editor */}
@@ -202,30 +205,30 @@ export default function AdminQuotesPage() {
                     {selectedDate ? (
                         <div className="space-y-4">
                             <h2 className="text-sm font-semibold text-ink">
-                                {selectedQuote ? "Edit quote" : "New quote"} · {selectedDate}
+                                {selectedQuote ? tr("Edit quote") : tr("New quote")} · {selectedDate}
                             </h2>
                             {errorMessage && (
                                 <div className="bg-bad-soft text-bad rounded-lg px-3 py-2 text-sm">
-                                    {errorMessage}
+                                    {formatAdminError(errorMessage)}
                                 </div>
                             )}
                             <label className="block">
-                                <span className="text-xs text-ink-3">Text</span>
+                                <span className="text-xs text-ink-3">{tr("Text")}</span>
                                 <textarea
                                     rows={5}
                                     className="mt-1 w-full border border-line rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30 resize-y"
                                     value={formText}
                                     onChange={(e) => setFormText(e.target.value)}
-                                    placeholder="Quote of the day..."
+                                    placeholder={tr("Quote of the day...")}
                                 />
                             </label>
                             <label className="block">
-                                <span className="text-xs text-ink-3">Author</span>
+                                <span className="text-xs text-ink-3">{tr("Author")}</span>
                                 <input
                                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                     value={formAuthor}
                                     onChange={(e) => setFormAuthor(e.target.value)}
-                                    placeholder="Skeptic Sergey"
+                                    placeholder={tr("Skeptic Sergey")}
                                 />
                             </label>
                             <div className="flex gap-3">
@@ -234,7 +237,7 @@ export default function AdminQuotesPage() {
                                     disabled={isSaving || !formText.trim()}
                                     className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                                 >
-                                    {isSaving ? "Saving..." : selectedQuote ? "Save" : "Create"}
+                                    {isSaving ? tr("Saving...") : selectedQuote ? tr("Save") : tr("Create")}
                                 </button>
                                 {selectedQuote && (
                                     <button
@@ -242,14 +245,14 @@ export default function AdminQuotesPage() {
                                         disabled={deleteQuote.isPending}
                                         className="px-4 py-2 text-sm bg-bad-soft text-bad rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                                     >
-                                        {deleteQuote.isPending ? "Deleting..." : "Delete"}
+                                        {deleteQuote.isPending ? tr("Deleting...") : tr("Delete")}
                                     </button>
                                 )}
                             </div>
                         </div>
                     ) : (
                         <p className="text-sm text-ink-3">
-                            Select a day in the calendar to add or edit its quote.
+                            {tr("Select a day in the calendar to add or edit its quote.")}
                         </p>
                     )}
                 </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminLanguage } from "../hooks/use-admin-language";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/shared/stores/auth-store";
@@ -12,6 +13,18 @@ import {
     type ImpersonationSession,
 } from "@/features/admin/lib/impersonation-session";
 
+const messages = {
+    ru: {
+        viewing: (name: string) => `Вы смотрите приложение как «${name}»`,
+        expired: (name: string) => `Сеанс просмотра «${name}» истёк`,
+        back: "Вернуться в платформу",
+    },
+    en: {
+        viewing: (name: string) => `Viewing the application as “${name}”`,
+        expired: (name: string) => `The viewing session for “${name}” has expired`,
+        back: "Back to platform",
+    },
+};
 const EXPIRY_POLL_INTERVAL_MILLISECONDS = 10_000;
 
 /**
@@ -20,6 +33,8 @@ const EXPIRY_POLL_INTERVAL_MILLISECONDS = 10_000;
  * rather than only on the admin panel the impersonation started from.
  */
 export function ImpersonationBanner() {
+    const language = useAdminLanguage();
+    const copy = messages[language];
     const router = useRouter();
     const { setAccessToken } = useAuthStore();
 
@@ -62,16 +77,15 @@ export function ImpersonationBanner() {
 
     return (
         <div
+            lang={language}
             role="status"
             className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 bg-olive-soft text-olive text-sm"
         >
             <span>
-                {hasExpired
-                    ? `Сеанс просмотра «${session.organizationName}» истёк`
-                    : `Вы смотрите приложение как «${session.organizationName}»`}
+                {hasExpired ? copy.expired(session.organizationName) : copy.viewing(session.organizationName)}
             </span>
             <button type="button" onClick={returnToPlatform} className="underline font-medium">
-                Вернуться в платформу
+                {copy.back}
             </button>
         </div>
     );

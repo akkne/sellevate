@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState, useDeferredValue } from "react";
 import {
     useAdminReferenceAll,
@@ -11,7 +12,7 @@ import {
     type AdminReferenceMaterial,
     type CreateReferenceMaterialBody,
 } from "@/features/admin/hooks/use-admin";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 const EMPTY_FORM: CreateReferenceMaterialBody = {
     title: "",
@@ -22,6 +23,7 @@ const EMPTY_FORM: CreateReferenceMaterialBody = {
 };
 
 export default function AdminReferenceAllPage() {
+    const tr = useAdminText();
     const [selectedSkillId, setSelectedSkillId] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("");
     const [rawSearch, setRawSearch] = useState("");
@@ -77,26 +79,26 @@ export default function AdminReferenceAllPage() {
     return (
         <div>
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-                <h1 className="text-xl font-semibold text-ink">Reference Materials</h1>
+                <h1 className="text-xl font-semibold text-ink">{tr("Reference Materials")}</h1>
                 <button
                     onClick={() => setShowCreateForm((v) => !v)}
                     className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 transition-colors"
                 >
-                    {showCreateForm ? "Cancel" : "+ New material"}
+                    {showCreateForm ? tr("Cancel") : tr("+ New material")}
                 </button>
             </div>
 
             {showCreateForm && (
                 <div className="bg-surface rounded-2xl border border-line p-5 mb-6 space-y-4">
-                    <h2 className="text-sm font-semibold text-ink">Create material</h2>
+                    <h2 className="text-sm font-semibold text-ink">{tr("Create material")}</h2>
                     <label className="block">
-                        <span className="text-xs text-ink-3">Skill *</span>
+                        <span className="text-xs text-ink-3">{tr("Skill *")}</span>
                         <select
                             className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                             value={createSkillId}
                             onChange={(e) => setCreateSkillId(e.target.value)}
                         >
-                            <option value="">— select skill —</option>
+                            <option value="">{tr("— select skill —")}</option>
                             {skills.map((s) => (
                                 <option key={s.id} value={s.id}>{s.title}</option>
                             ))}
@@ -108,7 +110,7 @@ export default function AdminReferenceAllPage() {
                         disabled={createMaterial.isPending || !createSkillId || !createForm.title}
                         className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                     >
-                        {createMaterial.isPending ? "Saving..." : "Create"}
+                        {createMaterial.isPending ? tr("Saving...") : tr("Create")}
                     </button>
                 </div>
             )}
@@ -117,7 +119,7 @@ export default function AdminReferenceAllPage() {
             <div className="flex flex-wrap gap-3 mb-5">
                 <input
                     type="search"
-                    placeholder="Search title or content..."
+                    placeholder={tr("Search title or content...")}
                     value={rawSearch}
                     onChange={(e) => setRawSearch(e.target.value)}
                     className="border border-line rounded-md px-3 py-1.5 text-sm w-56 focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -127,7 +129,7 @@ export default function AdminReferenceAllPage() {
                     onChange={(e) => setSelectedSkillId(e.target.value)}
                     className="border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                 >
-                    <option value="">All skills</option>
+                    <option value="">{tr("All skills")}</option>
                     {skills.map((s) => (
                         <option key={s.id} value={s.id}>{s.title}</option>
                     ))}
@@ -137,7 +139,7 @@ export default function AdminReferenceAllPage() {
                     onChange={(e) => setSelectedCategory(e.target.value)}
                     className="border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                 >
-                    <option value="">All categories</option>
+                    <option value="">{tr("All categories")}</option>
                     {categories.map((c) => (
                         <option key={c} value={c}>{c}</option>
                     ))}
@@ -145,11 +147,11 @@ export default function AdminReferenceAllPage() {
             </div>
 
             {isLoading ? (
-                <p className="text-sm text-ink-3">Loading...</p>
+                <p className="text-sm text-ink-3">{tr("Loading...")}</p>
             ) : isError ? (
-                <ErrorState onRetry={() => refetch()} />
+                <AdminErrorState onRetry={() => refetch()} />
             ) : materials.length === 0 ? (
-                <p className="text-sm text-ink-3">No reference materials found.</p>
+                <p className="text-sm text-ink-3">{tr("No reference materials found.")}</p>
             ) : (
                 <div className="space-y-4">
                     {materials.map((material) => (
@@ -163,13 +165,13 @@ export default function AdminReferenceAllPage() {
                                             disabled={updateMaterial.isPending}
                                             className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                                         >
-                                            {updateMaterial.isPending ? "Saving..." : "Save"}
+                                            {updateMaterial.isPending ? tr("Saving...") : tr("Save")}
                                         </button>
                                         <button
                                             onClick={() => setEditingId(null)}
                                             className="px-4 py-2 text-sm text-ink-3 hover:text-ink transition-colors"
                                         >
-                                            Cancel
+                                            {tr("Cancel")}
                                         </button>
                                     </div>
                                 </div>
@@ -192,7 +194,7 @@ export default function AdminReferenceAllPage() {
                                                         {tag}
                                                     </span>
                                                 ))}
-                                                <span className="text-xs text-ink-3">order: {material.sortOrder}</span>
+                                                <span className="text-xs text-ink-3">{tr("order:")} {material.sortOrder}</span>
                                             </div>
                                         </div>
                                         <div className="flex gap-3 shrink-0 ml-4">
@@ -200,7 +202,7 @@ export default function AdminReferenceAllPage() {
                                                 onClick={() => startEdit(material)}
                                                 className="text-sm text-ink-3 hover:text-ink transition-colors"
                                             >
-                                                Edit
+                                                {tr("Edit")}
                                             </button>
                                             {confirmDeleteId === material.id ? (
                                                 <>
@@ -211,13 +213,13 @@ export default function AdminReferenceAllPage() {
                                                         }}
                                                         className="text-sm text-bad hover:underline"
                                                     >
-                                                        Confirm
+                                                        {tr("Confirm")}
                                                     </button>
                                                     <button
                                                         onClick={() => setConfirmDeleteId(null)}
                                                         className="text-sm text-ink-3 hover:underline"
                                                     >
-                                                        Cancel
+                                                        {tr("Cancel")}
                                                     </button>
                                                 </>
                                             ) : (
@@ -225,7 +227,7 @@ export default function AdminReferenceAllPage() {
                                                     onClick={() => setConfirmDeleteId(material.id)}
                                                     className="text-sm text-ink-3 hover:text-bad transition-colors"
                                                 >
-                                                    Delete
+                                                    {tr("Delete")}
                                                 </button>
                                             )}
                                         </div>
@@ -250,10 +252,11 @@ function ReferenceFormFields({
     form: CreateReferenceMaterialBody;
     onChange: (updated: CreateReferenceMaterialBody) => void;
 }) {
+    const tr = useAdminText();
     return (
         <>
             <label className="block">
-                <span className="text-xs text-ink-3">Title *</span>
+                <span className="text-xs text-ink-3">{tr("Title *")}</span>
                 <input
                     className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                     value={form.title}
@@ -262,25 +265,25 @@ function ReferenceFormFields({
             </label>
             <div className="flex flex-wrap gap-3">
                 <label className="block flex-1 min-w-[140px]">
-                    <span className="text-xs text-ink-3">Category</span>
+                    <span className="text-xs text-ink-3">{tr("Category")}</span>
                     <input
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                        placeholder="e.g. objections"
+                        placeholder={tr("e.g. objections")}
                         value={form.category ?? ""}
                         onChange={(e) => onChange({ ...form, category: e.target.value || null })}
                     />
                 </label>
                 <label className="block flex-1 min-w-[140px]">
-                    <span className="text-xs text-ink-3">Tags (comma-separated)</span>
+                    <span className="text-xs text-ink-3">{tr("Tags (comma-separated)")}</span>
                     <input
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                        placeholder="e.g. rapport,discovery"
+                        placeholder={tr("e.g. rapport,discovery")}
                         value={form.tags ?? ""}
                         onChange={(e) => onChange({ ...form, tags: e.target.value || null })}
                     />
                 </label>
                 <label className="block w-24">
-                    <span className="text-xs text-ink-3">Sort order</span>
+                    <span className="text-xs text-ink-3">{tr("Sort order")}</span>
                     <input
                         type="number"
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -290,7 +293,7 @@ function ReferenceFormFields({
                 </label>
             </div>
             <label className="block">
-                <span className="text-xs text-ink-3">Content (Markdown)</span>
+                <span className="text-xs text-ink-3">{tr("Content (Markdown)")}</span>
                 <textarea
                     rows={10}
                     className="mt-1 w-full border border-line rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-indigo/30"

@@ -1,5 +1,7 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import {
@@ -14,9 +16,10 @@ import {
 } from "@/features/admin/hooks/use-admin";
 import { ImportPanel } from "@/features/admin/components/import-panel";
 import { downloadJson, todayStamp } from "@/features/admin/lib/download-json";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 export default function AdminTopicsPage() {
+    const tr = useAdminText();
     const { data: skills = [] } = useAdminSkills();
     // R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing must not
     // discard an already-rendered list.
@@ -133,27 +136,27 @@ export default function AdminTopicsPage() {
     return (
         <div>
             <div className="flex flex-wrap gap-3 items-center justify-between mb-6">
-                <h1 className="text-xl font-semibold text-ink">Topics</h1>
+                <h1 className="text-xl font-semibold text-ink">{tr("Topics")}</h1>
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={handleExport}
                         disabled={isExporting || topics.length === 0}
                         className="px-4 py-2 text-sm border border-line text-ink-3 rounded-md hover:bg-bg-2 disabled:opacity-40 transition-colors"
                     >
-                        {isExporting ? "Exporting..." : "Export JSON"}
+                        {isExporting ? tr("Exporting...") : tr("Export JSON")}
                     </button>
                     <button
                         onClick={() => { setShowForm(v => !v); if (!showForm) resetForm(); }}
                         className="px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 transition-colors"
                     >
-                        {showForm ? "Cancel" : "+ New topic"}
+                        {showForm ? tr("Cancel") : tr("+ New topic")}
                     </button>
                 </div>
             </div>
 
             <ImportPanel
-                title="Import Topics"
-                description='JSON array: [{ skillIconicName, iconicName, title, orderInSkill }]'
+                title={tr("Import Topics")}
+                description={tr("JSON array: [{ skillIconicName, iconicName, title, orderInSkill }]")}
                 getTemplate={fetchTopicsExport}
                 templateFilename="topics_template.json"
                 onImport={async ({ text }) => {
@@ -170,32 +173,32 @@ export default function AdminTopicsPage() {
             {/* Create Form */}
             {showForm && (
                 <div className="bg-surface rounded-2xl p-5 mb-6">
-                    <h2 className="text-sm font-medium text-ink mb-4">New topic</h2>
+                    <h2 className="text-sm font-medium text-ink mb-4">{tr("New topic")}</h2>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                         <label className="block">
-                            <span className="text-xs text-ink-3">Skill</span>
+                            <span className="text-xs text-ink-3">{tr("Skill")}</span>
                             <select
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 value={formSkillIconicName}
                                 onChange={(e) => setFormSkillIconicName(e.target.value)}
                             >
-                                <option value="">Select skill...</option>
+                                <option value="">{tr("Select skill...")}</option>
                                 {skills.map(skill => (
                                     <option key={skill.id} value={skill.iconicName}>{skill.title} ({skill.iconicName})</option>
                                 ))}
                             </select>
                         </label>
                         <label className="block">
-                            <span className="text-xs text-ink-3">Iconic Name (English ID)</span>
+                            <span className="text-xs text-ink-3">{tr("Iconic Name (English ID)")}</span>
                             <input
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 value={formIconicName}
                                 onChange={(e) => setFormIconicName(e.target.value)}
-                                placeholder="e.g. introduction-to-sales"
+                                placeholder={tr("e.g. introduction-to-sales")}
                             />
                         </label>
                         <label className="block">
-                            <span className="text-xs text-ink-3">Title (Display Name)</span>
+                            <span className="text-xs text-ink-3">{tr("Title (Display Name)")}</span>
                             <input
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 value={formTitle}
@@ -203,7 +206,7 @@ export default function AdminTopicsPage() {
                             />
                         </label>
                         <label className="block">
-                            <span className="text-xs text-ink-3">Order in skill</span>
+                            <span className="text-xs text-ink-3">{tr("Order in skill")}</span>
                             <input
                                 type="number"
                                 className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
@@ -217,11 +220,11 @@ export default function AdminTopicsPage() {
                         disabled={createTopicForSkill.isPending || !formIconicName || !formTitle || !formSkillIconicName}
                         className="mt-4 px-4 py-2 text-sm bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-50 transition-colors"
                     >
-                        {createTopicForSkill.isPending ? "Saving..." : "Create"}
+                        {createTopicForSkill.isPending ? tr("Saving...") : tr("Create")}
                     </button>
                     {createTopicForSkill.isError && (
                         <p className="mt-2 text-xs text-bad">
-                            {(createTopicForSkill.error as Error).message}
+                            {formatAdminError((createTopicForSkill.error as Error).message)}
                         </p>
                     )}
                 </div>
@@ -230,23 +233,23 @@ export default function AdminTopicsPage() {
             {/* Filters */}
             <div className="flex flex-wrap gap-4 mb-4">
                 <label className="block flex-1 min-w-[160px] max-w-xs">
-                    <span className="text-xs text-ink-3">Filter by skill</span>
+                    <span className="text-xs text-ink-3">{tr("Filter by skill")}</span>
                     <select
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
                         value={filterSkillId}
                         onChange={(e) => setFilterSkillId(e.target.value)}
                     >
-                        <option value="">All skills</option>
+                        <option value="">{tr("All skills")}</option>
                         {skills.map(skill => (
                             <option key={skill.id} value={skill.id}>{skill.title}</option>
                         ))}
                     </select>
                 </label>
                 <label className="block flex-1 min-w-[160px] max-w-xs">
-                    <span className="text-xs text-ink-3">Search</span>
+                    <span className="text-xs text-ink-3">{tr("Search")}</span>
                     <input
                         className="mt-1 w-full border border-line rounded-md px-3 py-1.5 text-sm focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                        placeholder="Search topics..."
+                        placeholder={tr("Search topics...")}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                     />
@@ -255,11 +258,11 @@ export default function AdminTopicsPage() {
 
             {/* Topics List */}
             {isLoading ? (
-                <p className="text-sm text-ink-3">Loading...</p>
+                <p className="text-sm text-ink-3">{tr("Loading...")}</p>
             ) : isError ? (
-                <ErrorState onRetry={() => refetch()} />
+                <AdminErrorState onRetry={() => refetch()} />
             ) : filteredTopics.length === 0 ? (
-                <p className="text-sm text-ink-3">No topics found.</p>
+                <p className="text-sm text-ink-3">{tr("No topics found.")}</p>
             ) : (
                 <div className="space-y-6">
                     {groupedTopics.map(group => (
@@ -269,7 +272,7 @@ export default function AdminTopicsPage() {
                                     {group.skill.title}
                                 </span>
                                 <span className="text-xs text-ink-3">
-                                    {group.topics.length} topic{group.topics.length !== 1 ? 's' : ''}
+                                    {tr("Topics: {0}", group.topics.length)}
                                 </span>
                             </h3>
                             <div className="overflow-x-auto -mx-4 px-4">
@@ -277,13 +280,13 @@ export default function AdminTopicsPage() {
                                 <thead>
                                     <tr className="border-b border-line">
                                         <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                            Iconic Name
+                                            {tr("Iconic Name")}
                                         </th>
                                         <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium">
-                                            Title
+                                            {tr("Title")}
                                         </th>
                                         <th className="text-left py-2 px-3 text-xs text-ink-3 font-medium w-24">
-                                            Order
+                                            {tr("Order")}
                                         </th>
                                         <th className="py-2 px-3 w-40" />
                                     </tr>
@@ -325,13 +328,13 @@ export default function AdminTopicsPage() {
                                                                 disabled={updateTopic.isPending}
                                                                 className="text-xs text-indigo-ink hover:underline"
                                                             >
-                                                                {updateTopic.isPending ? "Saving..." : "Save"}
+                                                                {updateTopic.isPending ? tr("Saving...") : tr("Save")}
                                                             </button>
                                                             <button
                                                                 onClick={() => setEditingId(null)}
                                                                 className="text-xs text-ink-3 hover:underline"
                                                             >
-                                                                Cancel
+                                                                {tr("Cancel")}
                                                             </button>
                                                         </span>
                                                     </td>
@@ -359,13 +362,13 @@ export default function AdminTopicsPage() {
                                                                     onClick={() => handleDelete(topic.id)}
                                                                     className="text-xs text-bad hover:underline"
                                                                 >
-                                                                    Confirm
+                                                                    {tr("Confirm")}
                                                                 </button>
                                                                 <button
                                                                     onClick={() => setConfirmDeleteId(null)}
                                                                     className="text-xs text-ink-3 hover:underline"
                                                                 >
-                                                                    Cancel
+                                                                    {tr("Cancel")}
                                                                 </button>
                                                             </span>
                                                         ) : (
@@ -374,13 +377,13 @@ export default function AdminTopicsPage() {
                                                                     onClick={() => startEdit(topic)}
                                                                     className="text-xs text-ink-3 hover:text-ink transition-colors"
                                                                 >
-                                                                    Edit
+                                                                    {tr("Edit")}
                                                                 </button>
                                                                 <button
                                                                     onClick={() => setConfirmDeleteId(topic.id)}
                                                                     className="text-xs text-ink-3 hover:text-bad transition-colors"
                                                                 >
-                                                                    Delete
+                                                                    {tr("Delete")}
                                                                 </button>
                                                             </span>
                                                         )}

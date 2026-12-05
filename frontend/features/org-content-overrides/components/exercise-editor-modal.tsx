@@ -1,5 +1,7 @@
 "use client";
 
+import { EditorLanguageContext } from "@/features/admin/hooks/use-admin-language";
+import { getAdminText } from "@/features/admin/lib/admin-language";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Modal } from "@/shared/components/modal";
@@ -116,7 +118,7 @@ function OpenExerciseEditorModal({
     };
 
     const save = () => {
-        const errors = validateExerciseContent(type, content);
+        const errors = validateExerciseContent(type, content, getAdminText("ru"));
         setValidationErrors(errors);
         if (errors.length > 0) return;
 
@@ -164,7 +166,9 @@ function OpenExerciseEditorModal({
                     ))}
                 </Select>
 
-                {renderContentEditor(type, content, setContent)}
+                <EditorLanguageContext.Provider value="ru">
+                    {renderContentEditor(type, content, setContent)}
+                </EditorLanguageContext.Provider>
 
                 {validationErrors.length > 0 && (
                     <ul className="rounded-xl bg-bad-soft p-3 text-sm text-bad" role="alert">

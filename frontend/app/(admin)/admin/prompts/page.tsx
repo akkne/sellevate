@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import {
     useExerciseTypePrompts,
@@ -8,9 +9,10 @@ import {
     useUpdateExerciseTypeReward,
 } from "@/features/admin/hooks/use-admin";
 import { AI_EXERCISE_TYPES, TYPE_LABELS } from "@/features/admin/components/exercise-editors";
-import { ErrorState } from "@/shared/components/error-state";
+import { AdminErrorState } from "@/features/admin/components/admin-error-state";
 
 export default function AdminPromptsPage() {
+    const tr = useAdminText();
     // R-6 (Q-14): `isLoadingError`, not bare `isError` — a background refetch failing must not
     // discard the already-rendered editors below.
     const { data: prompts = [], isLoading, isLoadingError: isError, refetch } = useExerciseTypePrompts();
@@ -57,34 +59,33 @@ export default function AdminPromptsPage() {
     return (
         <div className="max-w-3xl">
             <div className="mb-6">
-                <h1 className="text-xl font-semibold text-ink">AI Prompts</h1>
+                <h1 className="text-xl font-semibold text-ink">{tr("AI Prompts")}</h1>
                 <p className="text-sm text-ink-3 mt-1">
-                    Each AI-evaluated exercise type has a <strong>global system prompt</strong> that is sent to the
-                    AI grader for every exercise of that type. If an exercise also has a per-exercise
+                    {tr("Each AI-evaluated exercise type has a")} <strong>{tr("global system prompt")}</strong> {tr("that is sent to the AI grader for every exercise of that type. If an exercise also has a per-exercise")}
                     <code className="mx-1 px-1 bg-bg-2 rounded text-xs font-mono">ai_prompt</code>
-                    field in its content, that text is appended as an addendum to the global prompt.
+                    {tr("field in its content, that text is appended as an addendum to the global prompt.")}
                 </p>
             </div>
 
             {(rewards.length > 0 || isRewardsError) && (
                 <div className="bg-surface border border-line rounded-2xl p-5 mb-8">
-                    <h2 className="text-sm font-semibold text-ink mb-1">Base XP per exercise type</h2>
+                    <h2 className="text-sm font-semibold text-ink mb-1">{tr("Base XP per exercise type")}</h2>
                     <p className="text-xs text-ink-3 mb-4">
-                        XP awarded when a user answers an exercise of this type correctly. Stored in the
-                        database — no hardcoded values.
+                        {tr("XP awarded when a user answers an exercise of this type correctly. Stored in the database — no hardcoded values.")}
                     </p>
                     {isRewardsError ? (
-                        <ErrorState compact onRetry={() => refetchRewards()} />
+                        <AdminErrorState compact onRetry={() => refetchRewards()} />
                     ) : (
                     <div className="space-y-2">
                         {rewards.map((reward) => {
                             const isSaving = updateReward.isPending && updateReward.variables?.exerciseType === reward.exerciseType;
+                            const typeLabel = TYPE_LABELS[reward.exerciseType as keyof typeof TYPE_LABELS];
                             const dirty = xpDrafts[reward.exerciseType] !== undefined
                                 && xpDrafts[reward.exerciseType] !== reward.baseXpReward;
                             return (
                                 <div key={reward.exerciseType} className="flex flex-wrap items-center gap-3">
                                     <span className="text-sm text-ink w-40">
-                                        {TYPE_LABELS[reward.exerciseType as keyof typeof TYPE_LABELS] ?? reward.exerciseType}
+                                        {typeLabel ? tr(typeLabel) : reward.exerciseType}
                                     </span>
                                     <span className="text-xs font-mono text-ink-3 w-32">{reward.exerciseType}</span>
                                     <input
@@ -101,7 +102,7 @@ export default function AdminPromptsPage() {
                                         disabled={isSaving || !dirty}
                                         className="px-3 py-1.5 text-xs bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-40 transition-colors"
                                     >
-                                        {isSaving ? "Saving…" : "Save"}
+                                        {isSaving ? tr("Saving…") : tr("Save")}
                                     </button>
                                 </div>
                             );
@@ -111,12 +112,12 @@ export default function AdminPromptsPage() {
                 </div>
             )}
 
-            {isLoading && <p className="text-sm text-ink-3">Loading...</p>}
+            {isLoading && <p className="text-sm text-ink-3">{tr("Loading...")}</p>}
 
             {isError && (
-                <ErrorState
-                    title="Couldn't load saved prompts"
-                    message="Saving now would overwrite the stored prompts with blank text. Retry the load first."
+                <AdminErrorState
+                    title={tr("Couldn't load saved prompts")}
+                    message={tr("Saving now would overwrite the stored prompts with blank text. Retry the load first.")}
                     onRetry={() => refetch()}
                 />
             )}
@@ -131,21 +132,21 @@ export default function AdminPromptsPage() {
                         <div key={type} className="bg-surface border border-line rounded-2xl p-5">
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                                 <div>
-                                    <span className="text-sm font-medium text-ink">{TYPE_LABELS[type]}</span>
+                                    <span className="text-sm font-medium text-ink">{tr(TYPE_LABELS[type])}</span>
                                     <span className="ml-2 text-xs font-mono text-ink-3 px-1.5 py-0.5 bg-bg-2 rounded">
                                         {type}
                                     </span>
                                 </div>
                                 <div className="flex items-center gap-3">
                                     {wasSaved && (
-                                        <span className="text-xs text-indigo-ink">Saved</span>
+                                        <span className="text-xs text-indigo-ink">{tr("Saved")}</span>
                                     )}
                                     <button
                                         onClick={() => handleSave(type)}
                                         disabled={isSaving}
                                         className="px-3 py-1.5 text-xs bg-ink text-bg rounded-md hover:opacity-90 disabled:opacity-40 transition-colors"
                                     >
-                                        {isSaving ? "Saving…" : "Save"}
+                                        {isSaving ? tr("Saving…") : tr("Save")}
                                     </button>
                                 </div>
                             </div>
@@ -155,11 +156,11 @@ export default function AdminPromptsPage() {
                                 className="w-full border border-line rounded-md px-3 py-2 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-indigo/30 bg-surface resize-y"
                                 value={getPromptText(type)}
                                 onChange={(e) => setDraft(type, e.target.value)}
-                                placeholder={`Global system prompt for all "${TYPE_LABELS[type]}" exercises…`}
+                                placeholder={tr("Global system prompt for all \"{0}\" exercises…", tr(TYPE_LABELS[type]))}
                             />
 
                             <p className="text-[10px] text-ink-3 mt-1">
-                                Per-exercise <code className="font-mono">ai_prompt</code> (set inside each exercise&apos;s content editor) is appended after this global prompt.
+                                {tr("Per-exercise")} <code className="font-mono">ai_prompt</code> {tr("(set inside each exercise's content editor) is appended after this global prompt.")}
                             </p>
                         </div>
                     );

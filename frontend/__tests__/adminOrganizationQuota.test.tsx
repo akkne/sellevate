@@ -1,3 +1,4 @@
+import { setAdminLanguage } from "@/features/admin/lib/admin-language-preference";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Suspense } from "react";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -104,6 +105,8 @@ const EMPTY_FORM: QuotaFormValues = {
     batchReservePercent: "",
     note: "",
 };
+
+beforeEach(() => setAdminLanguage("en"));
 
 describe("organization quota hooks", () => {
     beforeEach(() => {

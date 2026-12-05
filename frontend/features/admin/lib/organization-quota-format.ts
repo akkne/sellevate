@@ -1,3 +1,5 @@
+import type { AdminMessage } from "./admin-messages";
+import { getAdminText } from "@/features/admin/lib/admin-language";
 import type {
     OrganizationQuotaState,
     OrganizationQuotaWriteModel,
@@ -6,12 +8,7 @@ import type {
 /**
  * Formatting and validation for the platform panel's quota editor (`/admin/organizations/[id]/quota`).
  *
- * English on purpose: this is the platform panel, which docs/design-system.md and
- * docs/product/team.md §1.4 keep in English while `/org/*` is Russian. The *rules* are the
- * ones slice 9 already settled in `features/org-usage/lib/format-usage.ts` — an unpriced model reports
- * "no price" and never `0`, `hasUnpricedModels` is authoritative for the total, and a limit of `0`
- * draws no bar — restated here in this panel's own dialect rather than imported, because importing
- * would drag the organization panel's Russian labels onto an English screen.
+ * Missing model prices keep the total unavailable. A zero limit leaves the corresponding window uncapped.
  */
 
 /** `AiQuotaScales.MaximumBatchReservePercent`. ai-service clamps silently to this; the form refuses instead. */
@@ -36,7 +33,7 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
 
 /** `1027245` → `"1,027,245"`. */
 export function formatWholeNumber(value: number): string {
-    return Math.round(value).toLocaleString("en-US");
+    return Math.round(value).toLocaleString(getAdminText().locale);
 }
 
 function resolveCurrencySymbol(currencyCode: string): string {
@@ -45,7 +42,7 @@ function resolveCurrencySymbol(currencyCode: string): string {
 
 /** `543.6789` + `"RUB"` → `"543.68 ₽"`. */
 export function formatCurrencyAmount(amount: number, currencyCode: string): string {
-    const formattedAmount = amount.toLocaleString("en-US", {
+    const formattedAmount = amount.toLocaleString(getAdminText().locale, {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
     });
@@ -57,7 +54,7 @@ export function formatCurrencyAmount(amount: number, currencyCode: string): stri
  * removed from the backend, which the screen in front of it must not put back.
  */
 export function formatModelCost(estimatedCost: number | null, currencyCode: string): string {
-    return estimatedCost === null ? NO_PRICE_LABEL : formatCurrencyAmount(estimatedCost, currencyCode);
+    return estimatedCost === null ? getAdminText()(NO_PRICE_LABEL) : formatCurrencyAmount(estimatedCost, currencyCode);
 }
 
 /**
@@ -69,10 +66,11 @@ export function formatTotalCost(
     hasUnpricedModels: boolean,
     currencyCode: string
 ): string {
+    const tr = getAdminText();
     if (hasUnpricedModels || estimatedCost === null) {
-        return TOTAL_COST_UNAVAILABLE_LABEL;
+        return tr(TOTAL_COST_UNAVAILABLE_LABEL);
     }
-    return `Estimated cost this month: ${formatCurrencyAmount(estimatedCost, currencyCode)}`;
+    return tr("Estimated cost this month: {0}", formatCurrencyAmount(estimatedCost, currencyCode));
 }
 
 /**
@@ -108,12 +106,13 @@ export function describeEffectiveValue(
     effectiveValue: number,
     unitLabel: string
 ): string {
-    const source = organizationValue === null ? "platform default" : "this organization's own value";
-    return `In effect now: ${formatWholeNumber(effectiveValue)} ${unitLabel} (${source})`;
+    const tr = getAdminText();
+    const source = organizationValue === null ? tr("platform default") : tr("this organization's own value");
+    return tr("In effect now: {0} {1} ({2})", formatWholeNumber(effectiveValue), unitLabel, source);
 }
 
 /** English labels for `AiSpendReportDto.QuotaState`, translated in one place for the whole screen. */
-export const QUOTA_STATE_LABELS: Record<OrganizationQuotaState, string> = {
+export const QUOTA_STATE_LABELS: Record<OrganizationQuotaState, AdminMessage> = {
     ok: "OK",
     warning: "Warning",
     batch_paused: "Background work paused",
@@ -121,7 +120,7 @@ export const QUOTA_STATE_LABELS: Record<OrganizationQuotaState, string> = {
 };
 
 /** What each state means for the two ceilings — the distinction the state exists to carry. */
-export const QUOTA_STATE_DESCRIPTIONS: Record<OrganizationQuotaState, string> = {
+export const QUOTA_STATE_DESCRIPTIONS: Record<OrganizationQuotaState, AdminMessage> = {
     ok: "Below the soft warning threshold. Nothing is refused.",
     warning:
         "Past the soft warning threshold. Nothing is refused yet — this exists so somebody sees the wall coming.",
@@ -138,7 +137,8 @@ export const QUOTA_STATE_BADGE_CLASSES: Record<OrganizationQuotaState, string> =
 };
 
 export function describeQuotaState(quotaState: string): string {
-    return QUOTA_STATE_LABELS[quotaState as OrganizationQuotaState] ?? quotaState;
+    const label = QUOTA_STATE_LABELS[quotaState as OrganizationQuotaState];
+    return label ? getAdminText()(label) : quotaState;
 }
 
 /**
@@ -168,11 +168,12 @@ export function resolveQuotaEditability(
 }
 
 export function describeQuotaEditability(editability: QuotaEditability): string | null {
+    const tr = getAdminText();
     switch (editability.status) {
         case "no_organization_in_session":
-            return "Your session carries no organization, so ai-service answers with the platform defaults and would refuse the write. Saving is disabled.";
+            return tr("Your session carries no organization, so ai-service answers with the platform defaults and would refuse the write. Saving is disabled.");
         case "different_organization_in_session":
-            return `Your session is scoped to organization ${editability.sessionOrganizationId}, not to the one in this URL. Saving would edit that other organization, so it is disabled.`;
+            return tr("Your session is scoped to organization {0}, not to the one in this URL. Saving would edit that other organization, so it is disabled.", editability.sessionOrganizationId);
         default:
             return null;
     }
@@ -212,11 +213,12 @@ function parseOptionalLimit(rawText: string): ParsedLimit {
  * typed) and a reserve above 90 is clamped without saying so.
  */
 export function buildQuotaWriteModel(values: QuotaFormValues): QuotaFormResult {
+    const tr = getAdminText();
     const fields: Array<{ label: string; rawText: string }> = [
-        { label: "Voice minutes per day", rawText: values.voiceDailyLimitMinutes },
-        { label: "Voice minutes per month", rawText: values.voiceMonthlyLimitMinutes },
-        { label: "LLM tokens per month", rawText: values.llmMonthlyTokenLimit },
-        { label: "Background reserve, %", rawText: values.batchReservePercent },
+        { label: tr("Voice minutes per day"), rawText: values.voiceDailyLimitMinutes },
+        { label: tr("Voice minutes per month"), rawText: values.voiceMonthlyLimitMinutes },
+        { label: tr("LLM tokens per month"), rawText: values.llmMonthlyTokenLimit },
+        { label: tr("Background reserve, %"), rawText: values.batchReservePercent },
     ];
 
     const parsedFields = fields.map((field) => ({ ...field, parsed: parseOptionalLimit(field.rawText) }));
@@ -224,7 +226,7 @@ export function buildQuotaWriteModel(values: QuotaFormValues): QuotaFormResult {
     if (invalidField) {
         return {
             status: "invalid",
-            validationMessage: `"${invalidField.label}" must be a whole number of zero or more, or empty to fall back to the platform default.`,
+            validationMessage: tr("\"{0}\" must be a whole number of zero or more, or empty to fall back to the platform default.", invalidField.label),
         };
     }
 
@@ -235,7 +237,7 @@ export function buildQuotaWriteModel(values: QuotaFormValues): QuotaFormResult {
     if (batchReserve !== null && batchReserve > MAXIMUM_BATCH_RESERVE_PERCENT) {
         return {
             status: "invalid",
-            validationMessage: `Background reserve is capped at ${MAXIMUM_BATCH_RESERVE_PERCENT}% — ai-service would clamp a larger number without telling you.`,
+            validationMessage: tr("Background reserve is capped at {0}% — ai-service would clamp a larger number without telling you.", MAXIMUM_BATCH_RESERVE_PERCENT),
         };
     }
 
@@ -258,8 +260,9 @@ export function buildQuotaWriteModel(values: QuotaFormValues): QuotaFormResult {
  * "wide open" — see {@link hasConfiguredLimit}.
  */
 export function describeZeroLimitEffect(rawText: string): string | null {
+    const tr = getAdminText();
     return rawText.trim() === "0"
-        ? "0 removes the ceiling entirely — ai-service stops refusing on this window. To lower a limit, set a small number instead."
+        ? tr("0 removes the ceiling entirely — ai-service stops refusing on this window. To lower a limit, set a small number instead.")
         : null;
 }
 

@@ -1,5 +1,8 @@
 "use client";
 
+import { formatAdminError } from "@/features/admin/lib/admin-error-text";
+import type { AdminMessage } from "@/features/admin/lib/admin-messages";
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -22,6 +25,7 @@ import {
 } from "@/features/admin/hooks/use-admin";
 
 export default function AdminDialogPage() {
+    const tr = useAdminText();
     // R-6 (Q-14): `isLoadingError`, not bare `error` — a background refetch failing must not
     // discard the already-rendered page.
     const { data: bundles, isLoading, error, isLoadingError } = useAdminDialogBundles();
@@ -123,8 +127,8 @@ export default function AdminDialogPage() {
     if (isLoading) {
         return (
             <div className="p-6">
-                <h1 className="text-xl font-bold text-ink mb-6">Dialog Bundles</h1>
-                <p className="text-ink-3">Loading...</p>
+                <h1 className="text-xl font-bold text-ink mb-6">{tr("Dialog Bundles")}</h1>
+                <p className="text-ink-3">{tr("Loading...")}</p>
             </div>
         );
     }
@@ -132,8 +136,8 @@ export default function AdminDialogPage() {
     if (isLoadingError) {
         return (
             <div className="p-6">
-                <h1 className="text-xl font-bold text-ink mb-6">Dialog Bundles</h1>
-                <p className="text-bad">Error: {error?.message}</p>
+                <h1 className="text-xl font-bold text-ink mb-6">{tr("Dialog Bundles")}</h1>
+                <p className="text-bad">{tr("Error:")} {error && formatAdminError(error.message)}</p>
             </div>
         );
     }
@@ -143,50 +147,50 @@ export default function AdminDialogPage() {
             <DialogXpScoringCard />
 
             <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
-                <h1 className="text-xl font-bold text-ink">Dialog Bundles</h1>
+                <h1 className="text-xl font-bold text-ink">{tr("Dialog Bundles")}</h1>
                 <div className="flex flex-wrap items-center gap-2">
                     <button
                         onClick={handleExport}
                         disabled={isExporting || !bundles || bundles.length === 0}
                         className="px-4 py-2 border border-line text-ink-3 rounded-lg hover:bg-bg-2 disabled:opacity-40 transition-colors"
                     >
-                        {isExporting ? "Exporting…" : "Export JSON"}
+                        {isExporting ? tr("Exporting…") : tr("Export JSON")}
                     </button>
                     <button
                         onClick={startCreating}
                         className="px-4 py-2 bg-ink text-bg rounded-lg hover:opacity-90"
                     >
-                        + New Bundle
+                        {tr("+ New Bundle")}
                     </button>
                 </div>
             </div>
 
             <ImportPanel
-                title="Import Dialog Bundles"
-                description='JSON: { "bundles": [{ skillIconicName, title, ..., modes: [{ key, title, chatSystemPrompt, feedbackSystemPrompt, ... }] }] }'
+                title={tr("Import Dialog Bundles")}
+                description={tr("JSON: { \"bundles\": [{ skillIconicName, title, ..., modes: [{ key, title, chatSystemPrompt, feedbackSystemPrompt, ... }] }] }")}
                 getTemplate={() => DIALOG_TEMPLATE}
                 templateFilename="dialog_bundles_template.json"
                 validate={(parsed) => {
                     const root = parsed as Record<string, unknown> | unknown[];
                     const bundles = Array.isArray(root) ? root : (root as Record<string, unknown>)?.bundles;
-                    if (!Array.isArray(bundles)) return ['Root must be an object { "bundles": [...] } or an array of bundles.'];
+                    if (!Array.isArray(bundles)) return [tr('Root must be an object { "bundles": [...] } or an array of bundles.')];
                     const problems: string[] = [];
                     bundles.forEach((b, i) => {
                         const bundle = b as Record<string, unknown>;
                         const name = typeof bundle?.title === "string" && bundle.title ? bundle.title : `#${i + 1}`;
                         const hasSkillId = typeof bundle?.skillId === "string" && bundle.skillId.trim();
                         const iconicName = typeof bundle?.skillIconicName === "string" ? bundle.skillIconicName.trim() : "";
-                        if (!hasSkillId && !iconicName) problems.push(`Bundle ${name}: skillIconicName is required.`);
+                        if (!hasSkillId && !iconicName) problems.push(tr("Bundle {0}: skillIconicName is required.", name));
                         // Skills may still be loading (undefined) — skip the existence check then; onImport re-guards.
                         else if (!hasSkillId && skills && !skills.some((skill) => skill.iconicName === iconicName))
-                            problems.push(`Bundle ${name}: skill "${iconicName}" not found. Create the skill first or fix skillIconicName.`);
-                        if (typeof bundle?.title !== "string" || !bundle.title.trim()) problems.push(`Bundle #${i + 1}: title is required.`);
+                            problems.push(tr("Bundle {0}: skill \"{1}\" not found. Create the skill first or fix skillIconicName.", name, iconicName));
+                        if (typeof bundle?.title !== "string" || !bundle.title.trim()) problems.push(tr("Bundle #{0}: title is required.", i + 1));
                         const modes = bundle?.modes;
-                        if (modes !== undefined && !Array.isArray(modes)) { problems.push(`Bundle ${name}: modes must be an array.`); return; }
+                        if (modes !== undefined && !Array.isArray(modes)) { problems.push(tr("Bundle {0}: modes must be an array.", name)); return; }
                         (Array.isArray(modes) ? modes : []).forEach((m, mi) => {
                             const mode = m as Record<string, unknown>;
-                            if (typeof mode?.key !== "string" || !mode.key.trim()) problems.push(`Bundle ${name} › mode #${mi + 1}: key is required.`);
-                            if (typeof mode?.title !== "string" || !mode.title.trim()) problems.push(`Bundle ${name} › mode #${mi + 1}: title is required.`);
+                            if (typeof mode?.key !== "string" || !mode.key.trim()) problems.push(tr("Bundle {0} › mode #{1}: key is required.", name, mi + 1));
+                            if (typeof mode?.title !== "string" || !mode.title.trim()) problems.push(tr("Bundle {0} › mode #{1}: title is required.", name, mi + 1));
                         });
                     });
                     return problems;
@@ -207,7 +211,7 @@ export default function AdminDialogPage() {
                         const resolvedId = skillIdByIconicName.get(iconicName);
                         if (!resolvedId) {
                             const name = typeof bundle.title === "string" && bundle.title ? bundle.title : `#${i + 1}`;
-                            unresolved.push(`Bundle ${name}: skill "${iconicName}" not found.`);
+                            unresolved.push(tr("Bundle {0}: skill \"{1}\" not found.", name, iconicName));
                             return;
                         }
                         bundle.skillId = resolvedId;
@@ -221,9 +225,9 @@ export default function AdminDialogPage() {
                         created: result.bundlesCreated + result.modesCreated,
                         updated: result.bundlesUpdated + result.modesUpdated,
                         errors: result.errors,
-                        detail:
-                            `Bundles ${result.bundlesCreated}/${result.bundlesUpdated} · ` +
-                            `Modes ${result.modesCreated}/${result.modesUpdated} (created/updated)`,
+                        detail: (tr) =>
+                            tr("Bundles {0}/{1} · ", result.bundlesCreated, result.bundlesUpdated) +
+                            tr("Modes {0}/{1} (created/updated)", result.modesCreated, result.modesUpdated),
                     };
                 }}
             />
@@ -231,19 +235,19 @@ export default function AdminDialogPage() {
             {(isCreating || editingBundleId) && (
                 <div className="mb-6 p-4 bg-surface rounded-2xl">
                     <h2 className="text-lg font-semibold mb-4">
-                        {isCreating ? "Create Bundle" : "Edit Bundle"}
+                        {isCreating ? tr("Create Bundle") : tr("Edit Bundle")}
                     </h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Skill
+                                {tr("Skill")}
                             </label>
                             <select
                                 value={formData.skillId}
                                 onChange={(changeEvent) => setFormData({ ...formData, skillId: changeEvent.target.value })}
                                 className="w-full px-3 py-2 border border-line rounded-xl bg-surface text-ink focus:outline-none focus:ring-1 focus:ring-indigo/30"
                             >
-                                <option value="">Select skill...</option>
+                                <option value="">{tr("Select skill...")}</option>
                                 {skills?.map((skill) => (
                                     <option key={skill.id} value={skill.id}>
                                         {skill.title} ({skill.iconicName})
@@ -253,19 +257,19 @@ export default function AdminDialogPage() {
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Title
+                                {tr("Title")}
                             </label>
                             <input
                                 type="text"
                                 value={formData.title}
                                 onChange={(changeEvent) => setFormData({ ...formData, title: changeEvent.target.value })}
                                 className="w-full px-3 py-2 border border-line rounded-xl bg-surface text-ink focus:outline-none focus:ring-1 focus:ring-indigo/30"
-                                placeholder="Cold calls"
+                                placeholder={tr("Cold calls")}
                             />
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Icon Emoji
+                                {tr("Icon Emoji")}
                             </label>
                             <input
                                 type="text"
@@ -277,7 +281,7 @@ export default function AdminDialogPage() {
                         </div>
                         <div>
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Sort Order
+                                {tr("Sort Order")}
                             </label>
                             <input
                                 type="number"
@@ -288,14 +292,14 @@ export default function AdminDialogPage() {
                         </div>
                         <div className="md:col-span-2">
                             <label className="block text-sm font-medium text-ink mb-1">
-                                Description
+                                {tr("Description")}
                             </label>
                             <textarea
                                 value={formData.description}
                                 onChange={(changeEvent) => setFormData({ ...formData, description: changeEvent.target.value })}
                                 className="w-full px-3 py-2 border border-line rounded-xl bg-surface text-ink focus:outline-none focus:ring-1 focus:ring-indigo/30"
                                 rows={2}
-                                placeholder="Bundle description..."
+                                placeholder={tr("Bundle description...")}
                             />
                         </div>
                         <div className="md:col-span-2 flex items-center gap-6">
@@ -305,7 +309,7 @@ export default function AdminDialogPage() {
                                     checked={formData.isActive}
                                     onChange={(changeEvent) => setFormData({ ...formData, isActive: changeEvent.target.checked })}
                                 />
-                                <span className="text-sm text-ink">Active</span>
+                                <span className="text-sm text-ink">{tr("Active")}</span>
                             </label>
                             <label className="flex items-center gap-2">
                                 <input
@@ -313,7 +317,7 @@ export default function AdminDialogPage() {
                                     checked={formData.isHidden ?? false}
                                     onChange={(changeEvent) => setFormData({ ...formData, isHidden: changeEvent.target.checked })}
                                 />
-                                <span className="text-sm text-ink">Hidden (not offered in the student picker)</span>
+                                <span className="text-sm text-ink">{tr("Hidden (not offered in the student picker)")}</span>
                             </label>
                         </div>
                     </div>
@@ -323,13 +327,13 @@ export default function AdminDialogPage() {
                             disabled={createBundleMutation.isPending || updateBundleMutation.isPending || !formData.skillId}
                             className="px-4 py-2 bg-ink text-bg rounded-lg hover:opacity-90 disabled:opacity-40"
                         >
-                            {isCreating ? "Create" : "Save"}
+                            {isCreating ? tr("Create") : tr("Save")}
                         </button>
                         <button
                             onClick={resetForm}
                             className="px-4 py-2 bg-bg-2 text-ink-3 rounded-lg hover:bg-surface-2"
                         >
-                            Cancel
+                            {tr("Cancel")}
                         </button>
                     </div>
                 </div>
@@ -340,12 +344,12 @@ export default function AdminDialogPage() {
                 <table className="w-full min-w-[560px]">
                     <thead className="bg-surface">
                         <tr>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Icon</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Title</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Skill</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Order</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Status</th>
-                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">Actions</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Icon")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Title")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Skill")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Order")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Status")}</th>
+                            <th className="px-4 py-3 text-left text-sm font-medium text-ink-3">{tr("Actions")}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -375,7 +379,7 @@ export default function AdminDialogPage() {
                                                     : "bg-bg-2 text-ink-3"
                                         }`}
                                     >
-                                        {bundle.isHidden ? "Hidden" : bundle.isActive ? "Active" : "Inactive"}
+                                        {bundle.isHidden ? tr("Hidden") : bundle.isActive ? tr("Active") : tr("Inactive")}
                                     </span>
                                 </td>
                                 <td className="px-4 py-3">
@@ -384,13 +388,13 @@ export default function AdminDialogPage() {
                                             onClick={() => startEditing(bundle)}
                                             className="text-indigo-ink hover:underline text-sm"
                                         >
-                                            Edit
+                                            {tr("Edit")}
                                         </button>
                                         <button
                                             onClick={() => setDeletingBundleId(bundle.id)}
                                             className="text-bad hover:underline text-sm"
                                         >
-                                            Delete
+                                            {tr("Delete")}
                                         </button>
                                     </div>
                                 </td>
@@ -399,7 +403,7 @@ export default function AdminDialogPage() {
                         {(!bundles || bundles.length === 0) && (
                             <tr>
                                 <td colSpan={6} className="px-4 py-8 text-center text-ink-3">
-                                    No bundles yet. Create one to get started.
+                                    {tr("No bundles yet. Create one to get started.")}
                                 </td>
                             </tr>
                         )}
@@ -411,9 +415,9 @@ export default function AdminDialogPage() {
             {deletingBundleId && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
                     <div className="bg-surface rounded-2xl p-6 max-w-sm">
-                        <h3 className="text-lg font-semibold mb-2">Delete Bundle?</h3>
+                        <h3 className="text-lg font-semibold mb-2">{tr("Delete Bundle?")}</h3>
                         <p className="text-ink-3 mb-4">
-                            This will also delete all modes in this bundle. This action cannot be undone.
+                            {tr("This will also delete all modes in this bundle. This action cannot be undone.")}
                         </p>
                         <div className="flex gap-2">
                             <button
@@ -421,13 +425,13 @@ export default function AdminDialogPage() {
                                 disabled={deleteBundleMutation.isPending}
                                 className="px-4 py-2 bg-bad text-white rounded-lg hover:bg-bad disabled:opacity-40"
                             >
-                                Delete
+                                {tr("Delete")}
                             </button>
                             <button
                                 onClick={() => setDeletingBundleId(null)}
                                 className="px-4 py-2 bg-bg-2 text-ink-3 rounded-lg hover:bg-surface-2"
                             >
-                                Cancel
+                                {tr("Cancel")}
                             </button>
                         </div>
                     </div>
@@ -443,7 +447,7 @@ type DialogWeightKey =
     | "dialogWeightObjection"
     | "dialogWeightGoal";
 
-const DIALOG_WEIGHT_FIELDS: { key: DialogWeightKey; label: string }[] = [
+const DIALOG_WEIGHT_FIELDS: { key: DialogWeightKey; label: AdminMessage }[] = [
     { key: "dialogWeightConfidence", label: "Confidence & tone" },
     { key: "dialogWeightStructure", label: "Argument structure" },
     { key: "dialogWeightObjection", label: "Objection handling" },
@@ -451,6 +455,7 @@ const DIALOG_WEIGHT_FIELDS: { key: DialogWeightKey; label: string }[] = [
 ];
 
 function DialogXpScoringCard() {
+    const tr = useAdminText();
     const { data: settings } = useGamificationSettings();
     const updateSettings = useUpdateGamificationSettings();
     const [form, setForm] = useState<GamificationSettings | null>(null);
@@ -469,15 +474,14 @@ function DialogXpScoringCard() {
 
     return (
         <div className="mb-6 p-4 bg-surface rounded-2xl border border-line">
-            <h2 className="text-lg font-semibold text-ink mb-1">Dialog XP scoring</h2>
+            <h2 className="text-lg font-semibold text-ink mb-1">{tr("Dialog XP scoring")}</h2>
             <p className="text-xs text-ink-3 mb-4">
-                The AI scores a completed dialog on four criteria (each capped at its weight). Earned XP =
-                <span className="font-mono"> round(score × multiplier)</span>. Weights are injected into the
-                feedback prompt.
+                {tr("The AI scores a completed dialog on four criteria (each capped at its weight). Earned XP =")}
+                <span className="font-mono"> {tr("round(score × multiplier)")}</span>{tr(". Weights are injected into the feedback prompt.")}
             </p>
             <div className="flex flex-wrap gap-4 items-end">
                 <label className="text-xs text-ink-3">
-                    XP multiplier
+                    {tr("XP multiplier")}
                     <input
                         type="number"
                         min={0}
@@ -489,7 +493,7 @@ function DialogXpScoringCard() {
                 </label>
                 {DIALOG_WEIGHT_FIELDS.map(({ key, label }) => (
                     <label key={key} className="text-xs text-ink-3">
-                        {label}
+                        {tr(label)}
                         <input
                             type="number"
                             min={0}
@@ -500,7 +504,7 @@ function DialogXpScoringCard() {
                     </label>
                 ))}
                 <span className="text-xs text-ink-3 pb-2">
-                    Max score: <strong className="text-ink">{weightTotal}</strong>
+                    {tr("Max score:")} <strong className="text-ink">{weightTotal}</strong>
                 </span>
             </div>
             <div className="flex gap-2 mt-4 items-center">
@@ -509,21 +513,21 @@ function DialogXpScoringCard() {
                     disabled={updateSettings.isPending || weightTotal <= 0}
                     className="text-sm px-3 py-1.5 rounded-lg bg-indigo text-on-primary hover:opacity-90 transition-opacity disabled:opacity-50"
                 >
-                    {updateSettings.isPending ? "Saving..." : "Save"}
+                    {updateSettings.isPending ? tr("Saving...") : tr("Save")}
                 </button>
                 {form && (
                     <button
                         onClick={() => setForm(null)}
                         className="text-sm px-3 py-1.5 rounded-lg border border-line text-ink-3 hover:text-ink transition-colors"
                     >
-                        Reset
+                        {tr("Reset")}
                     </button>
                 )}
                 {weightTotal <= 0 && (
-                    <span className="text-xs text-red-500">Weights must sum to more than 0.</span>
+                    <span className="text-xs text-red-500">{tr("Weights must sum to more than 0.")}</span>
                 )}
                 {updateSettings.isError && (
-                    <span className="text-xs text-red-500">{(updateSettings.error as Error).message}</span>
+                    <span className="text-xs text-red-500">{formatAdminError((updateSettings.error as Error).message)}</span>
                 )}
             </div>
         </div>

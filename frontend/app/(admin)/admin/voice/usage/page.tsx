@@ -1,5 +1,6 @@
 "use client";
 
+import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/api-client";
 import { Icon } from "@/shared/components/icon";
@@ -30,14 +31,14 @@ function useAdminVoiceUsage() {
     });
 }
 
-function formatMinutes(seconds: number): string {
-    return (seconds / 60).toFixed(1);
+function formatMinutes(seconds: number, locale: string): string {
+    return (seconds / 60).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 
-function formatLastCall(value: string | null): string {
+function formatLastCall(value: string | null, locale: string): string {
     if (!value) return "—";
     const date = new Date(value);
-    return date.toLocaleString("en-GB", {
+    return date.toLocaleString(locale, {
         day: "numeric",
         month: "short",
         hour: "2-digit",
@@ -46,19 +47,20 @@ function formatLastCall(value: string | null): string {
 }
 
 export default function AdminVoiceUsagePage() {
+    const tr = useAdminText();
     const { data, isLoading, isLoadingError, isRefetchError, isFetching, error, refetch } = useAdminVoiceUsage();
 
     return (
         <div className="p-6 max-w-7xl">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
                 <div>
-                    <h1 className="text-2xl font-bold text-ink">Voice Usage</h1>
+                    <h1 className="text-2xl font-bold text-ink">{tr("Voice Usage")}</h1>
                     <p className="text-sm text-ink-3 mt-1">
-                        Voice call minutes by user
+                        {tr("Voice call minutes by user")}
                         {data && data.dailyLimitSeconds > 0 && (
                             <>
-                                {" "}· limit {Math.round(data.dailyLimitSeconds / 60)} min/day,{" "}
-                                {Math.round(data.monthlyLimitSeconds / 60)} min/month
+                                {" "}{tr("· limit")} {Math.round(data.dailyLimitSeconds / 60)} {tr("min/day,")}{" "}
+                                {Math.round(data.monthlyLimitSeconds / 60)} {tr("min/month")}
                             </>
                         )}
                     </p>
@@ -68,7 +70,7 @@ export default function AdminVoiceUsagePage() {
                     disabled={isFetching}
                     className="px-4 py-2 rounded-xl bg-surface border border-line text-sm text-ink hover:bg-bg-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                    {isFetching ? "Refreshing…" : "Refresh"}
+                    {isFetching ? tr("Refreshing…") : tr("Refresh")}
                 </button>
             </div>
 
@@ -83,15 +85,14 @@ export default function AdminVoiceUsagePage() {
             {isLoadingError && (
                 <div className="bg-bad-soft text-bad rounded-xl px-4 py-3 text-sm flex items-center gap-2" role="alert">
                     <Icon name="warning" size="sm" />
-                    Couldn&apos;t load stats{(error as Error)?.message ? `: ${(error as Error).message}` : ""}. Try refreshing.
+                    {tr("Couldn't load stats")}{(error as Error)?.message ? `: ${(error as Error).message}` : ""}{tr(". Try refreshing.")}
                 </div>
             )}
 
             {isRefetchError && (
                 <div className="bg-bad-soft text-bad rounded-xl px-4 py-3 text-sm flex items-center gap-2 mb-4" role="alert">
                     <Icon name="warning" size="sm" />
-                    Refresh failed{(error as Error)?.message ? `: ${(error as Error).message}` : ""}. Showing the
-                    last data that loaded successfully — it may be stale.
+                    {tr("Refresh failed")}{(error as Error)?.message ? `: ${(error as Error).message}` : ""}{tr(". Showing the last data that loaded successfully — it may be stale.")}
                 </div>
             )}
 
@@ -100,7 +101,7 @@ export default function AdminVoiceUsagePage() {
                     <div className="w-14 h-14 rounded-full bg-bg-2 flex items-center justify-center mx-auto mb-3">
                         <Icon name="mic" size="lg" className="text-ink-4" />
                     </div>
-                    No voice calls yet
+                    {tr("No voice calls yet")}
                 </div>
             )}
 
@@ -109,12 +110,12 @@ export default function AdminVoiceUsagePage() {
                     <table className="w-full text-sm min-w-[640px]">
                         <thead>
                             <tr className="border-b border-line text-left text-xs uppercase tracking-wider text-ink-4">
-                                <th className="px-4 py-3 font-medium">User</th>
-                                <th className="px-4 py-3 font-medium text-right">Today, min</th>
-                                <th className="px-4 py-3 font-medium text-right">This month, min</th>
-                                <th className="px-4 py-3 font-medium text-right">Total, min</th>
-                                <th className="px-4 py-3 font-medium text-right">Calls</th>
-                                <th className="px-4 py-3 font-medium text-right">Last call</th>
+                                <th className="px-4 py-3 font-medium">{tr("User")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("Today, min")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("This month, min")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("Total, min")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("Calls")}</th>
+                                <th className="px-4 py-3 font-medium text-right">{tr("Last call")}</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -130,16 +131,16 @@ export default function AdminVoiceUsagePage() {
                                             <div className="text-xs text-ink-4">{entry.email || entry.userId}</div>
                                         </td>
                                         <td className={`px-4 py-3 text-right font-mono ${dailyOver ? "text-bad font-semibold" : "text-ink-2"}`}>
-                                            {formatMinutes(entry.dailyUsedSeconds)}
+                                            {formatMinutes(entry.dailyUsedSeconds, tr.locale)}
                                         </td>
                                         <td className={`px-4 py-3 text-right font-mono ${monthlyOver ? "text-bad font-semibold" : "text-ink-2"}`}>
-                                            {formatMinutes(entry.monthlyUsedSeconds)}
+                                            {formatMinutes(entry.monthlyUsedSeconds, tr.locale)}
                                         </td>
                                         <td className="px-4 py-3 text-right font-mono text-ink-2">
-                                            {formatMinutes(entry.totalSeconds)}
+                                            {formatMinutes(entry.totalSeconds, tr.locale)}
                                         </td>
                                         <td className="px-4 py-3 text-right font-mono text-ink-2">{entry.sessionCount}</td>
-                                        <td className="px-4 py-3 text-right text-xs text-ink-3">{formatLastCall(entry.lastCallAt)}</td>
+                                        <td className="px-4 py-3 text-right text-xs text-ink-3">{formatLastCall(entry.lastCallAt, tr.locale)}</td>
                                     </tr>
                                 );
                             })}

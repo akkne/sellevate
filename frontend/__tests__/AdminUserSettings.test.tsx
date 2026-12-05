@@ -1,3 +1,4 @@
+import { setAdminLanguage } from "@/features/admin/lib/admin-language-preference";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,10 +13,10 @@ afterEach(() => {
 });
 
 it.each([
-    { locale: "ru-RU", manage: "Управлять", dialog: "Настройки пользователя", name: "Имя", close: "Закрыть" },
-    { locale: "en-US", manage: "Manage", dialog: "User settings", name: "Display name", close: "Close" },
+    { locale: "ru" as const, manage: "Управлять", dialog: "Настройки пользователя", name: "Имя", close: "Закрыть" },
+    { locale: "en" as const, manage: "Manage", dialog: "User settings", name: "Display name", close: "Close" },
 ])("opens user settings on the themed panel from the $locale users list", async labels => {
-    vi.spyOn(navigator, "language", "get").mockReturnValue(labels.locale);
+    setAdminLanguage(labels.locale);
     useAuthStore.getState().setAuthenticatedUser({
         id: "staff", email: "staff@example.test", displayName: "Staff", role: "SuperAdmin",
         isOnboardingCompleted: true, orgId: null, orgRole: null,

@@ -1,8 +1,9 @@
+import type { AdminMessage } from "../lib/admin-messages";
 import type { IconName } from "@/shared/components/icon";
 
 export interface PlatformNavigationItem {
     href: string;
-    label: string;
+    label: AdminMessage;
     icon: IconName;
 }
 
