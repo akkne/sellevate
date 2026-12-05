@@ -30,6 +30,8 @@ function Guidebook() {
     const recommended = suggestion.data?.technique;
     const allMatches = list.data ?? [];
     const cards = teamOnly ? allMatches.filter((card) => card.teamSource != null) : allMatches;
+    const countedCards = recommended && !cards.some((card) => card.id === recommended.id) ? [...cards, recommended] : cards;
+    const countsReady = list.data !== undefined || recommended != null;
     const selected = selectedSlug === recommended?.slug ? recommended : cards.find((card) => card.slug === selectedSlug);
     const filtered = Boolean(query || tags.length || teamOnly);
     const hasSuggestionState = !suggestion.isIdle;
@@ -71,7 +73,7 @@ function Guidebook() {
             <div className="ref-content">
                 <header className="ref-header">
                     <h1 className="ref-title">{copy.title}</h1>
-                    <p className="ref-subtitle" role="status">{copy.count(list.data && cards.length)} · {copy.mastered} {list.data ? cards.filter((card) => card.masteryLevel >= 2).length : "—"}</p>
+                    <p className="ref-subtitle" role="status">{copy.count(countsReady ? countedCards.length : undefined)} · {copy.mastered} {countsReady ? countedCards.filter((card) => card.masteryLevel >= 2).length : "—"}</p>
                     <div className="ref-tools">
                         <form className="flex max-w-2xl flex-wrap items-stretch gap-2" role="search"
                             onSubmit={(event) => { event.preventDefault(); recommend(); }}>
