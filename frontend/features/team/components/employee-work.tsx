@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
-import { describeCompletionRule, useActiveAssignments, type ActiveAssignment } from "@/features/assignments/hooks/use-assignments";
+import { describeCompletionRule, useActiveAssignments, useMyAssignmentSummary, type ActiveAssignment } from "@/features/assignments/hooks/use-assignments";
 import { assignmentItemHref } from "@/features/assignments/utils/item-link";
 import { useTeamCopy } from "../hooks/use-team-copy";
 import { TeamLink, TeamQueryState } from "./team-section";
@@ -46,6 +46,31 @@ function HomeworkCard({ assignment, updatedAt }: { assignment: ActiveAssignment;
     );
 }
 
+function HomeworkSummary({ assignmentId }: { assignmentId: string }) {
+    const t = useTeamCopy();
+    const summary = useMyAssignmentSummary(assignmentId);
+    if (summary.isPending || summary.isLoadingError) {
+        return <TeamQueryState loading={summary.isPending} failed={summary.isLoadingError} retry={() => void summary.refetch()} />;
+    }
+    if (!summary.data) return <p role="status">{t.assignmentUnavailable}</p>;
+
+    const { title, goal, assignmentStatus, progressStatus, opensAt, bestScore, attemptCount } = summary.data;
+    let status = t.assigned;
+    if (progressStatus === "completed") status = t.completedHomework;
+    else if (assignmentStatus === "closed") status = t.closedHomework;
+    else if (opensAt && Date.parse(opensAt) > summary.dataUpdatedAt) status = `${t.availableFrom} · ${new Date(opensAt).toLocaleString(t.locale)}`;
+    return (
+        <article className="team-panel">
+            <p className="text-sm font-semibold text-team-ink">{status}</p>
+            <h3 className="mt-4 text-2xl font-extrabold tracking-tight [overflow-wrap:anywhere]">{title}</h3>
+            {goal && <p className="mt-2 text-sm text-ink-secondary [overflow-wrap:anywhere]">{goal}</p>}
+            {attemptCount > 0 && <p className="mt-3 border-t border-line pt-3 text-xs text-ink-secondary">
+                {t.attempts} · {attemptCount}{bestScore !== null && ` · ${t.best} ${bestScore}`}
+            </p>}
+        </article>
+    );
+}
+
 export function EmployeeWork() {
     const t = useTeamCopy();
     const work = useActiveAssignments();
@@ -59,7 +84,7 @@ export function EmployeeWork() {
                 {requestedId && <Link href="/team/homework" className="font-semibold text-team-ink underline">{t.allAssignments}</Link>}
             </div>
             <TeamQueryState loading={work.isPending || (!work.isFetchedAfterMount && work.isFetching)} failed={work.isError} retry={() => void work.refetch()} />
-            {requestedId && assignments?.length === 0 && <p role="status">{t.assignmentUnavailable}</p>}
+            {requestedId && assignments?.length === 0 && <HomeworkSummary assignmentId={requestedId} />}
             {!requestedId && assignments?.length === 0 && (
                 <div className="rounded-[20px] bg-team-wash p-5 sm:p-6">
                     <span className="grid size-11 place-items-center rounded-full bg-team-court text-primary"><Icon name="check" size={23} /></span>

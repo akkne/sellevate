@@ -27,6 +27,28 @@ namespace Sellevate.Learning.Features.Assignments.Services.Implementation;
 /// </summary>
 internal sealed class MyAssignmentService(LearningDbContext databaseContext) : IMyAssignmentService
 {
+    public async Task<MyAssignmentSummaryDto?> GetSummaryForUserAsync(
+        Guid userId,
+        Guid assignmentId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var tenantScope = await TenantTransactionScope.BeginReadAsync(databaseContext, cancellationToken);
+
+        return await (
+                from progress in databaseContext.AssignmentProgressRecords.AsNoTracking()
+                join assignment in databaseContext.Assignments.AsNoTracking() on progress.AssignmentId equals assignment.Id
+                where progress.UserId == userId && assignment.Id == assignmentId && assignment.Status != AssignmentStatuses.Draft
+                select new MyAssignmentSummaryDto(
+                    assignment.Title,
+                    assignment.Goal,
+                    assignment.Status,
+                    progress.Status,
+                    assignment.OpensAt,
+                    progress.AttemptCount,
+                    progress.BestScore))
+            .SingleOrDefaultAsync(cancellationToken);
+    }
+
     /// <summary>
     /// Phase 40.23. The manager's home-screen strip: what they currently owe, most urgent first.
     ///

@@ -4,10 +4,11 @@ import TeamPage from "@/app/(main)/team/page";
 import HomeworkPage from "@/app/(main)/team/homework/page";
 import { useAuthStore, type OrgRole } from "@/shared/stores/auth-store";
 
-const assignments = vi.hoisted(() => ({ personal: vi.fn(), organization: vi.fn() }));
+const assignments = vi.hoisted(() => ({ personal: vi.fn(), organization: vi.fn(), summary: vi.fn() }));
 vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(location.search) }));
 vi.mock("@/features/assignments/hooks/use-assignments", () => ({
     useActiveAssignments: assignments.personal,
+    useMyAssignmentSummary: assignments.summary,
     describeCompletionRule: () => "",
 }));
 vi.mock("@/features/org-assignments/hooks/use-org-assignments", () => ({
@@ -39,7 +40,7 @@ describe("Team workspace", () => {
         window.history.replaceState(null, "", "/");
         vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
     });
-    it("opens only the homework named by the notification and handles an expired target", () => {
+    it("opens the named homework and keeps its personal result available after completion", () => {
         signIn("Manager");
         const work = { id: "first", title: "First task", content: [], attemptCount: 0 };
         assignments.personal.mockReturnValue({ data: [work, { ...work, id: "second", title: "Second task" }], isFetchedAfterMount: true });
@@ -48,9 +49,17 @@ describe("Team workspace", () => {
         expect(screen.getByRole("heading", { name: "Second task" })).toBeVisible();
         expect(screen.queryByText("First task")).toBeNull();
         expect(screen.getByRole("link", { name: "All assignments" })).toHaveAttribute("href", "/team/homework");
+        expect(assignments.summary).not.toHaveBeenCalled();
         assignments.personal.mockReturnValue({ data: [work], isFetchedAfterMount: true });
+        assignments.summary.mockReturnValue({ data: { title: "Second task", assignmentStatus: "closed", progressStatus: "completed", attemptCount: 2, bestScore: 90 } });
         view.rerender(<HomeworkPage />);
-        expect(screen.getByRole("status")).toHaveTextContent("This assignment is no longer in your active list.");
+        expect(assignments.summary).toHaveBeenCalledWith("second");
+        expect(screen.getByRole("heading", { name: "Second task" })).toBeVisible();
+        expect(screen.getByText("Completed")).toBeVisible();
+        expect(screen.getByText(/Best score 90/)).toBeVisible();
+        assignments.summary.mockReturnValue({ data: null });
+        view.rerender(<HomeworkPage />);
+        expect(screen.getByRole("status")).toHaveTextContent("This assignment is no longer available.");
         expect(screen.queryByText("First task")).toBeNull();
     });
     it("shows personal results on the overview and assignments in their own tab", () => {

@@ -29,6 +29,22 @@ namespace Sellevate.Learning.Features.Assignments;
 [Authorize]
 public sealed class AssignmentsController(IMyAssignmentService myAssignmentService) : ControllerBase
 {
+    /// <summary>Reads the caller's own homework from a notification, including completed or closed work.</summary>
+    [HttpGet("assignments/{assignmentId:guid}/summary")]
+    [ProducesResponseType<MyAssignmentSummaryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<MyAssignmentSummaryDto>> GetSummary(Guid assignmentId, CancellationToken cancellationToken)
+    {
+        if (!User.TryResolveUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var summary = await myAssignmentService.GetSummaryForUserAsync(userId, assignmentId, cancellationToken);
+        return summary is null ? NotFound() : Ok(summary);
+    }
+
     [HttpGet("assignments/active")]
     public async Task<ActionResult<IReadOnlyList<ActiveAssignmentDto>>> GetActive(
         CancellationToken cancellationToken = default)

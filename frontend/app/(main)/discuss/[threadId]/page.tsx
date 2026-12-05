@@ -185,7 +185,7 @@ export default function ThreadDetailPage({ params }: { params: Promise<{ threadI
                             id={`reply-${reply.id}`}
                             ref={focusLinkedReply}
                             tabIndex={-1}
-                            className={`dsc-reply scroll-mt-20 target:outline-2 target:outline-primary${reply.isAccepted ? " accepted" : ""}`}
+                            className={`dsc-reply scroll-mt-20 target:outline-2 target:outline-primary focus:outline-2 focus:outline-primary${reply.isAccepted ? " accepted" : ""}`}
                         >
                             {/* Upvote */}
                             <div className="dsc-reply-vote">

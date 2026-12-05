@@ -105,6 +105,7 @@
 | GET | `/admin/topics/{topicIconicName}/lessons` | RequireOrgAdmin, Контекст организации |
 | POST | `/admin/topics/{topicIconicName}/lessons` | RequireOrgAdmin, Контекст организации |
 | GET | `/assignments/active` | JWT, Контекст организации |
+| GET | `/assignments/{assignmentId}/summary` | JWT, Контекст организации |
 | GET | `/daily-quote` | JWT, Контекст организации |
 | GET | `/dialog-reviews` | JWT, Контекст организации |
 | POST | `/dialog-reviews/disputes` | JWT, Контекст организации |
