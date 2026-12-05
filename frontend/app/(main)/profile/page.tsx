@@ -1,14 +1,13 @@
 "use client";
 
-import { courseName, courseSlug } from "@/features/skills/constants/course";
-import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useCoursePath } from "@/features/skills/hooks/use-course-path";
+import { ProfileCourse } from "@/features/profile/components/profile-course";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { EditProfileModal } from "@/features/profile/components/edit-profile-modal";
 import { ProfileAvatar } from "@/features/profile/components/profile-avatar";
 import { ProfileVoice } from "@/features/profile/components/profile-voice";
 import { useProfile } from "@/features/profile/hooks/use-profile";
 import { useProgressSummary } from "@/features/skills/hooks/use-progress-summary";
-import { useSkills } from "@/features/skills/hooks/use-skill-tree";
 import { ErrorState } from "@/shared/components/error-state";
 import { Icon } from "@/shared/components/icon";
 import { useHydrated } from "@/shared/hooks/use-hydrated";
@@ -20,7 +19,7 @@ const copy = {
         loading: "Загрузка профиля", error: "Не удалось загрузить профиль",
         hint: "Проверь подключение и попробуй ещё раз.", retry: "Повторить",
         progressError: "Не удалось обновить точность.",
-        changeAvatar: "Сменить аватар", path: courseName.ru,
+        changeAvatar: "Сменить аватар",
     },
     en: {
         title: "Profile", edit: "Edit profile", accuracy: "Accuracy",
@@ -28,7 +27,7 @@ const copy = {
         loading: "Loading profile", error: "Couldn’t load your profile",
         hint: "Check your connection and try again.", retry: "Try again",
         progressError: "Couldn’t update your accuracy.",
-        changeAvatar: "Change avatar", path: courseName.en,
+        changeAvatar: "Change avatar",
     },
 };
 
@@ -40,9 +39,9 @@ function initials(name: string): string {
 
 function ProfileMetric({ label, children }: { label: string; children: ReactNode }) {
     return (
-        <div className="flex min-w-0 flex-col gap-1 px-3 first:pl-0 last:pr-0 sm:px-6 lg:px-4 xl:px-6">
-            <dt className="order-2 text-xs leading-tight font-medium text-ink-3 sm:text-sm">{label}</dt>
-            <dd className="text-3xl leading-none font-semibold tracking-[-.045em] tabular-nums sm:text-[2.5rem]">{children}</dd>
+        <div className="flex min-w-0 flex-col-reverse items-start gap-1">
+            <dt className="text-sm leading-tight font-medium text-white/75">{label}</dt>
+            <dd className="text-3xl leading-none font-bold tracking-tight tabular-nums">{children}</dd>
         </div>
     );
 }
@@ -52,7 +51,7 @@ export default function ProfilePage() {
     const language = hydrated && navigator.language.toLowerCase().startsWith("en") ? "en" : "ru";
     const t = copy[language];
     const profile = useProfile();
-    const catalog = useSkills();
+    const path = useCoursePath();
     const summary = useProgressSummary();
     const [editOpen, setEditOpen] = useState(false);
     const person = profile.data;
@@ -61,17 +60,13 @@ export default function ProfilePage() {
         founder: t.founder, other: t.other,
     };
     const avatarSrc = profile.avatarSrc;
-    const totalLessons = catalog.data?.find(course => course.slug === courseSlug)?.completedLessonCount;
+    const totalLessons = path.course?.completedLessonCount;
 
     return (
         <div lang={language} className="min-h-full bg-surface-2 text-ink">
             <div className="mx-auto max-w-[1328px] px-4 pt-5 pb-10 sm:px-7 md:pt-8 xl:px-12 xl:pt-11">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-6">
                     <h1 className="screen-title">{t.title}</h1>
-                    {person && <button type="button" onClick={() => setEditOpen(true)}
-                        className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line-2 bg-surface-3 px-4 text-sm font-semibold text-ink transition-colors hover:border-line-strong hover:bg-line-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-                        <Icon name="edit" size={16} />{t.edit}
-                    </button>}
                 </div>
                 {profile.isLoading ? (
                     <div role="status" className="h-72 rounded-[24px] bg-surface-3 motion-safe:animate-pulse">
@@ -81,37 +76,45 @@ export default function ProfilePage() {
                     <ErrorState title={t.error} message={t.hint} retryLabel={t.retry} onRetry={() => profile.refetch()} />
                 ) : (
                     <>
-                        <section aria-labelledby="profile-name" className="rounded-[24px] border border-line bg-surface text-ink sm:rounded-[30px]">
-                            <div className="px-5 py-6 sm:px-8 sm:py-8 lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center lg:gap-8">
-                                <div className="flex items-center gap-3 sm:gap-6">
-                                    <button type="button" className="flex shrink-0 cursor-pointer flex-col items-center gap-1 rounded-xl focus-visible:outline-2" onClick={() => setEditOpen(true)}>
-                                        <ProfileAvatar src={avatarSrc} initials={initials(person.displayName)}
-                                            className="size-14 rounded-[18px] text-xl sm:size-[78px] sm:rounded-[23px] sm:text-3xl" />
-                                        <span className="text-xs font-semibold">{t.changeAvatar}</span>
-                                    </button>
-                                    <div className="min-w-0">
-                                        <h2 id="profile-name" className="text-[clamp(2rem,3vw,2.75rem)] leading-[1.03] font-bold tracking-[-.045em] [overflow-wrap:anywhere]">{person.displayName}</h2>
-                                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-3 sm:text-base">
-                                            {person.persona && <span className="rounded-md bg-surface-3 px-2 py-0.5 text-xs font-semibold text-ink-2">{personaLabels[person.persona] ?? person.persona}</span>}
-                                            <span className="min-w-0 [overflow-wrap:anywhere]">{person.email}</span>
-                                        </div>
-                                    </div>
+                        <section aria-labelledby="profile-name" className="relative isolate overflow-hidden rounded-3xl bg-path-forest text-white">
+                            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-1 w-[24%] overflow-hidden sm:w-[34%]">
+                                <div className="absolute top-1/2 right-0 flex h-60 w-64 -translate-y-1/2 -rotate-[28deg] items-center sm:right-[8%] sm:h-72 sm:w-80">
+                                    {Array.from({ length: 32 }, (_, i) => (
+                                        <span key={i} style={{ "--wave-height": `${34 + 59 * Math.sin(i / 6) ** 2}%` } as CSSProperties}
+                                            className="h-(--wave-height) w-[28%] shrink-0 -mr-[25.4%] rounded-[50%] border-2 border-primary sm:border-[3px]" />
+                                    ))}
                                 </div>
-                                <dl className="mt-6 grid grid-cols-2 divide-x divide-line-2 border-t border-line-2 pt-5 sm:mt-8 sm:pt-6 lg:mt-0 lg:border-t-0 lg:pt-0">
-                                    <ProfileMetric label={t.accuracy}>
-                                        {summary.data?.averageExerciseScore == null ? "—" : <>{summary.data.averageExerciseScore}<small className="ml-0.5 text-[.58em] text-ink-3">%</small></>}
-                                    </ProfileMetric>
+                            </div>
+                            <div className="relative w-[76%] px-5 pt-6 pb-5 sm:w-2/3 sm:px-8 sm:py-7">
+                                <div className="flex flex-wrap items-center gap-4">
+                                    <button type="button" title={t.changeAvatar} aria-label={t.changeAvatar} onClick={() => setEditOpen(true)}
+                                        className="relative cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4">
+                                        <ProfileAvatar src={avatarSrc} initials={initials(person.displayName)} className="size-14 rounded-2xl text-2xl sm:size-16" />
+                                        <span className="absolute -right-1 -bottom-1 grid size-5 place-items-center rounded-full bg-primary text-on-primary">
+                                            <Icon name="edit" size={12} />
+                                        </span>
+                                    </button>
+                                    {person.persona && <span className="text-sm font-semibold text-primary">{personaLabels[person.persona] ?? person.persona}</span>}
+                                </div>
+                                <h2 id="profile-name" className="mt-5 text-[clamp(2rem,4.4vw,4rem)] leading-none font-bold tracking-[-.04em] [overflow-wrap:anywhere]">{person.displayName}</h2>
+                                <p className="mt-2 text-sm text-white/80 [overflow-wrap:anywhere]">{person.email}</p>
+                            </div>
+                            <div className="flex flex-wrap items-center justify-between gap-5 border-t border-white/15 bg-path-forest px-5 py-5 sm:px-8">
+                                <dl className="flex flex-wrap gap-x-8 gap-y-3 sm:gap-x-14">
+                                    <ProfileMetric label={t.accuracy}>{summary.data?.averageExerciseScore == null ? "—" : `${summary.data.averageExerciseScore}%`}</ProfileMetric>
                                     <ProfileMetric label={t.lessons}>{totalLessons ?? "—"}</ProfileMetric>
                                 </dl>
+                                <button type="button" onClick={() => setEditOpen(true)}
+                                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-white/35 px-4 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2">
+                                    <Icon name="edit" size={15} />{t.edit}
+                                </button>
                             </div>
                         </section>
                         {summary.isError && <p role="alert" className="mt-3 text-sm text-ink-2">{t.progressError}{" "}
                             <button type="button" className="cursor-pointer font-semibold underline underline-offset-2" onClick={() => summary.refetch()}>{t.retry}</button>
                         </p>}
-                        <div className="mt-4 grid items-start gap-4 sm:mt-6 sm:gap-5 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-                            <Link href="/tree" className="self-start rounded-3xl border border-line bg-surface px-6 py-5 text-lg font-semibold focus-visible:outline-2">
-                                {t.path} →
-                            </Link>
+                        <div className="mt-7 grid items-start gap-7 md:mt-9 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] xl:gap-10">
+                            <ProfileCourse language={language} path={path} />
                             <ProfileVoice language={language} />
                         </div>
                         {editOpen && <EditProfileModal initialName={person.displayName} initialPersona={person.persona}
