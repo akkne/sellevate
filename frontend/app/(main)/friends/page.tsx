@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useFriends, useFriendRequests } from "@/features/friends/hooks/use-friends";
 import { useCreateConversation, useConversations } from "@/features/friends/hooks/use-chat";
 import { useFriendCopy } from "@/features/friends/hooks/use-friend-copy";
@@ -19,20 +19,31 @@ export default function FriendsPage() {
 
 function FriendsPageContent() {
     const t = useFriendCopy();
-    const searchParams = useSearchParams();
-    const pathname = usePathname();
-    const router = useRouter();
-    const selected = searchParams.get("conv");
+    const selected = useSearchParams().get("conv");
     const friends = useFriends();
     const requests = useFriendRequests();
     const chats = useConversations();
     const create = useCreateConversation();
 
-    function select(id: string | null) {
-        const params = new URLSearchParams(searchParams.toString());
-        if (id) params.set("conv", id);
-        else params.delete("conv");
-        router.replace(params.size ? `${pathname}?${params}` : pathname, { scroll: false });
+    function select(id: string) {
+        const url = new URL(window.location.href);
+        const switchingChat = url.searchParams.has("conv");
+        url.searchParams.set("conv", id);
+        if (switchingChat) {
+            window.history.replaceState({ fromChatList: window.history.state?.fromChatList }, "", url);
+        } else {
+            window.history.pushState({ fromChatList: true }, "", url);
+        }
+    }
+
+    function closeChat() {
+        if (window.history.state?.fromChatList) {
+            window.history.back();
+            return;
+        }
+        const url = new URL(window.location.href);
+        url.searchParams.delete("conv");
+        window.history.replaceState(null, "", url);
     }
     function openChat(friendId: string) {
         const chat = chats.data?.find(row => row.friendUserId === friendId);
@@ -70,13 +81,13 @@ function FriendsPageContent() {
                                 <FriendCard key={friend.userId} friend={friend} onChatClick={openChat} />)}</div>
                         ) : <div className="frd-empty"><p className="frd-empty-title">{t.noFriends}</p>
                             <p className="frd-empty-sub">{t.findFirst}</p></div>}
-                    <details className="mt-5 border-t border-line pt-3">
-                        <summary className="cursor-pointer text-sm font-semibold text-ink-3">{t.activity}</summary>
+                    <section className="mt-5 border-t border-line pt-3">
+                        <h2 className="text-sm font-semibold text-ink-3">{t.activity}</h2>
                         <FriendActivityFeed />
-                    </details>
+                    </section>
                 </div>
                 <aside className="frd-rail" aria-label={t.chats}>
-                    {selected ? <RailChatView key={selected} conversationId={selected} onBack={() => select(null)} /> :
+                    {selected ? <RailChatView key={selected} conversationId={selected} onBack={closeChat} /> :
                         <>
                             <h2 className="frd-rail-head font-bold">{t.chats}</h2>
                             <div className="min-h-0 space-y-2 overflow-y-auto p-4">
