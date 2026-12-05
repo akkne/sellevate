@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useMemo } from "react";
 import { alignComparisonBlocks } from "../utils/comparison-blocks";
 
@@ -29,16 +30,15 @@ const EMPTY_CELL_LABEL = "— нет в этой версии";
  * the merge this whole model refuses to build.
  */
 export function ThreeWayCompare({ columns, missingBaseAtForkNotice }: ThreeWayCompareProps) {
+    const text = useInterfaceText();
     const rows = useMemo(
-        () => alignComparisonBlocks(columns.map((column) => column.document)),
-        [columns]
+        () => alignComparisonBlocks(columns.map((column) => column.document), text),
+        [columns, text]
     );
 
     if (rows.length === 0) {
         return (
-            <p className="text-sm text-ink-3">
-                Тексты для сравнения не пришли — сервер вернул пустые документы.
-            </p>
+            <p className="text-sm text-ink-3">{text("Тексты для сравнения не пришли — сервер вернул пустые документы.", "No documents are available for comparison.")}</p>
         );
     }
 
@@ -67,9 +67,7 @@ export function ThreeWayCompare({ columns, missingBaseAtForkNotice }: ThreeWayCo
                                 <span
                                     className="text-xs rounded-full px-2 py-0.5"
                                     style={{ background: "var(--accent-soft)", color: "var(--accent-ink)" }}
-                                >
-                                    блок отличается
-                                </span>
+                                >{text("блок отличается", "section differs")}</span>
                             )}
                         </div>
                         <div

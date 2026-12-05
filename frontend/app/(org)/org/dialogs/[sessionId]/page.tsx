@@ -71,7 +71,7 @@ export default function OrganizationDialogTranscriptPage() {
     const notes = notesQuery.data ?? [];
     const panelScore = toPanelScore(transcript?.score ?? null);
     const managerLabel = transcript
-        ? resolveMemberLabel(transcript.userId, memberNamesByUserId)
+        ? resolveMemberLabel(transcript.userId, memberNamesByUserId, text)
         : text("Менеджер", "Team member");
 
     if (transcriptQuery.isError && isTranscriptNotFound(transcriptQuery.error)) {

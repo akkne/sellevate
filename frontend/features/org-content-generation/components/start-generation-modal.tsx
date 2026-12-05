@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Modal } from "@/shared/components/modal";
@@ -37,6 +38,7 @@ export function StartGenerationModal({
     isPending,
     startErrorMessage,
 }: StartGenerationModalProps) {
+    const text = useInterfaceText();
     const [title, setTitle] = useState("");
     const [material, setMaterial] = useState("");
     const [titleError, setTitleError] = useState<string | null>(null);
@@ -56,44 +58,37 @@ export function StartGenerationModal({
         <Modal
             open
             onClose={onClose}
-            title="Сделать урок из материалов"
+            title={text("Сделать урок из материалов", "Create a lesson from materials")}
             size="lg"
             footer={
                 <>
-                    <Button variant="ghost" size="md" onClick={onClose} disabled={isPending}>
-                        Отмена
-                    </Button>
-                    <Button variant="primary" size="md" loading={isPending} onClick={handleStart}>
-                        Разобрать материал
-                    </Button>
+                    <Button variant="ghost" size="md" onClick={onClose} disabled={isPending}>{text("Отмена", "Cancel")}</Button>
+                    <Button variant="primary" size="md" loading={isPending} onClick={handleStart}>{text("Разобрать материал", "Analyze material")}</Button>
                 </>
             }
         >
-            <p className="text-sm text-ink-3">
-                ИИ прочитает материал и покажет, что он в нём увидел: продукт, клиента, возражения,
-                этапы скрипта. Упражнения появятся только после того, как вы это подтвердите.
-            </p>
+            <p className="text-sm text-ink-3">{text("ИИ прочитает материал и покажет, что он в нём увидел: продукт, клиента, возражения, этапы скрипта. Упражнения появятся только после того, как вы это подтвердите.", "AI will identify your product, customers, objections and call stages. Review the outline before generating exercises.")}</p>
 
             <div className="mt-4 flex flex-col gap-4">
                 <TextInput
-                    label="Название"
+                    label={text("Название", "Title")}
                     required
                     value={title}
                     error={titleError ?? undefined}
-                    hint="По нему вы найдёте урок потом — например «Возражения по цене, октябрь»."
-                    placeholder="Возражения по цене, октябрь"
+                    hint={text("По нему вы найдёте урок потом — например «Возражения по цене, октябрь».", "Choose a title you can find later, such as “Price objections, October”.")}
+                    placeholder={text("Возражения по цене, октябрь", "Price objections, October")}
                     onChange={(changeEvent) => setTitle(changeEvent.target.value)}
                 />
 
                 <Textarea
-                    label="Материал"
+                    label={text("Материал", "Source material")}
                     required
                     rows={12}
                     value={material}
                     maxLength={MATERIAL_MAXIMUM_LENGTH}
                     error={materialError ?? undefined}
                     hint={`Текст презентации, скрипт звонка, расшифровка разговора, заметки с планёрки. ${material.length.toLocaleString("ru-RU")} из ${MATERIAL_MAXIMUM_LENGTH.toLocaleString("ru-RU")} символов.`}
-                    placeholder="Вставьте текст материалов…"
+                    placeholder={text("Вставьте текст материалов…", "Paste the text of your materials…")}
                     onChange={(changeEvent) => setMaterial(changeEvent.target.value)}
                 />
             </div>

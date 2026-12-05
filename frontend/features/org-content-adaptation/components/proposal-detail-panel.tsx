@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useState } from "react";
@@ -56,6 +57,7 @@ export function ProposalDetailPanel({
     onOpenNext,
     onRewriteStage,
 }: ProposalDetailPanelProps) {
+    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const itemQuery = useContentAdaptationItem(jobId, itemId);
     const acceptItemMutation = useAcceptAdaptationItem(jobId);
@@ -66,8 +68,8 @@ export function ProposalDetailPanel({
         return (
             <EmptyState
                 icon="layers"
-                title="Выберите предложение слева"
-                description="Очередь разбирается по одному упражнению: так каждая правка попадает в контент только после того, как её кто-то прочитал."
+                title={text("Выберите предложение слева", "Select a suggestion")}
+                description={text("Очередь разбирается по одному упражнению: так каждая правка попадает в контент только после того, как её кто-то прочитал.", "Review suggestions one exercise at a time before applying them.")}
             />
         );
     }
@@ -85,8 +87,8 @@ export function ProposalDetailPanel({
     if (itemQuery.isError || !itemQuery.data) {
         return (
             <ErrorState
-                title="Не удалось загрузить предложение"
-                message="Проверьте подключение и попробуйте снова."
+                title={text("Не удалось загрузить предложение", "Couldn’t load the suggestion")}
+                message={text("Проверьте подключение и попробуйте снова.", "Check your connection and try again.")}
                 onRetry={() => itemQuery.refetch()}
             />
         );
@@ -114,10 +116,10 @@ export function ProposalDetailPanel({
             <header className="flex flex-wrap items-center gap-2">
                 <h2 className="text-base font-bold text-ink">{item.summary.lessonTitle}</h2>
                 <span className="text-sm text-ink-3">
-                    · {describeExerciseType(item.summary.exerciseType)}
+                    · {describeExerciseType(item.summary.exerciseType, text)}
                 </span>
                 <Chip tone={itemStatusTone(item.summary.status)} size="sm">
-                    {describeItemStatus(item.summary.status)}
+                    {describeItemStatus(item.summary.status, text)}
                 </Chip>
             </header>
 
@@ -163,9 +165,7 @@ export function ProposalDetailPanel({
                         onClick={() => answerItem("accept")}
                         disabled={!actions.canAccept || isAnswering}
                         loading={acceptItemMutation.isPending}
-                    >
-                        Принять
-                    </Button>
+                    >{text("Принять", "Accept")}</Button>
                 )}
 
                 <Button
@@ -173,18 +173,14 @@ export function ProposalDetailPanel({
                     onClick={() => answerItem("reject")}
                     disabled={!actions.canReject || isAnswering}
                     loading={rejectItemMutation.isPending}
-                >
-                    Отклонить
-                </Button>
+                >{text("Отклонить", "Decline")}</Button>
 
                 {isReviewMode && (
                     <>
                         <Link href={`${workspace}/content/lessons/${item.summary.lessonId}`}>
-                            <Button variant="ghost">Открыть упражнение</Button>
+                            <Button variant="ghost">{text("Открыть упражнение", "Open exercise")}</Button>
                         </Link>
-                        <Button variant="ghost" onClick={onRewriteStage}>
-                            Переписать этот этап под нас
-                        </Button>
+                        <Button variant="ghost" onClick={onRewriteStage}>{text("Переписать этот этап под нас", "Adapt this stage to our product")}</Button>
                     </>
                 )}
 
@@ -193,9 +189,7 @@ export function ProposalDetailPanel({
                         variant="ghost"
                         className="ml-auto"
                         onClick={() => onOpenNext(nextAwaitingItemId)}
-                    >
-                        Следующее →
-                    </Button>
+                    >{text("Следующее →", "Next →")}</Button>
                 )}
             </div>
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Card } from "@/shared/components/card";
@@ -51,6 +52,7 @@ export function StructureCheckpointCard({
     approveErrorMessage,
     onFillProfile,
 }: StructureCheckpointCardProps) {
+    const text = useInterfaceText();
     const updateStructure = useUpdateJobStructure(jobId);
 
     const [draft, setDraft] = useState<ContentStructureDraft>(() => toStructureDraft(structure));
@@ -81,20 +83,15 @@ export function StructureCheckpointCard({
 
     return (
         <Card padding={24}>
-            <h2 className="text-base font-bold text-ink">Всё верно? Что убрать, что добавить?</h2>
-            <p className="mt-1 text-sm text-ink-3">
-                Правка здесь стоит тридцать секунд. Та же правка после генерации — это переписывание
-                пятнадцати упражнений.
-            </p>
+            <h2 className="text-base font-bold text-ink">{text("Всё верно? Что убрать, что добавить?", "Review the outline")}</h2>
+            <p className="mt-1 text-sm text-ink-3">{text("Правка здесь стоит тридцать секунд. Та же правка после генерации — это переписывание пятнадцати упражнений.", "Check the details now so they appear correctly in the generated exercises.")}</p>
 
             <div className="mt-5">
                 <StructureEditor draft={draft} onDraftChange={setDraft} isDisabled={isApprovePending} />
             </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs text-ink-3" aria-live="polite">
-                    Сохраняется автоматически.
-                    {updateStructure.isPending && " Сохраняем…"}
+                <p className="text-xs text-ink-3" aria-live="polite">{text("Сохраняется автоматически.", "Changes are saved automatically.")}{updateStructure.isPending && text("Сохраняем…", "Saving…")}
                     {!updateStructure.isPending && savedAtLabel && ` Сохранено ${savedAtLabel}`}
                 </p>
                 {updateStructure.isError && (
@@ -107,9 +104,7 @@ export function StructureCheckpointCard({
             <Divider className="my-5" />
 
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Button variant="ghost" size="md" onClick={onFillProfile}>
-                    Заполнить профиль компании из этой структуры
-                </Button>
+                <Button variant="ghost" size="md" onClick={onFillProfile}>{text("Заполнить профиль компании из этой структуры", "Fill company profile from this outline")}</Button>
 
                 {canApprove && (
                     <div className="flex flex-col items-end gap-1">
@@ -118,12 +113,8 @@ export function StructureCheckpointCard({
                             size="lg"
                             loading={isApprovePending}
                             onClick={onApprove}
-                        >
-                            Сгенерировать упражнения
-                        </Button>
-                        <span className="text-xs text-ink-3">
-                            Дальше начнётся платная генерация.
-                        </span>
+                        >{text("Сгенерировать упражнения", "Generate exercises")}</Button>
+                        <span className="text-xs text-ink-3">{text("Дальше начнётся платная генерация.", "Generating exercises uses your AI allowance.")}</span>
                     </div>
                 )}
             </div>

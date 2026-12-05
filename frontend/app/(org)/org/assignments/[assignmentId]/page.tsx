@@ -238,7 +238,7 @@ function AssignmentDetailContent() {
                 backLabel={text("Задания", "Assignments")}
                 subtitle={[
                     describeAssignmentSourceType(summary.sourceType, text),
-                    describeAudienceKind(summary.audienceKind, summary.assignedCount || null),
+                    describeAudienceKind(summary.audienceKind, summary.assignedCount || null, text),
                     summary.deadline ? `срок ${formatLongDate(summary.deadline)} (${deadline.text})` : text("без срока", "no deadline"),
                 ].join(" · ")}
                 action={

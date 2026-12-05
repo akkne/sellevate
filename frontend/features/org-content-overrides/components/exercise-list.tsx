@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Button, IconButton } from "@/shared/components/button";
 import { EmptyState } from "@/shared/components/empty-state";
 import { describeExerciseType, summarizeExerciseContent } from "../utils/exercise-summary";
@@ -34,21 +35,20 @@ export function ExerciseList({
     onAdd,
     isReordering,
 }: ExerciseListProps) {
+    const text = useInterfaceText();
     if (exercises.length === 0) {
         return (
             <EmptyState
                 icon="layers"
-                title="В уроке пока нет упражнений"
+                title={text("В уроке пока нет упражнений", "No exercises in this lesson")}
                 description={
                     readOnly
-                        ? "Это урок из общей библиотеки — упражнения в нём появятся, когда их добавит Sellevate."
-                        : "Добавьте первое: именно упражнения команда и решает, у самого урока текста нет."
+                        ? text("Это урок из общей библиотеки — упражнения в нём появятся, когда их добавит Sellevate.", "Sellevate maintains the exercises in this shared library lesson.")
+                        : text("Добавьте первое: именно упражнения команда и решает, у самого урока текста нет.", "Add the first exercise for your team to practice.")
                 }
                 action={
                     readOnly ? undefined : (
-                        <Button variant="primary" onClick={onAdd}>
-                            + упражнение
-                        </Button>
+                        <Button variant="primary" onClick={onAdd}>{text("+ упражнение", "+ Add exercise")}</Button>
                     )
                 }
             />
@@ -73,7 +73,7 @@ export function ExerciseList({
                         </span>
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-sm text-ink">
-                                {describeExerciseType(exercise.type)}
+                                {describeExerciseType(exercise.type, text)}
                                 {preview && <span className="text-ink-3"> · {preview}</span>}
                             </p>
                         </div>
@@ -81,7 +81,7 @@ export function ExerciseList({
                             <div className="flex shrink-0 items-center gap-1">
                                 <IconButton
                                     icon="arrow-up"
-                                    aria-label="Выше"
+                                    aria-label={text("Выше", "Move up")}
                                     variant="ghost"
                                     size="sm"
                                     disabled={index === 0 || isReordering}
@@ -89,7 +89,7 @@ export function ExerciseList({
                                 />
                                 <IconButton
                                     icon="chevron-down"
-                                    aria-label="Ниже"
+                                    aria-label={text("Ниже", "Move down")}
                                     variant="ghost"
                                     size="sm"
                                     disabled={index === exercises.length - 1 || isReordering}
@@ -97,14 +97,14 @@ export function ExerciseList({
                                 />
                                 <IconButton
                                     icon="edit"
-                                    aria-label="Править"
+                                    aria-label={text("Править", "Edit")}
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => onEdit(exercise)}
                                 />
                                 <IconButton
                                     icon="delete"
-                                    aria-label="Удалить"
+                                    aria-label={text("Удалить", "Delete")}
                                     variant="ghost"
                                     size="sm"
                                     onClick={() => onDelete(exercise)}

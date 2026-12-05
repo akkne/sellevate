@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 /**
  * One line describing an exercise in the O19 list, without opening its editor.
  *
@@ -27,12 +28,9 @@ export const RUSSIAN_EXERCISE_TYPE_LABELS: Record<ExerciseType, string> = {
     theory_card: "Теория",
 };
 
-export function describeExerciseType(type: string): string {
-    return (
-        RUSSIAN_EXERCISE_TYPE_LABELS[type as ExerciseType] ??
-        TYPE_LABELS[type as ExerciseType] ??
-        type
-    );
+export function describeExerciseType(type: string, text: InterfaceText = russianText): string {
+    const key = type as ExerciseType;
+    return TYPE_LABELS[key] ? text(RUSSIAN_EXERCISE_TYPE_LABELS[key], TYPE_LABELS[key]) : type;
 }
 
 /**

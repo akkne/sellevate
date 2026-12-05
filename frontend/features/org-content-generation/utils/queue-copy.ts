@@ -91,8 +91,8 @@ export function describeOverridesQueue(counts: ContentQueueCounts, text: Interfa
 }
 
 /** «12 упражнений» in a finished run's headline. */
-export function describeExerciseCount(exerciseCount: number): string {
-    return `${exerciseCount} ${pluralizeRussianCount(exerciseCount, "упражнение", "упражнения", "упражнений")}`;
+export function describeExerciseCount(exerciseCount: number, text: InterfaceText = russianText): string {
+    return text(`${exerciseCount} ${pluralizeRussianCount(exerciseCount, "упражнение", "упражнения", "упражнений")}`, `${exerciseCount} ${exerciseCount === 1 ? "exercise" : "exercises"}`);
 }
 
 /** `2026-08-18T09:14:00Z` → `18 августа, 09:14`. Runs are compared by day far more often than by year. */

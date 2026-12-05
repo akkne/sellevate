@@ -1,3 +1,4 @@
+import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import { UNNAMED_MEMBER_LABEL } from "@/features/org-dialogs/constants/dialog-review-dictionary";
 import type { TeamMemberName } from "@/features/org-shell/hooks/use-team-directory";
 
@@ -20,11 +21,12 @@ export function buildMemberNamesByUserId(memberNames: TeamMemberName[]): Map<str
 
 export function resolveMemberLabel(
     userId: string,
-    memberNamesByUserId: Map<string, string>
+    memberNamesByUserId: Map<string, string>,
+    text: InterfaceText = russianText
 ): string {
     const displayName = memberNamesByUserId.get(userId);
     if (displayName) return displayName;
-    return `${UNNAMED_MEMBER_LABEL} · ${userId.slice(0, UNNAMED_IDENTIFIER_LENGTH)}`;
+    return `${text(UNNAMED_MEMBER_LABEL, "Unnamed member")} · ${userId.slice(0, UNNAMED_IDENTIFIER_LENGTH)}`;
 }
 
 /**

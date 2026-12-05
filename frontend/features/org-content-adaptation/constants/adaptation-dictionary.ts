@@ -1,3 +1,4 @@
+import { TYPE_LABELS, type ExerciseType } from "@/features/admin/components/exercise-editors/types";
 import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type { ChipTone } from "@/shared/components/chip";
 import type {
@@ -84,8 +85,13 @@ const ADAPTATION_ITEM_STATUS_TONES: Record<ContentAdaptationItemStatus, ChipTone
     failed: "bad",
 };
 
-export function describeItemStatus(status: string): string {
-    return ADAPTATION_ITEM_STATUS_LABELS[status as ContentAdaptationItemStatus] ?? status;
+const ITEM_STATUS_EN: Record<ContentAdaptationItemStatus, string> = {
+    pending: "queued", proposed: "awaiting review", unchanged: "unchanged", accepted: "accepted", rejected: "declined", failed: "failed",
+};
+
+export function describeItemStatus(status: string, text: InterfaceText = russianText): string {
+    const key = status as ContentAdaptationItemStatus;
+    return ADAPTATION_ITEM_STATUS_LABELS[key] ? text(ADAPTATION_ITEM_STATUS_LABELS[key], ITEM_STATUS_EN[key]) : status;
 }
 
 export function itemStatusTone(status: string): ChipTone {
@@ -149,8 +155,8 @@ const EXERCISE_TYPE_LABELS: Record<string, string> = {
     theory_card: "теория",
 };
 
-export function describeExerciseType(exerciseType: string): string {
-    return EXERCISE_TYPE_LABELS[exerciseType] ?? exerciseType;
+export function describeExerciseType(exerciseType: string, text: InterfaceText = russianText): string {
+    return EXERCISE_TYPE_LABELS[exerciseType] ? text(EXERCISE_TYPE_LABELS[exerciseType], TYPE_LABELS[exerciseType as ExerciseType] ?? exerciseType) : exerciseType;
 }
 
 /**

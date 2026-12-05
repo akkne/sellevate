@@ -165,7 +165,7 @@ function OpenExerciseEditorModal({
                 >
                     {EXERCISE_TYPES.map((exerciseType) => (
                         <option key={exerciseType} value={exerciseType}>
-                            {describeExerciseType(exerciseType)}
+                            {describeExerciseType(exerciseType, text)}
                         </option>
                     ))}
                 </Select>

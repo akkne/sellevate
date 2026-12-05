@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import type { ContentFieldChange } from "@/features/org-content-adaptation/types/adaptation";
@@ -35,6 +36,7 @@ export function ProposalDiffView({
     changes,
     hasProposedContent,
 }: ProposalDiffViewProps) {
+    const text = useInterfaceText();
     const [isFullListShown, setIsFullListShown] = useState(false);
 
     const visibleChanges = isFullListShown
@@ -47,7 +49,7 @@ export function ProposalDiffView({
             <p className="text-sm text-ink">
                 {changeSummary && changeSummary.length > 0
                     ? changeSummary
-                    : "Модель не описала правку одной фразой — сравните изменённые места ниже."}
+                    : text("Модель не описала правку одной фразой — сравните изменённые места ниже.", "Compare the changes below. A summary is unavailable.")}
             </p>
 
             <div style={{ borderTop: "1px solid var(--line)" }} />
@@ -55,13 +57,12 @@ export function ProposalDiffView({
             {changes.length === 0 ? (
                 <p className="text-sm text-ink-3">
                     {hasProposedContent
-                        ? "Сервер не перечислил изменённые поля. Откройте упражнение в редакторе урока, чтобы сравнить самостоятельно — здесь мы ничего не досчитываем."
-                        : "Предложения ещё нет: модель до этого упражнения не дошла."}
+                        ? text("Сервер не перечислил изменённые поля. Откройте упражнение в редакторе урока, чтобы сравнить самостоятельно — здесь мы ничего не досчитываем.", "The server returned no list of changed fields. Open the exercise editor to compare versions.")
+                        : text("Предложения ещё нет: модель до этого упражнения не дошла.", "This exercise is still waiting for a suggestion.")}
                 </p>
             ) : (
                 <>
-                    <p className="text-xs font-medium text-ink-3 uppercase tracking-wide">
-                        Изменено мест: {changes.length}
+                    <p className="text-xs font-medium text-ink-3 uppercase tracking-wide">{text("Изменено мест:", "Changed fields:")} {changes.length}
                     </p>
 
                     <ul className="flex flex-col gap-3">
@@ -74,12 +75,12 @@ export function ProposalDiffView({
                                     {change.path}
                                 </span>
                                 <span className="text-sm text-ink-3">
-                                    <span className="text-ink-4">было: </span>
-                                    {formatFieldValue(change.before, "(поле добавлено)")}
+                                    <span className="text-ink-4">{text("было:", "before:")} </span>
+                                    {formatFieldValue(change.before, text("(поле добавлено)", "(field added)"))}
                                 </span>
                                 <span className="text-sm text-ink">
-                                    <span className="text-ink-4">стало: </span>
-                                    {formatFieldValue(change.after, "(поле удалено)")}
+                                    <span className="text-ink-4">{text("стало:", "after:")} </span>
+                                    {formatFieldValue(change.after, text("(поле удалено)", "(field removed)"))}
                                 </span>
                             </li>
                         ))}
@@ -91,8 +92,7 @@ export function ProposalDiffView({
                             size="sm"
                             onClick={() => setIsFullListShown(true)}
                             className="self-start"
-                        >
-                            … ещё {hiddenChangeCount}
+                        >{text("… ещё", "… more")} {hiddenChangeCount}
                         </Button>
                     )}
                 </>

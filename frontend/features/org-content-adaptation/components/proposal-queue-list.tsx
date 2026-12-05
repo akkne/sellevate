@@ -1,5 +1,6 @@
 "use client";
 
+import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useMemo } from "react";
 import {
     describeExerciseType,
@@ -40,6 +41,7 @@ export function ProposalQueueList({
     selectedItemId,
     onSelect,
 }: ProposalQueueListProps) {
+    const text = useInterfaceText();
     const lessonGroups = useMemo(() => groupQueueByLesson(items, mode), [items, mode]);
 
     const positionByItemId = useMemo(() => {
@@ -55,7 +57,7 @@ export function ProposalQueueList({
     }, [lessonGroups]);
 
     return (
-        <nav aria-label="Очередь предложений" className="flex flex-col gap-4">
+        <nav aria-label={text("Очередь предложений", "Suggested changes")} className="flex flex-col gap-4">
             {lessonGroups.map((group) => (
                 <div key={group.lessonId} className="flex flex-col gap-1">
                     <h3 className="px-2 text-xs font-medium text-ink-3 uppercase tracking-wide">
@@ -89,10 +91,10 @@ export function ProposalQueueList({
                                     {marker}
                                 </span>
                                 <span className="min-w-0 flex-1 text-sm truncate">
-                                    {describeExerciseType(item.exerciseType)}
+                                    {describeExerciseType(item.exerciseType, text)}
                                 </span>
                                 <span className="shrink-0 text-xs text-ink-3">
-                                    {describeItemStatus(item.status)}
+                                    {describeItemStatus(item.status, text)}
                                 </span>
                             </button>
                         );

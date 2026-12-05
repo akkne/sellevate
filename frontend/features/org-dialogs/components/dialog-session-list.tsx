@@ -75,7 +75,7 @@ export function DialogSessionList({ sessions, memberNamesByUserId }: DialogSessi
                             </span>
 
                             <span className="font-medium text-ink">
-                                {resolveMemberLabel(session.userId, memberNamesByUserId)}
+                                {resolveMemberLabel(session.userId, memberNamesByUserId, text)}
                             </span>
 
                             <span className="text-sm text-ink-2">
