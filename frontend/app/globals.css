@@ -4329,6 +4329,8 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
   @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-studio-lime px-4 py-2 text-sm font-bold text-studio-ink transition-colors hover:bg-primary-strong focus-visible:outline-team-ink!;
 }
 .studio-body {
+  --chip-good-ink: #075e46;
+  --chip-bad-ink: #973829;
   --line: var(--studio-rule);
   --sh-1: 0 2px 0 color-mix(in srgb, var(--studio-rule) 70%, transparent);
   --sh-2: 0 4px 0 var(--studio-rule);
@@ -4411,3 +4413,10 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
 .studio-body .studio-transcript button { @apply border-studio-rule! bg-surface-2! p-3; }
 .studio-body .studio-transcript [data-speaker="member"] { @apply border-s-4! border-s-team-ink!; }
 .studio-body .studio-transcript button[aria-pressed="true"] { @apply border-team-ink! bg-team-wash!; }
+
+html[data-theme="dark"] .studio-body {
+  --chip-warn-ink: #f2cf88;
+  --chip-good-ink: #77dfb6;
+  --chip-bad-ink: #ffaea1;
+}
+.studio-body button[data-chip-control] { min-height: 36px; }
