@@ -1,9 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/api-client";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
 import { Icon } from "@/shared/components/icon";
-import type { ChatConversationSummary } from "@/features/friends/hooks/use-chat";
 import { useTeamCopy } from "../hooks/use-team-copy";
 import { TeamQueryState } from "./team-section";
 
@@ -11,18 +9,9 @@ interface Member { userId: string; displayName: string; isLeader: boolean }
 
 export function TeamDirectory({ orgId, userId, isLeader }: { orgId: string; userId: string; isLeader: boolean }) {
     const t = useTeamCopy();
-    const router = useRouter();
-    const cache = useQueryClient();
     const roster = useQuery({
         queryKey: ["team-directory", orgId, userId],
         queryFn: () => apiClient.get<Member[]>("/memberships/team"),
-    });
-    const chat = useMutation({
-        mutationFn: (colleagueId: string) => apiClient.post<ChatConversationSummary>("/chat/team-conversations", { colleagueId }),
-        onSuccess: (conversation) => {
-            void cache.invalidateQueries({ queryKey: ["chatConversations"] });
-            router.push(`/friends?conv=${encodeURIComponent(conversation.conversationId)}`);
-        },
     });
     const groups = isLeader
         ? [{ title: t.people, members: roster.data ?? [], empty: t.noColleagues }]
@@ -49,19 +38,11 @@ export function TeamDirectory({ orgId, userId, isLeader }: { orgId: string; user
                                     <p className="break-words font-bold">{person.displayName}</p>
                                     <p className="text-xs text-ink-3">{person.isLeader ? t.leader : t.employee}{person.userId === userId && ` · ${t.you}`}</p>
                                 </div>
-                                {person.userId !== userId && (isLeader || person.isLeader) && (
-                                    <button type="button" onClick={() => chat.mutate(person.userId)} disabled={chat.isPending}
-                                        aria-label={`${person.isLeader ? t.contactLeader : t.contact} · ${person.displayName}`}
-                                        className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-primary-soft px-3 text-sm font-semibold text-primary-ink hover:brightness-95 disabled:opacity-60">
-                                        <Icon name="message" size={16} />{chat.isPending && chat.variables === person.userId ? t.opening : t.contact}
-                                    </button>
-                                )}
                             </li>
                         ))}
                     </ul>
                 </section>
             ))}
-            {chat.isError && <p className="mt-3 text-sm text-bad" role="alert">{t.chatError}</p>}
         </aside>
     );
 }

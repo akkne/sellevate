@@ -12,7 +12,6 @@ interface NavigationItem {
 
 const path: NavigationItem = { href: "/tree", icon: "compass", label: "Путь" };
 const practice: NavigationItem = { href: "/dialog", icon: "message", label: "Практика" };
-const friends: NavigationItem = { href: "/friends", icon: "users", label: "Друзья" };
 const guidebook: NavigationItem = { href: "/guidebook", icon: "book", label: "Справочник" };
 const profile: NavigationItem = { href: "/profile", icon: "user", label: "Профиль" };
 const settings: NavigationItem = { href: "/settings", icon: "settings", label: "Настройки" };
@@ -27,8 +26,8 @@ export function useMainNavigation() {
     const secondary = hasTeam ? [companies] : [];
 
     return {
-        rail: [...primary, guidebook, friends, ...secondary],
-        bottom: [...primary, friends, profile],
+        rail: [...primary, guidebook, ...secondary],
+        bottom: [...primary, profile],
         top: [...secondary, guidebook, settings],
     };
 }
