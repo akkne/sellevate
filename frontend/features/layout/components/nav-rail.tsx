@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
 import { useMainNavigation } from "@/features/layout/hooks/use-main-navigation";
 import { useAuthStore } from "@/shared/stores/auth-store";
-import { useFriendRequests } from "@/features/friends/hooks/use-friends";
 import { NotificationBell } from "@/features/notifications/components/notification-bell";
 
 import { UserAvatar } from "@/shared/components/user-avatar";
@@ -17,13 +16,9 @@ const RAIL_ICON_SIZE = 28;
 export function NavRail() {
     const pathname = usePathname();
     const { authenticatedUser } = useAuthStore();
-    const { data: friendRequests } = useFriendRequests();
 
     const { avatarSrc } = useProfile();
     const profileLabel = useHydrated() && navigator.language.toLowerCase().startsWith("en") ? "Profile" : "Профиль";
-
-    const incomingRequestCount =
-        friendRequests?.filter((r) => r.direction === "incoming").length ?? 0;
 
     const onProfile = pathname.startsWith("/profile");
 
@@ -55,7 +50,6 @@ export function NavRail() {
             {/* Main nav items */}
             {rail.map((item) => {
                 const isActive = pathname.startsWith(item.href);
-                const isFriends = item.href === "/friends";
                 return (
                     <Link
                         key={item.href}
@@ -66,11 +60,6 @@ export function NavRail() {
                         aria-current={isActive ? "page" : undefined}
                     >
                         <Icon name={item.icon} size={RAIL_ICON_SIZE} />
-                        {isFriends && incomingRequestCount > 0 && (
-                            <span className="rail-badge" aria-label={`Заявок в друзья: ${incomingRequestCount}`}>
-                                {incomingRequestCount > 9 ? "9+" : incomingRequestCount}
-                            </span>
-                        )}
                     </Link>
                 );
             })}
