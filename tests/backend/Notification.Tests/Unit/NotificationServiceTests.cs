@@ -85,6 +85,31 @@ public class NotificationServiceTests
     }
 
     [Test]
+    public async Task Inbox_counts_conversations_and_keeps_homework_visible_after_chat_updates()
+    {
+        var service = CreateService(new InMemoryNotificationStore());
+        var legacy = BuildRequest(NotificationType.ChatMessageReceived) with { RelatedEntityId = null, Body = "Lena: preview" };
+        await service.CreateAsync(legacy);
+        await service.CreateAsync(legacy);
+        (await service.GetUnreadCountAsync(RecipientUserId)).Should().Be(1);
+
+        var chat = legacy with { RelatedEntityId = "chat-1", InboxSubject = "Lena" };
+        await service.CreateAsync(chat);
+        await service.CreateAsync(chat with { RelatedEntityId = "chat-2" });
+        await service.CreateAsync(BuildRequest(NotificationType.AssignmentIssued) with { Body = "«Demo» — без срока." });
+        var inbox = await service.GetRecentAsync(RecipientUserId, 20, true);
+        inbox.Should().HaveCount(3);
+        inbox.Where(n => n.NotificationType == nameof(NotificationType.ChatMessageReceived))
+            .Should().OnlyContain(n => n.Body == "Lena");
+        inbox.Should().ContainSingle(n => n.Body == "Demo" && n.ActionUrl == "/team/homework");
+
+        await service.MarkAsReadAsync(RecipientUserId, inbox.Single(n => n.RelatedEntityId == "chat-1").Id);
+        (await service.GetUnreadCountAsync(RecipientUserId)).Should().Be(2);
+        await service.CreateAsync(chat);
+        (await service.GetUnreadCountAsync(RecipientUserId)).Should().Be(3);
+    }
+
+    [Test]
     public async Task CreateAsync_WritesNotificationIntoRecipientInbox()
     {
         var store = new InMemoryNotificationStore();

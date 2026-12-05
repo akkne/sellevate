@@ -99,6 +99,24 @@ public class NotificationEventMapperTests
     }
 
     [Test]
+    public void Map_chat_with_mongo_id_and_homework_produce_inbox_subjects_and_actions()
+    {
+        const string chatId = "507f1f77bcf86cd799439011";
+        var user = Guid.NewGuid();
+        var chat = _mapper.Map(EventEnvelope.Create(Topics.ChatMessageSent,
+            new ChatMessageSentEvent(user, "Alex: S", "private text", null, chatId)))!;
+        chat.InboxSubject.Should().Be("Alex: S");
+        chat.RelatedEntityId.Should().Be(chatId);
+        chat.ActionUrl.Should().Be($"/friends/chat/{chatId}");
+
+        var homework = _mapper.Map(EventEnvelope.Create(Topics.AssignmentIssued,
+            new AssignmentIssuedEvent(Guid.NewGuid(), user, "Pitch", null, null)))!;
+        homework.InboxSubject.Should().Be("Pitch");
+        homework.ActionUrl.Should().Be("/team/homework");
+        homework.RecipientUserId.Should().Be(user);
+    }
+
+    [Test]
     public void Map_UnknownEventType_ReturnsNull()
     {
         var envelope = EventEnvelope.Create("some.unrelated.event", new { value = 1 });

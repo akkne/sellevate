@@ -14,4 +14,5 @@ public sealed record CreateNotificationRequest(
     string Body,
     string? ActionUrl,
     string? RelatedEntityId,
-    bool SendEmail = false);
+    bool SendEmail = false,
+    string? InboxSubject = null);

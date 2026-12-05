@@ -1064,22 +1064,6 @@ html[data-theme="dark"] .app-backdrop { opacity: 0.8; }
   display: block;
 }
 
-/* Notification bell wrapper — same size/feel as a rail item */
-.rail-bell {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: clamp(34px, 5.2vh, 42px);
-  height: clamp(34px, 5.2vh, 42px);
-  flex-shrink: 0;
-}
-/* override icon-btn inside the rail to match rail sizing */
-.rail-bell .icon-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-}
-
 /* Shell row: rail + content */
 .shell {
   display: flex;

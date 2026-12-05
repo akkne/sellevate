@@ -4,11 +4,12 @@ public static class NotificationActionRoutes
 {
     public const string FriendRequests = "/friends?tab=requests";
     public const string Profile = "/profile";
+    public const string Homework = "/team/homework";
     public const string Home = "/";
 
     public static string FriendProfile(Guid friendUserId) => $"/friends/{friendUserId}";
 
-    public static string ChatConversation(Guid conversationId) => $"/friends/chat/{conversationId}";
+    public static string ChatConversation(string conversationId) => $"/friends/chat/{Uri.EscapeDataString(conversationId)}";
 
     public static string DiscussThread(Guid threadId) => $"/discuss/{threadId}";
 

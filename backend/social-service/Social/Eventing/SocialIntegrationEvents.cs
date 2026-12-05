@@ -15,7 +15,8 @@ public sealed record ChatMessageSentEvent(
     Guid RecipientId,
     string SenderName,
     string Preview,
-    Guid? ConversationId);
+    Guid? ConversationId,
+    string? ChatId = null);
 
 public sealed record ChatMessageReadEvent(
     Guid ReaderUserId,

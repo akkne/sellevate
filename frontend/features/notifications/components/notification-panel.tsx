@@ -1,5 +1,6 @@
 "use client";
 
+import { useNotificationCopy } from "@/features/notifications/hooks/use-notification-copy";
 import { useRouter } from "next/navigation";
 import {
     useMarkAllNotificationsAsRead,
@@ -15,6 +16,7 @@ interface NotificationPanelProps {
 }
 
 export function NotificationPanel({ isOpen, onRequestClose }: NotificationPanelProps) {
+    const t = useNotificationCopy();
     const router = useRouter();
     const { data: notifications, isLoading, isError } = useNotifications(isOpen);
     const markAsReadMutation = useMarkNotificationAsRead();
@@ -50,35 +52,35 @@ export function NotificationPanel({ isOpen, onRequestClose }: NotificationPanelP
                 the topbar's own buttons — including the bell that closes it. */}
             <div
                 role="dialog"
-                aria-label="Уведомления"
+                aria-label={t.title}
                 className="fixed top-[calc(56px+env(safe-area-inset-top))] right-0 left-0 md:absolute md:top-auto md:bottom-0 md:left-full md:right-auto md:ml-3 md:w-96 z-50 bg-surface border border-line rounded-[var(--r-md)] md:rounded-[var(--r-lg)] shadow-lg overflow-hidden max-h-[calc(100dvh-150px)] md:max-h-[80dvh] flex flex-col"
             >
-                <header className="flex items-center justify-between px-4 py-3 border-b border-line bg-bg-2">
-                    <h2 className="text-sm font-semibold text-ink">Уведомления</h2>
+                <header className="flex items-center justify-between gap-2 px-4 py-2 border-b border-line bg-bg-2">
+                    <h2 className="text-sm font-semibold text-ink">{t.title}</h2>
                     <button
                         type="button"
                         onClick={handleMarkAllAsRead}
                         disabled={!hasUnread || markAllAsReadMutation.isPending}
-                        className="text-xs font-medium text-indigo disabled:text-ink-3 disabled:cursor-not-allowed hover:underline"
+                        className="min-h-9 rounded-md px-2 text-sm font-semibold text-ink enabled:hover:bg-surface enabled:hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:text-ink-3 disabled:cursor-not-allowed"
                     >
-                        Отметить всё как прочитанное
+                        {t.markAll}
                     </button>
                 </header>
 
                 <div className="flex-1 overflow-y-auto" aria-live="polite" aria-atomic="false">
                     {isLoading && (
                         <p className="px-4 py-8 text-center text-sm text-ink-3">
-                            Загрузка...
+                            {t.loading}
                         </p>
                     )}
                     {isError && (
                         <p className="px-4 py-8 text-center text-sm text-bad">
-                            Не удалось загрузить уведомления
+                            {t.loadError}
                         </p>
                     )}
                     {!isLoading && !isError && (notifications?.length ?? 0) === 0 && (
                         <p className="px-4 py-8 text-center text-sm text-ink-3">
-                            Пока нет уведомлений
+                            {t.empty}
                         </p>
                     )}
                     {notifications?.map((notification) => (
