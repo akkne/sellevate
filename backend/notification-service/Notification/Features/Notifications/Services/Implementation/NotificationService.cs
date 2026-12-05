@@ -152,7 +152,6 @@ internal sealed class NotificationService : INotificationService
             inbox.AddRange(personal.Where(IsPersonalSocial).Select(record => (recipientUserId, record)));
         }
 
-        // Old inboxes can contain several previews for the same direct conversation.
         var conversations = new HashSet<string>();
         var senders = new HashSet<string>();
         var recent = new List<(Guid Scope, NotificationRecord Record)>();
@@ -257,7 +256,6 @@ internal sealed class NotificationService : INotificationService
             return subject;
         }
 
-        // Older chat records stored "sender: preview" and issued assignments quoted the title.
         var body = notification.Body;
         if (notification.NotificationType == NotificationType.ChatMessageReceived)
         {
