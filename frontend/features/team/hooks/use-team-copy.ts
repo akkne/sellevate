@@ -4,7 +4,7 @@ import { useHydrated } from "@/shared/hooks/use-hydrated";
 const ru = {
     companies: "Компании", myTeam: "Моя команда", directory: "Состав команды", people: "Сотрудники",
     leaders: "Руководители", colleagues: "Коллеги", employee: "Сотрудник", leader: "Руководитель",
-    you: "Вы",
+    you: "Вы", searchMembers: "Поиск по имени", noMatches: "Участников с таким именем нет.",
     noLeader: "В команде пока нет руководителя.", noColleagues: "Других сотрудников пока нет.",
     overview: "Обзор", homeworkTab: "Мои ДЗ", stats: "Мои результаты", lessonsDone: "Пройдено уроков",
     average: "Средняя точность", courseProgress: "Прогресс по курсу", block: "Блок",
@@ -24,7 +24,7 @@ const ru = {
 const en: typeof ru = {
     companies: "Companies", myTeam: "My team", directory: "Team directory", people: "People",
     leaders: "Team leads", colleagues: "Colleagues", employee: "Team member", leader: "Team lead",
-    you: "You",
+    you: "You", searchMembers: "Search by name", noMatches: "No team members match that name.",
     noLeader: "Your team has no lead yet.", noColleagues: "There are no other team members yet.",
     overview: "Overview", homeworkTab: "My homework", stats: "My results", lessonsDone: "Lessons completed",
     average: "Average accuracy", courseProgress: "Course progress", block: "Block",

@@ -19,7 +19,7 @@ vi.mock("@/features/skills/hooks/use-progress-summary", () => ({
 vi.mock("@/features/skills/hooks/use-course-path", () => ({
     useCoursePath: () => ({
         course: { skillId: "course", slug: "sales-basics", title: "Training by Sellevate" },
-        blocks: [{ topicId: "opening", number: 1, title: "Opening", lessons: [{ status: "completed" }, { status: "available" }] }],
+        blocks: [{ topicId: "opening", number: 1, title: "Opening", lessons: [{ lessonId: "a", status: "completed" }, { lessonId: "b", status: "available" }] }],
         lessons: { data: [{ status: "completed" }, { status: "available" }] },
     }),
 }));
