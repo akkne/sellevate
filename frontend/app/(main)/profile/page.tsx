@@ -77,15 +77,15 @@ export default function ProfilePage() {
                 ) : (
                     <>
                         <section aria-labelledby="profile-name" className="relative isolate overflow-hidden rounded-3xl bg-path-forest text-white">
-                            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-1 w-[24%] overflow-hidden sm:w-[34%]">
-                                <div className="absolute top-1/2 right-0 flex h-60 w-64 -translate-y-1/2 -rotate-[28deg] items-center sm:right-[8%] sm:h-72 sm:w-80">
+                            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-1 w-[28%] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_15%)] sm:w-[34%]">
+                                <div className="absolute top-1/2 -right-4 flex h-32 w-32 -translate-y-1/2 -rotate-[28deg] items-center sm:right-[8%] sm:h-72 sm:w-80">
                                     {Array.from({ length: 32 }, (_, i) => (
                                         <span key={i} style={{ "--wave-height": `${34 + 59 * Math.sin(i / 6) ** 2}%` } as CSSProperties}
                                             className="h-(--wave-height) w-[28%] shrink-0 -mr-[25.4%] rounded-[50%] border-2 border-primary sm:border-[3px]" />
                                     ))}
                                 </div>
                             </div>
-                            <div className="relative w-[76%] px-5 pt-6 pb-5 sm:w-2/3 sm:px-8 sm:py-7">
+                            <div className="relative w-[72%] px-5 pt-6 pb-5 sm:w-2/3 sm:px-8 sm:py-7">
                                 <div className="flex flex-wrap items-center gap-4">
                                     <button type="button" title={t.changeAvatar} aria-label={t.changeAvatar} onClick={() => setEditOpen(true)}
                                         className="relative cursor-pointer rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4">
@@ -104,9 +104,9 @@ export default function ProfilePage() {
                                     <ProfileMetric label={t.accuracy}>{summary.data?.averageExerciseScore == null ? "—" : `${summary.data.averageExerciseScore}%`}</ProfileMetric>
                                     <ProfileMetric label={t.lessons}>{totalLessons ?? "—"}</ProfileMetric>
                                 </dl>
-                                <button type="button" onClick={() => setEditOpen(true)}
-                                    className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-white/35 px-4 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2">
-                                    <Icon name="edit" size={15} />{t.edit}
+                                <button type="button" aria-label={t.edit} title={t.edit} onClick={() => setEditOpen(true)}
+                                    className="inline-flex min-h-11 cursor-pointer items-center min-w-11 justify-center gap-2 rounded-full border border-white/35 px-3 sm:px-4 text-sm font-semibold hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2">
+                                    <Icon name="edit" size={16} /><span className="hidden sm:inline">{t.edit}</span>
                                 </button>
                             </div>
                         </section>
