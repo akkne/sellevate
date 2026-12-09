@@ -49,6 +49,7 @@ export function NotificationBell({ iconSize = 18 }: { iconSize?: number }) {
 
             <NotificationPanel
                 isOpen={isPanelOpen}
+                unreadCount={unreadCount}
                 onRequestClose={() => setIsPanelOpen(false)}
             />
         </div>

@@ -10,9 +10,12 @@ interface NotificationCardProps {
     notification: NotificationData;
     onRead: (notification: NotificationData) => void;
     onNavigate: () => void;
+    onDelete: () => void;
+    deleting: boolean;
+    markingRead: boolean;
 }
 
-export function NotificationCard({ notification, onRead, onNavigate }: NotificationCardProps) {
+export function NotificationCard({ notification, onRead, onNavigate, onDelete, deleting, markingRead }: NotificationCardProps) {
     const t = useNotificationCopy();
     const visualMeta = getNotificationVisualMeta(notification.notificationType);
     const isUnread = !notification.isRead;
@@ -21,7 +24,8 @@ export function NotificationCard({ notification, onRead, onNavigate }: Notificat
     const title = isChat ? t.message : notification.notificationType === "AssignmentIssued" ? t.homework : notification.title;
 
     const href = notificationHref(notification);
-    const rowClass = `flex w-full cursor-pointer items-start gap-3 border-b border-line px-4 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink ${isUnread ? "bg-indigo-soft/40 hover:bg-indigo-soft/60" : "bg-surface hover:bg-bg-2"}`;
+    const rowClass = "flex w-full cursor-pointer items-start gap-2 px-3 py-3 text-left hover:bg-bg-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink";
+    const actionClass = "inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-3 hover:bg-bg-2 focus-visible:outline-2 focus-visible:outline-ink disabled:opacity-50";
     const content = (
         <>
             <span
@@ -51,21 +55,36 @@ export function NotificationCard({ notification, onRead, onNavigate }: Notificat
         </>
     );
 
-    if (href) {
-        return (
-            <a href={href} className={rowClass} onClick={event => {
-                onRead(notification);
-                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onNavigate();
-            }} onAuxClick={event => { if (event.button === 1) onRead(notification); }}>
-                {content}
-            </a>
-        );
-    }
-
     return (
-        <details onToggle={event => { if (event.currentTarget.open) onRead(notification); }}>
-            <summary className={rowClass}>{content}</summary>
-            <p className="whitespace-pre-wrap px-4 py-3 text-sm text-ink">{notification.body}</p>
-        </details>
+        <div className={`flex items-start border-b border-line ${isUnread ? "bg-indigo-soft/40" : "bg-surface"}`}>
+            <div className="min-w-0 flex-1">
+                {href ? (
+                    <a href={href} className={rowClass} onClick={event => {
+                        onRead(notification);
+                        if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onNavigate();
+                    }} onAuxClick={event => { if (event.button === 1) onRead(notification); }}>
+                        {content}
+                    </a>
+                ) : (
+                    <details onToggle={event => { if (event.currentTarget.open) onRead(notification); }}>
+                        <summary className={rowClass}>{content}</summary>
+                        <p className="whitespace-pre-wrap px-4 py-3 text-sm text-ink">{notification.body}</p>
+                    </details>
+                )}
+            </div>
+            <div className="flex items-center py-2 pr-1">
+                {isUnread && (
+                    <button type="button" className={actionClass} title={t.markRead}
+                        aria-label={`${t.markRead} — ${title}`} disabled={markingRead || deleting}
+                        onClick={() => onRead(notification)}>
+                        <Icon name="check" size="sm" />
+                    </button>
+                )}
+                <button type="button" className={actionClass} title={t.remove}
+                    aria-label={`${t.remove} — ${title}`} disabled={deleting} onClick={onDelete}>
+                    <Icon name="delete" size="sm" />
+                </button>
+            </div>
+        </div>
     );
 }

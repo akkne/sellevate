@@ -28,6 +28,8 @@ public interface INotificationService
         Guid notificationId,
         CancellationToken cancellationToken = default);
 
+    Task DeleteAsync(Guid recipientUserId, Guid notificationId, CancellationToken cancellationToken = default);
+
     Task MarkAllAsReadAsync(
         Guid recipientUserId,
         CancellationToken cancellationToken = default);

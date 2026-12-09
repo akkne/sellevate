@@ -10,6 +10,9 @@ public sealed class NotificationStorageConfiguration
 {
     public const string SectionName = "NotificationStorage";
 
+    /// <summary>Whether chat messages appear in the inbox and its unread count.</summary>
+    public bool ChatInboxEnabled { get; init; } = true;
+
     /// <summary>Most notifications kept per user; older ones are trimmed away on write.</summary>
     public int InboxCapacity { get; init; } = 100;
 

@@ -41,11 +41,13 @@ public class NotificationServiceTests
         int inboxCapacity = 100,
         int retentionDays = 30,
         INotificationEmailDispatcher? emailDispatcher = null,
-        Guid? organizationId = null)
+        Guid? organizationId = null,
+        bool chatInboxEnabled = true)
     {
         var configuration = Options.Create(new NotificationStorageConfiguration
         {
             InboxCapacity = inboxCapacity,
+            ChatInboxEnabled = chatInboxEnabled,
             RetentionDays = retentionDays
         });
 
@@ -61,7 +63,7 @@ public class NotificationServiceTests
     }
 
     private static CreateNotificationRequest BuildRequest(
-        NotificationType type = NotificationType.AchievementUnlocked,
+        NotificationType type = NotificationType.AssignmentIssued,
         string relatedEntityId = "related-1") =>
         new(RecipientUserId, type, "Title", "Body", "/profile", relatedEntityId);
 
@@ -82,6 +84,48 @@ public class NotificationServiceTests
         await team.MarkAllAsReadAsync(RecipientUserId);
         (await personal.GetRecentAsync(RecipientUserId, 20, false)).Should().ContainSingle()
             .Which.NotificationType.Should().Be(nameof(NotificationType.AssignmentIssued));
+    }
+
+    [Test]
+    public async Task Local_inbox_excludes_existing_and_new_chat_notices_from_list_and_count()
+    {
+        var store = new InMemoryNotificationStore();
+        var personal = CreateService(store, organizationId: RecipientUserId);
+        await personal.CreateAsync(BuildRequest(NotificationType.ChatMessageReceived));
+        var team = CreateService(store, chatInboxEnabled: false);
+        await team.CreateAsync(BuildRequest(NotificationType.ChatMessageReceived));
+        await team.CreateAsync(BuildRequest(NotificationType.AssignmentIssued));
+        var assignment = (await store.GetAllAsync(OrganizationId, RecipientUserId)).Single();
+        await store.PrependAsync(OrganizationId, RecipientUserId,
+            assignment with { Id = Guid.NewGuid(), NotificationType = NotificationType.AchievementUnlocked },
+            100, TimeSpan.FromDays(30));
+
+        (await team.GetRecentAsync(RecipientUserId, 1, true)).Should().ContainSingle()
+            .Which.Id.Should().Be(assignment.Id);
+        (await team.GetUnreadCountAsync(RecipientUserId)).Should().Be(1);
+    }
+
+    [Test]
+    public async Task Delete_removes_only_the_callers_visible_record_and_can_be_retried()
+    {
+        var store = new InMemoryNotificationStore();
+        var team = CreateService(store);
+        var otherTeam = CreateService(store, organizationId: Guid.NewGuid());
+        var personal = CreateService(store, organizationId: RecipientUserId);
+        await team.CreateAsync(BuildRequest());
+        await personal.CreateAsync(BuildRequest(NotificationType.FriendRequestAccepted));
+        var records = await team.GetRecentAsync(RecipientUserId, 20, true);
+        var assignment = records.Single(n => n.NotificationType == nameof(NotificationType.AssignmentIssued));
+        var friend = records.Single(n => n.NotificationType == nameof(NotificationType.FriendRequestAccepted));
+
+        await otherTeam.DeleteAsync(RecipientUserId, assignment.Id);
+        await team.DeleteAsync(Guid.NewGuid(), assignment.Id);
+        await team.DeleteAsync(RecipientUserId, friend.Id);
+        await team.DeleteAsync(RecipientUserId, friend.Id);
+
+        (await team.GetRecentAsync(RecipientUserId, 20, true)).Should().ContainSingle().Which.Id.Should().Be(assignment.Id);
+        (await team.GetUnreadCountAsync(RecipientUserId)).Should().Be(1);
+        (await personal.GetRecentAsync(RecipientUserId, 20, true)).Should().BeEmpty();
     }
 
     [Test]
@@ -140,7 +184,7 @@ public class NotificationServiceTests
         var store = new InMemoryNotificationStore();
         var service = CreateService(store);
         var request = new CreateNotificationRequest(
-            RecipientUserId, NotificationType.StreakMilestone, "   ", "Body", null, null);
+            RecipientUserId, NotificationType.AssignmentReminder, "   ", "Body", null, null);
 
         var act = async () => await service.CreateAsync(request);
 
@@ -181,12 +225,12 @@ public class NotificationServiceTests
         var service = CreateService(store);
         await service.CreateAsync(BuildRequest(NotificationType.FriendRequestReceived));
         await Task.Delay(2);
-        await service.CreateAsync(BuildRequest(NotificationType.StreakMilestone));
+        await service.CreateAsync(BuildRequest(NotificationType.AssignmentReminder));
 
         var recent = await service.GetRecentAsync(RecipientUserId, limit: 1, includeRead: true);
 
         recent.Should().ContainSingle();
-        recent[0].NotificationType.Should().Be(nameof(NotificationType.StreakMilestone));
+        recent[0].NotificationType.Should().Be(nameof(NotificationType.AssignmentReminder));
     }
 
     [Test]
@@ -284,8 +328,8 @@ public class NotificationServiceTests
         var store = new InMemoryNotificationStore();
         var service = CreateService(store);
 
-        var first = new CreateNotificationRequest(RecipientUserId, NotificationType.AchievementUnlocked, "T", "B", "/profile", "entity-1");
-        var second = new CreateNotificationRequest(RecipientUserId, NotificationType.AchievementUnlocked, "T", "B", "/profile", "entity-2");
+        var first = new CreateNotificationRequest(RecipientUserId, NotificationType.AssignmentIssued, "T", "B", "/profile", "entity-1");
+        var second = new CreateNotificationRequest(RecipientUserId, NotificationType.AssignmentIssued, "T", "B", "/profile", "entity-2");
 
         await service.CreateAsync(first);
         await service.CreateAsync(second);
@@ -299,8 +343,8 @@ public class NotificationServiceTests
         var store = new InMemoryNotificationStore();
         var service = CreateService(store);
 
-        var first = new CreateNotificationRequest(RecipientUserId, NotificationType.AchievementUnlocked, "T", "B", "/profile", "same-entity");
-        var second = new CreateNotificationRequest(RecipientUserId, NotificationType.StreakMilestone, "T", "B", "/profile", "same-entity");
+        var first = new CreateNotificationRequest(RecipientUserId, NotificationType.AssignmentIssued, "T", "B", "/profile", "same-entity");
+        var second = new CreateNotificationRequest(RecipientUserId, NotificationType.AssignmentReminder, "T", "B", "/profile", "same-entity");
 
         await service.CreateAsync(first);
         await service.CreateAsync(second);
@@ -361,7 +405,7 @@ public class NotificationServiceTests
         var service = CreateService(store);
         var request = new CreateNotificationRequest(
             RecipientUserId,
-            NotificationType.StreakMilestone,
+            NotificationType.AssignmentReminder,
             "Title withcontrols",
             "Body\twith\rnewlines\n",
             "/profile",
@@ -381,7 +425,7 @@ public class NotificationServiceTests
         var store = new InMemoryNotificationStore();
         var service = CreateService(store);
         var request = new CreateNotificationRequest(
-            RecipientUserId, NotificationType.AchievementUnlocked, "T", "B", "/profile", "e1");
+            RecipientUserId, NotificationType.AssignmentIssued, "T", "B", "/profile", "e1");
 
         await service.CreateAsync(request);
 
@@ -394,7 +438,7 @@ public class NotificationServiceTests
         var store = new InMemoryNotificationStore();
         var service = CreateService(store);
         var request = new CreateNotificationRequest(
-            RecipientUserId, NotificationType.AchievementUnlocked, "T", "B",
+            RecipientUserId, NotificationType.AssignmentIssued, "T", "B",
             "https://evil.example.com/steal", "e-abs");
 
         await service.CreateAsync(request);
@@ -408,7 +452,7 @@ public class NotificationServiceTests
         var store = new InMemoryNotificationStore();
         var service = CreateService(store);
         var request = new CreateNotificationRequest(
-            RecipientUserId, NotificationType.AchievementUnlocked, "T", "B",
+            RecipientUserId, NotificationType.AssignmentIssued, "T", "B",
             "javascript:alert(1)", "e-js");
 
         await service.CreateAsync(request);

@@ -96,6 +96,16 @@ redis.call('EXPIRE', KEYS[1], ARGV[1])
 return count
 ";
 
+    private const string DeleteOneLua = @"
+for _, entry in ipairs(redis.call('LRANGE', KEYS[1], 0, -1)) do
+    local ok, rec = pcall(cjson.decode, entry)
+    if ok and rec.id == ARGV[1] then
+        return redis.call('LREM', KEYS[1], 1, entry)
+    end
+end
+return 0
+";
+
     private readonly IConnectionMultiplexer _connectionMultiplexer;
 
     public RedisNotificationStore(IConnectionMultiplexer connectionMultiplexer)
@@ -181,6 +191,14 @@ return count
             ]);
 
         return (long)result == 1;
+    }
+
+    public async Task DeleteAsync(Guid organizationId, Guid recipientUserId, Guid notificationId, CancellationToken cancellationToken = default)
+    {
+        await _connectionMultiplexer.GetDatabase().ScriptEvaluateAsync(
+            DeleteOneLua,
+            keys: [(RedisKey)RedisKeys.Inbox(organizationId, recipientUserId)],
+            values: [notificationId.ToString()]);
     }
 
     public async Task ReplaceAllAsync(

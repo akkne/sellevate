@@ -52,7 +52,7 @@ describe("notification destinations", () => {
         vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
         const read = vi.fn();
         const close = vi.fn();
-        render(<NotificationCard notification={chat} onRead={read} onNavigate={close} />);
+        render(<NotificationCard notification={chat} onRead={read} onNavigate={close} onDelete={vi.fn()} deleting={false} markingRead={false} />);
         const link = screen.getByRole("link", { name: new RegExp(`${title}.*Alex`) });
         expect(link).toHaveAttribute("href", "/inbox/messages?conversation=chat-1");
         fireEvent.click(link, { ctrlKey: true });

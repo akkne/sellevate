@@ -2,6 +2,7 @@
 
 import { useNotificationCopy } from "@/features/notifications/hooks/use-notification-copy";
 import {
+    useDeleteNotification,
     useMarkAllNotificationsAsRead,
     useMarkNotificationAsRead,
     useNotifications,
@@ -11,18 +12,20 @@ import { NotificationCard } from "./notification-card";
 
 interface NotificationPanelProps {
     isOpen: boolean;
+    unreadCount: number;
     onRequestClose: () => void;
 }
 
-export function NotificationPanel({ isOpen, onRequestClose }: NotificationPanelProps) {
+export function NotificationPanel({ isOpen, unreadCount, onRequestClose }: NotificationPanelProps) {
     const t = useNotificationCopy();
     const { data: notifications, isLoading, isError } = useNotifications(isOpen);
+    const deleteMutation = useDeleteNotification();
     const markAsReadMutation = useMarkNotificationAsRead();
     const markAllAsReadMutation = useMarkAllNotificationsAsRead();
 
     if (!isOpen) return null;
 
-    const hasUnread = (notifications ?? []).some((notification) => !notification.isRead);
+    const hasUnread = unreadCount > 0 || (notifications ?? []).some((notification) => !notification.isRead);
 
     function handleReadNotification(notification: NotificationData) {
         if (!notification.isRead) {
@@ -83,6 +86,9 @@ export function NotificationPanel({ isOpen, onRequestClose }: NotificationPanelP
                             notification={notification}
                             onRead={handleReadNotification}
                             onNavigate={onRequestClose}
+                            onDelete={() => deleteMutation.mutate(notification.id)}
+                            deleting={deleteMutation.isPending && deleteMutation.variables === notification.id}
+                            markingRead={markAllAsReadMutation.isPending || (markAsReadMutation.isPending && markAsReadMutation.variables === notification.id)}
                         />
                     ))}
                 </div>

@@ -74,6 +74,11 @@ internal sealed class NotificationService : INotificationService
 
         var organizationId = CurrentOrganizationId;
 
+        if (!IsInboxTypeEnabled(request.NotificationType))
+        {
+            return;
+        }
+
         if (IsDeduplicatable(request) && await _notificationStore.ExistsAsync(
                 organizationId,
                 request.RecipientUserId,
@@ -138,6 +143,10 @@ internal sealed class NotificationService : INotificationService
         !string.IsNullOrWhiteSpace(request.RelatedEntityId)
         && request.NotificationType != NotificationType.ChatMessageReceived;
 
+    private bool IsInboxTypeEnabled(NotificationType type) =>
+        type is not (NotificationType.AchievementUnlocked or NotificationType.StreakMilestone)
+        && (type != NotificationType.ChatMessageReceived || _storageConfiguration.ChatInboxEnabled);
+
     private static bool IsPersonalSocial(NotificationRecord record) =>
         record.NotificationType is NotificationType.FriendRequestReceived or NotificationType.FriendRequestAccepted or NotificationType.ChatMessageReceived;
 
@@ -155,7 +164,7 @@ internal sealed class NotificationService : INotificationService
         var conversations = new HashSet<string>();
         var senders = new HashSet<string>();
         var recent = new List<(Guid Scope, NotificationRecord Record)>();
-        foreach (var item in inbox.OrderByDescending(item => item.Record.CreatedAt))
+        foreach (var item in inbox.Where(item => IsInboxTypeEnabled(item.Record.NotificationType)).OrderByDescending(item => item.Record.CreatedAt))
         {
             if (item.Record.NotificationType == NotificationType.ChatMessageReceived)
             {
@@ -213,6 +222,16 @@ internal sealed class NotificationService : INotificationService
         }
     }
 
+    public async Task DeleteAsync(Guid recipientUserId, Guid notificationId, CancellationToken cancellationToken = default)
+    {
+        var inbox = await ReadInboxAsync(recipientUserId, cancellationToken);
+        var (scope, record) = inbox.FirstOrDefault(item => item.Record.Id == notificationId);
+        if (record is not null)
+        {
+            await _notificationStore.DeleteAsync(scope, recipientUserId, notificationId, cancellationToken);
+        }
+    }
+
     public async Task MarkAllAsReadAsync(Guid recipientUserId, CancellationToken cancellationToken = default)
     {
         var scope = CurrentOrganizationId;
@@ -226,13 +245,12 @@ internal sealed class NotificationService : INotificationService
     private async Task MarkScopeReadAsync(Guid scope, Guid recipientUserId, bool socialOnly, CancellationToken cancellationToken)
     {
         var records = await _notificationStore.GetAllAsync(scope, recipientUserId, cancellationToken);
-        bool ShouldMark(NotificationRecord record) => !record.IsRead && (!socialOnly || IsPersonalSocial(record));
-        if (records.Any(ShouldMark))
-        {
-            var now = DateTime.UtcNow;
-            var updated = records.Select(record => ShouldMark(record) ? record with { IsRead = true, ReadAt = now } : record).ToList();
-            await _notificationStore.ReplaceAllAsync(scope, recipientUserId, updated, Retention, cancellationToken);
-        }
+        var now = DateTime.UtcNow;
+        var updated = records
+            .Where(record => !record.IsRead && IsInboxTypeEnabled(record.NotificationType) && (!socialOnly || IsPersonalSocial(record)))
+            .Select(record => record with { IsRead = true, ReadAt = now })
+            .ToList();
+        await _notificationStore.ReplaceAllAsync(scope, recipientUserId, updated, Retention, cancellationToken);
     }
 
     private TimeSpan Retention => TimeSpan.FromDays(Math.Max(1, _storageConfiguration.RetentionDays));

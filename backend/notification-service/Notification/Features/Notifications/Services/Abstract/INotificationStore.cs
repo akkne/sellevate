@@ -42,6 +42,8 @@ public interface INotificationStore
         TimeSpan retention,
         CancellationToken cancellationToken = default);
 
+    Task DeleteAsync(Guid organizationId, Guid recipientUserId, Guid notificationId, CancellationToken cancellationToken = default);
+
     Task ReplaceAllAsync(
         Guid organizationId,
         Guid recipientUserId,

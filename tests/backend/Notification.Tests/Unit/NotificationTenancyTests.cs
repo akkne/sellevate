@@ -83,7 +83,7 @@ public class NotificationTenancyTests
 
         var act = () => service.CreateAsync(
             new CreateNotificationRequest(
-                RecipientUserId, NotificationType.AchievementUnlocked, "Title", "Body", "/profile", "related-1"));
+                RecipientUserId, NotificationType.AssignmentIssued, "Title", "Body", "/profile", "related-1"));
 
         (await act.Should().ThrowAsync<InvalidOperationException>(
                 "an inbox has no platform-global reading — system mode here would mean every organization"))
@@ -115,7 +115,7 @@ public class NotificationTenancyTests
 
         var serviceForA = CreateService(store, OrganizationA);
         await serviceForA.CreateAsync(new CreateNotificationRequest(
-            RecipientUserId, NotificationType.AchievementUnlocked, "A's title", "Body", "/profile", "related-1"));
+            RecipientUserId, NotificationType.AssignmentIssued, "A's title", "Body", "/profile", "related-1"));
 
         var serviceForB = CreateService(store, OrganizationB);
         var seenByB = await serviceForB.GetRecentAsync(RecipientUserId, limit: 20, includeRead: true);
@@ -137,7 +137,7 @@ public class NotificationTenancyTests
 
         var serviceForA = CreateService(store, OrganizationA);
         await serviceForA.CreateAsync(new CreateNotificationRequest(
-            RecipientUserId, NotificationType.AchievementUnlocked, "A's title", "Body", "/profile", "related-1"));
+            RecipientUserId, NotificationType.AssignmentIssued, "A's title", "Body", "/profile", "related-1"));
 
         var countForB = await CreateService(store, OrganizationB).GetUnreadCountAsync(RecipientUserId);
         var countForA = await serviceForA.GetUnreadCountAsync(RecipientUserId);

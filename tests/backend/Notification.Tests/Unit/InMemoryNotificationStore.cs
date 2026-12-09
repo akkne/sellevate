@@ -96,6 +96,16 @@ internal sealed class InMemoryNotificationStore : INotificationStore
         return Task.FromResult(true);
     }
 
+    public Task DeleteAsync(Guid organizationId, Guid recipientUserId, Guid notificationId, CancellationToken cancellationToken = default)
+    {
+        if (_inboxes.TryGetValue((organizationId, recipientUserId), out var inbox))
+        {
+            inbox.RemoveAll(record => record.Id == notificationId);
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task ReplaceAllAsync(
         Guid organizationId,
         Guid recipientUserId,

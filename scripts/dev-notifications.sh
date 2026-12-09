@@ -12,6 +12,7 @@ load_root_env
 export ASPNETCORE_ENVIRONMENT="Development"
 export ASPNETCORE_URLS="http://localhost:${LOCAL_NOTIFICATION_PORT}"
 
+export NotificationStorage__ChatInboxEnabled=false
 export ConnectionStrings__Redis="localhost:${LOCAL_REDIS_PORT}"
 export Logging__Loki__Url="http://localhost:${LOCAL_LOKI_PORT}"
 export Kafka__BootstrapServers="localhost:${LOCAL_KAFKA_PORT}"

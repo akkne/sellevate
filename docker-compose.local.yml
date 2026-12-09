@@ -5,10 +5,11 @@
 #   (or: scripts/docker-local-up.sh, which wraps exactly that)
 #
 # compose.yaml alone is the *deploy* shape and does not come up on a dev
-# machine. This overlay changes three things and nothing else:
+# machine. This overlay sets local defaults for:
 #   1. gateway host port  — macOS holds :5000 for AirPlay Receiver
 #   2. frontend API URL   — the deploy image is baked against the production API
 #   3. NuGet package cache — see below
+#   4. notifications — hide chat messages from the local inbox
 # Everything else (services, volumes, ports) comes from compose.yaml.
 #
 # --- On the NuGet cache ---
@@ -67,6 +68,8 @@ services:
       args: *build-args
 
   notification:
+    environment:
+      NotificationStorage__ChatInboxEnabled: "false"
     build:
       additional_contexts: *nuget-cache
       args: *build-args

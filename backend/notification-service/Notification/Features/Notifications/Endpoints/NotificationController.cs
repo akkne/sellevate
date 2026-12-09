@@ -79,6 +79,19 @@ public sealed class NotificationController : ControllerBase
         }
     }
 
+    [HttpDelete(RouteConstants.NotificationById)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> Delete(Guid notificationId, CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentUserId(out var recipientUserId))
+        {
+            return Unauthorized();
+        }
+
+        await _notificationService.DeleteAsync(recipientUserId, notificationId, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPut(RouteConstants.MarkAllAsRead)]
     public async Task<IActionResult> MarkAllAsRead(CancellationToken cancellationToken)
     {
