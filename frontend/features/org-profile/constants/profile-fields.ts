@@ -111,14 +111,3 @@ export const MINIMUM_SCRIPT_STAGE_COUNT = 3;
  * document in an address bar is a document in a server log.
  */
 export const PROFILE_DRAFT_HANDOFF_STORAGE_KEY = "sellevate:org-profile-draft";
-
-/** The organization service supplies the Russian interview prompts for these field codes. */
-export const PROFILE_QUESTIONS_EN: Record<string, string> = {
-    [ORGANIZATION_PROFILE_FIELDS.product]: "What do you sell? Describe it as you would on a first call with a customer.",
-    [ORGANIZATION_PROFILE_FIELDS.icp]: "Who buys from you? Include the segment, decision maker and typical deal size.",
-    [ORGANIZATION_PROFILE_FIELDS.objections]: "Which objections does your team hear most often? Three or four examples are enough.",
-    [ORGANIZATION_PROFILE_FIELDS.scriptStages]: "What are the stages of a call or meeting, from greeting to agreement?",
-    [ORGANIZATION_PROFILE_FIELDS.tone]: "How does your team speak to customers? Describe the tone.",
-    [ORGANIZATION_PROFILE_FIELDS.bannedClaims]: "Which promises about revenue, timing or results should your team avoid?",
-    [ORGANIZATION_PROFILE_FIELDS.glossary]: "Does your team use its own words for deals, leads or customers?",
-};

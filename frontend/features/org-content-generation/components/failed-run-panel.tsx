@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Button } from "@/shared/components/button";
 import { Card } from "@/shared/components/card";
 import { Icon } from "@/shared/components/icon";
@@ -25,20 +24,19 @@ export function FailedRunPanel({
     isRetryPending,
     retryErrorMessage,
 }: FailedRunPanelProps) {
-    const text = useInterfaceText();
     return (
         <Card padding={24}>
             <div className="flex items-start gap-3">
                 <Icon name="warning" size="md" style={{ color: "var(--bad)" }} />
                 <div className="min-w-0 flex-1">
-                    <h2 className="text-base font-bold text-ink">{text("Прогон остановился на ошибке", "This run stopped with an error")}</h2>
+                    <h2 className="text-base font-bold text-ink">Прогон остановился на ошибке</h2>
                     <p className="mt-1 text-sm text-ink-2">
-                        {failureReason ?? text("Причина не записана.", "No reason was recorded.")}
+                        {failureReason ?? "Причина не записана."}
                     </p>
                     <p className="mt-3 text-xs text-ink-3">
                         {hasStructure
-                            ? text("Повтор продолжит с генерации упражнений — за уже разобранный материал платить второй раз не придётся.", "Retrying resumes exercise generation using the existing outline.")
-                            : text("Повтор начнёт разбор материала заново.", "Retrying will analyze the materials again.")}
+                            ? "Повтор продолжит с генерации упражнений — за уже разобранный материал платить второй раз не придётся."
+                            : "Повтор начнёт разбор материала заново."}
                     </p>
 
                     <div className="mt-4">
@@ -47,7 +45,9 @@ export function FailedRunPanel({
                             size="md"
                             loading={isRetryPending}
                             onClick={onRetry}
-                        >{text("Повторить", "Try again")}</Button>
+                        >
+                            Повторить
+                        </Button>
                     </div>
 
                     {retryErrorMessage && (

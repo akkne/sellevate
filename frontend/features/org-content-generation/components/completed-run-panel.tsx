@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { Button } from "@/shared/components/button";
@@ -39,33 +38,38 @@ export function CompletedRunPanel({
     wasShownToTeam,
     showToTeamErrorMessage,
 }: CompletedRunPanelProps) {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     return (
         <Card padding={24}>
             <div className="flex items-start gap-3">
                 <Icon name="check" size="md" style={{ color: "var(--good)" }} />
                 <div className="min-w-0 flex-1">
-                    <h2 className="text-base font-bold text-ink">{text("Урок готов: «", "Lesson ready: “")}{title}{text("»", "”")}{" "}
+                    <h2 className="text-base font-bold text-ink">
+                        Урок готов: «{title}»{" "}
                         <span className="mono font-normal text-ink-3">
-                            · {describeExerciseCount(producedExerciseCount, text)}
+                            · {describeExerciseCount(producedExerciseCount)}
                         </span>
                     </h2>
 
                     <p className="mt-1 text-sm text-ink-3">
                         {wasShownToTeam
-                            ? text("Урок показан команде.", "The lesson is visible to the team.")
-                            : text("Урок скрыт от команды, пока вы его не проверите.", "Review the lesson before showing it to the team.")}
+                            ? "Урок показан команде."
+                            : "Урок скрыт от команды, пока вы его не проверите."}
                     </p>
 
                     {producedExerciseCount === 0 && (
-                        <p className="mt-2 text-sm" style={{ color: "var(--bad)" }} role="alert">{text("Ни одно упражнение не прошло проверку. Показывать такой урок команде нечего — начните новый прогон с более подробным материалом.", "No exercises passed review. Start a new run with more detailed source material.")}</p>
+                        <p className="mt-2 text-sm" style={{ color: "var(--bad)" }} role="alert">
+                            Ни одно упражнение не прошло проверку. Показывать такой урок команде
+                            нечего — начните новый прогон с более подробным материалом.
+                        </p>
                     )}
 
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                         {producedLessonId && (
                             <Link href={`${workspace}/content/lessons/${producedLessonId}`}>
-                                <Button variant="outline" size="md">{text("Открыть урок", "Open lesson")}</Button>
+                                <Button variant="outline" size="md">
+                                    Открыть урок
+                                </Button>
                             </Link>
                         )}
 
@@ -75,11 +79,15 @@ export function CompletedRunPanel({
                                 size="md"
                                 loading={isShowToTeamPending}
                                 onClick={onShowToTeam}
-                            >{text("Показать команде", "Show to team")}</Button>
+                            >
+                                Показать команде
+                            </Button>
                         )}
 
                         <Link href={`${workspace}/assignments/new?contentGenerationJobId=${jobId}`}>
-                            <Button variant="ghost" size="md">{text("Создать задание по этому уроку", "Create an assignment from this lesson")}</Button>
+                            <Button variant="ghost" size="md">
+                                Создать задание по этому уроку
+                            </Button>
                         </Link>
                     </div>
 

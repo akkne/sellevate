@@ -1,13 +1,12 @@
 "use client";
 
-import { forwardRef, useId, InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes, ReactNode } from "react";
+import { forwardRef, InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes, ReactNode } from "react";
 import { Icon, IconName } from "./icon";
 
 /**
  * Base input wrapper with label and error support
  */
 interface InputWrapperProps {
-    fieldId?: string;
     label?: string;
     error?: string;
     hint?: string;
@@ -17,7 +16,6 @@ interface InputWrapperProps {
 }
 
 export function InputWrapper({
-    fieldId,
     label,
     error,
     hint,
@@ -28,17 +26,17 @@ export function InputWrapper({
     return (
         <div className={`flex flex-col gap-1.5 ${className}`}>
             {label && (
-                <label htmlFor={fieldId} className="text-sm font-medium text-ink">
+                <label className="text-sm font-medium text-ink">
                     {label}
                     {required && <span className="text-bad ml-0.5">*</span>}
                 </label>
             )}
             {children}
             {hint && !error && (
-                <p id={fieldId && `${fieldId}-description`} className="text-xs text-ink-3">{hint}</p>
+                <p className="text-xs text-ink-3">{hint}</p>
             )}
             {error && (
-                <p id={fieldId && `${fieldId}-description`} className="text-xs text-bad flex items-center gap-1">
+                <p className="text-xs text-bad flex items-center gap-1">
                     <Icon name="warning" size="sm" />
                     {error}
                 </p>
@@ -80,17 +78,12 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
             error,
             hint,
             required,
-            id,
-            "aria-describedby": describedBy,
             inputSize = "md",
             className = "",
             ...props
         },
         ref
     ) => {
-        const generatedId = useId();
-        const fieldId = id ?? generatedId;
-        const descriptionIds = [describedBy, (hint || error) && `${fieldId}-description`].filter(Boolean).join(" ") || undefined;
         const hasError = !!error;
         const paddingLeft = iconLeft ? "pl-11" : "";
         const paddingRight = iconRight ? "pr-11" : "";
@@ -103,9 +96,6 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
                     </span>
                 )}
                 <input
-                    id={fieldId}
-                    aria-describedby={descriptionIds}
-                    aria-invalid={hasError || undefined}
                     ref={ref}
                     required={required}
                     className={`
@@ -133,7 +123,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
 
         if (label || error || hint) {
             return (
-                <InputWrapper fieldId={fieldId} label={label} error={error} hint={hint} required={required}>
+                <InputWrapper label={label} error={error} hint={hint} required={required}>
                     {input}
                 </InputWrapper>
             );
@@ -202,24 +192,16 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             error,
             hint,
             required,
-            id,
-            "aria-describedby": describedBy,
             inputSize = "md",
             className = "",
             ...props
         },
         ref
     ) => {
-        const generatedId = useId();
-        const fieldId = id ?? generatedId;
-        const descriptionIds = [describedBy, (hint || error) && `${fieldId}-description`].filter(Boolean).join(" ") || undefined;
         const hasError = !!error;
 
         const textarea = (
             <textarea
-                id={fieldId}
-                aria-describedby={descriptionIds}
-                aria-invalid={hasError || undefined}
                 ref={ref}
                 required={required}
                 className={`
@@ -239,7 +221,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 
         if (label || error || hint) {
             return (
-                <InputWrapper fieldId={fieldId} label={label} error={error} hint={hint} required={required}>
+                <InputWrapper label={label} error={error} hint={hint} required={required}>
                     {textarea}
                 </InputWrapper>
             );
@@ -274,8 +256,6 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             error,
             hint,
             required,
-            id,
-            "aria-describedby": describedBy,
             inputSize = "md",
             className = "",
             children,
@@ -283,17 +263,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         },
         ref
     ) => {
-        const generatedId = useId();
-        const fieldId = id ?? generatedId;
-        const descriptionIds = [describedBy, (hint || error) && `${fieldId}-description`].filter(Boolean).join(" ") || undefined;
         const hasError = !!error;
 
         const select = (
             <div className="relative">
                 <select
-                    id={fieldId}
-                    aria-describedby={descriptionIds}
-                    aria-invalid={hasError || undefined}
                     ref={ref}
                     required={required}
                     className={`
@@ -318,7 +292,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 
         if (label || error || hint) {
             return (
-                <InputWrapper fieldId={fieldId} label={label} error={error} hint={hint} required={required}>
+                <InputWrapper label={label} error={error} hint={hint} required={required}>
                     {select}
                 </InputWrapper>
             );

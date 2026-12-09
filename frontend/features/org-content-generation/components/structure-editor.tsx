@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Button, IconButton } from "@/shared/components/button";
 import { Divider } from "@/shared/components/common";
 import { TextInput } from "@/shared/components/input";
@@ -37,7 +36,6 @@ function ListSectionHeader({
     addLabel,
     isDisabled,
 }: ListSectionHeaderProps) {
-    const text = useInterfaceText();
     return (
         <div className="flex items-center justify-between gap-3">
             <h3 className="text-sm font-bold text-ink">
@@ -50,16 +48,17 @@ function ListSectionHeader({
                 disabled={isDisabled || isAtCap}
                 onClick={onAdd}
                 aria-label={addLabel}
-                title={isAtCap ? text("Достигнут предел — дальше сервер всё равно обрежет", "The limit has been reached") : undefined}
-            >{text("+ добавить", "+ Add")}</Button>
+                title={isAtCap ? "Достигнут предел — дальше сервер всё равно обрежет" : undefined}
+            >
+                + добавить
+            </Button>
         </div>
     );
 }
 
 /** «Запрещённые обещания (0 из 20) — пусто». A gap is shown as a gap, never hidden. */
 function EmptyListNote() {
-    const text = useInterfaceText();
-    return <p className="text-xs text-ink-3">{text("пусто", "empty")}</p>;
+    return <p className="text-xs text-ink-3">пусто</p>;
 }
 
 /**
@@ -79,7 +78,6 @@ export function StructureEditor({
     onDraftChange,
     isDisabled = false,
 }: StructureEditorProps) {
-    const text = useInterfaceText();
     const updateDraft = (patch: Partial<ContentStructureDraft>) => {
         onDraftChange({ ...draft, ...patch });
     };
@@ -90,31 +88,31 @@ export function StructureEditor({
         <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-3">
                 <TextInput
-                    label={text("Продукт", "Product")}
+                    label="Продукт"
                     value={draft.product}
                     disabled={isDisabled}
                     maxLength={STRUCTURE_VALUE_MAXIMUM_LENGTH}
-                    placeholder={text("Что именно вы продаёте", "What you sell")}
+                    placeholder="Что именно вы продаёте"
                     onChange={(changeEvent) =>
                         updateDraft({ product: clampStructureValue(changeEvent.target.value) })
                     }
                 />
                 <TextInput
-                    label={text("Кому продаём", "Customers")}
+                    label="Кому продаём"
                     value={draft.icp}
                     disabled={isDisabled}
                     maxLength={STRUCTURE_VALUE_MAXIMUM_LENGTH}
-                    placeholder={text("Сегмент, кто принимает решение, размер сделки", "Segment, decision maker and deal size")}
+                    placeholder="Сегмент, кто принимает решение, размер сделки"
                     onChange={(changeEvent) =>
                         updateDraft({ icp: clampStructureValue(changeEvent.target.value) })
                     }
                 />
                 <TextInput
-                    label={text("Тон", "Tone")}
+                    label="Тон"
                     value={draft.tone}
                     disabled={isDisabled}
                     maxLength={STRUCTURE_VALUE_MAXIMUM_LENGTH}
-                    placeholder={text("Например: консультативный, с опорой на цифры", "For example, consultative and supported by figures")}
+                    placeholder="Например: консультативный, с опорой на цифры"
                     onChange={(changeEvent) =>
                         updateDraft({ tone: clampStructureValue(changeEvent.target.value) })
                     }
@@ -125,11 +123,11 @@ export function StructureEditor({
 
             <section className="flex flex-col gap-3">
                 <ListSectionHeader
-                    title={text("Возражения", "Objections")}
+                    title="Возражения"
                     countLabel={describeStructureListCount(draft, "objections")}
                     isAtCap={isAtCap("objections")}
                     isDisabled={isDisabled}
-                    addLabel={text("Добавить возражение", "Add objection")}
+                    addLabel="Добавить возражение"
                     onAdd={() =>
                         updateDraft({
                             objections: [...draft.objections, { text: "", bestResponse: "" }],
@@ -149,7 +147,7 @@ export function StructureEditor({
                                 value={objection.text}
                                 disabled={isDisabled}
                                 maxLength={STRUCTURE_VALUE_MAXIMUM_LENGTH}
-                                placeholder={text("«Дорого»", "“Too expensive”")}
+                                placeholder="«Дорого»"
                                 aria-label={`Возражение ${objectionIndex + 1}`}
                                 onChange={(changeEvent) =>
                                     updateDraft({
@@ -172,7 +170,7 @@ export function StructureEditor({
                                 value={objection.bestResponse}
                                 disabled={isDisabled}
                                 maxLength={STRUCTURE_VALUE_MAXIMUM_LENGTH}
-                                placeholder={text("Ответ, который работает", "An effective response")}
+                                placeholder="Ответ, который работает"
                                 aria-label={`Ответ на возражение ${objectionIndex + 1}`}
                                 onChange={(changeEvent) =>
                                     updateDraft({
@@ -212,11 +210,11 @@ export function StructureEditor({
 
             <section className="flex flex-col gap-3">
                 <ListSectionHeader
-                    title={text("Этапы скрипта", "Call stages")}
+                    title="Этапы скрипта"
                     countLabel={describeStructureListCount(draft, "scriptStages")}
                     isAtCap={isAtCap("scriptStages")}
                     isDisabled={isDisabled}
-                    addLabel={text("Добавить этап скрипта", "Add call stage")}
+                    addLabel="Добавить этап скрипта"
                     onAdd={() => updateDraft({ scriptStages: [...draft.scriptStages, ""] })}
                 />
 
@@ -229,7 +227,7 @@ export function StructureEditor({
                                 value={stage}
                                 disabled={isDisabled}
                                 maxLength={STRUCTURE_VALUE_MAXIMUM_LENGTH}
-                                placeholder={text("Приветствие", "Greeting")}
+                                placeholder="Приветствие"
                                 aria-label={`Этап скрипта ${stageIndex + 1}`}
                                 onChange={(changeEvent) =>
                                     updateDraft({
@@ -264,11 +262,11 @@ export function StructureEditor({
 
             <section className="flex flex-col gap-3">
                 <ListSectionHeader
-                    title={text("Глоссарий", "Glossary")}
+                    title="Глоссарий"
                     countLabel={describeStructureListCount(draft, "glossaryEntries")}
                     isAtCap={isAtCap("glossaryEntries")}
                     isDisabled={isDisabled}
-                    addLabel={text("Добавить термин", "Add term")}
+                    addLabel="Добавить термин"
                     onAdd={() =>
                         updateDraft({
                             glossaryEntries: [
@@ -291,7 +289,7 @@ export function StructureEditor({
                                 value={entry.term}
                                 disabled={isDisabled}
                                 maxLength={STRUCTURE_VALUE_MAXIMUM_LENGTH}
-                                placeholder={text("СДЭК", "CDEK")}
+                                placeholder="СДЭК"
                                 aria-label={`Термин ${entryIndex + 1}`}
                                 onChange={(changeEvent) =>
                                     updateDraft({
@@ -315,7 +313,7 @@ export function StructureEditor({
                                 value={entry.definition}
                                 disabled={isDisabled}
                                 maxLength={STRUCTURE_VALUE_MAXIMUM_LENGTH}
-                                placeholder={text("Что это значит у вас", "How your team defines this term")}
+                                placeholder="Что это значит у вас"
                                 aria-label={`Значение термина ${entryIndex + 1}`}
                                 onChange={(changeEvent) =>
                                     updateDraft({
@@ -356,15 +354,17 @@ export function StructureEditor({
 
             <section className="flex flex-col gap-3">
                 <ListSectionHeader
-                    title={text("Запрещённые обещания", "Prohibited promises")}
+                    title="Запрещённые обещания"
                     countLabel={describeStructureListCount(draft, "bannedClaims")}
                     isAtCap={isAtCap("bannedClaims")}
                     isDisabled={isDisabled}
-                    addLabel={text("Добавить запрещённое обещание", "Add prohibited promise")}
+                    addLabel="Добавить запрещённое обещание"
                     onAdd={() => updateDraft({ bannedClaims: [...draft.bannedClaims, ""] })}
                 />
 
-                <p className="text-xs text-ink-3">{text("Ни один правильный ответ в упражнениях не будет содержать эти формулировки.", "Correct answers in the exercises will exclude these phrases.")}</p>
+                <p className="text-xs text-ink-3">
+                    Ни один правильный ответ в упражнениях не будет содержать эти формулировки.
+                </p>
 
                 {draft.bannedClaims.length === 0 && <EmptyListNote />}
 
@@ -375,7 +375,7 @@ export function StructureEditor({
                                 value={claim}
                                 disabled={isDisabled}
                                 maxLength={STRUCTURE_VALUE_MAXIMUM_LENGTH}
-                                placeholder={text("гарантированная доходность", "guaranteed returns")}
+                                placeholder="гарантированная доходность"
                                 aria-label={`Запрещённое обещание ${claimIndex + 1}`}
                                 onChange={(changeEvent) =>
                                     updateDraft({

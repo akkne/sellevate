@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
@@ -12,7 +11,7 @@ import { ErrorState } from "@/shared/components/error-state";
 import { Icon } from "@/shared/components/icon";
 import { TextInput } from "@/shared/components/input";
 import { Modal } from "@/shared/components/modal";
-import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
+import { PageHeader } from "@/shared/components/page-header";
 import { Skeleton } from "@/shared/components/skeleton";
 import { AccuracySeriesChart } from "@/features/org-content-overrides/components/accuracy-series-chart";
 import { ExerciseEditorModal } from "@/features/org-content-overrides/components/exercise-editor-modal";
@@ -66,7 +65,6 @@ const BACK_LABEL = "Контент";
  * halves are written down in docs/TESTING/ORG_PANEL.md.
  */
 export default function OrganizationLessonEditorPage() {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const workspaceBackHref = `${workspace}/content`;
     const routeParameters = useParams<{ lessonId: string }>();
@@ -164,8 +162,8 @@ export default function OrganizationLessonEditorPage() {
         } catch (error) {
             setWriteFailure(
                 error instanceof ApiError && error.status === 403
-                    ? text("Этот урок принадлежит общей библиотеке — его правит Sellevate.", "Sellevate maintains this lesson in the shared library.")
-                    : text("Не удалось сохранить. Попробуйте ещё раз.", "Couldn’t save. Try again.")
+                    ? "Этот урок принадлежит общей библиотеке — его правит Sellevate."
+                    : "Не удалось сохранить. Попробуйте ещё раз."
             );
             return false;
         }
@@ -213,9 +211,9 @@ export default function OrganizationLessonEditorPage() {
                     setIsPublishOpen(false);
                     return;
                 }
-                setPublishNotice(text(NOTHING_TO_PUBLISH_MESSAGE, "There are no changes to publish."));
+                setPublishNotice(NOTHING_TO_PUBLISH_MESSAGE);
             },
-            onError: () => setPublishNotice(text("Опубликовать не удалось. Попробуйте ещё раз.", "Couldn’t publish. Try again.")),
+            onError: () => setPublishNotice("Опубликовать не удалось. Попробуйте ещё раз."),
         });
     };
 
@@ -231,7 +229,7 @@ export default function OrganizationLessonEditorPage() {
                         setIsEditableDespiteNotBeingAnOverride(true);
                         return;
                     }
-                    setWriteFailure(text("Не удалось создать свою версию. Попробуйте ещё раз.", "Couldn’t create a custom version. Try again."));
+                    setWriteFailure("Не удалось создать свою версию. Попробуйте ещё раз.");
                 },
             }
         );
@@ -240,7 +238,7 @@ export default function OrganizationLessonEditorPage() {
     if (lessonsQuery.isLoading || versionsQuery.isLoading || exercisesQuery.isLoading) {
         return (
             <>
-                <PageHeader title={text("Урок", "Lesson")} backHref={workspaceBackHref} backLabel={text(BACK_LABEL, "Content")} />
+                <PageHeader title="Урок" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <Skeleton height={28} width={280} />
                 <div className="mt-6">
                     <CardSkeleton lines={5} showHeader={false} />
@@ -252,9 +250,9 @@ export default function OrganizationLessonEditorPage() {
     if (lessonsQuery.isError || versionsQuery.isError || exercisesQuery.isError) {
         return (
             <>
-                <PageHeader title={text("Урок", "Lesson")} backHref={workspaceBackHref} backLabel={text(BACK_LABEL, "Content")} />
+                <PageHeader title="Урок" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <ErrorState
-                    message={text("Не удалось открыть урок.", "Couldn’t open this lesson.")}
+                    message="Не удалось открыть урок."
                     onRetry={() => {
                         void lessonsQuery.refetch();
                         void versionsQuery.refetch();
@@ -268,10 +266,10 @@ export default function OrganizationLessonEditorPage() {
     if (!lesson) {
         return (
             <>
-                <PageHeader title={text("Урок", "Lesson")} backHref={workspaceBackHref} backLabel={text(BACK_LABEL, "Content")} />
+                <PageHeader title="Урок" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <ErrorState
-                    title={text("Урок не найден", "Lesson not found")}
-                    message={text("Такого урока нет в вашей библиотеке. Возможно, ссылка устарела.", "This lesson is unavailable in your library. The link may have expired.")}
+                    title="Урок не найден"
+                    message="Такого урока нет в вашей библиотеке. Возможно, ссылка устарела."
                 />
             </>
         );
@@ -287,12 +285,12 @@ export default function OrganizationLessonEditorPage() {
                 className="mb-3 inline-flex items-center gap-1.5 text-xs text-ink-3 transition-colors hover:text-ink"
             >
                 <Icon name="arrow-left" size="sm" />
-                {text(BACK_LABEL, "Content")}
+                {BACK_LABEL}
             </button>
 
             <PageHeader
                 title={lesson.title}
-                subtitle={`${lesson.topicTitle} · ${describeLessonVersionState(versionState, isEditable, text)}`}
+                subtitle={`${lesson.topicTitle} · ${describeLessonVersionState(versionState, isEditable)}`}
             />
 
             {versionState.hasUnpublishedDraft && (
@@ -314,11 +312,15 @@ export default function OrganizationLessonEditorPage() {
                 >
                     <Icon name="lock" size="md" style={{ flexShrink: 0, marginTop: 2 }} />
                     <div className="min-w-0 flex-1">
-                        <h2 className="text-sm font-medium text-ink">{text("Урок из общей библиотеки", "Shared library lesson")}</h2>
-                        <p className="mt-1 text-sm text-ink-2">{text("Он открыт только на чтение. Своя копия появится ровно в тот момент, когда вы нажмёте «Сделать свою версию» — и с этого момента обновления оригинала перестанут приходить в неё автоматически.", "You can read the original here. Create a custom version to edit it. Future changes to the original will be available for review.")}</p>
+                        <h2 className="text-sm font-medium text-ink">Урок из общей библиотеки</h2>
+                        <p className="mt-1 text-sm text-ink-2">
+                            Он открыт только на чтение. Своя копия появится ровно в тот момент, когда
+                            вы нажмёте «Сделать свою версию» — и с этого момента обновления оригинала
+                            перестанут приходить в неё автоматически.
+                        </p>
                     </div>
                     <Button variant="primary" onClick={makeOwnCopy} disabled={createOverride.isPending}>
-                        {createOverride.isPending ? text("Создаём…", "Creating…") : text("Сделать свою версию", "Create a custom version")}
+                        {createOverride.isPending ? "Создаём…" : "Сделать свою версию"}
                     </Button>
                 </div>
             )}
@@ -335,7 +337,7 @@ export default function OrganizationLessonEditorPage() {
                         <div className="flex flex-wrap items-end gap-3">
                             <div className="min-w-[240px] flex-1">
                                 <TextInput
-                                    label={text("Название урока", "Lesson title")}
+                                    label="Название урока"
                                     value={titleDraft}
                                     onChange={(changeEvent) => setEditedTitle(changeEvent.target.value)}
                                 />
@@ -357,7 +359,9 @@ export default function OrganizationLessonEditorPage() {
                                         if (saved) setEditedTitle(null);
                                     })
                                 }
-                            >{text("Сохранить название", "Save title")}</Button>
+                            >
+                                Сохранить название
+                            </Button>
                         </div>
                     </CardContent>
                 </Card>
@@ -365,7 +369,7 @@ export default function OrganizationLessonEditorPage() {
 
             <Card className="mb-6">
                 <CardHeader
-                    title={`${text("Упражнения", "Exercises")} (${exercises.length})`}
+                    title={`Упражнения (${exercises.length})`}
                     action={
                         isEditable && exercises.length > 0 ? (
                             <Button
@@ -374,7 +378,9 @@ export default function OrganizationLessonEditorPage() {
                                     setEditedExercise(null);
                                     setIsExerciseModalOpen(true);
                                 }}
-                            >{text("+ упражнение", "+ Add exercise")}</Button>
+                            >
+                                + упражнение
+                            </Button>
                         ) : undefined
                     }
                 />
@@ -398,13 +404,13 @@ export default function OrganizationLessonEditorPage() {
             </Card>
 
             <Card>
-                <CardHeader title={text("Точность по версиям", "Accuracy by version")} />
+                <CardHeader title="Точность по версиям" />
                 <CardContent>
                     {accuracyQuery.isLoading && <Skeleton height={160} />}
                     {accuracyQuery.isError && (
                         <ErrorState
                             compact
-                            message={text("Не удалось посчитать точность по версиям. Сам урок это не затрагивает.", "Accuracy could not be calculated. The lesson is still available.")}
+                            message="Не удалось посчитать точность по версиям. Сам урок это не затрагивает."
                             onRetry={() => void accuracyQuery.refetch()}
                         />
                     )}
@@ -427,9 +433,9 @@ export default function OrganizationLessonEditorPage() {
 
             <ConfirmDialog
                 open={exerciseToDelete !== null}
-                title={text("Удалить упражнение?", "Delete this exercise?")}
-                body={text("Оно исчезнет из урока. Уже записанные ответы команды останутся привязаны к опубликованным версиям.", "The exercise will be removed from this lesson. Previous answers stay linked to the published versions.")}
-                confirmLabel={text("Удалить", "Delete")}
+                title="Удалить упражнение?"
+                body="Оно исчезнет из урока. Уже записанные ответы команды останутся привязаны к опубликованным версиям."
+                confirmLabel="Удалить"
                 tone="danger"
                 isPending={deleteExercise.isPending}
                 onCancel={() => setExerciseToDelete(null)}
@@ -453,7 +459,7 @@ export default function OrganizationLessonEditorPage() {
             <Modal
                 open={isLeaveConfirmOpen}
                 onClose={() => setIsLeaveConfirmOpen(false)}
-                title={text(LEAVE_WITH_DRAFT_TITLE, "Leave the draft unpublished?")}
+                title={LEAVE_WITH_DRAFT_TITLE}
                 size="sm"
                 footer={
                     <>
@@ -463,7 +469,9 @@ export default function OrganizationLessonEditorPage() {
                                 setIsLeaveConfirmOpen(false);
                                 leave();
                             }}
-                        >{text("Уйти без публикации", "Leave without publishing")}</Button>
+                        >
+                            Уйти без публикации
+                        </Button>
                         <Button
                             variant="primary"
                             onClick={() => {
@@ -471,11 +479,13 @@ export default function OrganizationLessonEditorPage() {
                                 setPublishNotice(null);
                                 setIsPublishOpen(true);
                             }}
-                        >{text("Опубликовать сейчас", "Publish now")}</Button>
+                        >
+                            Опубликовать сейчас
+                        </Button>
                     </>
                 }
             >
-                <p className="text-sm text-ink-2">{text(LEAVE_WITH_DRAFT_BODY, "The draft will be saved. Learners will see the previous published version until you publish.")}</p>
+                <p className="text-sm text-ink-2">{LEAVE_WITH_DRAFT_BODY}</p>
             </Modal>
         </>
     );

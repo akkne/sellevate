@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Card, CardContent } from "@/shared/components/card";
 import { Icon } from "@/shared/components/icon";
 import {
@@ -29,13 +28,14 @@ interface InviteOutcomeListProps {
 /// not a success — so neither half is hidden, collapsed behind «подробнее», or styled as a failure
 /// of the whole operation.
 export function InviteOutcomeList({ lines, summary, role }: InviteOutcomeListProps) {
-    const text = useInterfaceText();
     if (lines.length === 0) return null;
 
     return (
         <Card className="mb-6">
             <CardContent style={{ marginTop: 0 }}>
-                <h2 className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-3">{text("Отправлено только что", "Just sent")}</h2>
+                <h2 className="mb-1 text-xs font-medium uppercase tracking-wide text-ink-3">
+                    Отправлено только что
+                </h2>
                 <p className="mb-4 text-sm text-ink-2">{describeInviteOutcome(summary)}</p>
 
                 <ul className="flex flex-col gap-2">
@@ -65,7 +65,8 @@ export function InviteOutcomeList({ lines, summary, role }: InviteOutcomeListPro
                                     <span className="text-ink-3">
                                         {describeOrganizationRole(role)}
                                     </span>
-                                    <span className="text-ink-3">{text("действует до", "expires")} {formatShortRussianDate(line.expiresAt)}
+                                    <span className="text-ink-3">
+                                        действует до {formatShortRussianDate(line.expiresAt)}
                                     </span>
                                 </>
                             ) : (

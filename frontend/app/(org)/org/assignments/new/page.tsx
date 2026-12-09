@@ -1,12 +1,11 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Card, CardContent } from "@/shared/components/card";
-import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
+import { PageHeader } from "@/shared/components/page-header";
 import { TextInput, Textarea } from "@/shared/components/input";
 import { AssignmentContentPicker } from "@/features/org-assignments/components/assignment-content-picker";
 import { AudiencePicker } from "@/features/org-assignments/components/audience-picker";
@@ -50,9 +49,9 @@ import {
 
 type SubmitPhase = "idle" | "creating" | "activating";
 
-const SOURCE_TYPE_OPTIONS: { value: string; label: string; englishLabel: string }[] = [
-    { value: "manual", label: "Вручную", englishLabel: "Manual" },
-    { value: "training", label: "По внутреннему тренингу", englishLabel: "From a workshop" },
+const SOURCE_TYPE_OPTIONS: { value: string; label: string }[] = [
+    { value: "manual", label: "Вручную" },
+    { value: "training", label: "По внутреннему тренингу" },
 ];
 
 /**
@@ -62,7 +61,6 @@ const SOURCE_TYPE_OPTIONS: { value: string; label: string; englishLabel: string 
  * content in step 2, and a wizard hides one behind the other.
  */
 export default function CreateAssignmentPage() {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const createAssignmentMutation = useCreateAssignment();
@@ -90,22 +88,22 @@ export default function CreateAssignmentPage() {
     const contentKinds = useMemo(() => collectContentKinds(contentItems), [contentItems]);
     const audience = buildAudienceRule(audienceKind, selectedUserIds);
 
-    const titleFailure = title.trim().length === 0 ? text("Название обязательно.", "Enter an assignment title.") : null;
+    const titleFailure = title.trim().length === 0 ? "Название обязательно." : null;
     const contentFailure =
         contentItems.length === 0
-            ? text("Добавьте хотя бы один материал — иначе задание просит людей ничего не делать.", "Add at least one activity to the assignment.")
+            ? "Добавьте хотя бы один материал — иначе задание просит людей ничего не делать."
             : null;
-    const completionRuleValidation = validateCompletionRuleDraft(completionRuleDraft, contentKinds, text);
-    const audienceFailure = validateAudienceRule(audience, text);
+    const completionRuleValidation = validateCompletionRuleDraft(completionRuleDraft, contentKinds);
+    const audienceFailure = validateAudienceRule(audience);
     const repeatFailure = isRepeatEnabled ? validateRepeatOffsetDays(repeatOffsetDays) : null;
     const deadlineFailure =
         deadlineInput.length > 0 && isDeadlineInPast(deadlineInput)
-            ? text("Срок не может быть в прошлом.", "Choose a deadline today or later.")
+            ? "Срок не может быть в прошлом."
             : null;
     const opensAtFailure =
         deadlineFailure === null && opensAtInput.length > 0 && deadlineInput.length > 0
             && isOpensAtAfterDeadline(opensAtInput, deadlineInput)
-            ? text("«Открыть» не может быть позже срока.", "Choose an opening time before the deadline.")
+            ? "«Открыть» не может быть позже срока."
             : null;
     const scheduleFailure = deadlineFailure ?? opensAtFailure;
 
@@ -191,33 +189,33 @@ export default function CreateAssignmentPage() {
     return (
         <>
             <PageHeader
-                title={text("Новое задание", "New assignment")}
+                title="Новое задание"
                 backHref={`${workspace}/assignments`}
-                backLabel={text("Задания", "Assignments")}
-                subtitle={text("Практика с дедлайном и порогом. Порог обязателен: без него задание засчитывалось бы за клик.", "Choose what the team will practice and the score they need to pass.")}
+                backLabel="Задания"
+                subtitle="Практика с дедлайном и порогом. Порог обязателен: без него задание засчитывалось бы за клик."
             />
 
-            <div className="assignment-fields flex flex-col gap-4">
+            <div className="flex flex-col gap-4">
                 <Card>
                     <CardContent>
                         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">
-                            <span>1</span> <span>{text("Что и зачем", "Purpose")}</span>
+                            1. Что и зачем
                         </h2>
                         <div className="flex flex-col gap-3">
                             <TextInput
-                                label={text("Название", "Title")}
+                                label="Название"
                                 required
                                 value={title}
                                 error={title.length > 0 ? (titleFailure ?? undefined) : undefined}
                                 onChange={(changeEvent) => setTitle(changeEvent.target.value)}
-                                placeholder={text("Отработка возражения «дорого»", "Handling the price objection")}
+                                placeholder="Отработка возражения «дорого»"
                             />
                             <Textarea
-                                label={text("Цель", "Goal")}
+                                label="Цель"
                                 rows={2}
                                 value={goal}
                                 onChange={(changeEvent) => setGoal(changeEvent.target.value)}
-                                placeholder={text("После тренинга 14 августа. Нужно, чтобы отработали три сценария и не сыпались на скидке.", "After the August 14 workshop, practice three ways to handle a request for a discount.")}
+                                placeholder="После тренинга 14 августа. Нужно, чтобы отработали три сценария и не сыпались на скидке."
                             />
                             <div className="flex flex-wrap gap-4">
                                 {SOURCE_TYPE_OPTIONS.map((option) => (
@@ -232,7 +230,7 @@ export default function CreateAssignmentPage() {
                                             disabled={isBusy}
                                             onChange={() => setSourceType(option.value)}
                                         />
-                                        {text(option.label, option.englishLabel)}
+                                        {option.label}
                                     </label>
                                 ))}
                             </div>
@@ -243,7 +241,7 @@ export default function CreateAssignmentPage() {
                 <Card>
                     <CardContent>
                         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">
-                            <span>2</span> <span>{text("Что делать", "Activities")}</span>
+                            2. Что делать
                         </h2>
                         <AssignmentContentPicker
                             items={contentItems}
@@ -256,7 +254,7 @@ export default function CreateAssignmentPage() {
                 <Card>
                     <CardContent>
                         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">
-                            <span>3</span> <span>{text("Что считаем выполнением", "Completion criteria")}</span>
+                            3. Что считаем выполнением
                         </h2>
                         <CompletionRuleEditor
                             draft={completionRuleDraft}
@@ -271,7 +269,7 @@ export default function CreateAssignmentPage() {
                 <Card>
                     <CardContent>
                         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">
-                            <span>4</span> <span>{text("Кому и когда", "Audience and schedule")}</span>
+                            4. Кому и когда
                         </h2>
                         <div className="flex flex-col gap-4">
                             <AudiencePicker
@@ -286,8 +284,8 @@ export default function CreateAssignmentPage() {
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <TextInput
                                     type="datetime-local"
-                                    label={text("Открыть", "Opens")}
-                                    hint={text("Пусто — задание открывается сразу.", "Leave blank to open immediately.")}
+                                    label="Открыть"
+                                    hint="Пусто — задание открывается сразу."
                                     error={opensAtFailure ?? undefined}
                                     value={opensAtInput}
                                     disabled={isBusy}
@@ -297,8 +295,8 @@ export default function CreateAssignmentPage() {
                                 />
                                 <TextInput
                                     type="date"
-                                    label={text("Срок", "Deadline")}
-                                    hint={text("Срок считается до конца выбранного дня.", "The assignment is due at the end of the selected day.")}
+                                    label="Срок"
+                                    hint="Срок считается до конца выбранного дня."
                                     error={deadlineFailure ?? undefined}
                                     value={deadlineInput}
                                     disabled={isBusy}
@@ -317,15 +315,19 @@ export default function CreateAssignmentPage() {
                                         onChange={(changeEvent) =>
                                             setIsRepeatEnabled(changeEvent.target.checked)
                                         }
-                                    />{text("Повторить сокращённо", "Repeat with a shorter version")}</label>
+                                    />
+                                    Повторить сокращённо
+                                </label>
 
                                 {isRepeatEnabled && (
                                     <div className="ml-6 flex flex-col gap-2">
-                                        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2">{text("через", "after")}{repeatOffsetDays.map((offsetDay, index) => (
+                                        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-2">
+                                            через
+                                            {repeatOffsetDays.map((offsetDay, index) => (
                                                 <input
                                                     key={index}
                                                     type="number"
-                                                    aria-label={text(`Интервал повтора ${index + 1}`, `Repeat interval ${index + 1}`)}
+                                                    aria-label={`Интервал повтора ${index + 1}`}
                                                     className="w-20 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink"
                                                     min={REPEAT_SCHEDULE_LIMITS.minimumOffsetDays}
                                                     max={REPEAT_SCHEDULE_LIMITS.maximumOffsetDays}
@@ -345,7 +347,9 @@ export default function CreateAssignmentPage() {
                                                         )
                                                     }
                                                 />
-                                            ))}{text("дней", "days")}{repeatOffsetDays.length <
+                                            ))}
+                                            дней
+                                            {repeatOffsetDays.length <
                                                 REPEAT_SCHEDULE_LIMITS.maximumWaveCount && (
                                                 <Button
                                                     size="sm"
@@ -359,7 +363,9 @@ export default function CreateAssignmentPage() {
                                                             ] ?? 0) + 7,
                                                         ])
                                                     }
-                                                >{text("+ ещё волна", "+ Add a repeat")}</Button>
+                                                >
+                                                    + ещё волна
+                                                </Button>
                                             )}
                                             {repeatOffsetDays.length > 1 && (
                                                 <Button
@@ -371,10 +377,16 @@ export default function CreateAssignmentPage() {
                                                             repeatOffsetDays.slice(0, -1)
                                                         )
                                                     }
-                                                >{text("убрать волну", "Remove a repeat")}</Button>
+                                                >
+                                                    убрать волну
+                                                </Button>
                                             )}
                                         </div>
-                                        <p className="text-xs text-ink-4">{text("Повтор получат те же люди. Планка не снижается, сокращается только объём: теория убирается, разговоров вдвое меньше.", "The same people receive each repeat with the same passing score, half as many conversations and no theory.")}</p>
+                                        <p className="text-xs text-ink-4">
+                                            Повтор получат те же люди. Планка не снижается,
+                                            сокращается только объём: теория убирается, разговоров
+                                            вдвое меньше.
+                                        </p>
                                         {repeatFailure && (
                                             <p
                                                 className="text-xs"
@@ -398,7 +410,10 @@ export default function CreateAssignmentPage() {
                 )}
 
                 {createdAssignmentId !== null && (
-                    <p className="text-sm text-ink-3">{text("Черновик уже сохранён — повторное нажатие «Выдать команде» не создаст второе задание.", "Your draft is saved. You can issue it without creating a duplicate.")}</p>
+                    <p className="text-sm text-ink-3">
+                        Черновик уже сохранён — повторное нажатие «Выдать команде» не создаст второе
+                        задание.
+                    </p>
                 )}
 
                 <div className="flex flex-wrap items-center justify-end gap-3">
@@ -422,7 +437,9 @@ export default function CreateAssignmentPage() {
                         }
                         loading={submitPhase === "creating"}
                         onClick={() => void saveDraft()}
-                    >{text("Сохранить черновик", "Save draft")}</Button>
+                    >
+                        Сохранить черновик
+                    </Button>
                     <Button
                         variant="primary"
                         disabled={!canIssue || isBusy}
@@ -430,10 +447,10 @@ export default function CreateAssignmentPage() {
                         onClick={() => void issueToTeam()}
                     >
                         {submitPhase === "creating"
-                            ? text("Создаём…", "Creating…")
+                            ? "Создаём…"
                             : submitPhase === "activating"
-                              ? text("Выдаём…", "Issuing…")
-                              : text("Выдать команде", "Issue to team")}
+                              ? "Выдаём…"
+                              : "Выдать команде"}
                     </Button>
                 </div>
             </div>

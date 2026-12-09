@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button, IconButton } from "@/shared/components/button";
 import { Card, CardContent } from "@/shared/components/card";
@@ -75,7 +74,6 @@ export function ProfileFullForm({
     onSave,
     onClose,
 }: ProfileFullFormProps) {
-    const text = useInterfaceText();
     const [formState, setFormState] = useState<ProfileFormState>(() =>
         toProfileFormState(profile)
     );
@@ -116,12 +114,15 @@ export function ProfileFullForm({
         <Card>
             <CardContent>
                 <div className="rounded-xl bg-warn-soft/60 border border-line p-3 mb-5">
-                    <p className="text-xs text-ink-2">{text("Здесь сохраняются все поля разом. Если над профилем работает кто-то ещё, безопаснее отвечать по одному вопросу в интервью.", "This form saves all fields together. If another person is editing the profile, answer one interview question at a time.")}</p>
+                    <p className="text-xs text-ink-2">
+                        Здесь сохраняются все поля разом. Если над профилем работает кто-то ещё,
+                        безопаснее отвечать по одному вопросу в интервью.
+                    </p>
                 </div>
 
                 <FormSection
                     fieldCode={ORGANIZATION_PROFILE_FIELDS.product}
-                    description={text("Что вы продаёте — так, как объяснили бы новому менеджеру в первый день.", "Describe what you sell as you would to a new team member on their first day.")}
+                    description="Что вы продаёте — так, как объяснили бы новому менеджеру в первый день."
                 >
                     <Textarea
                         value={formState.product}
@@ -133,7 +134,7 @@ export function ProfileFullForm({
 
                 <FormSection
                     fieldCode={ORGANIZATION_PROFILE_FIELDS.icp}
-                    description={text("Сегмент, кто принимает решение, средний размер сделки.", "Include your segment, decision makers and typical deal size.")}
+                    description="Сегмент, кто принимает решение, средний размер сделки."
                 >
                     <Textarea
                         value={formState.icp}
@@ -145,7 +146,7 @@ export function ProfileFullForm({
 
                 <FormSection
                     fieldCode={ORGANIZATION_PROFILE_FIELDS.objections}
-                    description={text("Возражения, которые слышат ваши менеджеры, и лучший ответ на каждое.", "List the objections your team hears and the best answer to each.")}
+                    description="Возражения, которые слышат ваши менеджеры, и лучший ответ на каждое."
                     error={validationErrors[ORGANIZATION_PROFILE_FIELDS.objections]}
                 >
                     <div className="space-y-3">
@@ -156,7 +157,7 @@ export function ProfileFullForm({
                                         <TextInput
                                             value={objection.text}
                                             inputSize="sm"
-                                            placeholder={text("Возражение", "Objection")}
+                                            placeholder="Возражение"
                                             disabled={isSaving}
                                             onChange={(event) =>
                                                 patchFormState({
@@ -177,7 +178,7 @@ export function ProfileFullForm({
                                         icon="delete"
                                         variant="ghost"
                                         size="sm"
-                                        aria-label={`${text("Удалить возражение", "Remove objection")} ${index + 1}`}
+                                        aria-label={`Удалить возражение ${index + 1}`}
                                         disabled={isSaving}
                                         onClick={() =>
                                             patchFormState({
@@ -191,7 +192,7 @@ export function ProfileFullForm({
                                 <TextInput
                                     value={objection.bestResponse}
                                     inputSize="sm"
-                                    placeholder={text("Лучший ответ (необязательно)", "Best answer (optional)")}
+                                    placeholder="Лучший ответ (необязательно)"
                                     disabled={isSaving}
                                     onChange={(event) =>
                                         patchFormState({
@@ -222,13 +223,15 @@ export function ProfileFullForm({
                                     ],
                                 })
                             }
-                        >{text("Ещё возражение", "Add objection")}</Button>
+                        >
+                            Ещё возражение
+                        </Button>
                     </div>
                 </FormSection>
 
                 <FormSection
                     fieldCode={ORGANIZATION_PROFILE_FIELDS.scriptStages}
-                    description={text("Порядок важен: этапы подставляются в уроки одной строкой через стрелки.", "Set the order in which the stages appear in lessons.")}
+                    description="Порядок важен: этапы подставляются в уроки одной строкой через стрелки."
                 >
                     <div className="space-y-2">
                         {formState.scriptStages.map((stage, index) => (
@@ -257,7 +260,7 @@ export function ProfileFullForm({
                                     icon="arrow-up"
                                     variant="ghost"
                                     size="sm"
-                                    aria-label={`${text("Поднять этап", "Move stage up")} ${index + 1}`}
+                                    aria-label={`Поднять этап ${index + 1}`}
                                     disabled={isSaving || index === 0}
                                     onClick={() =>
                                         patchFormState({
@@ -273,7 +276,7 @@ export function ProfileFullForm({
                                     icon="delete"
                                     variant="ghost"
                                     size="sm"
-                                    aria-label={`${text("Удалить этап", "Remove stage")} ${index + 1}`}
+                                    aria-label={`Удалить этап ${index + 1}`}
                                     disabled={isSaving}
                                     onClick={() =>
                                         patchFormState({
@@ -293,13 +296,15 @@ export function ProfileFullForm({
                             onClick={() =>
                                 patchFormState({ scriptStages: [...formState.scriptStages, ""] })
                             }
-                        >{text("Ещё этап", "Add stage")}</Button>
+                        >
+                            Ещё этап
+                        </Button>
                     </div>
                 </FormSection>
 
                 <FormSection
                     fieldCode={ORGANIZATION_PROFILE_FIELDS.tone}
-                    description={text("Как ваши менеджеры разговаривают с клиентом. Свободный текст.", "Describe how your team speaks to customers.")}
+                    description="Как ваши менеджеры разговаривают с клиентом. Свободный текст."
                 >
                     <div className="space-y-2">
                         <Textarea
@@ -331,12 +336,12 @@ export function ProfileFullForm({
 
                 <FormSection
                     fieldCode={ORGANIZATION_PROFILE_FIELDS.bannedClaims}
-                    description={text("Фразы, которые запрещено обещать клиенту. Собеседник-ИИ их не произнесёт, а проверяющий снизит за них оценку. Это единственное место, где запрет можно снять.", "List promises your team must avoid. The AI partner follows these restrictions and evaluators check for them in practice.")}
+                    description="Фразы, которые запрещено обещать клиенту. Собеседник-ИИ их не произнесёт, а проверяющий снизит за них оценку. Это единственное место, где запрет можно снять."
                     error={validationErrors[ORGANIZATION_PROFILE_FIELDS.bannedClaims]}
                 >
                     <div className="space-y-2">
                         {formState.bannedClaims.length === 0 && (
-                            <p className="text-xs text-ink-4">{text("Список пуст — ничего не запрещено.", "No prohibited promises.")}</p>
+                            <p className="text-xs text-ink-4">Список пуст — ничего не запрещено.</p>
                         )}
                         {formState.bannedClaims.map((claim, index) => (
                             <div key={index} className="flex items-center gap-2">
@@ -347,7 +352,7 @@ export function ProfileFullForm({
                                     <TextInput
                                         value={claim}
                                         inputSize="sm"
-                                        placeholder={text("Например: гарантируем рост выручки на 30%", "For example, we guarantee a 30% increase in revenue")}
+                                        placeholder="Например: гарантируем рост выручки на 30%"
                                         disabled={isSaving}
                                         onChange={(event) =>
                                             patchFormState({
@@ -365,7 +370,7 @@ export function ProfileFullForm({
                                     icon="delete"
                                     variant="ghost"
                                     size="sm"
-                                    aria-label={`${text("Снять запрет", "Remove restriction")} ${index + 1}`}
+                                    aria-label={`Снять запрет ${index + 1}`}
                                     disabled={isSaving}
                                     onClick={() => setClaimPendingRemovalIndex(index)}
                                 />
@@ -379,13 +384,15 @@ export function ProfileFullForm({
                             onClick={() =>
                                 patchFormState({ bannedClaims: [...formState.bannedClaims, ""] })
                             }
-                        >{text("Ещё запрет", "Add restriction")}</Button>
+                        >
+                            Ещё запрет
+                        </Button>
                     </div>
                 </FormSection>
 
                 <FormSection
                     fieldCode={ORGANIZATION_PROFILE_FIELDS.glossary}
-                    description={text("Ваши слова вместо общих: «сделка» → «проект».", "Replace generic terms with your company’s vocabulary.")}
+                    description="Ваши слова вместо общих: «сделка» → «проект»."
                     error={validationErrors[ORGANIZATION_PROFILE_FIELDS.glossary]}
                 >
                     <div className="space-y-2">
@@ -395,7 +402,7 @@ export function ProfileFullForm({
                                     <TextInput
                                         value={entry.term}
                                         inputSize="sm"
-                                        placeholder={text("термин", "term")}
+                                        placeholder="термин"
                                         disabled={isSaving}
                                         onChange={(event) =>
                                             patchFormState({
@@ -419,7 +426,7 @@ export function ProfileFullForm({
                                     <TextInput
                                         value={entry.definition}
                                         inputSize="sm"
-                                        placeholder={text("значение", "meaning")}
+                                        placeholder="значение"
                                         disabled={isSaving}
                                         onChange={(event) =>
                                             patchFormState({
@@ -440,7 +447,7 @@ export function ProfileFullForm({
                                     icon="delete"
                                     variant="ghost"
                                     size="sm"
-                                    aria-label={`${text("Удалить термин", "Remove term")} ${index + 1}`}
+                                    aria-label={`Удалить термин ${index + 1}`}
                                     disabled={isSaving}
                                     onClick={() =>
                                         patchFormState({
@@ -465,7 +472,9 @@ export function ProfileFullForm({
                                     ],
                                 })
                             }
-                        >{text("Ещё термин", "Add term")}</Button>
+                        >
+                            Ещё термин
+                        </Button>
                     </div>
                 </FormSection>
 
@@ -476,33 +485,38 @@ export function ProfileFullForm({
                 )}
 
                 <div className="mt-6 flex flex-wrap items-center justify-end gap-2">
-                    <Button variant="secondary" onClick={onClose} disabled={isSaving}>{text("Вернуться к интервью", "Back to interview")}</Button>
+                    <Button variant="secondary" onClick={onClose} disabled={isSaving}>
+                        Вернуться к интервью
+                    </Button>
                     <Button
                         variant="primary"
                         loading={isSaving}
                         disabled={isSaving}
                         onClick={submit}
                     >
-                        {isSaving ? text("Сохраняем…", "Saving…") : text("Сохранить", "Save")}
+                        {isSaving ? "Сохраняем…" : "Сохранить"}
                     </Button>
                 </div>
             </CardContent>
 
             <ConfirmDialog
                 open={claimPendingRemovalIndex !== null}
-                title={text("Снять запрет?", "Remove this restriction?")}
+                title="Снять запрет?"
                 tone="danger"
-                confirmLabel={text("Снять запрет", "Remove restriction")}
+                confirmLabel="Снять запрет"
                 isPending={false}
                 body={
-                    <span>{text("После сохранения собеседник-ИИ снова сможет произнести", "After saving, the AI partner can say")}{" "}
+                    <span>
+                        После сохранения собеседник-ИИ снова сможет произнести{" "}
                         <b>
                             «
                             {claimPendingRemovalIndex !== null
                                 ? formState.bannedClaims[claimPendingRemovalIndex]
                                 : ""}
                             »
-                        </b>{text(", а проверяющий перестанет снижать за это оценку.", "again and evaluators will allow it.")}</span>
+                        </b>
+                        , а проверяющий перестанет снижать за это оценку.
+                    </span>
                 }
                 onCancel={() => setClaimPendingRemovalIndex(null)}
                 onConfirm={() => {
@@ -518,13 +532,13 @@ export function ProfileFullForm({
 
             <ConfirmDialog
                 open={claimsPendingConfirmation !== null}
-                title={text("Сохранить и снять запреты?", "Save and remove restrictions?")}
+                title="Сохранить и снять запреты?"
                 tone="danger"
-                confirmLabel={text("Снять и сохранить", "Remove and save")}
+                confirmLabel="Снять и сохранить"
                 isPending={isSaving}
                 body={
                     <div className="space-y-2">
-                        <p>{text("Эти обещания перестанут быть запрещёнными:", "The following promises will be allowed:")}</p>
+                        <p>Эти обещания перестанут быть запрещёнными:</p>
                         <ul className="space-y-1">
                             {(claimsPendingConfirmation ?? []).map((claim) => (
                                 <li key={claim} className="text-ink">

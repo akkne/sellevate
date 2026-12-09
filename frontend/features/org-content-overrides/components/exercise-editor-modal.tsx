@@ -1,7 +1,5 @@
 "use client";
 
-import { InterfaceLanguage, useInterfaceText } from "@/shared/hooks/use-interface-text";
-import { useContext } from "react";
 import { EditorLanguageContext } from "@/features/admin/hooks/use-admin-language";
 import { getAdminText } from "@/features/admin/lib/admin-language";
 import { useState } from "react";
@@ -106,8 +104,6 @@ function OpenExerciseEditorModal({
     isPending,
     failureMessage,
 }: Omit<ExerciseEditorModalProps, "open">) {
-    const text = useInterfaceText();
-    const language = useContext(InterfaceLanguage);
     const initialType = (exercise?.type as ExerciseType) ?? "choose_option";
     const [type, setType] = useState<ExerciseType>(initialType);
     const [content, setContent] = useState<ExerciseContent>(() =>
@@ -122,7 +118,7 @@ function OpenExerciseEditorModal({
     };
 
     const save = () => {
-        const errors = validateExerciseContent(type, content, getAdminText(language));
+        const errors = validateExerciseContent(type, content, getAdminText("ru"));
         setValidationErrors(errors);
         if (errors.length > 0) return;
 
@@ -138,39 +134,39 @@ function OpenExerciseEditorModal({
         <Modal
             open
             onClose={isPending ? () => {} : onCancel}
-            title={exercise ? text("Упражнение", "Exercise") : text("Новое упражнение", "New exercise")}
+            title={exercise ? "Упражнение" : "Новое упражнение"}
             size="xl"
             footer={
                 <>
                     <Button variant="ghost" onClick={onCancel} disabled={isPending}>
-                        {text("Отмена", "Cancel")}
+                        Отмена
                     </Button>
                     <Button variant="primary" onClick={save} disabled={isPending}>
-                        {isPending ? text("Сохраняем…", "Saving…") : text("Сохранить", "Save")}
+                        {isPending ? "Сохраняем…" : "Сохранить"}
                     </Button>
                 </>
             }
         >
             <div className="flex flex-col gap-4">
                 <Select
-                    label={text("Тип упражнения", "Exercise type")}
+                    label="Тип упражнения"
                     value={type}
                     disabled={exercise !== null}
                     onChange={(changeEvent) => changeType(changeEvent.target.value as ExerciseType)}
                     hint={
                         exercise
-                            ? text("Тип существующего упражнения не меняется: попытки записаны против него.", "Recorded attempts are linked to this exercise type.")
+                            ? "Тип существующего упражнения не меняется: попытки записаны против него."
                             : undefined
                     }
                 >
                     {EXERCISE_TYPES.map((exerciseType) => (
                         <option key={exerciseType} value={exerciseType}>
-                            {describeExerciseType(exerciseType, text)}
+                            {describeExerciseType(exerciseType)}
                         </option>
                     ))}
                 </Select>
 
-                <EditorLanguageContext.Provider value={language}>
+                <EditorLanguageContext.Provider value="ru">
                     {renderContentEditor(type, content, setContent)}
                 </EditorLanguageContext.Provider>
 

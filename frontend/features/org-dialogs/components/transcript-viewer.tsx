@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import type { DialogTranscriptMessage } from "@/features/org-dialogs/hooks/use-dialog-transcript";
 import {
     isMessageSelected,
@@ -36,9 +35,8 @@ export function TranscriptViewer({
     selection,
     onMessageClick,
 }: TranscriptViewerProps) {
-    const text = useInterfaceText();
     return (
-        <ol className="studio-transcript flex flex-col gap-1">
+        <ol className="flex flex-col gap-1">
             {messages.map((message) => {
                 const isSelected = isMessageSelected(selection, message.index);
                 const isClient = message.role === CLIENT_ROLE;
@@ -51,7 +49,6 @@ export function TranscriptViewer({
                             onClick={(clickEvent) =>
                                 onMessageClick(message.index, clickEvent.shiftKey)
                             }
-                            data-speaker={isClient ? "client" : "member"}
                             className="w-full text-left rounded-xl px-3 py-2 transition-colors"
                             style={{
                                 background: isSelected ? "var(--primary-soft)" : "transparent",
@@ -67,9 +64,9 @@ export function TranscriptViewer({
                                 </span>
                                 <span className="min-w-0">
                                     <span className="block text-xs font-medium text-ink-3">
-                                        {isClient ? text("Клиент", "Customer") : managerLabel}
+                                        {isClient ? "Клиент" : managerLabel}
                                     </span>
-                                    <span className="block text-sm text-ink-2 whitespace-pre-wrap [overflow-wrap:anywhere]">
+                                    <span className="block text-sm text-ink-2 whitespace-pre-wrap">
                                         {message.content}
                                     </span>
                                 </span>

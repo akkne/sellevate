@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useMemo } from "react";
 import {
     buildAccuracyChartModel,
@@ -30,14 +29,15 @@ const GRID_PERCENTS = [0, 50, 100] as const;
  * point, and a segment nobody has answered draws a hollow point rather than disappearing.
  */
 export function AccuracySeriesChart({ series }: AccuracySeriesChartProps) {
-    const text = useInterfaceText();
     const model = useMemo(() => buildAccuracyChartModel(series), [series]);
     const footnote = describeUnversionedAttempts(model.unversionedAttemptCount);
 
     if (model.segments.length === 0) {
         return (
             <div>
-                <p className="text-sm text-ink-3">{text("У урока ещё нет опубликованных версий, поэтому точность не по чему считать.", "Publish a lesson version to start tracking accuracy.")}</p>
+                <p className="text-sm text-ink-3">
+                    У урока ещё нет опубликованных версий, поэтому точность не по чему считать.
+                </p>
                 {footnote && <p className="mt-2 text-xs text-ink-3">{footnote}</p>}
             </div>
         );
@@ -61,7 +61,7 @@ export function AccuracySeriesChart({ series }: AccuracySeriesChartProps) {
                 width="100%"
                 height={CHART_HEIGHT}
                 role="img"
-                aria-label={text("Точность по версиям урока", "Accuracy by lesson version")}
+                aria-label="Точность по версиям урока"
             >
                 {GRID_PERCENTS.map((percent) => (
                     <g key={percent}>
@@ -151,7 +151,10 @@ export function AccuracySeriesChart({ series }: AccuracySeriesChartProps) {
             </svg>
 
             {!model.hasAnyAttempt && (
-                <p className="mt-2 text-xs text-ink-3">{text("На эти версии ещё никто не отвечал — точки нарисованы без значения, потому что «никто не отвечал» и «версии нет» — разные ответы.", "These versions have no recorded answers yet.")}</p>
+                <p className="mt-2 text-xs text-ink-3">
+                    На эти версии ещё никто не отвечал — точки нарисованы без значения, потому что
+                    «никто не отвечал» и «версии нет» — разные ответы.
+                </p>
             )}
             {footnote && <p className="mt-2 text-xs text-ink-3">{footnote}</p>}
         </div>

@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -46,7 +45,6 @@ export function StartAdaptationDialog({
     onClose,
     onStarted,
 }: StartAdaptationDialogProps) {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const { stages, isLoading: areStagesLoading } = useSkillStages();
     /// Read only so that a 409 can name the batch it is refusing in favour of. The list is the same
@@ -98,24 +96,28 @@ export function StartAdaptationDialog({
         <Modal
             open={open}
             onClose={onClose}
-            title={text("Пакет по этапу", "Stage batch")}
+            title="Пакет по этапу"
             size="md"
             footer={
                 <>
-                    <Button variant="ghost" onClick={onClose} disabled={startAdaptationMutation.isPending}>{text("Отмена", "Cancel")}</Button>
+                    <Button variant="ghost" onClick={onClose} disabled={startAdaptationMutation.isPending}>
+                        Отмена
+                    </Button>
                     <Button
                         variant="primary"
                         onClick={handleSubmit}
                         loading={startAdaptationMutation.isPending}
                         disabled={resolvedStageKey.length === 0}
-                    >{text("Запустить", "Start")}</Button>
+                    >
+                        Запустить
+                    </Button>
                 </>
             }
         >
             <div className="flex flex-col gap-4">
                 <Select
-                    label={text("Этап", "Stage")}
-                    hint={text("В пакет попадут все упражнения этапа: ваши версии там, где вы их сделали, и библиотечные там, где нет.", "The batch includes every exercise in the stage, using your custom versions where available.")}
+                    label="Этап"
+                    hint="В пакет попадут все упражнения этапа: ваши версии там, где вы их сделали, и библиотечные там, где нет."
                     value={resolvedStageKey}
                     disabled={areStagesLoading}
                     onChange={(changeEvent) => setSelectedStageKey(changeEvent.target.value)}
@@ -128,7 +130,7 @@ export function StartAdaptationDialog({
                 </Select>
 
                 <Select
-                    label={text("Что сделать", "Action")}
+                    label="Что сделать"
                     value={selectedMode}
                     onChange={(changeEvent) =>
                         setSelectedMode(changeEvent.target.value as ContentAdaptationMode)
@@ -143,7 +145,10 @@ export function StartAdaptationDialog({
                     )}
                 </Select>
 
-                <p className="text-xs text-ink-3">{text("Запуск ничего не тратит: модель отвечает по одному упражнению за раз, и каждое предложение ждёт вашего ответа. Ничего не применяется само.", "Review each suggestion before applying it. Starting a batch queues the exercises for review.")}</p>
+                <p className="text-xs text-ink-3">
+                    Запуск ничего не тратит: модель отвечает по одному упражнению за раз, и каждое
+                    предложение ждёт вашего ответа. Ничего не применяется само.
+                </p>
 
                 {failureMessage && (
                     <div
@@ -157,7 +162,9 @@ export function StartAdaptationDialog({
                                 href={`${workspace}/content/adaptations/${conflictingJobId}`}
                                 className="block mt-2 underline"
                                 onClick={onClose}
-                            >{text("Открыть этот пакет", "Open this batch")}</Link>
+                            >
+                                Открыть этот пакет
+                            </Link>
                         )}
                     </div>
                 )}

@@ -1,4 +1,3 @@
-import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type { ChipTone } from "@/shared/components/chip";
 import type { ContentGenerationJobStatus } from "@/features/org-content-generation/types/content-generation";
 
@@ -52,18 +51,8 @@ export const CONTENT_GENERATION_STATUS_TONES: Record<ContentGenerationJobStatus,
 };
 
 /** A status this build does not know is shown as itself rather than as a guess. */
-const CONTENT_GENERATION_STATUS_LABELS_EN: Record<string, string> = {
-    structuring: "Reading materials",
-    awaiting_review: "Awaiting review",
-    insufficient: "Needs materials",
-    generating: "Generating",
-    completed: "Ready",
-    failed: "Failed",
-};
-
-export function describeJobStatus(status: string, text: InterfaceText = russianText): string {
-    const label = CONTENT_GENERATION_STATUS_LABELS_EN[status];
-    return label ? text(CONTENT_GENERATION_STATUS_LABELS[status as keyof typeof CONTENT_GENERATION_STATUS_LABELS], label) : status;
+export function describeJobStatus(status: string): string {
+    return CONTENT_GENERATION_STATUS_LABELS[status as ContentGenerationJobStatus] ?? status;
 }
 
 export function jobStatusTone(status: string): ChipTone {
@@ -74,8 +63,8 @@ export function jobStatusTone(status: string): ChipTone {
 export const RUN_ORIGIN_FROM_DASHBOARD_LABEL = "с дашборда";
 export const RUN_ORIGIN_MANUAL_LABEL = "вручную";
 
-export function describeRunOrigin(gapSourceRef: string | null, text: InterfaceText = russianText): string {
-    return gapSourceRef ? text(RUN_ORIGIN_FROM_DASHBOARD_LABEL, "from team results") : text(RUN_ORIGIN_MANUAL_LABEL, "manual");
+export function describeRunOrigin(gapSourceRef: string | null): string {
+    return gapSourceRef ? RUN_ORIGIN_FROM_DASHBOARD_LABEL : RUN_ORIGIN_MANUAL_LABEL;
 }
 
 /**

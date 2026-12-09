@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Card } from "@/shared/components/card";
 
 interface SourceMaterialDisclosureProps {
@@ -25,19 +24,22 @@ export function SourceMaterialDisclosure({
     sourceMaterial,
     gapSourceRef,
 }: SourceMaterialDisclosureProps) {
-    const text = useInterfaceText();
     if (sourceMaterial.trim().length === 0) return null;
 
     return (
         <Card padding={16}>
             <details>
-                <summary className="cursor-pointer text-sm font-medium text-ink">{text("Исходный материал", "Source material")}{" "}
+                <summary className="cursor-pointer text-sm font-medium text-ink">
+                    Исходный материал{" "}
                     <span className="mono text-xs font-normal text-ink-3">
-                        ({sourceMaterial.length.toLocaleString("ru-RU")} {text("символов)", "characters)")}</span>
+                        ({sourceMaterial.length.toLocaleString("ru-RU")} символов)
+                    </span>
                 </summary>
 
                 {gapSourceRef && (
-                    <p className="mt-2 text-xs text-ink-3">{text("Этот текст собран автоматически по провалу на дашборде — вы его не вводили.", "This text was generated from a skill gap in team results.")}</p>
+                    <p className="mt-2 text-xs text-ink-3">
+                        Этот текст собран автоматически по провалу на дашборде — вы его не вводили.
+                    </p>
                 )}
 
                 <pre className="mt-3 max-h-80 overflow-auto whitespace-pre-wrap break-words text-xs text-ink-2">

@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Textarea } from "@/shared/components/input";
@@ -32,7 +31,6 @@ export function DialogModePromptEditor({
     isPending,
     failureMessage,
 }: DialogModePromptEditorProps) {
-    const text = useInterfaceText();
     // Seeded once. The editor is mounted by «Править» and unmounted on save or cancel, so there is
     // no second server value to re-sync from — and re-syncing mid-edit would overwrite typing.
     const [chatDraft, setChatDraft] = useState(chatSystemPrompt);
@@ -41,16 +39,16 @@ export function DialogModePromptEditor({
     return (
         <div className="flex flex-col gap-4">
             <Textarea
-                label={text("Системный промпт разговора", "Conversation system prompt")}
-                hint={text("Что модель знает о роли, которую играет, пока продавец с ней говорит.", "The role the AI partner plays during the conversation.")}
+                label="Системный промпт разговора"
+                hint="Что модель знает о роли, которую играет, пока продавец с ней говорит."
                 rows={PROMPT_ROWS}
                 className="font-mono text-xs"
                 value={chatDraft}
                 onChange={(changeEvent) => setChatDraft(changeEvent.target.value)}
             />
             <Textarea
-                label={text("Системный промпт обратной связи", "Feedback system prompt")}
-                hint={text("По каким правилам разговор потом разбирается и оценивается.", "The rules used to review and score the conversation.")}
+                label="Системный промпт обратной связи"
+                hint="По каким правилам разговор потом разбирается и оценивается."
                 rows={PROMPT_ROWS}
                 className="font-mono text-xs"
                 value={feedbackDraft}
@@ -74,9 +72,11 @@ export function DialogModePromptEditor({
                         })
                     }
                 >
-                    {isPending ? text("Сохраняем…", "Saving…") : text("Сохранить", "Save")}
+                    {isPending ? "Сохраняем…" : "Сохранить"}
                 </Button>
-                <Button variant="ghost" onClick={onCancel} disabled={isPending}>{text("Отмена", "Cancel")}</Button>
+                <Button variant="ghost" onClick={onCancel} disabled={isPending}>
+                    Отмена
+                </Button>
             </div>
         </div>
     );

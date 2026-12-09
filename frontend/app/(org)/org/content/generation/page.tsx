@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -9,7 +8,7 @@ import { Chip } from "@/shared/components/chip";
 import { DataTable, type Column } from "@/shared/components/data-table";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
+import { PageHeader } from "@/shared/components/page-header";
 import { StartGenerationModal } from "@/features/org-content-generation/components/start-generation-modal";
 import {
     CONTENT_GENERATION_STATUS_FILTER_ORDER,
@@ -30,7 +29,6 @@ import type { ContentGenerationJobSummary } from "@/features/org-content-generat
 const OPEN_START_FORM_PARAMETER = "new";
 
 function GenerationRunsContent() {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const searchParameters = useSearchParams();
@@ -64,7 +62,7 @@ function GenerationRunsContent() {
     const columns: Column<ContentGenerationJobSummary>[] = [
         {
             key: "title",
-            header: text("Название", "Title"),
+            header: "Название",
             render: (run) => {
                 const refusalHeadline = firstSufficiencyGapMessage(run.insufficiency);
 
@@ -83,23 +81,23 @@ function GenerationRunsContent() {
         },
         {
             key: "status",
-            header: text("Статус", "Status"),
+            header: "Статус",
             render: (run) => (
                 <Chip tone={jobStatusTone(run.status)} size="sm">
-                    {describeJobStatus(run.status, text)}
+                    {describeJobStatus(run.status)}
                 </Chip>
             ),
         },
         {
             key: "origin",
-            header: text("Откуда", "Source"),
+            header: "Откуда",
             render: (run) => (
-                <span className="text-xs text-ink-3">{describeRunOrigin(run.gapSourceRef, text)}</span>
+                <span className="text-xs text-ink-3">{describeRunOrigin(run.gapSourceRef)}</span>
             ),
         },
         {
             key: "exercises",
-            header: text("Упражнений", "Exercises"),
+            header: "Упражнений",
             align: "right",
             render: (run) => (
                 <span className="mono text-ink-2">
@@ -109,10 +107,10 @@ function GenerationRunsContent() {
         },
         {
             key: "createdAt",
-            header: text("Создан", "Created"),
+            header: "Создан",
             align: "right",
             render: (run) => (
-                <span className="mono text-xs text-ink-3">{formatRunTimestamp(run.createdAt, text)}</span>
+                <span className="mono text-xs text-ink-3">{formatRunTimestamp(run.createdAt)}</span>
             ),
         },
     ];
@@ -129,17 +127,19 @@ function GenerationRunsContent() {
     return (
         <>
             <PageHeader
-                title={text("Прогоны генерации", "Lesson generation")}
-                subtitle={text("Материал → структура, которую вы подтверждаете → упражнения. Ничего не генерируется, пока вы не сказали «всё верно».", "Upload materials, review the proposed outline, then generate exercises.")}
+                title="Прогоны генерации"
+                subtitle="Материал → структура, которую вы подтверждаете → упражнения. Ничего не генерируется, пока вы не сказали «всё верно»."
                 backHref={`${workspace}/content`}
-                backLabel={text("Контент", "Content")}
+                backLabel="Контент"
                 action={
                     <Button
                         variant="primary"
                         size="md"
                         onClick={() => setIsStartModalOpen(true)}
                         iconLeft="plus"
-                    >{text("Сделать урок из материалов", "Create a lesson from materials")}</Button>
+                    >
+                        Сделать урок из материалов
+                    </Button>
                 }
             />
 
@@ -149,7 +149,9 @@ function GenerationRunsContent() {
                     size="sm"
                     active={statusFilter === null}
                     onClick={() => setStatusFilter(null)}
-                >{text("Все", "All")}</Chip>
+                >
+                    Все
+                </Chip>
                 {CONTENT_GENERATION_STATUS_FILTER_ORDER.map((status) => (
                     <Chip
                         key={status}
@@ -158,15 +160,15 @@ function GenerationRunsContent() {
                         active={statusFilter === status}
                         onClick={() => setStatusFilter(status)}
                     >
-                        {describeJobStatus(status, text)}
+                        {describeJobStatus(status)}
                     </Chip>
                 ))}
             </div>
 
             {isError ? (
                 <ErrorState
-                    title={text("Не удалось загрузить прогоны", "Couldn’t load runs")}
-                    message={text("Проверьте подключение и попробуйте снова.", "Check your connection and try again.")}
+                    title="Не удалось загрузить прогоны"
+                    message="Проверьте подключение и попробуйте снова."
                     onRetry={() => refetch()}
                 />
             ) : (
@@ -181,13 +183,13 @@ function GenerationRunsContent() {
                             icon="layers"
                             title={
                                 statusFilter === null
-                                    ? text("Прогонов ещё не было", "No generation runs yet")
-                                    : text("В этом статусе прогонов нет", "No runs with this status")
+                                    ? "Прогонов ещё не было"
+                                    : "В этом статусе прогонов нет"
                             }
                             description={
                                 statusFilter === null
-                                    ? text("Загрузите материалы внутреннего тренинга — ИИ разберёт их, покажет структуру, вы её поправите, и только потом появятся упражнения.", "Upload workshop materials to see an outline. You can edit it before generating exercises.")
-                                    : text("Снимите фильтр, чтобы увидеть остальные прогоны.", "Clear the filter to see other runs.")
+                                    ? "Загрузите материалы внутреннего тренинга — ИИ разберёт их, покажет структуру, вы её поправите, и только потом появятся упражнения."
+                                    : "Снимите фильтр, чтобы увидеть остальные прогоны."
                             }
                             action={
                                 statusFilter === null ? (
@@ -195,7 +197,9 @@ function GenerationRunsContent() {
                                         variant="primary"
                                         size="md"
                                         onClick={() => setIsStartModalOpen(true)}
-                                    >{text("Сделать урок из материалов", "Create a lesson from materials")}</Button>
+                                    >
+                                        Сделать урок из материалов
+                                    </Button>
                                 ) : undefined
                             }
                         />

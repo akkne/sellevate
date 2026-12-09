@@ -1,4 +1,3 @@
-import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type { MetricBarTone } from "@/shared/components/metric-bar";
 import {
     CURRENCY_SYMBOLS,
@@ -18,13 +17,11 @@ const METER_WARNING_THRESHOLD_PERCENT = 80;
  * `ru-RU` "long month" output is locale-data-dependent and appends a trailing "г." this screen does
  * not want.
  */
-export function formatUsagePeriodLabel(periodKey: string, text: InterfaceText = russianText): string {
+export function formatUsagePeriodLabel(periodKey: string): string {
     const [yearText, monthText] = periodKey.split("-");
     const monthIndex = Number(monthText) - 1;
     const monthName = RUSSIAN_MONTH_NAMES_NOMINATIVE[monthIndex];
-    if (!monthName) return periodKey;
-    const englishMonth = new Date(Date.UTC(2000, monthIndex, 1)).toLocaleString("en-US", {month: "long", timeZone: "UTC"});
-    return text(`${monthName} ${yearText}`, `${englishMonth} ${yearText}`);
+    return monthName ? `${monthName} ${yearText}` : periodKey;
 }
 
 /** Groups digits the way the design's mock does — `1027245` → `"1 027 245"`. */
@@ -50,8 +47,8 @@ export function formatCurrencyAmount(amount: number, currencyCode: string): stri
  * partial-looking zero on an unpriced model is the exact mistake docs/integrations/README.md §3 and §8
  * describe the backend fixing; this screen must not reintroduce it on the way to the page.
  */
-export function formatModelCost(estimatedCost: number | null, currencyCode: string, text: InterfaceText = russianText): string {
-    return estimatedCost === null ? text(NO_PRICE_LABEL, "unpriced") : formatCurrencyAmount(estimatedCost, currencyCode);
+export function formatModelCost(estimatedCost: number | null, currencyCode: string): string {
+    return estimatedCost === null ? NO_PRICE_LABEL : formatCurrencyAmount(estimatedCost, currencyCode);
 }
 
 /**
@@ -63,13 +60,12 @@ export function formatModelCost(estimatedCost: number | null, currencyCode: stri
 export function formatTotalCost(
     estimatedCost: number | null,
     hasUnpricedModels: boolean,
-    currencyCode: string,
-    text: InterfaceText = russianText
+    currencyCode: string
 ): string {
     if (hasUnpricedModels || estimatedCost === null) {
-        return text(TOTAL_COST_UNAVAILABLE_LABEL, "Total cost is unavailable because some models have no price.");
+        return TOTAL_COST_UNAVAILABLE_LABEL;
     }
-    return `${text("Итого", "Total")}: ${formatCurrencyAmount(estimatedCost, currencyCode)}`;
+    return `Итого: ${formatCurrencyAmount(estimatedCost, currencyCode)}`;
 }
 
 /**
@@ -95,8 +91,8 @@ export function pluralizeRussianCount(count: number, one: string, few: string, m
 }
 
 /** `1610` → `"1 610 вызовов"`. */
-export function describeCallCount(callCount: number, text: InterfaceText = russianText): string {
-    return text(`${formatWholeNumberRu(callCount)} ${pluralizeRussianCount(callCount, "вызов", "вызова", "вызовов")}`, `${callCount.toLocaleString("en-US")} ${callCount === 1 ? "call" : "calls"}`);
+export function describeCallCount(callCount: number): string {
+    return `${formatWholeNumberRu(callCount)} ${pluralizeRussianCount(callCount, "вызов", "вызова", "вызовов")}`;
 }
 
 /** A limit of `0` means "no ceiling configured" (docs/integrations/README.md §2) — the meter draws no bar for it. */

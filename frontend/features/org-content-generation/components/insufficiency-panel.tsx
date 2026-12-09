@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Card } from "@/shared/components/card";
@@ -45,7 +44,6 @@ export function InsufficiencyPanel({
     isSupplementPending,
     supplementErrorMessage,
 }: InsufficiencyPanelProps) {
-    const text = useInterfaceText();
     const [supplementText, setSupplementText] = useState("");
     const [validationMessage, setValidationMessage] = useState<string | null>(null);
 
@@ -66,7 +64,9 @@ export function InsufficiencyPanel({
                 <div className="flex items-start gap-3">
                     <Icon name="warning" size="md" style={{ color: "oklch(0.45 0.10 80)" }} />
                     <div className="min-w-0">
-                        <h2 className="text-base font-bold text-ink">{text("Из этого материала хороших упражнений не получится", "More material is needed to generate exercises")}</h2>
+                        <h2 className="text-base font-bold text-ink">
+                            Из этого материала хороших упражнений не получится
+                        </h2>
 
                         <ul className="mt-3 flex flex-col gap-2">
                             {gaps.map((gap) => (
@@ -77,24 +77,30 @@ export function InsufficiencyPanel({
                             ))}
                         </ul>
 
-                        <p className="mt-4 text-sm text-ink-2">{text("Четыре хороших упражнения лучше пятнадцати водянистых, поэтому мы не генерируем на таком материале. Есть два пути.", "Add more examples or complete the outline yourself.")}</p>
+                        <p className="mt-4 text-sm text-ink-2">
+                            Четыре хороших упражнения лучше пятнадцати водянистых, поэтому мы не
+                            генерируем на таком материале. Есть два пути.
+                        </p>
                     </div>
                 </div>
             </Card>
 
             <Card padding={20}>
-                <h3 className="text-sm font-bold text-ink">{text("Добавить материал", "Add material")}</h3>
-                <p className="mt-1 text-xs text-ink-3">{text("Прочитаем только то, что вы допишете — за уже разобранное платить второй раз не придётся.", "Only the new material will be processed.")}</p>
+                <h3 className="text-sm font-bold text-ink">Добавить материал</h3>
+                <p className="mt-1 text-xs text-ink-3">
+                    Прочитаем только то, что вы допишете — за уже разобранное платить второй раз не
+                    придётся.
+                </p>
 
                 <div className="mt-3">
                     <Textarea
                         rows={6}
                         value={supplementText}
                         maxLength={MATERIAL_MAXIMUM_LENGTH}
-                        placeholder={text("Скрипт звонка, список возражений, расшифровка разговора…", "Call script, objections or conversation transcript…")}
+                        placeholder="Скрипт звонка, список возражений, расшифровка разговора…"
                         onChange={(changeEvent) => setSupplementText(changeEvent.target.value)}
                         error={validationMessage ?? undefined}
-                        aria-label={text("Дополнительный материал", "Additional material")}
+                        aria-label="Дополнительный материал"
                     />
                 </div>
 
@@ -104,7 +110,9 @@ export function InsufficiencyPanel({
                         size="md"
                         loading={isSupplementPending}
                         onClick={handleSupplement}
-                    >{text("Добавить", "Add")}</Button>
+                    >
+                        Добавить
+                    </Button>
                 </div>
 
                 {supplementErrorMessage && (
@@ -116,10 +124,15 @@ export function InsufficiencyPanel({
 
             {canOpenStructure && (
                 <Card padding={20}>
-                    <h3 className="text-sm font-bold text-ink">{text("Или впишите сами", "Or edit the outline yourself")}</h3>
-                    <p className="mt-1 text-xs text-ink-3">{text("Если вы знаете свои четыре возражения — просто напишите их. Мы перечитаем структуру и, если её станет достаточно, вернём прогон к проверке.", "Add details such as team objections. The updated outline will be checked again.")}</p>
+                    <h3 className="text-sm font-bold text-ink">Или впишите сами</h3>
+                    <p className="mt-1 text-xs text-ink-3">
+                        Если вы знаете свои четыре возражения — просто напишите их. Мы перечитаем
+                        структуру и, если её станет достаточно, вернём прогон к проверке.
+                    </p>
                     <div className="mt-3 flex justify-end">
-                        <Button variant="outline" size="md" onClick={onOpenStructure}>{text("Открыть структуру", "Open outline")}</Button>
+                        <Button variant="outline" size="md" onClick={onOpenStructure}>
+                            Открыть структуру
+                        </Button>
                     </div>
                 </Card>
             )}

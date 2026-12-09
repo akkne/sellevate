@@ -1,4 +1,3 @@
-import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 /**
  * What the lesson editor knows about a lesson's version history, derived from
  * `GET /admin/lessons/{id}/versions` alone (docs/product/team.md O19).
@@ -34,20 +33,20 @@ export function resolveLessonVersionState(
 }
 
 /**
- * The line beside the lesson title: «ваша версия · ${text("черновик поверх", "draft based on")} v4». `isOwnCopy` is what the
+ * The line beside the lesson title: «ваша версия · черновик поверх v4». `isOwnCopy` is what the
  * panel could establish about ownership — see the O19 notes in docs/TESTING/ORG_PANEL.md, the
  * lesson read endpoints do not return an owner.
  */
-export function describeLessonVersionState(state: LessonVersionState, isOwnCopy: boolean, text: InterfaceText = russianText): string {
-    const ownership = isOwnCopy ? text("ваша версия", "your version") : text("общая библиотека", "shared library");
+export function describeLessonVersionState(state: LessonVersionState, isOwnCopy: boolean): string {
+    const ownership = isOwnCopy ? "ваша версия" : "общая библиотека";
 
     if (state.hasUnpublishedDraft) {
         return state.latestPublished === null
-            ? `${ownership} · ${text("черновик, ещё не публиковался", "unpublished draft")}`
-            : `${ownership} · ${text("черновик поверх", "draft based on")} v${state.latestPublished.versionNumber}`;
+            ? `${ownership} · черновик, ещё не публиковался`
+            : `${ownership} · черновик поверх v${state.latestPublished.versionNumber}`;
     }
 
-    if (state.latestPublished === null) return `${ownership} · ${text("версий пока нет", "no versions yet")}`;
+    if (state.latestPublished === null) return `${ownership} · версий пока нет`;
 
-    return `${ownership} · ${text("опубликована", "published")} v${state.latestPublished.versionNumber}`;
+    return `${ownership} · опубликована v${state.latestPublished.versionNumber}`;
 }

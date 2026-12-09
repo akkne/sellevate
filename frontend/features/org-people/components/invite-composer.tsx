@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Button } from "@/shared/components/button";
 import { Card, CardContent } from "@/shared/components/card";
 import { Select, Textarea } from "@/shared/components/input";
@@ -39,18 +38,19 @@ export function InviteComposer({
     isPending,
     errorMessage,
 }: InviteComposerProps) {
-    const text = useInterfaceText();
     const parsedEmails = parseInviteEmails(rawEmails);
     const canSubmit = parsedEmails.length > 0 && !isPending;
 
     return (
         <Card className="mb-6">
             <CardContent style={{ marginTop: 0 }}>
-                <h2 className="mb-4 text-xs font-medium uppercase tracking-wide text-ink-3">{text("Пригласить", "Invite")}</h2>
+                <h2 className="mb-4 text-xs font-medium uppercase tracking-wide text-ink-3">
+                    Пригласить
+                </h2>
 
                 <div className="mb-4 max-w-xs">
                     <Select
-                        label={text("Роль", "Role")}
+                        label="Роль"
                         hint={ROLE_FIELD_HINT}
                         value={role}
                         onChange={(event) => onRoleChange(event.target.value)}
@@ -58,14 +58,14 @@ export function InviteComposer({
                     >
                         {INVITABLE_ORGANIZATION_ROLES.map((invitableRole) => (
                             <option key={invitableRole} value={invitableRole}>
-                                {describeOrganizationRole(invitableRole, text)}
+                                {describeOrganizationRole(invitableRole)}
                             </option>
                         ))}
                     </Select>
                 </div>
 
                 <Textarea
-                    label={text("Адреса", "Email addresses")}
+                    label="Адреса"
                     hint={EMAIL_FIELD_HINT}
                     placeholder={EMAIL_FIELD_PLACEHOLDER}
                     value={rawEmails}
@@ -89,7 +89,7 @@ export function InviteComposer({
                     >
                         {parsedEmails.length > 0
                             ? `Отправить ${parsedEmails.length}`
-                            : text("Отправить", "Send")}
+                            : "Отправить"}
                     </Button>
                 </div>
             </CardContent>

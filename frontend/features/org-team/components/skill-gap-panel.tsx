@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -49,7 +48,6 @@ interface SkillGapPanelProps {
 /// leaves for the checkpoint immediately. A run that already exists for the stage comes back
 /// unchanged, so pressing twice lands in the same place rather than buying a second lesson.
 export function SkillGapPanel({ skillGaps, windowDays }: SkillGapPanelProps) {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const [activeStageKey, setActiveStageKey] = useState<string | null>(null);
@@ -93,16 +91,22 @@ export function SkillGapPanel({ skillGaps, windowDays }: SkillGapPanelProps) {
             <h2
                 id="team-gap-panel-heading"
                 className="mb-3 text-xs font-semibold tracking-wide uppercase text-ink-3"
-            >{text("Что сделать дальше", "Suggested actions")}</h2>
+            >
+                Что сделать дальше
+            </h2>
 
             {hasNothingToShow ? (
                 <Card padding={20}>
-                    <p className="text-sm text-ink-2">{text("Ни один этап воронки не проваливается: нет этапа, где было бы от", "No stage meets all three conditions for a skill gap: at least")}{" "}
-                        {formatCountWithNoun(skillGaps.minimumAttemptsForGap, ATTEMPT_PLURAL_FORMS, text)}{text(", точность", ", accuracy of")} {skillGaps.maximumAccuracyPercentForGap}{text("% и ниже и минимум", "% or lower and at least")}{" "}
+                    <p className="text-sm text-ink-2">
+                        Ни один этап воронки не проваливается: нет этапа, где было бы от{" "}
+                        {formatCountWithNoun(skillGaps.minimumAttemptsForGap, ATTEMPT_PLURAL_FORMS)}
+                        , точность {skillGaps.maximumAccuracyPercentForGap}% и ниже и минимум{" "}
                         {formatCountWithNoun(
                             skillGaps.minimumStrugglingManagers,
-                            MANAGER_PLURAL_FORMS, text
-                        )}{" "}{text("ниже этой планки.", "below that threshold.")}</p>
+                            MANAGER_PLURAL_FORMS
+                        )}{" "}
+                        ниже этой планки.
+                    </p>
                 </Card>
             ) : (
                 <div className="flex flex-col gap-3">
@@ -151,31 +155,43 @@ export function SkillGapPanel({ skillGaps, windowDays }: SkillGapPanelProps) {
             )}
 
             {!hasNothingToShow && (
-                <p className="mt-3 text-xs text-ink-3">{text("Провалом считаем: от", "A skill gap requires at least")}{" "}
-                    {formatCountWithNoun(skillGaps.minimumAttemptsForGap, ATTEMPT_PLURAL_FORMS, text)} {text("на этапе, точность", "at this stage, accuracy of")} {skillGaps.maximumAccuracyPercentForGap}{text("% и ниже, и минимум", "% or lower and at least")}{" "}
-                    {formatCountWithNoun(skillGaps.minimumStrugglingManagers, MANAGER_PLURAL_FORMS, text)}{" "}{text("ниже этой планки.", "below that threshold.")}</p>
+                <p className="mt-3 text-xs text-ink-3">
+                    Провалом считаем: от{" "}
+                    {formatCountWithNoun(skillGaps.minimumAttemptsForGap, ATTEMPT_PLURAL_FORMS)} на
+                    этапе, точность {skillGaps.maximumAccuracyPercentForGap}% и ниже, и минимум{" "}
+                    {formatCountWithNoun(skillGaps.minimumStrugglingManagers, MANAGER_PLURAL_FORMS)}{" "}
+                    ниже этой планки.
+                </p>
             )}
 
             <Modal
                 open={gapPendingDismissal !== null}
                 onClose={closeDismissalDialog}
-                title={text("Отложить предложение", "Snooze suggestion")}
+                title="Отложить предложение"
                 size="sm"
                 footer={
                     <>
-                        <Button variant="ghost" onClick={closeDismissalDialog}>{text("Отмена", "Cancel")}</Button>
+                        <Button variant="ghost" onClick={closeDismissalDialog}>
+                            Отмена
+                        </Button>
                         <Button
                             variant="primary"
                             loading={dismissGap.isPending}
                             onClick={handleConfirmDismissal}
-                        >{text("Отложить", "Snooze")}</Button>
+                        >
+                            Отложить
+                        </Button>
                     </>
                 }
             >
-                <p className="mb-4 text-sm text-ink-2">{text("Предложение по этапу «", "The suggestion for “")}{gapPendingDismissal?.stageLabel}{text("» вернётся само, когда отсрочка закончится или когда цифра станет хуже. Вернуть его раньше можно тут же, кнопкой.", "” will return when the snooze ends or performance drops. You can restore it earlier.")}</p>
+                <p className="mb-4 text-sm text-ink-2">
+                    Предложение по этапу «{gapPendingDismissal?.stageLabel}» вернётся само, когда
+                    отсрочка закончится или когда цифра станет хуже. Вернуть его раньше можно тут
+                    же, кнопкой.
+                </p>
                 <Textarea
-                    label={text("Почему откладываете", "Reason for snoozing")}
-                    hint={text("Необязательно. Команда этого не видит.", "Optional. Only team leads can see this.")}
+                    label="Почему откладываете"
+                    hint="Необязательно. Команда этого не видит."
                     rows={3}
                     value={dismissalNote}
                     onChange={(changeEvent) => setDismissalNote(changeEvent.target.value)}

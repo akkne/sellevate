@@ -20,9 +20,9 @@ const TONE_STYLES: Record<ChipTone, { bg: string; color: string; border: string 
     rust: { bg: "var(--rust-soft)", color: "var(--rust-ink)", border: "transparent" },
     olive: { bg: "var(--olive-soft)", color: "var(--olive)", border: "transparent" },
     indigo: { bg: "var(--indigo-soft)", color: "var(--indigo-ink)", border: "transparent" },
-    good: { bg: "var(--good-soft)", color: "var(--chip-good-ink, var(--good))", border: "transparent" },
-    bad: { bg: "var(--bad-soft)", color: "var(--chip-bad-ink, var(--bad))", border: "transparent" },
-    warn: { bg: "var(--warn-soft)", color: "var(--chip-warn-ink, oklch(0.45 0.10 80))", border: "transparent" },
+    good: { bg: "var(--good-soft)", color: "var(--good)", border: "transparent" },
+    bad: { bg: "var(--bad-soft)", color: "var(--bad)", border: "transparent" },
+    warn: { bg: "var(--warn-soft)", color: "oklch(0.45 0.10 80)", border: "transparent" },
     ghost: { bg: "transparent", color: "var(--ink-3)", border: "var(--line-2)" },
 };
 
@@ -61,7 +61,6 @@ export function Chip({
     if (onClick) {
         return (
             <button
-                data-chip-control=""
                 type="button"
                 onClick={onClick}
                 // Only announce toggle state when the caller actually passed `active` - an

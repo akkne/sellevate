@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { MetricBar } from "@/shared/components/metric-bar";
 import { formatWholeNumberRu, hasConfiguredLimit, resolveMetricTone } from "@/features/org-usage/lib/format-usage";
 import type { AiSpendReport } from "@/features/org-usage/hooks/use-ai-usage-report";
@@ -23,30 +22,29 @@ interface QuotaMetersProps {
  * explicit that this is a different statement from "you have used none of your limit".
  */
 export function QuotaMeters({ report }: QuotaMetersProps) {
-    const text = useInterfaceText();
     const meters: QuotaMeterDefinition[] = [
         {
             key: "tokens",
-            label: text("Токены модели", "Model tokens"),
+            label: "Токены модели",
             value: report.llmTotalTokens,
             limit: report.llmMonthlyTokenLimit,
         },
         {
             key: "voice-today",
-            label: text("Голос сегодня, мин", "Voice today, min"),
+            label: "Голос сегодня, мин",
             value: report.voiceUsedMinutesToday,
             limit: report.voiceDailyLimitMinutes,
         },
         {
             key: "voice-month",
-            label: text("Голос за месяц, мин", "Voice this month, min"),
+            label: "Голос за месяц, мин",
             value: report.voiceUsedMinutesThisMonth,
             limit: report.voiceMonthlyLimitMinutes,
         },
     ];
 
     return (
-        <div className="studio-meters flex flex-col gap-4">
+        <div className="flex flex-col gap-4">
             {meters.map((meter) =>
                 hasConfiguredLimit(meter.limit) ? (
                     <MetricBar
@@ -60,7 +58,7 @@ export function QuotaMeters({ report }: QuotaMetersProps) {
                 ) : (
                     <div key={meter.key} className="flex items-baseline justify-between gap-3">
                         <span className="text-xs text-ink-3">{meter.label}</span>
-                        <span className="tnum text-xs font-semibold text-ink-2">{text("без лимита", "unlimited")}</span>
+                        <span className="tnum text-xs font-semibold text-ink-2">без лимита</span>
                     </div>
                 )
             )}
