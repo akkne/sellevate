@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useMemo, useState } from "react";
 import { useParams } from "next/navigation";
@@ -8,7 +7,7 @@ import { Card, CardContent } from "@/shared/components/card";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
 import { FeedbackHtml } from "@/shared/components/feedback-html";
-import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
+import { PageHeader } from "@/shared/components/page-header";
 import { SkeletonList } from "@/shared/components/skeleton";
 import { useAuthStore } from "@/shared/stores/auth-store";
 import { useTeamMemberNames } from "@/features/org-shell/hooks/use-team-directory";
@@ -42,7 +41,6 @@ const TRANSCRIPT_SKELETON_ROW_COUNT = 8;
  * because one is would be a lie the screen is in a position to avoid.
  */
 export default function OrganizationDialogTranscriptPage() {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const routeParameters = useParams<{ sessionId: string }>();
     const sessionId = decodeURIComponent(String(routeParameters.sessionId ?? ""));
@@ -71,21 +69,21 @@ export default function OrganizationDialogTranscriptPage() {
     const notes = notesQuery.data ?? [];
     const panelScore = toPanelScore(transcript?.score ?? null);
     const managerLabel = transcript
-        ? resolveMemberLabel(transcript.userId, memberNamesByUserId, text)
-        : text("Менеджер", "Team member");
+        ? resolveMemberLabel(transcript.userId, memberNamesByUserId)
+        : "Менеджер";
 
     if (transcriptQuery.isError && isTranscriptNotFound(transcriptQuery.error)) {
         return (
             <>
                 <PageHeader
-                    title={text("Разговор", "Conversation")}
+                    title="Разговор"
                     backHref={`${workspace}/dialogs`}
-                    backLabel={text("Разговоры", "Conversations")}
+                    backLabel="Разговоры"
                 />
                 <EmptyState
                     icon="message"
-                    title={text("Разговор не найден", "Conversation not found")}
-                    description={text("Возможно, ссылка устарела или разговор принадлежит другой компании.", "The link may have expired or the conversation may belong to another company.")}
+                    title="Разговор не найден"
+                    description="Возможно, ссылка устарела или разговор принадлежит другой компании."
                 />
             </>
         );
@@ -95,18 +93,18 @@ export default function OrganizationDialogTranscriptPage() {
         ? [
               managerLabel,
               transcript.modeTitle ? `«${transcript.modeTitle}»` : null,
-              formatDialogMomentInFull(transcript.createdAt, text),
-              panelScore === null ? text("без оценки", "unscored") : `${text("оценка", "score")} ${formatPanelScore(panelScore)}`,
+              formatDialogMomentInFull(transcript.createdAt),
+              panelScore === null ? "без оценки" : `оценка ${formatPanelScore(panelScore)}`,
           ].filter((part): part is string => part !== null)
         : [];
 
     return (
         <>
             <PageHeader
-                title={text("Транскрипт и разбор", "Transcript and review")}
+                title="Транскрипт и разбор"
                 subtitle={subtitleParts.length > 0 ? subtitleParts.join(" · ") : undefined}
                 backHref={`${workspace}/dialogs`}
-                backLabel={text("Разговоры", "Conversations")}
+                backLabel="Разговоры"
             />
 
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start">
@@ -118,8 +116,8 @@ export default function OrganizationDialogTranscriptPage() {
 
                         {transcriptQuery.isError && (
                             <ErrorState
-                                title={text("Не удалось загрузить транскрипт", "Couldn’t load the transcript")}
-                                message={text("Разговоры хранит отдельный сервис. Уже отправленные заметки справа при этом видны.", "Previously sent notes are still available.")}
+                                title="Не удалось загрузить транскрипт"
+                                message="Разговоры хранит отдельный сервис. Уже отправленные заметки справа при этом видны."
                                 onRetry={() => transcriptQuery.refetch()}
                             />
                         )}
@@ -128,8 +126,8 @@ export default function OrganizationDialogTranscriptPage() {
                             <EmptyState
                                 compact
                                 icon="message"
-                                title={text("В разговоре нет реплик", "No messages in this conversation")}
-                                description={text("Цитировать нечего — разговор был прерван до первой реплики.", "The conversation ended before the first message.")}
+                                title="В разговоре нет реплик"
+                                description="Цитировать нечего — разговор был прерван до первой реплики."
                             />
                         )}
 
@@ -156,7 +154,10 @@ export default function OrganizationDialogTranscriptPage() {
                     {transcript && panelScore === null && (
                         <Card>
                             <CardContent style={{ marginTop: 0 }}>
-                                <p className="text-sm text-ink-3">{text("Разговор не оценён — прокомментировать его нельзя. Заметка привязывается к выставленной оценке, а её здесь нет.", "You can add a review note after a conversation receives a score.")}</p>
+                                <p className="text-sm text-ink-3">
+                                    Разговор не оценён — прокомментировать его нельзя. Заметка
+                                    привязывается к выставленной оценке, а её здесь нет.
+                                </p>
                             </CardContent>
                         </Card>
                     )}
@@ -177,7 +178,9 @@ export default function OrganizationDialogTranscriptPage() {
                     {transcript?.feedback && (
                         <Card>
                             <CardContent style={{ marginTop: 0 }}>
-                                <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-3">{text("Обратная связь ИИ", "AI feedback")}</h2>
+                                <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-3">
+                                    Обратная связь ИИ
+                                </h2>
                                 <FeedbackHtml
                                     html={transcript.feedback.content}
                                     className="text-sm text-ink-2 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3:first-child]:mt-0 [&_strong]:font-semibold [&_em]:italic [&_p]:my-2 [&_ul]:my-2 [&_ul]:pl-5"
@@ -188,7 +191,8 @@ export default function OrganizationDialogTranscriptPage() {
 
                     <Card>
                         <CardContent style={{ marginTop: 0 }}>
-                            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-3">{text("Уже отправлено", "Sent notes")}{notes.length > 0 ? ` (${notes.length})` : ""}
+                            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-3">
+                                Уже отправлено{notes.length > 0 ? ` (${notes.length})` : ""}
                             </h2>
 
                             {notesQuery.isLoading && <SkeletonList count={2} rowHeight={56} />}
@@ -196,13 +200,15 @@ export default function OrganizationDialogTranscriptPage() {
                             {notesQuery.isError && (
                                 <ErrorState
                                     compact
-                                    title={text("Не удалось загрузить заметки", "Couldn’t load notes")}
+                                    title="Не удалось загрузить заметки"
                                     onRetry={() => notesQuery.refetch()}
                                 />
                             )}
 
                             {!notesQuery.isLoading && !notesQuery.isError && notes.length === 0 && (
-                                <p className="text-sm text-ink-3">{text("По этому разговору ещё ничего не отправляли.", "No notes have been sent for this conversation yet.")}</p>
+                                <p className="text-sm text-ink-3">
+                                    По этому разговору ещё ничего не отправляли.
+                                </p>
                             )}
 
                             {notes.length > 0 && (

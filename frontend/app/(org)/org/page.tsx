@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -8,7 +7,7 @@ import { Button } from "@/shared/components/button";
 import { CardSkeleton } from "@/shared/components/card";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
+import { PageHeader } from "@/shared/components/page-header";
 import { Skeleton, SkeletonList } from "@/shared/components/skeleton";
 import { useTeamSkillMap } from "@/features/org-shell/hooks/use-team-directory";
 import { SkillGapPanel } from "@/features/org-team/components/skill-gap-panel";
@@ -43,7 +42,6 @@ const HEAT_MAP_SKELETON_ROW_COUNT = 8;
  * thirty would be a contradiction with nothing on screen able to explain it.
  */
 export default function OrganizationTeamPage() {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const [windowDays, setWindowDays] = useState<TeamWindowDays>(DEFAULT_TEAM_WINDOW_DAYS);
     const [heatMapAxis, setHeatMapAxis] = useState<HeatMapAxis>("stages");
@@ -81,7 +79,7 @@ export default function OrganizationTeamPage() {
     if (isLoading) {
         return (
             <>
-                <PageHeader title={text("Команда", "Team results")} />
+                <PageHeader title="Команда" />
                 <Skeleton height={28} width={280} />
                 <div className="mt-6 flex flex-col gap-3">
                     <CardSkeleton lines={3} showHeader={false} />
@@ -97,39 +95,24 @@ export default function OrganizationTeamPage() {
     if (hasFailed || !skillMap || !skillGapsQuery.data || !mergedRoster) {
         return (
             <>
-                <PageHeader title={text("Команда", "Team results")} />
+                <PageHeader title="Команда" />
                 <ErrorState
-                    message={text("Не удалось прочитать данные команды. Карта и предложения считаются по одному окну, поэтому загружаются вместе.", "Couldn’t load team results. The map and suggestions use the same reporting period.")}
+                    message="Не удалось прочитать данные команды. Карта и предложения считаются по одному окну, поэтому загружаются вместе."
                     onRetry={retry}
                 />
             </>
         );
     }
 
-    const summary = summarizeTeamWindow(skillMap, mergedRoster.rows.length);
-    const inManagement = workspace === "/team/manage";
     const hasAnyPractice = skillMap.stages.length > 0;
 
     return (
         <>
             <PageHeader
-                title={text("Команда", "Team results")}
-                subtitle={inManagement ? text(`Данные с ${formatWindowStartDate(skillMap.windowStart)}`, `Since ${new Date(skillMap.windowStart).toLocaleDateString("en-US", {month: "long", day: "numeric", year: "numeric"})}`) : subtitle}
+                title="Команда"
+                subtitle={subtitle}
                 action={<TeamWindowSelector value={windowDays} onChange={setWindowDays} />}
             />
-
-            {inManagement && <dl className="mb-6 grid grid-cols-3 divide-x divide-white/20 overflow-hidden rounded-xl bg-studio-ink text-white">
-                {([
-                    [text("Участники", "People"), summary.memberCount],
-                    [text("Попытки", "Attempts"), summary.attemptCount],
-                    [text("Этапы с практикой", "Stages practiced"), skillMap.stages.filter(stage => stage.attemptCount > 0).length],
-                ] as const).map(([label, count]) => (
-                    <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-2 px-3 py-4 sm:px-5">
-                        <dt className="text-xs leading-tight font-semibold sm:text-sm">{label}</dt>
-                        <dd className="text-[clamp(1.7rem,4vw,3rem)] leading-none font-extrabold tracking-tight text-studio-lime tabular-nums">{count}</dd>
-                    </div>
-                ))}
-            </dl>}
 
             {hasAnyPractice ? (
                 <>
@@ -145,15 +128,15 @@ export default function OrganizationTeamPage() {
             ) : (
                 <EmptyState
                     icon="target"
-                    title={text("Пока никто из команды не решал упражнения", "No one on the team has tried an exercise yet")}
+                    title="Пока никто из команды не решал упражнения"
                     description={
                         mergedRoster.rows.length > 0
-                            ? text(`Тепловая карта появится после первых попыток — обычно это первая неделя после выдачи задания. В компании ${formatCountWithNoun(mergedRoster.rows.length, PERSON_PLURAL_FORMS)}, и ни у кого пока нет ни одной попытки.`, `The map will appear after the first attempts. None of the ${mergedRoster.rows.length} team members have practiced yet.`)
-                            : text("Тепловая карта появится после первых попыток — обычно это первая неделя после выдачи задания.", "The map appears after the first attempts, usually in the week following an assignment.")
+                            ? `Тепловая карта появится после первых попыток — обычно это первая неделя после выдачи задания. В компании ${formatCountWithNoun(mergedRoster.rows.length, PERSON_PLURAL_FORMS)}, и ни у кого пока нет ни одной попытки.`
+                            : "Тепловая карта появится после первых попыток — обычно это первая неделя после выдачи задания."
                     }
                     action={
                         <Link href={`${workspace}/assignments/new`}>
-                            <Button variant="primary">{text("Создать задание", "Create assignment")}</Button>
+                            <Button variant="primary">Создать задание</Button>
                         </Link>
                     }
                 />

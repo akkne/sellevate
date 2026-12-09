@@ -1,4 +1,3 @@
-import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type { TeamSkillMap } from "@/features/org-shell/hooks/use-team-directory";
 
 type RussianPluralForms = readonly [singular: string, few: string, many: string];
@@ -23,11 +22,8 @@ export function pluralizeRussian(count: number, forms: RussianPluralForms): stri
     return forms[2];
 }
 
-export function formatCountWithNoun(count: number, forms: RussianPluralForms, text: InterfaceText = russianText): string {
-    const english = forms === PERSON_PLURAL_FORMS ? (count === 1 ? "person" : "people")
-        : forms === MANAGER_PLURAL_FORMS ? (count === 1 ? "member" : "members")
-        : (count === 1 ? "attempt" : "attempts");
-    return text(`${new Intl.NumberFormat("ru-RU").format(count)} ${pluralizeRussian(count, forms)}`, `${count.toLocaleString("en-US")} ${english}`);
+export function formatCountWithNoun(count: number, forms: RussianPluralForms): string {
+    return `${new Intl.NumberFormat("ru-RU").format(count)} ${pluralizeRussian(count, forms)}`;
 }
 
 const RUSSIAN_YEAR_SUFFIX = " г.";

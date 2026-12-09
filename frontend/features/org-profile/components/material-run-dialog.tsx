@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Modal } from "@/shared/components/modal";
@@ -31,11 +30,10 @@ export function MaterialRunDialog({
     onStart,
     onClose,
 }: MaterialRunDialogProps) {
-    const text = useInterfaceText();
     const [title, setTitle] = useState("");
     const [material, setMaterial] = useState("");
 
-    const titleFailure = title.trim().length === 0 ? text("Впишите название прогона.", "Enter a name for this run.") : null;
+    const titleFailure = title.trim().length === 0 ? "Впишите название прогона." : null;
     const isReadyToStart =
         titleFailure === null && material.trim().length >= MINIMUM_MATERIAL_LENGTH;
 
@@ -43,27 +41,34 @@ export function MaterialRunDialog({
         <Modal
             open={open}
             onClose={onClose}
-            title={text("Заполнить по материалам", "Fill from materials")}
+            title="Заполнить по материалам"
             size="lg"
             footer={
                 <div className="flex flex-wrap justify-end gap-2">
-                    <Button variant="secondary" onClick={onClose} disabled={isStarting}>{text("Отмена", "Cancel")}</Button>
+                    <Button variant="secondary" onClick={onClose} disabled={isStarting}>
+                        Отмена
+                    </Button>
                     <Button
                         variant="primary"
                         loading={isStarting}
                         disabled={isStarting || !isReadyToStart}
                         onClick={() => onStart(title.trim(), material.trim())}
-                    >{text("Разобрать материалы", "Analyze materials")}</Button>
+                    >
+                        Разобрать материалы
+                    </Button>
                 </div>
             }
         >
             <div className="space-y-4">
-                <p className="text-sm text-ink-3">{text("Вставьте презентацию продукта, скрипт звонка или заметки. ИИ разберёт их на структуру, вы проверите её на следующем экране — и оттуда перенесёте в профиль.", "Paste a product deck, call script or notes. Review the proposed outline before using it in your company profile.")}</p>
+                <p className="text-sm text-ink-3">
+                    Вставьте презентацию продукта, скрипт звонка или заметки. ИИ разберёт их на
+                    структуру, вы проверите её на следующем экране — и оттуда перенесёте в профиль.
+                </p>
 
                 <TextInput
-                    label={text("Название прогона", "Run name")}
+                    label="Название прогона"
                     required
-                    placeholder={text("Например: презентация продукта, август", "For example, August product deck")}
+                    placeholder="Например: презентация продукта, август"
                     value={title}
                     error={titleFailure ?? undefined}
                     disabled={isStarting}
@@ -71,7 +76,7 @@ export function MaterialRunDialog({
                 />
 
                 <Textarea
-                    label={text("Материалы", "Materials")}
+                    label="Материалы"
                     hint={
                         material.trim().length < MINIMUM_MATERIAL_LENGTH
                             ? `Нужно хотя бы ${MINIMUM_MATERIAL_LENGTH} символов — сейчас ${material.trim().length}.`
@@ -83,7 +88,10 @@ export function MaterialRunDialog({
                     onChange={(event) => setMaterial(event.target.value)}
                 />
 
-                <p className="text-xs text-ink-3">{text("Из тех же материалов получится и черновик урока — он появится в разделе «Контент» скрытым от команды, пока вы его не проверите.", "A lesson draft will also appear under Content. Your team can access it after review.")}</p>
+                <p className="text-xs text-ink-3">
+                    Из тех же материалов получится и черновик урока — он появится в разделе
+                    «Контент» скрытым от команды, пока вы его не проверите.
+                </p>
 
                 {startError && (
                     <p className="text-xs text-bad" role="alert">

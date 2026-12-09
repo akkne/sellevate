@@ -3,25 +3,25 @@ const RUSSIAN_YEAR_SUFFIX = " г.";
 export const UNNAMED_MEMBER_LABEL = "Без имени";
 
 /// «25 авг.» — the invite expiry, where the year is noise: an invite lives days, not months.
-export function formatShortRussianDate(isoDate: string | null, locale = "ru-RU"): string {
+export function formatShortRussianDate(isoDate: string | null): string {
     if (!isoDate) return "—";
 
     const parsedDate = new Date(isoDate);
     if (Number.isNaN(parsedDate.getTime())) return isoDate;
 
-    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(parsedDate);
+    return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short" }).format(parsedDate);
 }
 
 /// «12 марта 2026» — the joining date, where the year is the whole point. `toLocaleDateString`
 /// appends «г.», which nobody says out loud when reading a table.
-export function formatLongRussianDate(isoDate: string | null, locale = "ru-RU"): string {
+export function formatLongRussianDate(isoDate: string | null): string {
     if (!isoDate) return "—";
 
     const parsedDate = new Date(isoDate);
     if (Number.isNaN(parsedDate.getTime())) return isoDate;
 
     return parsedDate
-        .toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" })
+        .toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" })
         .replace(RUSSIAN_YEAR_SUFFIX, "");
 }
 

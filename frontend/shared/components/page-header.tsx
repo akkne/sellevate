@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ReactNode } from "react";
 import { Icon } from "./icon";
 
-export interface PageHeaderProps {
+interface PageHeaderProps {
     title: string;
     subtitle?: string;
     action?: ReactNode;

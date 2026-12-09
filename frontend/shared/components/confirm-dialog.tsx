@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { ReactNode } from "react";
 import { Button } from "./button";
 import { Modal } from "./modal";
@@ -35,7 +34,6 @@ export function ConfirmDialog({
     onCancel,
     isPending = false,
 }: ConfirmDialogProps) {
-    const text = useInterfaceText();
     return (
         <Modal
             open={open}
@@ -45,7 +43,7 @@ export function ConfirmDialog({
             footer={
                 <>
                     <Button variant="ghost" onClick={onCancel} disabled={isPending}>
-                        {text("Отмена", "Cancel")}
+                        Отмена
                     </Button>
                     <Button
                         variant={tone === "danger" ? "destructive" : "primary"}

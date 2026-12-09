@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Button } from "@/shared/components/button";
 import { Icon } from "@/shared/components/icon";
 import {
@@ -24,7 +23,6 @@ export function UnpublishedDraftBanner({
     onPublish,
     isPublishing,
 }: UnpublishedDraftBannerProps) {
-    const text = useInterfaceText();
     return (
         <div
             role="status"
@@ -45,7 +43,7 @@ export function UnpublishedDraftBanner({
                 </p>
             </div>
             <Button variant="primary" onClick={onPublish} disabled={isPublishing}>
-                {isPublishing ? text("Публикуем…", "Publishing…") : text("Опубликовать", "Publish")}
+                {isPublishing ? "Публикуем…" : "Опубликовать"}
             </Button>
         </div>
     );

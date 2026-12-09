@@ -1,7 +1,5 @@
 "use client";
 
-import type { InterfaceText } from "@/shared/utils/interface-text";
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { Avatar, Badge } from "@/shared/components/common";
 import { Button } from "@/shared/components/button";
 import { DataTable, type Column } from "@/shared/components/data-table";
@@ -34,13 +32,13 @@ interface RosterTableProps {
     onDeactivate: (member: OrganizationMember) => void;
 }
 
-function buildEmptyState(text: InterfaceText, statusFilter: MembershipStatusFilter) {
+function buildEmptyState(statusFilter: MembershipStatusFilter) {
     if (statusFilter === "active") {
         return (
             <EmptyState
                 icon="users"
-                title={text("В компании пока никто не работает", "No active members")}
-                description={text("Новая организация — это один человек. Пригласите менеджеров: они появятся здесь, как только примут приглашение.", "Accepted invitations appear in the roster.")}
+                title="В компании пока никто не работает"
+                description="Новая организация — это один человек. Пригласите менеджеров: они появятся здесь, как только примут приглашение."
                 compact
             />
         );
@@ -49,8 +47,8 @@ function buildEmptyState(text: InterfaceText, statusFilter: MembershipStatusFilt
     return (
         <EmptyState
             icon="users"
-            title={text("Ни одной учётной записи", "No team members yet")}
-            description={text("Ни действующих участников, ни отключённых — в этой организации ещё никто не принимал приглашение.", "Members will appear here after accepting their invitations.")}
+            title="Ни одной учётной записи"
+            description="Ни действующих участников, ни отключённых — в этой организации ещё никто не принимал приглашение."
             compact
         />
     );
@@ -68,11 +66,10 @@ export function RosterTable({
     deactivatingUserId,
     onDeactivate,
 }: RosterTableProps) {
-    const text = useInterfaceText();
     const columns: Column<OrganizationMember>[] = [
         {
             key: "person",
-            header: text("Человек", "Person"),
+            header: "Человек",
             render: (member) => (
                 <div className="flex items-center gap-3">
                     <Avatar
@@ -86,7 +83,7 @@ export function RosterTable({
                             </span>
                             {member.userId === currentUserId && (
                                 <Badge variant="neutral" size="sm">
-                                    {text(SELF_ROW_LABEL, "you")}
+                                    {SELF_ROW_LABEL}
                                 </Badge>
                             )}
                         </div>
@@ -97,15 +94,15 @@ export function RosterTable({
         },
         {
             key: "role",
-            header: text("Роль", "Role"),
-            render: (member) => describeOrganizationRole(member.role, text),
+            header: "Роль",
+            render: (member) => describeOrganizationRole(member.role),
         },
         {
             key: "joinedAt",
-            header: text("В компании с", "Joined"),
+            header: "В компании с",
             render: (member) => (
                 <span style={{ fontFamily: "var(--font-mono)" }}>
-                    {formatLongRussianDate(member.joinedAt, text("ru-RU", "en-US"))}
+                    {formatLongRussianDate(member.joinedAt)}
                 </span>
             ),
         },
@@ -114,18 +111,19 @@ export function RosterTable({
     if (statusFilter === "all") {
         columns.push({
             key: "status",
-            header: text("Статус", "Status"),
+            header: "Статус",
             render: (member) =>
                 member.status === ACTIVE_MEMBERSHIP_STATUS ? (
                     <Badge variant="neutral" size="sm">
-                        {describeMembershipStatus(member.status, text)}
+                        {describeMembershipStatus(member.status)}
                     </Badge>
                 ) : (
                     <div className="flex flex-col gap-1">
                         <Badge variant="error" size="sm">
-                            {describeMembershipStatus(member.status, text)}
+                            {describeMembershipStatus(member.status)}
                         </Badge>
-                        <span className="text-xs text-ink-3">{text("с", "since")} {formatLongRussianDate(member.deactivatedAt, text("ru-RU", "en-US"))}
+                        <span className="text-xs text-ink-3">
+                            с {formatLongRussianDate(member.deactivatedAt)}
                         </span>
                     </div>
                 ),
@@ -145,7 +143,9 @@ export function RosterTable({
                         onClick={() => onDeactivate(member)}
                         loading={deactivatingUserId === member.userId}
                         disabled={deactivatingUserId !== null}
-                    >{text("Отключить", "Revoke access")}</Button>
+                    >
+                        Отключить
+                    </Button>
                 ) : null,
         });
     }
@@ -155,7 +155,7 @@ export function RosterTable({
             columns={columns}
             rows={members}
             rowKey={(member) => member.userId}
-            empty={buildEmptyState(text, statusFilter)}
+            empty={buildEmptyState(statusFilter)}
             isLoading={isLoading}
         />
     );

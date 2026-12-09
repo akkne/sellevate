@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { EmptyState } from "@/shared/components/empty-state";
@@ -40,7 +39,6 @@ export function EnrollPeopleDialog({
     isRosterKnown,
     onClose,
 }: EnrollPeopleDialogProps) {
-    const text = useInterfaceText();
     const enrollMutation = useEnrollInProgram();
     const [pendingUserId, setPendingUserId] = useState<string | null>(null);
     const [failureMessage, setFailureMessage] = useState<string | null>(null);
@@ -56,10 +54,13 @@ export function EnrollPeopleDialog({
 
     return (
         <Modal open={open} onClose={onClose} title={ENROLL_BUTTON_LABEL} size="md">
-            <p className="text-sm text-ink-2 mb-1">{text("Зачисление ставит человека на", "This person will enroll in")}{" "}
+            <p className="text-sm text-ink-2 mb-1">
+                Зачисление ставит человека на{" "}
                 <span className="tnum" style={{ fontFamily: "var(--font-mono)" }}>
                     {formatVersionLabel(currentPublishedVersion.versionNumber)}
-                </span>{" "}{text("— последнюю опубликованную версию.", ", the latest published version.")}</p>
+                </span>{" "}
+                — последнюю опубликованную версию.
+            </p>
             <p className="text-sm text-ink-3 mb-4">{ENROLL_HINT}</p>
 
             {failureMessage && (
@@ -78,8 +79,8 @@ export function EnrollPeopleDialog({
             {!isRosterLoading && enrollableMembers.length === 0 && (
                 <EmptyState
                     icon="users"
-                    title={text("Зачислять некого", "No one to enroll")}
-                    description={text("Все сотрудники организации уже зачислены.", "Everyone in the organization is already enrolled.")}
+                    title="Зачислять некого"
+                    description="Все сотрудники организации уже зачислены."
                     compact
                 />
             )}
@@ -99,7 +100,9 @@ export function EnrollPeopleDialog({
                                 loading={pendingUserId === member.userId}
                                 disabled={pendingUserId !== null}
                                 onClick={() => enrollOne(member.userId)}
-                            >{text("Зачислить", "Enroll")}</Button>
+                            >
+                                Зачислить
+                            </Button>
                         </li>
                     ))}
                 </ul>

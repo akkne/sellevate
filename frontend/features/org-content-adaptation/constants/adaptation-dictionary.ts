@@ -1,5 +1,3 @@
-import { TYPE_LABELS, type ExerciseType } from "@/features/admin/components/exercise-editors/types";
-import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type { ChipTone } from "@/shared/components/chip";
 import type {
     ContentAdaptationItemStatus,
@@ -33,10 +31,8 @@ export const ADAPTATION_MODE_SHORT_LABELS: Record<ContentAdaptationMode, string>
     quality_review: "Ревью",
 };
 
-export function describeAdaptationMode(mode: string, text: InterfaceText = russianText): string {
-    if (mode === "tone_rewrite") return text(ADAPTATION_MODE_LABELS[mode], "Adapt to our product");
-    if (mode === "quality_review") return text(ADAPTATION_MODE_LABELS[mode], "Review existing exercises");
-    return mode;
+export function describeAdaptationMode(mode: string): string {
+    return ADAPTATION_MODE_LABELS[mode as ContentAdaptationMode] ?? mode;
 }
 
 export function describeAdaptationModeShort(mode: string): string {
@@ -85,13 +81,8 @@ const ADAPTATION_ITEM_STATUS_TONES: Record<ContentAdaptationItemStatus, ChipTone
     failed: "bad",
 };
 
-const ITEM_STATUS_EN: Record<ContentAdaptationItemStatus, string> = {
-    pending: "queued", proposed: "awaiting review", unchanged: "unchanged", accepted: "accepted", rejected: "declined", failed: "failed",
-};
-
-export function describeItemStatus(status: string, text: InterfaceText = russianText): string {
-    const key = status as ContentAdaptationItemStatus;
-    return ADAPTATION_ITEM_STATUS_LABELS[key] ? text(ADAPTATION_ITEM_STATUS_LABELS[key], ITEM_STATUS_EN[key]) : status;
+export function describeItemStatus(status: string): string {
+    return ADAPTATION_ITEM_STATUS_LABELS[status as ContentAdaptationItemStatus] ?? status;
 }
 
 export function itemStatusTone(status: string): ChipTone {
@@ -155,8 +146,8 @@ const EXERCISE_TYPE_LABELS: Record<string, string> = {
     theory_card: "теория",
 };
 
-export function describeExerciseType(exerciseType: string, text: InterfaceText = russianText): string {
-    return EXERCISE_TYPE_LABELS[exerciseType] ? text(EXERCISE_TYPE_LABELS[exerciseType], TYPE_LABELS[exerciseType as ExerciseType] ?? exerciseType) : exerciseType;
+export function describeExerciseType(exerciseType: string): string {
+    return EXERCISE_TYPE_LABELS[exerciseType] ?? exerciseType;
 }
 
 /**

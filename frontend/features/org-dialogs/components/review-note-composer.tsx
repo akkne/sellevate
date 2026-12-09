@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Textarea } from "@/shared/components/input";
@@ -39,7 +38,6 @@ export function ReviewNoteComposer({
     selection,
     onSent,
 }: ReviewNoteComposerProps) {
-    const text = useInterfaceText();
     const [comment, setComment] = useState("");
     const createCoachingNote = useCreateCoachingNote();
 
@@ -77,13 +75,16 @@ export function ReviewNoteComposer({
 
     return (
         <section>
-            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-3">{text("Разбор", "Review")}</h2>
+            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-3">Разбор</h2>
 
             {selectedRangeLabel === null ? (
-                <p className="text-sm text-ink-3 mb-4">{text("Выделите реплику в транскрипте слева, чтобы процитировать её. Shift+клик расширяет выделение на несколько реплик подряд.", "Select a message to quote it. Shift-click another message to select a passage.")}</p>
+                <p className="text-sm text-ink-3 mb-4">
+                    Выделите реплику в транскрипте слева, чтобы процитировать её. Shift+клик
+                    расширяет выделение на несколько реплик подряд.
+                </p>
             ) : (
                 <>
-                    <p className="text-sm text-ink-3 mb-2">{text("Выделено:", "Selected:")} {selectedRangeLabel}</p>
+                    <p className="text-sm text-ink-3 mb-2">Выделено: {selectedRangeLabel}</p>
                     <blockquote
                         className="rounded-xl px-3 py-2 mb-4 text-sm text-ink-2 whitespace-pre-wrap"
                         style={{ background: "var(--bg-2)" }}
@@ -94,11 +95,11 @@ export function ReviewNoteComposer({
             )}
 
             <Textarea
-                label={text("Комментарий", "Comment")}
+                label="Комментарий"
                 required
                 rows={4}
                 value={comment}
-                placeholder={text("Скидка отдана до того, как выяснили объём.", "The discount came before we knew the order size.")}
+                placeholder="Скидка отдана до того, как выяснили объём."
                 onChange={(changeEvent) => setComment(changeEvent.target.value)}
             />
 
@@ -114,7 +115,9 @@ export function ReviewNoteComposer({
                     onClick={send}
                     disabled={!canSend}
                     loading={createCoachingNote.isPending}
-                >{text("Отправить менеджеру", "Send to team member")}</Button>
+                >
+                    Отправить менеджеру
+                </Button>
             </div>
         </section>
     );

@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { OrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useTeamCopy } from "@/features/team/hooks/use-team-copy";
-import { ManagementShell } from "@/features/org-shell/components/management-shell";
+import { Icon } from "@/shared/components/icon";
 import { useHydrated } from "@/shared/hooks/use-hydrated";
 import { isOrganizationStaff, useAuthStore } from "@/shared/stores/auth-store";
 
@@ -24,7 +25,12 @@ export default function TeamManagementLayout({ children }: { children: React.Rea
 
     return (
         <OrganizationWorkspace.Provider value="/team/manage">
-            <ManagementShell>{children}</ManagementShell>
+            <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8 lg:px-12">
+                <Link href="/team" className="mb-5 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-semibold text-ink-2 hover:text-primary-ink">
+                    <Icon name="arrow-left" size={16} />{t.myTeam}
+                </Link>
+                {children}
+            </div>
         </OrganizationWorkspace.Provider>
     );
 }

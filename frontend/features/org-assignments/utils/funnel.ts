@@ -1,4 +1,3 @@
-import { russianText, type InterfaceText } from "@/shared/utils/interface-text";
 import type {
     AssignmentFunnel,
     AssignmentSummary,
@@ -25,7 +24,7 @@ export interface FunnelStage extends FunnelSegment {
  * neither finished nor failed. Both are clamped at zero: the counts come from separate aggregates
  * and a momentarily inconsistent read must not draw a negative segment.
  */
-export function buildListFunnelSegments(summary: AssignmentSummary, text: InterfaceText = russianText): FunnelSegment[] {
+export function buildListFunnelSegments(summary: AssignmentSummary): FunnelSegment[] {
     const inProgressCount = Math.max(
         0,
         summary.startedCount - summary.completedCount - summary.failedThresholdCount
@@ -35,20 +34,20 @@ export function buildListFunnelSegments(summary: AssignmentSummary, text: Interf
     return [
         {
             key: "completed",
-            label: text("Выполнили", "Completed"),
+            label: "Выполнили",
             count: summary.completedCount,
             color: "var(--success)",
         },
         {
             key: "failed_threshold",
-            label: text("Ниже порога", "Below threshold"),
+            label: "Ниже порога",
             count: summary.failedThresholdCount,
             color: "var(--heart)",
         },
-        { key: "in_progress", label: text("В работе", "In progress"), count: inProgressCount, color: "var(--amber)" },
+        { key: "in_progress", label: "В работе", count: inProgressCount, color: "var(--amber)" },
         {
             key: "not_started",
-            label: text("Не начали", "Not started"),
+            label: "Не начали",
             count: notStartedCount,
             color: "var(--line-strong)",
         },
@@ -60,29 +59,29 @@ export function buildListFunnelSegments(summary: AssignmentSummary, text: Interf
  * — a four-stage funnel puts the people who tried and missed the bar back among the people who
  * never opened it, which is the exact confusion 40.22 separated the two states to end.
  */
-export function buildDashboardFunnelStages(funnel: AssignmentFunnel, text: InterfaceText = russianText): FunnelStage[] {
+export function buildDashboardFunnelStages(funnel: AssignmentFunnel): FunnelStage[] {
     const denominator = funnel.assignedCount > 0 ? funnel.assignedCount : 0;
     const toPercent = (count: number) =>
         denominator === 0 ? 0 : Math.min(100, Math.round((count / denominator) * 100));
 
     const stages: FunnelSegment[] = [
-        { key: "assigned", label: text("Выдано", "Assigned"), count: funnel.assignedCount, color: "var(--ink-3)" },
+        { key: "assigned", label: "Выдано", count: funnel.assignedCount, color: "var(--ink-3)" },
         {
             key: "not_started",
-            label: text("Не начали", "Not started"),
+            label: "Не начали",
             count: funnel.notStartedCount,
             color: "var(--line-strong)",
         },
-        { key: "started", label: text("Начали", "Started"), count: funnel.startedCount, color: "var(--amber)" },
+        { key: "started", label: "Начали", count: funnel.startedCount, color: "var(--amber)" },
         {
             key: "completed",
-            label: text("Выполнили", "Completed"),
+            label: "Выполнили",
             count: funnel.completedCount,
             color: "var(--success)",
         },
         {
             key: "failed_threshold",
-            label: text("Ниже порога", "Below threshold"),
+            label: "Ниже порога",
             count: funnel.failedThresholdCount,
             color: "var(--heart)",
         },
@@ -136,8 +135,7 @@ export function formatLongDate(isoDate: string | null): string {
 /** The deadline cell: «через N дн» / «сегодня» / «прошёл 11 авг.» / «—». */
 export function describeDeadline(
     deadline: string | null,
-    now: Date = new Date(),
-    text: InterfaceText = russianText
+    now: Date = new Date()
 ): DeadlineDescription {
     if (!deadline) return { text: "—", isOverdue: false };
 
@@ -146,10 +144,10 @@ export function describeDeadline(
 
     const wholeDaysLeft = Math.floor((due - now.getTime()) / 86_400_000);
 
-    if (wholeDaysLeft < 0) return { text: text(`прошёл ${formatShortDate(deadline)}`, `overdue since ${new Date(due).toLocaleDateString("en-US", {month: "short", day: "numeric"})}`), isOverdue: true };
-    if (wholeDaysLeft === 0) return { text: text("сегодня", "today"), isOverdue: false };
+    if (wholeDaysLeft < 0) return { text: `прошёл ${formatShortDate(deadline)}`, isOverdue: true };
+    if (wholeDaysLeft === 0) return { text: "сегодня", isOverdue: false };
 
-    return { text: text(`через ${wholeDaysLeft} дн`, `in ${wholeDaysLeft} ${wholeDaysLeft === 1 ? "day" : "days"}`), isOverdue: false };
+    return { text: `через ${wholeDaysLeft} дн`, isOverdue: false };
 }
 
 /** «Волна 1: 6 из 12 · Волна 2: 9 из 12» — the comparison 40.24 made separate waves for. */

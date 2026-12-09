@@ -1,13 +1,12 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useMemo, useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Card, CardContent } from "@/shared/components/card";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
+import { PageHeader } from "@/shared/components/page-header";
 import { Skeleton } from "@/shared/components/skeleton";
 import {
     DRAFT_FAILED_MESSAGE,
@@ -70,7 +69,6 @@ interface DiffRequest {
  * chose to draw (docs/product/team.md §7, docs/roadmap.md → блок 40.17).
  */
 export default function OrganizationProgramPage() {
-    const text = useInterfaceText();
     const versionsQuery = useProgramVersions();
     const enrollmentsQuery = useProgramEnrollments();
     const rosterQuery = useProgramRoster();
@@ -116,7 +114,7 @@ export default function OrganizationProgramPage() {
         setPublishNotice(null);
         ensureDraftMutation.mutate(undefined, {
             onError: (error) =>
-                setDraftFailureMessage(describeProgramWriteFailure(error, text(DRAFT_FAILED_MESSAGE, "Couldn’t build the draft. Try again."))),
+                setDraftFailureMessage(describeProgramWriteFailure(error, DRAFT_FAILED_MESSAGE)),
         });
     };
 
@@ -128,7 +126,7 @@ export default function OrganizationProgramPage() {
                 setPublishNotice(
                     result.createdNewVersion
                         ? `Опубликована ${formatVersionLabel(result.version.versionNumber)}. Никто из тех, кто уже учится, не сдвинулся.`
-                        : text(PUBLISH_NO_CHANGES_MESSAGE, "There are no changes to publish.")
+                        : PUBLISH_NO_CHANGES_MESSAGE
                 );
             },
             onError: (error) => {
@@ -141,7 +139,7 @@ export default function OrganizationProgramPage() {
     if (versionsQuery.isLoading || enrollmentsQuery.isLoading) {
         return (
             <>
-                <PageHeader title={text(PROGRAM_PAGE_TITLE, "Learning program")} subtitle={text(PROGRAM_PAGE_SUBTITLE, "Publish a version to pin the lesson order and content for new enrollments.")} />
+                <PageHeader title={PROGRAM_PAGE_TITLE} subtitle={PROGRAM_PAGE_SUBTITLE} />
                 <div className="flex flex-col gap-4">
                     <Skeleton height={140} rounded={16} />
                     <Skeleton height={220} rounded={16} />
@@ -153,10 +151,10 @@ export default function OrganizationProgramPage() {
     if (versionsQuery.isError || enrollmentsQuery.isError) {
         return (
             <>
-                <PageHeader title={text(PROGRAM_PAGE_TITLE, "Learning program")} subtitle={text(PROGRAM_PAGE_SUBTITLE, "Publish a version to pin the lesson order and content for new enrollments.")} />
+                <PageHeader title={PROGRAM_PAGE_TITLE} subtitle={PROGRAM_PAGE_SUBTITLE} />
                 <ErrorState
-                    title={text(LOAD_FAILED_TITLE, "Couldn’t load the program")}
-                    message={text(LOAD_FAILED_MESSAGE, "Check your connection and try again.")}
+                    title={LOAD_FAILED_TITLE}
+                    message={LOAD_FAILED_MESSAGE}
                     onRetry={() => {
                         versionsQuery.refetch();
                         enrollmentsQuery.refetch();
@@ -168,7 +166,7 @@ export default function OrganizationProgramPage() {
 
     return (
         <>
-            <PageHeader title={text(PROGRAM_PAGE_TITLE, "Learning program")} subtitle={text(PROGRAM_PAGE_SUBTITLE, "Publish a version to pin the lesson order and content for new enrollments.")} />
+            <PageHeader title={PROGRAM_PAGE_TITLE} subtitle={PROGRAM_PAGE_SUBTITLE} />
 
             {draftFailureMessage && (
                 <p className="text-sm mb-4" style={{ color: "var(--bad)" }} role="alert">
@@ -187,15 +185,15 @@ export default function OrganizationProgramPage() {
                     <CardContent style={{ marginTop: 0 }}>
                         <EmptyState
                             icon="book"
-                            title={text(NO_VERSIONS_TITLE, "No published program yet")}
-                            description={text(NO_VERSIONS_DESCRIPTION, "The team currently sees changes to the live skill tree as they happen. Build a draft from the tree and publish it to enroll people in a fixed version.")}
+                            title={NO_VERSIONS_TITLE}
+                            description={NO_VERSIONS_DESCRIPTION}
                             action={
                                 <Button
                                     variant="primary"
                                     onClick={rebuildDraft}
                                     loading={ensureDraftMutation.isPending}
                                 >
-                                    {text(REBUILD_DRAFT_BUTTON_LABEL, "Build draft from skill tree")}
+                                    {REBUILD_DRAFT_BUTTON_LABEL}
                                 </Button>
                             }
                         />
@@ -226,17 +224,17 @@ export default function OrganizationProgramPage() {
 
             <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
                 <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide">
-                    {text(ENROLLMENT_TABLE_TITLE, "Enrollments")}
+                    {ENROLLMENT_TABLE_TITLE}
                 </h2>
                 {currentPublishedVersion && (
                     <div className="flex items-center gap-3 flex-wrap">
-                        <span className="text-xs text-ink-3">{text(ENROLL_HINT, "Enroll people who haven’t started a version yet.")}</span>
+                        <span className="text-xs text-ink-3">{ENROLL_HINT}</span>
                         <Button
                             size="sm"
                             variant="outline"
                             onClick={() => setIsEnrollDialogOpen(true)}
                         >
-                            {text(ENROLL_BUTTON_LABEL, "Enroll people")}
+                            {ENROLL_BUTTON_LABEL}
                         </Button>
                     </div>
                 )}
@@ -276,14 +274,14 @@ export default function OrganizationProgramPage() {
                 }}
             />
 
-            <p className="text-sm text-ink-2 mt-6">{text(NO_BULK_SWITCH_EXPLANATION, "Learners can review the changes and decide whether to switch to a new version.")}</p>
-            <p className="text-xs text-ink-3 mt-3">{text(PIN_NOT_YET_ON_LEARNER_SCREENS_NOTE, "Enrollment records a program version. The learning screens currently read from the live skill tree.")}</p>
+            <p className="text-sm text-ink-2 mt-6">{NO_BULK_SWITCH_EXPLANATION}</p>
+            <p className="text-xs text-ink-3 mt-3">{PIN_NOT_YET_ON_LEARNER_SCREENS_NOTE}</p>
 
             <VersionItemsDialog
                 open={viewedVersion !== null}
                 title={
                     viewedVersion
-                        ? `${formatVersionLabel(viewedVersion.versionNumber)} · ${viewedVersion.status === "draft" ? text("черновик", "draft") : text("опубликована", "published")}`
+                        ? `${formatVersionLabel(viewedVersion.versionNumber)} · ${viewedVersion.status === "draft" ? "черновик" : "опубликована"}`
                         : ""
                 }
                 programVersionId={viewedVersion?.id ?? null}
@@ -300,9 +298,9 @@ export default function OrganizationProgramPage() {
 
             <ConfirmDialog
                 open={isPublishConfirmOpen}
-                title={text(PUBLISH_CONFIRM_TITLE, "Publish the draft?")}
-                body={text(PUBLISH_CONFIRM_BODY, "Publishing fixes the order and versions of lessons. Existing enrollments stay on their current version.")}
-                confirmLabel={text(PUBLISH_BUTTON_LABEL, "Publish")}
+                title={PUBLISH_CONFIRM_TITLE}
+                body={PUBLISH_CONFIRM_BODY}
+                confirmLabel={PUBLISH_BUTTON_LABEL}
                 onConfirm={confirmPublish}
                 onCancel={() => setIsPublishConfirmOpen(false)}
                 isPending={publishMutation.isPending}

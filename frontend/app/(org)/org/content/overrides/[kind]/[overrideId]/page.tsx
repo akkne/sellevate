@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -10,7 +9,7 @@ import { Card, CardContent, CardSkeleton } from "@/shared/components/card";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
-import { WorkspacePageHeader as PageHeader } from "@/features/org-shell/components/workspace-page-header";
+import { PageHeader } from "@/shared/components/page-header";
 import { DialogModePromptEditor } from "@/features/org-content-overrides/components/dialog-mode-prompt-editor";
 import { OverrideStateBadge } from "@/features/org-content-overrides/components/override-state-badge";
 import {
@@ -55,7 +54,6 @@ const ACCEPT_BASE_CONFIRM_BODY =
  * them side by side.
  */
 export default function OrganizationContentOverrideReviewPage() {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const workspaceBackHref = `${workspace}/content/overrides`;
     const routeParameters = useParams<{ kind: string; overrideId: string }>();
@@ -65,11 +63,11 @@ export default function OrganizationContentOverrideReviewPage() {
     if (!isOverrideKind(kind)) {
         return (
             <>
-                <PageHeader title={text("Разбор", "Review")} backHref={workspaceBackHref} backLabel={text(BACK_LABEL, "Custom versions")} />
+                <PageHeader title="Разбор" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <EmptyState
                     icon="warning"
-                    title={text("Неизвестный тип материала", "Unknown material type")}
-                    description={text("Такого раздела нет. Вернитесь к списку своих версий и откройте нужную копию оттуда.", "Go back to your custom versions and open a copy from the list.")}
+                    title="Неизвестный тип материала"
+                    description="Такого раздела нет. Вернитесь к списку своих версий и откройте нужную копию оттуда."
                 />
             </>
         );
@@ -83,21 +81,19 @@ export default function OrganizationContentOverrideReviewPage() {
 }
 
 function ReviewSkeleton() {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const workspaceBackHref = `${workspace}/content/overrides`;
     return (
         <>
-            <PageHeader title={text("Разбор", "Review")} backHref={workspaceBackHref} backLabel={text(BACK_LABEL, "Custom versions")} />
+            <PageHeader title="Разбор" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
             <CardSkeleton lines={6} showHeader={false} />
         </>
     );
 }
 
 function NoAutoMergeNotice() {
-    const text = useInterfaceText();
     return (
-        <p className="mt-6 rounded-xl bg-bg-2 p-4 text-sm text-ink-2">{text(NO_AUTO_MERGE_NOTICE, "Review the changes and choose which version your team will use.")}</p>
+        <p className="mt-6 rounded-xl bg-bg-2 p-4 text-sm text-ink-2">{NO_AUTO_MERGE_NOTICE}</p>
     );
 }
 
@@ -108,7 +104,6 @@ function LearningOverrideReviewScreen({
     kind: LearningOverrideKind;
     overrideId: string;
 }) {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const workspaceBackHref = `${workspace}/content/overrides`;
     const router = useRouter();
@@ -143,9 +138,9 @@ function LearningOverrideReviewScreen({
     if (reviewQuery.isError || !reviewQuery.data || !summary) {
         return (
             <>
-                <PageHeader title={text("Разбор", "Review")} backHref={workspaceBackHref} backLabel={text(BACK_LABEL, "Custom versions")} />
+                <PageHeader title="Разбор" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <ErrorState
-                    message={text("Не удалось прочитать эту копию. Возможно, её уже разобрали в другой вкладке.", "Couldn’t load this copy. It may have been reviewed in another tab.")}
+                    message="Не удалось прочитать эту копию. Возможно, её уже разобрали в другой вкладке."
                     onRetry={() => void reviewQuery.refetch()}
                 />
             </>
@@ -161,22 +156,22 @@ function LearningOverrideReviewScreen({
             ? [
                   {
                       key: "base-at-fork",
-                      title: text("База на момент копирования", "Original when copied"),
-                      subtitle: describeVersion(summary.forkedFrom, text("точка форка", "at the time of copying")),
+                      title: "База на момент копирования",
+                      subtitle: describeVersion(summary.forkedFrom, "точка форка"),
                       document: review.baseAtFork,
                   },
               ]
             : []),
         {
             key: "override",
-            title: text("Ваша версия", "Your version"),
-            subtitle: text("с вашими правками", "with your changes"),
+            title: "Ваша версия",
+            subtitle: "с вашими правками",
             document: review.override,
         },
         {
             key: "base-current",
-            title: text("База сейчас", "Current original"),
-            subtitle: describeVersion(summary.baseCurrent, text("текущий оригинал", "latest shared version")),
+            title: "База сейчас",
+            subtitle: describeVersion(summary.baseCurrent, "текущий оригинал"),
             document: review.baseCurrent,
         },
     ];
@@ -192,19 +187,19 @@ function LearningOverrideReviewScreen({
         <>
             <PageHeader
                 title={summary.title}
-                subtitle={`${describeOverrideKind(kind, text)} · ${describeOverrideState(state, text).label}`}
+                subtitle={`${describeOverrideKind(kind)} · ${describeOverrideState(state).label}`}
                 backHref={workspaceBackHref}
-                backLabel={text(BACK_LABEL, "Custom versions")}
+                backLabel={BACK_LABEL}
                 action={<OverrideStateBadge state={state} />}
             />
 
-            <p className="mb-4 text-sm text-ink-3">{describeOverrideState(state, text).hint}</p>
+            <p className="mb-4 text-sm text-ink-3">{describeOverrideState(state).hint}</p>
 
             <Card>
                 <CardContent>
                     <ThreeWayCompare
                         columns={columns}
-                        missingBaseAtForkNotice={hasBaseAtFork ? undefined : text(NO_BASE_AT_FORK_NOTICE, "The original at the time of copying is unavailable.")}
+                        missingBaseAtForkNotice={hasBaseAtFork ? undefined : NO_BASE_AT_FORK_NOTICE}
                     />
                 </CardContent>
             </Card>
@@ -217,8 +212,12 @@ function LearningOverrideReviewScreen({
                         variant="secondary"
                         disabled={isActing}
                         onClick={() => setIsConfirmingAcceptBase(true)}
-                    >{text("Взять базу", "Use the original")}</Button>
-                    <p className="mt-1 max-w-[200px] text-xs text-ink-3">{text("ваша копия уйдёт в архив, команда вернётся к общему материалу", "Archive your copy and switch the team to the shared material")}</p>
+                    >
+                        Взять базу
+                    </Button>
+                    <p className="mt-1 max-w-[200px] text-xs text-ink-3">
+                        ваша копия уйдёт в архив, команда вернётся к общему материалу
+                    </p>
                 </div>
                 <div>
                     <Button
@@ -231,33 +230,37 @@ function LearningOverrideReviewScreen({
                             )
                         }
                     >
-                        {keepOverride.isPending ? text("Отмечаем…", "Marking…") : text("Оставить своё", "Keep my version")}
+                        {keepOverride.isPending ? "Отмечаем…" : "Оставить своё"}
                     </Button>
-                    <p className="mt-1 max-w-[200px] text-xs text-ink-3">{text("отметим, что вы посмотрели; текст не изменится", "Mark this version as reviewed and keep your text")}</p>
+                    <p className="mt-1 max-w-[200px] text-xs text-ink-3">
+                        отметим, что вы посмотрели; текст не изменится
+                    </p>
                 </div>
                 {editHref && (
                     <div>
                         <Link href={editHref}>
-                            <Button variant="primary">{text("Править", "Edit")}</Button>
+                            <Button variant="primary">Править</Button>
                         </Link>
                         <p className="mt-1 max-w-[220px] text-xs text-ink-3">
                             {kind === "lessons"
-                                ? text("откроется редактор; публикация сама снимет пометку", "Open the editor and publish to mark this version as reviewed")
-                                : text(PLATFORM_PANEL_EDIT_NOTICE, "Edit this material in the platform panel.")}
+                                ? "откроется редактор; публикация сама снимет пометку"
+                                : PLATFORM_PANEL_EDIT_NOTICE}
                         </p>
                     </div>
                 )}
             </div>
 
             {(acceptBase.isError || keepOverride.isError) && (
-                <p className="mt-4 text-sm text-bad" role="alert">{text("Действие не прошло. Обновите страницу и попробуйте ещё раз.", "That action failed. Refresh the page and try again.")}</p>
+                <p className="mt-4 text-sm text-bad" role="alert">
+                    Действие не прошло. Обновите страницу и попробуйте ещё раз.
+                </p>
             )}
 
             <ConfirmDialog
                 open={isConfirmingAcceptBase}
-                title={text("Вернуться к общему материалу?", "Switch back to the shared material?")}
-                body={text(ACCEPT_BASE_CONFIRM_BODY, "Your copy will be archived with its completion records. The team will see the shared material again.")}
-                confirmLabel={text("Взять базу", "Use the original")}
+                title="Вернуться к общему материалу?"
+                body={ACCEPT_BASE_CONFIRM_BODY}
+                confirmLabel="Взять базу"
                 tone="danger"
                 isPending={acceptBase.isPending}
                 onCancel={() => setIsConfirmingAcceptBase(false)}
@@ -278,7 +281,6 @@ function LearningOverrideReviewScreen({
 }
 
 function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const workspaceBackHref = `${workspace}/content/overrides`;
     const router = useRouter();
@@ -294,9 +296,9 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
     if (reviewQuery.isError || !reviewQuery.data) {
         return (
             <>
-                <PageHeader title={text("Разбор", "Review")} backHref={workspaceBackHref} backLabel={text(BACK_LABEL, "Custom versions")} />
+                <PageHeader title="Разбор" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <ErrorState
-                    message={text("Не удалось прочитать этот режим диалога. Сервис ИИ мог быть недоступен.", "Couldn’t load this conversation mode. The AI service may be unavailable.")}
+                    message="Не удалось прочитать этот режим диалога. Сервис ИИ мог быть недоступен."
                     onRetry={() => void reviewQuery.refetch()}
                 />
             </>
@@ -316,8 +318,8 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
     const columns: CompareColumn[] = [
         {
             key: "override",
-            title: text("Ваша версия", "Your version"),
-            subtitle: text("с вашими правками", "with your changes"),
+            title: "Ваша версия",
+            subtitle: "с вашими правками",
             document: {
                 chatSystemPrompt: review.overrideChatSystemPrompt,
                 feedbackSystemPrompt: review.overrideFeedbackSystemPrompt,
@@ -325,8 +327,8 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
         },
         {
             key: "base-current",
-            title: text("База сейчас", "Current original"),
-            subtitle: text("текущий оригинал", "latest shared version"),
+            title: "База сейчас",
+            subtitle: "текущий оригинал",
             document: {
                 chatSystemPrompt: review.baseChatSystemPrompt ?? "",
                 feedbackSystemPrompt: review.baseFeedbackSystemPrompt ?? "",
@@ -340,13 +342,13 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
         <>
             <PageHeader
                 title={summary.title}
-                subtitle={`${text("режим диалога", "conversation mode")} · ${describeOverrideState(state, text).label}`}
+                subtitle={`режим диалога · ${describeOverrideState(state).label}`}
                 backHref={workspaceBackHref}
-                backLabel={text(BACK_LABEL, "Custom versions")}
+                backLabel={BACK_LABEL}
                 action={<OverrideStateBadge state={state} />}
             />
 
-            <p className="mb-4 text-sm text-ink-3">{describeOverrideState(state, text).hint}</p>
+            <p className="mb-4 text-sm text-ink-3">{describeOverrideState(state).hint}</p>
 
             {isEditing ? (
                 <Card>
@@ -357,7 +359,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
                             isPending={updatePrompts.isPending}
                             failureMessage={
                                 updatePrompts.isError
-                                    ? text("Промпты не сохранились. Попробуйте ещё раз.", "Couldn’t save the prompts. Try again.")
+                                    ? "Промпты не сохранились. Попробуйте ещё раз."
                                     : null
                             }
                             onCancel={() => setIsEditing(false)}
@@ -381,7 +383,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
                         <CardContent>
                             <ThreeWayCompare
                                 columns={columns}
-                                missingBaseAtForkNotice={text(NO_BASE_AT_FORK_NOTICE, "The original at the time of copying is unavailable.")}
+                                missingBaseAtForkNotice={NO_BASE_AT_FORK_NOTICE}
                             />
                         </CardContent>
                     </Card>
@@ -394,8 +396,12 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
                                 variant="secondary"
                                 disabled={isActing}
                                 onClick={() => setIsConfirmingAcceptBase(true)}
-                            >{text("Взять базу", "Use the original")}</Button>
-                            <p className="mt-1 max-w-[200px] text-xs text-ink-3">{text("ваша копия уйдёт в архив, команда вернётся к общему режиму", "Archive your copy and switch the team to the shared mode")}</p>
+                            >
+                                Взять базу
+                            </Button>
+                            <p className="mt-1 max-w-[200px] text-xs text-ink-3">
+                                ваша копия уйдёт в архив, команда вернётся к общему режиму
+                            </p>
                         </div>
                         <div>
                             <Button
@@ -407,27 +413,35 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
                                     })
                                 }
                             >
-                                {keepOverride.isPending ? text("Отмечаем…", "Marking…") : text("Оставить своё", "Keep my version")}
+                                {keepOverride.isPending ? "Отмечаем…" : "Оставить своё"}
                             </Button>
-                            <p className="mt-1 max-w-[200px] text-xs text-ink-3">{text("отметим, что вы посмотрели; текст не изменится", "Mark this version as reviewed and keep your text")}</p>
+                            <p className="mt-1 max-w-[200px] text-xs text-ink-3">
+                                отметим, что вы посмотрели; текст не изменится
+                            </p>
                         </div>
                         <div>
-                            <Button variant="primary" onClick={() => setIsEditing(true)}>{text("Править", "Edit")}</Button>
-                            <p className="mt-1 max-w-[220px] text-xs text-ink-3">{text("версий у режима нет — сохранение сразу перенаводит отметку форка", "Saving immediately updates the copy’s reference to the original")}</p>
+                            <Button variant="primary" onClick={() => setIsEditing(true)}>
+                                Править
+                            </Button>
+                            <p className="mt-1 max-w-[220px] text-xs text-ink-3">
+                                версий у режима нет — сохранение сразу перенаводит отметку форка
+                            </p>
                         </div>
                     </div>
                 </>
             )}
 
             {(acceptBase.isError || keepOverride.isError) && (
-                <p className="mt-4 text-sm text-bad" role="alert">{text("Действие не прошло. Обновите страницу и попробуйте ещё раз.", "That action failed. Refresh the page and try again.")}</p>
+                <p className="mt-4 text-sm text-bad" role="alert">
+                    Действие не прошло. Обновите страницу и попробуйте ещё раз.
+                </p>
             )}
 
             <ConfirmDialog
                 open={isConfirmingAcceptBase}
-                title={text("Вернуться к общему режиму?", "Switch back to the shared mode?")}
-                body={text(ACCEPT_BASE_CONFIRM_BODY, "Your copy will be archived with its completion records. The team will see the shared material again.")}
-                confirmLabel={text("Взять базу", "Use the original")}
+                title="Вернуться к общему режиму?"
+                body={ACCEPT_BASE_CONFIRM_BODY}
+                confirmLabel="Взять базу"
                 tone="danger"
                 isPending={acceptBase.isPending}
                 onCancel={() => setIsConfirmingAcceptBase(false)}

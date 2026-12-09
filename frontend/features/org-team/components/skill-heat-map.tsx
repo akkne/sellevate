@@ -1,6 +1,5 @@
 "use client";
 
-import { useInterfaceText } from "@/shared/hooks/use-interface-text";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useTeamCopy } from "@/features/team/hooks/use-team-copy";
@@ -33,11 +32,11 @@ const AXIS_OPTIONS: { key: HeatMapAxis; label: string }[] = [
     { key: "skills", label: "по навыкам" },
 ];
 
-const LEGEND_STEPS: { tone: keyof typeof HEAT_MAP_TONE_STYLES; label: string; english?: string }[] = [
-    { tone: "critical", label: "меньше 50%", english: "below 50%" },
+const LEGEND_STEPS: { tone: keyof typeof HEAT_MAP_TONE_STYLES; label: string }[] = [
+    { tone: "critical", label: "меньше 50%" },
     { tone: "weak", label: "50–64%" },
     { tone: "plain", label: "65–79%" },
-    { tone: "strong", label: "80% и выше", english: "80% and above" },
+    { tone: "strong", label: "80% и выше" },
 ];
 
 interface HeatMapCellProps {
@@ -54,12 +53,11 @@ function HeatMapCell({
     label,
 }: HeatMapCellProps) {
     const tone = resolveHeatMapTone(accuracyPercent);
-    const text = useInterfaceText();
     const toneStyle = HEAT_MAP_TONE_STYLES[tone];
     const description =
         accuracyPercent === null
-            ? `${label}: ${describeUnmeasuredCell(minimumAttemptsForAccuracy, text)}`
-            : `${label}: ${accuracyPercent}%, ${formatCountWithNoun(attemptCount, ATTEMPT_PLURAL_FORMS, text)}`;
+            ? `${label}: ${describeUnmeasuredCell(minimumAttemptsForAccuracy)}`
+            : `${label}: ${accuracyPercent}%, ${formatCountWithNoun(attemptCount, ATTEMPT_PLURAL_FORMS)}`;
 
     return (
         <td className="p-1">
@@ -97,7 +95,6 @@ export function SkillHeatMap({
     axis: selectedAxis,
     onAxisChange,
 }: SkillHeatMapProps) {
-    const text = useInterfaceText();
     const workspace = useOrganizationWorkspace();
     const t = useTeamCopy();
     const inTeam = workspace === "/team/manage";
@@ -118,11 +115,11 @@ export function SkillHeatMap({
                     id="team-heat-map-heading"
                     className="text-xs font-semibold tracking-wide uppercase text-ink-3"
                 >
-                    {inTeam ? t.analytics : text("Тепловая карта", "Heat map")}
+                    {inTeam ? t.analytics : "Тепловая карта"}
                 </h2>
                 {!inTeam && <div
                     role="radiogroup"
-                    aria-label={text("Колонки карты", "Map columns")}
+                    aria-label="Колонки карты"
                     className="inline-flex items-center gap-1 p-1 rounded-xl border border-line bg-bg-2"
                 >
                     {AXIS_OPTIONS.map((axisOption) => (
@@ -149,17 +146,22 @@ export function SkillHeatMap({
                     className="mb-3 px-3 py-2 rounded-lg text-xs"
                     style={{ background: "var(--amber-soft)", color: "var(--amber)" }}
                     role="status"
-                >{text("Не удалось проверить, кто ещё работает в компании. Пометки «уже не работает» в этом списке не показаны.", "The member directory is unavailable. Employment status is unknown.")}</p>
+                >
+                    Не удалось проверить, кто ещё работает в компании. Пометки «уже не работает» в
+                    этом списке не показаны.
+                </p>
             )}
 
-            <div className="studio-heatmap overflow-x-auto rounded-xl border border-line bg-surface">
+            <div className="overflow-x-auto rounded-xl border border-line bg-surface">
                 <table className="w-full border-collapse text-sm">
                     <thead>
                         <tr className="border-b border-line">
                             <th
                                 scope="col"
                                 className="sticky left-0 z-10 bg-surface px-3 py-2 text-left text-xs font-medium text-ink-3"
-                            >{text("Менеджер", "Team member")}</th>
+                            >
+                                Менеджер
+                            </th>
                             {columns.map((column) => (
                                 <th
                                     key={column.key}
@@ -178,11 +180,15 @@ export function SkillHeatMap({
                             <th
                                 scope="col"
                                 className="px-3 py-2 text-center text-xs font-medium text-ink-3 border-l border-line"
-                            >{text("Диалоги", "Conversations")}</th>
+                            >
+                                Диалоги
+                            </th>
                             <th
                                 scope="col"
                                 className="px-3 py-2 text-left text-xs font-medium text-ink-3"
-                            >{text("Слабее всего", "Weakest stage")}</th>
+                            >
+                                Слабее всего
+                            </th>
                         </tr>
                     </thead>
 
@@ -191,14 +197,16 @@ export function SkillHeatMap({
                             <th
                                 scope="row"
                                 className="sticky left-0 z-10 bg-surface px-3 py-2 text-left font-medium text-ink"
-                            >{text("Команда", "Team results")}</th>
+                            >
+                                Команда
+                            </th>
                             {columns.map((column) => (
                                 <HeatMapCell
                                     key={column.key}
                                     accuracyPercent={column.accuracyPercent}
                                     attemptCount={column.attemptCount}
                                     minimumAttemptsForAccuracy={skillMap.minimumAttemptsForAccuracy}
-                                    label={`${text("Команда", "Team")} · ${column.label}`}
+                                    label={`Команда · ${column.label}`}
                                 />
                             ))}
                             <td className="px-3 py-2 text-center text-ink-3 border-l border-line">
@@ -228,7 +236,7 @@ export function SkillHeatMap({
                                         {row.isActiveMember === false && (
                                             <span
                                                 className="ml-1 text-ink-3"
-                                                title={text("уже не работает в компании", "no longer with the company")}
+                                                title="уже не работает в компании"
                                             >
                                                 {DEPARTED_MEMBER_MARK}
                                             </span>
@@ -256,7 +264,7 @@ export function SkillHeatMap({
                                     <td className="px-3 py-2 text-ink-2">
                                         {weakestStageLabel ?? (
                                             <span className="text-ink-3">
-                                                {text(NO_WEAKEST_STAGE_TEXT, "no data")}
+                                                {NO_WEAKEST_STAGE_TEXT}
                                             </span>
                                         )}
                                     </td>
@@ -278,25 +286,27 @@ export function SkillHeatMap({
                                 border: "1px solid var(--line)",
                             }}
                         />
-                        <span className="text-ink-3">{text(step.label, step.english ?? step.label)}</span>
+                        <span className="text-ink-3">{step.label}</span>
                     </span>
                 ))}
             </div>
 
             <ul className="mt-2 flex flex-col gap-1 text-xs text-ink-3">
                 {hasDepartedMembers && (
-                    <li>{DEPARTED_MEMBER_MARK} {text("уже не работает в компании", "no longer with the company")}</li>
+                    <li>{DEPARTED_MEMBER_MARK} уже не работает в компании</li>
                 )}
                 <li>
                     «{UNMEASURED_CELL_TEXT}» —{" "}
-                    {describeUnmeasuredCell(skillMap.minimumAttemptsForAccuracy, text)}{text(", процент не считаем", ", percentage unavailable")}</li>
+                    {describeUnmeasuredCell(skillMap.minimumAttemptsForAccuracy)}, процент не
+                    считаем
+                </li>
                 {skillMap.unattributedAttemptCount > 0 && (
                     <li>
                         {formatCountWithNoun(
                             skillMap.unattributedAttemptCount,
-                            ATTEMPT_PLURAL_FORMS, text
+                            ATTEMPT_PLURAL_FORMS
                         )}{" "}
-                        {inTeam ? t.unassignedStage : text("не отнесены к навыку: упражнение удалено из библиотеки", "have no skill because the exercise was removed from the library")}
+                        {inTeam ? t.unassignedStage : "не отнесены к навыку: упражнение удалено из библиотеки"}
                     </li>
                 )}
             </ul>
