@@ -1,6 +1,6 @@
 "use client";
 
-import { courseBlockTitle, courseName } from "@/features/skills/constants/course";
+import { courseName } from "@/features/skills/constants/course";
 import { useEffect, useRef, type ReactNode } from "react";
 import { useGuidebookCopy } from "@/features/skills/constants/guidebook-copy";
 import { Icon, type IconName } from "@/shared/components/icon";
@@ -29,18 +29,27 @@ export function getStudioLesson(exercises?: ExerciseData[]): StudioLesson | null
 }
 
 const labels = {
-    ru: { path: courseName.ru, studio: "Тренажёр разговоров", block: "Блок", lesson: "Урок", outline: "В этом уроке", step: "Шаг", of: "из", review: "Работа над ошибками", done: "Урок пройден", result: "Результат", stages: ["Разберём идею", "Пример разговора", "Проверка знаний", "Твой ответ клиенту"] },
-    en: { path: courseName.en, studio: "Conversation studio", block: "Block", lesson: "Lesson", outline: "In this lesson", step: "Step", of: "of", review: "Review", done: "Lesson complete", result: "Result", stages: ["The idea", "Example conversation", "Knowledge check", "Your reply to the customer"] },
+    path: courseName,
+    studio: "Тренажёр разговоров",
+    block: "Блок",
+    lesson: "Урок",
+    outline: "В этом уроке",
+    step: "Шаг",
+    of: "из",
+    review: "Работа над ошибками",
+    done: "Урок пройден",
+    result: "Результат",
+    stages: ["Разберём идею", "Пример разговора", "Проверка знаний", "Твой ответ клиенту"],
 };
 const stageIcons: IconName[] = ["book", "message", "layers", "mic"];
 export type StudioPhase = "lesson" | "review" | "result";
 
-export function ConversationStudio({ techniquePractice = false, lesson, english, onExit, onGoHome, step, total, phase = "lesson", focusKey, children }: {
-    techniquePractice?: boolean; lesson: StudioLesson; english: boolean; onExit: () => void; onGoHome: () => void; step: number; total: number;
+export function ConversationStudio({ techniquePractice = false, lesson, onExit, onGoHome, step, total, phase = "lesson", focusKey, children }: {
+    techniquePractice?: boolean; lesson: StudioLesson; onExit: () => void; onGoHome: () => void; step: number; total: number;
     phase?: StudioPhase; focusKey: string; children: ReactNode;
 }) {
     const guidebook = useGuidebookCopy();
-    const t = labels[english ? "en" : "ru"];
+    const t = labels;
     const knowledgeCheck = 2;
     const finalPractice = 3;
     const stage = phase === "review" ? knowledgeCheck
@@ -57,7 +66,7 @@ export function ConversationStudio({ techniquePractice = false, lesson, english,
     }, [focusKey]);
     const block = lesson.block_number;
     const progressLabel = finished ? (techniquePractice ? guidebook.practiceComplete : t.done) : `${t.step} ${step + 1} ${t.of} ${total}`;
-    return <main className="conversation-studio min-h-(--screen-height) bg-bg text-ink" lang={english ? "en" : "ru"}>
+    return <main className="conversation-studio min-h-(--screen-height) bg-bg text-ink" lang="ru">
         <header className="studio-header mx-auto flex items-center justify-between gap-4">
             <div className="flex min-w-0 items-center gap-5">
                 {finished ? <button type="button" aria-label={guidebook.lessonHome} className="min-h-11 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-primary" onClick={onGoHome}><Wordmark size={28} /></button> : <LessonHomeButton onGoHome={onGoHome} />}
@@ -74,7 +83,7 @@ export function ConversationStudio({ techniquePractice = false, lesson, english,
                         <span className="studio-led" />{t.block} {String(block).padStart(2, "0")}
                         <span aria-hidden="true">/</span>{t.lesson} {String(lesson.lesson_number).padStart(2, "0")}
                     </p>
-                    <h2 className="studio-cover-title">{courseBlockTitle(lesson.block_title, english)}</h2>
+                    <h2 className="studio-cover-title">{lesson.block_title}</h2>
                 </div>
                 <div className="studio-outline">
                     <p className="studio-label">{t.outline}</p>
@@ -102,19 +111,19 @@ export function ConversationStudio({ techniquePractice = false, lesson, english,
     </main>;
 }
 
-export function StudioResult({ techniquePractice = false, english, review = false, accuracy, duration, returnLabel, onAction }: {
-    techniquePractice?: boolean; english: boolean; review?: boolean; accuracy: number; duration: number; returnLabel?: string; onAction: () => void;
+export function StudioResult({ techniquePractice = false, review = false, accuracy, duration, returnLabel, onAction }: {
+    techniquePractice?: boolean; review?: boolean; accuracy: number; duration: number; returnLabel?: string; onAction: () => void;
 }) {
     const guidebook = useGuidebookCopy();
     useEnterAction(onAction);
-    const time = new Intl.NumberFormat(english ? "en" : "ru", { minimumIntegerDigits: 2 }).format(duration % 60);
+    const time = new Intl.NumberFormat("ru", { minimumIntegerDigits: 2 }).format(duration % 60);
     return <div className="studio-end">
         <span className="studio-end-icon"><Icon name={review ? "target" : "check"} size={32}/></span>
-        <h1 className="theory-card-title">{review ? (english ? "Revisit your answers" : "Вернёмся к сложным заданиям") : techniquePractice ? guidebook.practiceComplete : (english ? "Lesson complete" : "Урок пройден")}</h1>
+        <h1 className="theory-card-title">{review ? ("Вернёмся к сложным заданиям") : techniquePractice ? guidebook.practiceComplete : ("Урок пройден")}</h1>
         {!review && <dl className="studio-stats">
-            <div><dt>{english ? "First-pass accuracy" : "Точность с первой попытки"}</dt><dd>{accuracy}%</dd></div>
-            <div><dt>{english ? "Time in lesson" : "Время в уроке"}</dt><dd>{Math.floor(duration / 60)}:{time}</dd></div>
+            <div><dt>Точность с первой попытки</dt><dd>{accuracy}%</dd></div>
+            <div><dt>Время в уроке</dt><dd>{Math.floor(duration / 60)}:{time}</dd></div>
         </dl>}
-        <button className="btn btn-primary btn-lg" onClick={onAction}>{review ? (english ? "Review mistakes" : "Разобрать ошибки") : returnLabel ?? (techniquePractice ? guidebook.backToTechnique : (english ? "Back to learning path" : "Вернуться к пути"))} <Icon name="arrow-right" size={18}/></button>
+        <button className="btn btn-primary btn-lg" onClick={onAction}>{review ? ("Разобрать ошибки") : returnLabel ?? (techniquePractice ? guidebook.backToTechnique : ("Вернуться к пути"))} <Icon name="arrow-right" size={18}/></button>
     </div>;
 }

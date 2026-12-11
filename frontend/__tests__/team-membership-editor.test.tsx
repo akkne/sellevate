@@ -1,4 +1,3 @@
-import { setAdminLanguage } from "@/features/admin/lib/admin-language-preference";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { TeamMembershipEditor } from "@/features/admin/components/team-membership-editor";
@@ -17,7 +16,6 @@ beforeEach(() => {
     vi.clearAllMocks();
 });
 it("assigns a registered user as a leader from the Russian form", () => {
-    setAdminLanguage("ru");
     render(<TeamMembershipEditor userId="learner" />);
     expect(screen.getByRole("button", { name: "Сохранить команду" })).toBeDisabled();
     fireEvent.change(screen.getByRole("combobox", { name: "Команда" }), { target: { value: "team" } });
@@ -25,12 +23,11 @@ it("assigns a registered user as a leader from the Russian form", () => {
     fireEvent.click(screen.getByRole("button", { name: "Сохранить команду" }));
     expect(fixture.mutate).toHaveBeenCalledWith({ organizationId: "team", role: "TenancyAdmin" }, expect.anything());
 });
-it("returns a member to personal practice from the English form", () => {
-    setAdminLanguage("en");
+it("returns a member to personal practice from the Russian form", () => {
     fixture.active = [{ userId: "learner", organizationId: "team", role: "Manager" }];
     render(<TeamMembershipEditor userId="learner" />);
-    expect(screen.getByRole("combobox", { name: "Team role" })).toHaveValue("Manager");
-    fireEvent.change(screen.getByRole("combobox", { name: "Team" }), { target: { value: "" } });
-    fireEvent.click(screen.getByRole("button", { name: "Save team" }));
+    expect(screen.getByRole("combobox", { name: "Роль в команде" })).toHaveValue("Manager");
+    fireEvent.change(screen.getByRole("combobox", { name: "Команда" }), { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Сохранить команду" }));
     expect(fixture.mutate).toHaveBeenCalledWith(null, expect.anything());
 });

@@ -40,11 +40,11 @@ describe("phone course exercises", () => {
     ])("supports the authored category prompt and a keyboard answer for every row (%#)", async (instruction, title) => {
         const user = userEvent.setup();
         const onSubmit = vi.fn();
-        render(<CategorizeExercise studio english content={{ ...categories, instruction }} onSubmit={onSubmit} onSkip={vi.fn()} isSubmitting={false} />);
+        render(<CategorizeExercise studio content={{ ...categories, instruction }} onSubmit={onSubmit} onSkip={vi.fn()} isSubmitting={false} />);
         expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
         expect(screen.getByText("Клиент назвал среду.")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Skip" })).toBeInTheDocument();
-        const check = screen.getByRole("button", { name: "Check answer" });
+        expect(screen.getByRole("button", { name: "Пропустить" })).toBeInTheDocument();
+        const check = screen.getByRole("button", { name: "Проверить" });
         expect(check).toBeDisabled();
         const first = within(screen.getByRole("group", { name: "День назван" })).getByRole("radio", { name: "Факт" });
         first.focus();
@@ -59,10 +59,10 @@ describe("phone course exercises", () => {
         expect(onSubmit).toHaveBeenCalledExactlyOnceWith({ mapping: { 0: "Факт", 1: "Догадка" } });
     });
 
-    it("keeps the course choices visible with English result and retry labels", () => {
-        const props = { studio: true, english: true, content: choices, isSubmitting: false, onSubmit: vi.fn() };
+    it("keeps the course choices visible with Russian result and retry labels", () => {
+        const props = { studio: true, content: choices, isSubmitting: false, onSubmit: vi.fn() };
         const { rerender } = render(<ChooseOptionExercise {...props} submitError={new Error("offline")} />);
-        expect(screen.getByRole("alert")).toHaveTextContent("Couldn’t check your answer. Try again.");
+        expect(screen.getByRole("alert")).toHaveTextContent("Произошла ошибка при проверке. Попробуй ещё раз.");
         const chosen = screen.getByRole("button", { name: "Цвет" });
         fireEvent.click(chosen);
         rerender(<ChooseOptionExercise {...props} submittedResult={{
@@ -70,9 +70,9 @@ describe("phone course exercises", () => {
             newlyUnlockedAchievementKeys: [], correctAnswer: { correctOptionIndex: 0, correctLineIndex: null, order: null },
         }} />);
         expect(chosen).toBeDisabled();
-        expect(screen.getByText("Your answer")).toBeInTheDocument();
-        expect(screen.getByText("Correct answer")).toBeInTheDocument();
+        expect(screen.getByText("Твой ответ")).toBeInTheDocument();
+        expect(screen.getByText("Правильный ответ")).toBeInTheDocument();
         expect(screen.getByText("Клиент уже назвал цвет.")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Далее" })).toBeInTheDocument();
     });
 });

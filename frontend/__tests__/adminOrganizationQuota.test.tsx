@@ -1,4 +1,3 @@
-import { setAdminLanguage } from "@/features/admin/lib/admin-language-preference";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { Suspense } from "react";
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -36,8 +35,6 @@ import {
     hasConfiguredLimit,
     resolveQuotaEditability,
     toFormValues,
-    NO_PRICE_LABEL,
-    TOTAL_COST_UNAVAILABLE_LABEL,
     type QuotaFormValues,
 } from "@/features/admin/lib/organization-quota-format";
 
@@ -106,7 +103,6 @@ const EMPTY_FORM: QuotaFormValues = {
     note: "",
 };
 
-beforeEach(() => setAdminLanguage("en"));
 
 describe("organization quota hooks", () => {
     beforeEach(() => {
@@ -164,22 +160,22 @@ describe("organization quota hooks", () => {
  */
 describe("cost formatting", () => {
     it("renders a null model cost as an explicit no-price state, never as zero", () => {
-        expect(formatModelCost(null, "RUB")).toBe(NO_PRICE_LABEL);
+        expect(formatModelCost(null, "RUB")).toBe("Цена не указана");
         expect(formatModelCost(null, "RUB")).not.toContain("0");
     });
 
     it("renders a priced model normally", () => {
-        expect(formatModelCost(543.6789, "RUB")).toBe("543.68 ₽");
+        expect(formatModelCost(543.6789, "RUB")).toBe("543,68 ₽");
     });
 
     it("refuses to print a total while any model is unpriced, even when an amount is present", () => {
-        expect(formatTotalCost(1200, true, "RUB")).toBe(TOTAL_COST_UNAVAILABLE_LABEL);
-        expect(formatTotalCost(null, false, "RUB")).toBe(TOTAL_COST_UNAVAILABLE_LABEL);
-        expect(formatTotalCost(1200, false, "RUB")).toBe("Estimated cost this month: 1,200.00 ₽");
+        expect(formatTotalCost(1200, true, "RUB")).toBe("Общая стоимость не рассчитана. Для одной или нескольких моделей, использованных в этом месяце, не указана цена.");
+        expect(formatTotalCost(null, false, "RUB")).toBe("Общая стоимость не рассчитана. Для одной или нескольких моделей, использованных в этом месяце, не указана цена.");
+        expect(formatTotalCost(1200, false, "RUB")).toBe("Ориентировочная стоимость за месяц: 1 200,00 ₽");
     });
 
     it("falls back to the raw currency code it has no symbol for", () => {
-        expect(formatModelCost(10, "XTS")).toBe("10.00 XTS");
+        expect(formatModelCost(10, "XTS")).toBe("10,00 XTS");
     });
 });
 
@@ -205,7 +201,7 @@ describe("the two ceilings", () => {
     });
 
     it("says out loud that typing 0 removes the ceiling rather than closing it", () => {
-        expect(describeZeroLimitEffect("0")).toContain("removes the ceiling");
+        expect(describeZeroLimitEffect("0")).toContain("лимит отключается");
         expect(describeZeroLimitEffect("600")).toBeNull();
         expect(describeZeroLimitEffect("")).toBeNull();
     });
@@ -213,14 +209,14 @@ describe("the two ceilings", () => {
 
 describe("effective value captions", () => {
     it("names the platform default when the organization set nothing", () => {
-        expect(describeEffectiveValue(null, 6000, "minutes")).toBe(
-            "In effect now: 6,000 minutes (platform default)"
+        expect(describeEffectiveValue(null, 6000, "мин")).toBe(
+            "Сейчас действует: 6 000 мин (значение платформы)"
         );
     });
 
     it("names the organization's own value when it set one", () => {
-        expect(describeEffectiveValue(300, 300, "minutes")).toBe(
-            "In effect now: 300 minutes (this organization's own value)"
+        expect(describeEffectiveValue(300, 300, "мин")).toBe(
+            "Сейчас действует: 300 мин (значение организации)"
         );
     });
 });
@@ -243,7 +239,7 @@ describe("editability against the session's own organization", () => {
             status: "no_organization_in_session",
         });
         expect(describeQuotaEditability({ status: "no_organization_in_session" })).toContain(
-            "platform defaults"
+            "настройки платформы"
         );
     });
 
@@ -301,7 +297,7 @@ describe("building the write model", () => {
         const result = buildQuotaWriteModel({ ...EMPTY_FORM, voiceDailyLimitMinutes: "-5" });
         expect(result.status).toBe("invalid");
         if (result.status === "invalid") {
-            expect(result.validationMessage).toContain("Voice minutes per day");
+            expect(result.validationMessage).toContain("Голосовые минуты в день");
         }
     });
 
@@ -381,7 +377,7 @@ describe("the quota screen", () => {
 
         await renderQuotaPage();
 
-        await waitFor(() => expect(screen.getByText(/Couldn't load the quota/)).toBeTruthy());
+        await waitFor(() => expect(screen.getByText(/Не удалось загрузить квоту/)).toBeTruthy());
     });
 
     it("says an organization with no row of its own is metered against the defaults, not unmetered", async () => {
@@ -394,8 +390,8 @@ describe("the quota screen", () => {
         await renderQuotaPage();
 
         await waitFor(() => expect(screen.getByTestId("no-quota-row")).toBeTruthy());
-        expect(screen.getByTestId("no-quota-row").textContent).toContain("not unmetered");
-        expect(screen.getByText(/In effect now: 6,000 minutes \(platform default\)/)).toBeTruthy();
+        expect(screen.getByTestId("no-quota-row").textContent).toContain("действуют лимиты платформы");
+        expect(screen.getByText(/Сейчас действует: 6\s000 мин \(значение платформы\)/)).toBeTruthy();
     });
 
     it("renders an unpriced model as words and never as a zero amount", async () => {
@@ -431,9 +427,9 @@ describe("the quota screen", () => {
         await renderQuotaPage();
 
         await waitFor(() => expect(screen.getByTestId("model-cost-gpt-4o")).toBeTruthy());
-        expect(screen.getByTestId("model-cost-gpt-4o").textContent).toBe(NO_PRICE_LABEL);
-        expect(screen.getByTestId("model-cost-yandex-tts").textContent).toBe("543.68 ₽");
-        expect(screen.getByTestId("total-cost").textContent).toBe(TOTAL_COST_UNAVAILABLE_LABEL);
+        expect(screen.getByTestId("model-cost-gpt-4o").textContent).toBe("Цена не указана");
+        expect(screen.getByTestId("model-cost-yandex-tts").textContent).toBe("543,68 ₽");
+        expect(screen.getByTestId("total-cost").textContent).toBe("Общая стоимость не рассчитана. Для одной или нескольких моделей, использованных в этом месяце, не указана цена.");
         expect(screen.queryByText("0.00 ₽")).toBeNull();
     });
 
@@ -446,11 +442,11 @@ describe("the quota screen", () => {
 
         await renderQuotaPage();
 
-        await waitFor(() => expect(screen.getByText(/The token limit gates calls/)).toBeTruthy());
-        expect(screen.getByText(/The price table only changes reports/)).toBeTruthy();
-        expect(screen.getByText(/Background work stops at/)).toBeTruthy();
-        expect(screen.getByText("18,000,000 tokens")).toBeTruthy();
-        expect(screen.getByText("20,000,000 tokens")).toBeTruthy();
+        await waitFor(() => expect(screen.getByText(/Лимит токенов определяет доступность вызовов/)).toBeTruthy());
+        expect(screen.getByText(/Таблица цен используется для расчёта стоимости/)).toBeTruthy();
+        expect(screen.getByText(/Фоновые задачи останавливаются на отметке/)).toBeTruthy();
+        expect(screen.getByText("18 000 000 токенов")).toBeTruthy();
+        expect(screen.getByText("20 000 000 токенов")).toBeTruthy();
     });
 
     it("disables saving and says why when the session is scoped to no organization", async () => {
@@ -474,10 +470,10 @@ describe("the quota screen", () => {
         await renderQuotaPage();
 
         await waitFor(() =>
-            expect(screen.getByText(/This screen cannot write to that organization/)).toBeTruthy()
+            expect(screen.getByText(/У текущего сеанса нет прав/)).toBeTruthy()
         );
-        expect(screen.getByRole("button", { name: "Save quota" })).toHaveProperty("disabled", true);
-        expect(screen.getByText(/installation-wide total/)).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Сохранить квоту" })).toHaveProperty("disabled", true);
+        expect(screen.getByText(/расходы всех организаций/)).toBeTruthy();
     });
 
     it("shows no gamification of any kind", async () => {
@@ -489,7 +485,7 @@ describe("the quota screen", () => {
 
         const { container } = await renderQuotaPage();
 
-        await waitFor(() => expect(screen.getByText(/The token limit gates calls/)).toBeTruthy());
+        await waitFor(() => expect(screen.getByText(/Лимит токенов определяет доступность вызовов/)).toBeTruthy());
         const renderedText = container.textContent ?? "";
         expect(renderedText).not.toMatch(/\bXP\b|streak|league/i);
     });

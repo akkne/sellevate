@@ -8,7 +8,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it.each([
     { locale: "ru-RU", title: "Профиль", avatar: "Сменить аватар", edit: "Редактировать профиль", voice: "Минуты озвучки", path: "Обучение by Sellevate" },
-    { locale: "en-US", title: "Profile", avatar: "Change avatar", edit: "Edit profile", voice: "Voice minutes", path: "Training by Sellevate" },
+    { locale: "ru-RU", title: "Профиль", avatar: "Сменить аватар", edit: "Редактировать профиль", voice: "Минуты озвучки", path: "Обучение by Sellevate" },
 ])("shows the profile card and opens the avatar editor in $locale", async ({ locale, title, avatar, edit, voice, path }) => {
     vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
     const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });

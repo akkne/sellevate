@@ -9,7 +9,7 @@ const conversations = vi.hoisted(() => vi.fn());
 vi.mock("@/features/friends/hooks/use-chat", () => ({ useConversations: conversations }));
 vi.mock("@/features/friends/components/chat-window", () => ({
     RailChatView: ({ conversationId, onBack }: { conversationId: string; onBack: () => void }) =>
-        <><div role="log">{conversationId}</div><button onClick={onBack}>Back to chats</button></>,
+        <><div role="log">{conversationId}</div><button onClick={onBack}>Назад к чатам</button></>,
 }));
 vi.mock("next/navigation", () => ({
     useSearchParams: () => new URLSearchParams(location.search),
@@ -48,7 +48,7 @@ describe("notification destinations", () => {
         expect(notificationHref({ ...chat, notificationType, relatedEntityId, actionUrl })).toBe(expected);
     });
 
-    it.each([["ru", "Новое сообщение"], ["en", "New message"]])("renders the entire notification as a named link in %s", (locale, title) => {
+    it.each([["ru", "Новое сообщение"], ["en", "Новое сообщение"]])("renders the entire notification as a named link in %s", (locale, title) => {
         vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
         const read = vi.fn();
         const close = vi.fn();
@@ -79,9 +79,9 @@ describe("notification destinations", () => {
         window.history.replaceState(null, "", "/inbox/messages?conversation=chat-1");
         conversations.mockReturnValue({ data: [] });
         const view = render(<MessagesPage />);
-        fireEvent.click(screen.getByRole("button", { name: "Back to chats" }));
+        fireEvent.click(screen.getByRole("button", { name: "Назад к чатам" }));
         expect(location.pathname + location.search).toBe("/inbox/messages");
         view.rerender(<MessagesPage />);
-        expect(screen.getByRole("heading", { name: "Chats" })).toBeVisible();
+        expect(screen.getByRole("heading", { name: "Чаты" })).toBeVisible();
     });
 });

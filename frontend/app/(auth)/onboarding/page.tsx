@@ -1,24 +1,24 @@
 "use client";
 
+import { PERSONA_LABELS } from "@/features/profile/constants/persona-labels";
 import { AnimatePresence, motion } from "framer-motion";
 import { useState } from "react";
 import { useCompleteOnboarding } from "@/features/auth/hooks/use-onboarding";
-import { useHydrated } from "@/shared/hooks/use-hydrated";
 import { Button } from "@/shared/components/button";
 import { Wordmark } from "@/shared/components/wordmark";
 
 const PERSONA_OPTIONS = [
-    { id: "sdr", label: "SDR", desc: "Холодные звонки, квалификация", shape: "square" },
-    { id: "account_executive", label: "Account Executive", desc: "Переговоры, закрытие сделок", shape: "circle" },
-    { id: "account_manager", label: "Account Manager", desc: "Развитие клиентов, допродажи", shape: "triangle" },
-    { id: "founder", label: "Основатель", desc: "Продажи от лица основателя", shape: "diamond" },
-    { id: "other", label: "Другое", desc: "Продажи в любой форме", shape: "arc" },
+    { id: "sdr", label: PERSONA_LABELS.sdr, desc: "Холодные звонки, квалификация", shape: "square" },
+    { id: "account_executive", label: PERSONA_LABELS.account_executive, desc: "Переговоры, закрытие сделок", shape: "circle" },
+    { id: "account_manager", label: PERSONA_LABELS.account_manager, desc: "Развитие клиентов, допродажи", shape: "triangle" },
+    { id: "founder", label: PERSONA_LABELS.founder, desc: "Продажи от лица основателя", shape: "diamond" },
+    { id: "other", label: PERSONA_LABELS.other, desc: "Продажи в любой форме", shape: "arc" },
 ];
 
 const SALES_TYPE_OPTIONS = [
-    { id: "b2b_saas", label: "B2B SaaS" },
-    { id: "enterprise", label: "Enterprise / сложные продажи" },
-    { id: "smb", label: "SMB / транзакционные" },
+    { id: "b2b_saas", label: "Облачные сервисы для бизнеса" },
+    { id: "enterprise", label: "Сложные продажи крупным компаниям" },
+    { id: "smb", label: "Продажи малому и среднему бизнесу" },
     { id: "services", label: "Услуги / консалтинг" },
     { id: "agency", label: "Агентство" },
     { id: "other", label: "Другое" },
@@ -30,7 +30,6 @@ const EXPERIENCE_OPTIONS = [
     { id: "3-5", label: "3–5 лет", desc: "понимаю систему" },
     { id: "5+", label: "5+ лет", desc: "руковожу командой" },
 ];
-
 
 function PersonaShape({ shape, selected }: { shape: string; selected: boolean }) {
     const c = selected ? "var(--primary-ink)" : "var(--ink-3)";
@@ -54,7 +53,6 @@ export default function OnboardingPage() {
     const completeOnboardingMutation = useCompleteOnboarding();
 
     const totalSteps = 3;
-    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
 
     function next() {
         if (step < totalSteps - 1) setStep(step + 1);
@@ -78,7 +76,7 @@ export default function OnboardingPage() {
         (step === 1 && !!selectedSalesType) ||
         (step === 2 && !!selectedExperience);
 
-    const STEP_LABELS = ["Who are you", "What you sell", "Experience"];
+    const STEP_LABELS = ["Ваша роль", "Что вы продаёте", "Опыт"];
 
     return (
         <div className="ob-shell">
@@ -209,7 +207,7 @@ export default function OnboardingPage() {
 
                     </AnimatePresence>
                     {completeOnboardingMutation.isError && <p role="alert" className="ob-error">
-                        {english ? "Couldn’t save your answers. Try again." : "Не удалось сохранить ответы. Попробуй ещё раз."}
+                        Не удалось сохранить ответы. Попробуй ещё раз.
                     </p>}
                 </div>
             </div>
@@ -217,7 +215,7 @@ export default function OnboardingPage() {
             {/* Bottom bar */}
             <div className="ob-bottombar">
                 <Button variant="ghost" onClick={back} iconLeft="chevron-left" disabled={step === 0}>
-                    Back
+                    Назад
                 </Button>
                 <Button
                     variant="accent"
@@ -227,7 +225,7 @@ export default function OnboardingPage() {
                     disabled={!canContinue || completeOnboardingMutation.isPending}
                     loading={completeOnboardingMutation.isPending}
                 >
-                    {step === totalSteps - 1 ? (english ? "Start learning" : "Начать обучение") : (english ? "Continue" : "Далее")}
+                    {step === totalSteps - 1 ? "Начать обучение" : "Далее"}
                 </Button>
             </div>
         </div>

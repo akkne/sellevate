@@ -2,7 +2,6 @@
 
 import { useDialogBundles, useDialogSessions } from "@/features/dialog/hooks/use-dialog";
 import type { DialogBundle, DialogSessionSummary } from "@/features/dialog/hooks/use-dialog";
-import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 import { Icon } from "@/shared/components/icon";
 import { Skeleton, ErrorState } from "@/shared/components";
 import Link from "next/link";
@@ -78,7 +77,6 @@ function sessionKind(session: DialogSessionSummary): string {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function DialogPage() {
-    const english = usePracticeLanguage() === "en";
     const { data: bundles, isLoading: bundlesLoading, error: bundlesError, refetch } = useDialogBundles();
     const { data: sessions } = useDialogSessions();
     const {
@@ -169,7 +167,7 @@ export default function DialogPage() {
                         href="/dialog-reviews"
                         style={{ fontSize: 12, fontWeight: 700, color: "var(--primary-ink)", textDecoration: "none", whiteSpace: "nowrap", paddingTop: 4 }}
                     >
-                        {english ? "Conversation reviews" : "Разбор разговоров"} →
+                        {"Разбор разговоров"} →
                     </Link>
                 </div>
 
@@ -241,9 +239,9 @@ export default function DialogPage() {
                                     <Link
                                         href={`/dialog/${bundle.id}`}
                                         className="btn btn-ghost w-full"
-                                        aria-label={`${english ? "Open module" : "Открыть модуль"} — ${bundle.title}`}
+                                        aria-label={`${"Открыть модуль"} — ${bundle.title}`}
                                     >
-                                        {english ? "Open module" : "Открыть модуль"}
+                                        Открыть модуль
                                     </Link>
                                 </div>
                             </article>

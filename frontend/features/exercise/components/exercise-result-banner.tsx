@@ -4,7 +4,6 @@ import { Icon, IconName } from "@/shared/components/icon";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
 
 interface ExerciseResultBannerProps {
-    english?: boolean;
     isCorrect: boolean;
     score: number;
     explanation: string | null;
@@ -35,7 +34,7 @@ const TONE_STYLES: Record<
 };
 
 export function ExerciseResultBanner({
-    english = false,
+
     isCorrect,
     score,
     explanation,
@@ -46,7 +45,7 @@ export function ExerciseResultBanner({
 }: ExerciseResultBannerProps) {
     const tone = pickTone(isCorrect, score);
     const t = TONE_STYLES[tone];
-    const title = english ? { good: "Correct!", warn: "Almost", bad: "Not quite" }[tone] : t.title;
+    const title = t.title;
 
     // Enter anywhere on the page presses "Далее" (see the hook for guards).
     useEnterAction(onContinue);
@@ -59,8 +58,8 @@ export function ExerciseResultBanner({
     const hasReview = reviewText.length > 0;
 
     const fallback = isCorrect
-        ? (english ? "Good answer." : "Отличный ответ.")
-        : (english ? "Give the client room to explain before offering a solution." : "Попробуй не подсказывать решение — дай клиенту раскрыться самому.");
+        ? ("Отличный ответ.")
+        : ("Попробуй не подсказывать решение — дай клиенту раскрыться самому.");
 
     const ratingOutOfTen = detailed ? Math.max(0, Math.min(10, Math.round(score / 10))) : null;
 
@@ -101,7 +100,7 @@ export function ExerciseResultBanner({
                         <div style={{ minWidth: 0 }}>
                             <div style={{ fontSize: 15, fontWeight: 700, color: "var(--ink-heading)" }}>{title}</div>
                             <div style={{ marginTop: 2, fontSize: 13, color: "var(--ink-3)" }}>
-                                {hasCard ? (english ? "See feedback below ↓" : "Разбор ниже ↓") : fallback}
+                                {hasCard ? ("Разбор ниже ↓") : fallback}
                             </div>
                         </div>
                     </div>
@@ -109,7 +108,7 @@ export function ExerciseResultBanner({
                     <div style={{ display: "flex", alignItems: "center", gap: 10, flex: "none" }}>
                         {ratingOutOfTen !== null && (
                             <div
-                                aria-label={english ? `Score: ${ratingOutOfTen} out of 10` : `Оценка ${ratingOutOfTen} из 10`}
+                                aria-label={`Оценка ${ratingOutOfTen} из 10`}
                                 style={{
                                     display: "inline-flex", alignItems: "baseline", gap: 2,
                                     padding: "5px 10px",
@@ -124,7 +123,7 @@ export function ExerciseResultBanner({
                             </div>
                         )}
                         <button className={"btn btn-lg " + t.btnClass} onClick={onContinue}>
-                            {english ? "Continue" : "Далее"}
+                            Далее
                             <Icon name="arrow-right" size={17} />
                         </button>
                     </div>
@@ -151,7 +150,7 @@ export function ExerciseResultBanner({
                                         <Icon name="close" size={16} style={{ color: "var(--heart)", flex: "none", marginTop: 2 }} />
                                         <div style={{ minWidth: 0 }}>
                                             <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--heart)" }}>
-                                                {english ? "Your answer" : "Твой ответ"}
+                                                Твой ответ
                                             </div>
                                             <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--heart)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                                                 {trimmedUser}
@@ -163,7 +162,7 @@ export function ExerciseResultBanner({
                                     <Icon name="check" size={16} style={{ color: "var(--success)", flex: "none", marginTop: 2 }} />
                                     <div style={{ minWidth: 0 }}>
                                         <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: "var(--success)" }}>
-                                            {english ? "Correct answer" : "Правильный ответ"}
+                                            Правильный ответ
                                         </div>
                                         <div style={{ fontSize: 13, lineHeight: 1.5, color: "var(--success)", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>
                                             {trimmedCorrect}
@@ -179,7 +178,7 @@ export function ExerciseResultBanner({
                                 <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
                                     <Icon name="sparkle" size="xs" style={{ color: t.tileColor }} />
                                     <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", color: t.tileColor }}>
-                                        {english ? "Answer feedback" : "Разбор ответа"}
+                                        Разбор ответа
                                     </span>
                                 </div>
                                 <div

@@ -231,8 +231,8 @@ export function useVoice(options: UseVoiceOptions) {
                 }
 
                 if (aggregatedText.length && !receivedAudio) {
-                    const english = navigator.language.toLowerCase().startsWith("en");
-                    onError?.(new Error(english ? "The reply arrived without audio" : "Ответ пришёл без озвучки"));
+
+                    onError?.(new Error("Ответ пришёл без озвучки"));
                 }
                 onAiResponse?.(aggregatedText.join(" "), stopSignal, activeSessionId);
             }

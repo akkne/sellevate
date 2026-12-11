@@ -1,4 +1,3 @@
-import { setAdminLanguage } from "@/features/admin/lib/admin-language-preference";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -12,11 +11,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-it.each([
-    { locale: "ru" as const, manage: "Управлять", dialog: "Настройки пользователя", name: "Имя", close: "Закрыть" },
-    { locale: "en" as const, manage: "Manage", dialog: "User settings", name: "Display name", close: "Close" },
-])("opens user settings on the themed panel from the $locale users list", async labels => {
-    setAdminLanguage(labels.locale);
+it("opens user settings from the users list", async () => {
     useAuthStore.getState().setAuthenticatedUser({
         id: "staff", email: "staff@example.test", displayName: "Staff", role: "SuperAdmin",
         isOnboardingCompleted: true, orgId: null, orgRole: null,
@@ -33,10 +28,10 @@ it.each([
     render(<QueryClientProvider client={client}><AdminUsersPage /></QueryClientProvider>);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("button", { name: labels.manage }));
-    const panel = screen.getByRole("dialog", { name: labels.dialog });
+    await user.click(screen.getByRole("button", { name: "Управлять" }));
+    const panel = screen.getByRole("dialog", { name: "Настройки пользователя" });
     expect(panel).toHaveClass("bg-surface");
-    expect(within(panel).getByRole("textbox", { name: labels.name })).toHaveValue(person.displayName);
-    await user.click(within(panel).getByRole("button", { name: labels.close }));
+    expect(within(panel).getByRole("textbox", { name: "Имя" })).toHaveValue(person.displayName);
+    await user.click(within(panel).getByRole("button", { name: "Закрыть" }));
     expect(panel).not.toBeInTheDocument();
 });

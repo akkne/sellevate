@@ -22,27 +22,16 @@ export function isLessonPractice(exercise?: ExerciseData): exercise is ExerciseD
 }
 
 const practiceCopy = {
-    ru: {
-        customer: "Покупатель", required: "Обязательно", criteria: "На что обратить внимание", voice: "Голосом", text: "Текстом", mode: "Способ ответа",
-        start: "Начать запись", stop: "Остановить запись", recording: "Идёт запись", listening: "Распознаём речь…",
-        access: "Разрешите доступ к микрофону", unavailable: "Запись недоступна. Можно ответить текстом.",
-        fail: "Записать или распознать речь не удалось. Попробуйте ещё раз или ответьте текстом.",
-        edit: "После записи можно поправить текст.", label: "Твой ответ", submit: "Отправить ответ", grading: "Проверяем ответ…",
-        error: "Не удалось проверить ответ. Текст сохранён, попробуйте ещё раз.", feedback: "Разбор ответа",
-        retry: "Попробовать ещё", finish: "Завершить урок", score: "Оценка",
-    },
-    en: {
-        customer: "Customer", required: "Required", criteria: "What to focus on", voice: "Voice", text: "Text", mode: "Answer format",
-        start: "Start recording", stop: "Stop recording", recording: "Recording", listening: "Transcribing…",
-        access: "Allow microphone access", unavailable: "Recording is unavailable. You can type your answer.",
-        fail: "Recording or transcription failed. Try again or type your answer.",
-        edit: "You can edit the transcript before sending.", label: "Your answer", submit: "Submit answer", grading: "Reviewing your answer…",
-        error: "We couldn’t review your answer. Your draft is saved. Try again.", feedback: "Your feedback",
-        retry: "Try again", finish: "Finish lesson", score: "Score",
-    },
+    customer: "Покупатель", required: "Обязательно", criteria: "На что обратить внимание", voice: "Голосом", text: "Текстом", mode: "Способ ответа",
+    start: "Начать запись", stop: "Остановить запись", recording: "Идёт запись", listening: "Распознаём речь…",
+    access: "Разрешите доступ к микрофону", unavailable: "Запись недоступна. Можно ответить текстом.",
+    fail: "Записать или распознать речь не удалось. Попробуйте ещё раз или ответьте текстом.",
+    edit: "После записи можно поправить текст.", label: "Твой ответ", submit: "Отправить ответ", grading: "Проверяем ответ…",
+    error: "Не удалось проверить ответ. Текст сохранён, попробуйте ещё раз.", feedback: "Разбор ответа",
+    retry: "Попробовать ещё", finish: "Завершить урок", score: "Оценка",
 };
 
-type PracticeCopy = typeof practiceCopy.ru;
+type PracticeCopy = typeof practiceCopy;
 
 function VoiceInput({ copy, onTranscript, onBusy }: { copy: PracticeCopy; onTranscript: (text: string) => void; onBusy: (value: boolean) => void }) {
     const [empty, setEmpty] = useState(false);
@@ -107,12 +96,11 @@ function getReview(key: string | null): PracticeReview | null {
     } catch { return null; }
 }
 
-export function LessonPractice({ exercise, english, onComplete }: {
+export function LessonPractice({ exercise, onComplete }: {
     exercise: ExerciseData & { content: PracticeContent };
-    english: boolean;
     onComplete: (firstPassed: boolean) => void;
 }) {
-    const copy = english ? practiceCopy.en : practiceCopy.ru;
+    const copy = practiceCopy;
     const userId = useAuthStore(state => state.authenticatedUser?.id);
     const draftKey = userId ? practiceDraftKey(userId, exercise.exerciseId) : null;
     const [text, setText] = useState(() => getDraft(draftKey));

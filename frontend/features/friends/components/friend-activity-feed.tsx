@@ -1,6 +1,5 @@
 "use client";
 
-import { useFriendCopy } from "../hooks/use-friend-copy";
 import { useFriendActivity } from "@/features/friends/hooks/use-friends";
 import { Icon } from "@/shared/components/icon";
 
@@ -27,7 +26,6 @@ function initials(name: string): string {
 }
 
 export function FriendActivityFeed() {
-    const english = useFriendCopy().locale === "en";
     const { data: activities, isLoading } = useFriendActivity();
 
     return (
@@ -48,9 +46,9 @@ export function FriendActivityFeed() {
                         <div className="frd-empty-icon">
                             <Icon name="users" size={18} />
                         </div>
-                        <p className="frd-empty-title">{english ? "No activity yet" : "Пока ничего нет"}</p>
+                        <p className="frd-empty-title">Пока ничего нет</p>
                         <p className="frd-empty-sub">
-                            {english ? "Your friends’ activity will appear here." : "Здесь будет отображаться активность твоих друзей"}
+                            Здесь будет отображаться активность твоих друзей
                         </p>
                     </div>
                 ) : (

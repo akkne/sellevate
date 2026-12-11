@@ -157,7 +157,7 @@ export default function SettingsPage() {
                     {/* Email — read-only: no email-change flow in the app */}
                     <div className="stg-row">
                         <div className="stg-row-body">
-                            <p className="stg-row-label">Email</p>
+                            <p className="stg-row-label">Электронная почта</p>
                             <p className="stg-row-sub">
                                 {authenticatedUser?.email ?? "—"}
                             </p>
