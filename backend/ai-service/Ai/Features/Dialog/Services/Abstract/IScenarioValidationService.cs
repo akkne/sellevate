@@ -9,11 +9,11 @@ namespace Sellevate.Ai.Features.Dialog.Services.Abstract;
 public interface IScenarioValidationService
 {
     /// <summary>
-    /// Returns the sales-relevance verdict for <paramref name="scenario"/>, answering from cache
+    /// Applies the account’s topic permission and returns the verdict for <paramref name="scenario"/>, answering from cache
     /// when the same text has been judged before.
     /// </summary>
     /// <exception cref="ScenarioValidationUnavailableException">
     /// The check could not be performed. Callers must fail closed — never treat this as approval.
     /// </exception>
-    Task<ScenarioValidationResult> ValidateAsync(string scenario, CancellationToken cancellationToken = default);
+    Task<ScenarioValidationResult> ValidateAsync(Guid userId, string scenario, CancellationToken cancellationToken = default);
 }

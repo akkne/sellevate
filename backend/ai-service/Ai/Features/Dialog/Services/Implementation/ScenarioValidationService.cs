@@ -1,10 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Options;
 using Sellevate.Ai.Features.Dialog.Constants;
 using Sellevate.Ai.Features.Dialog.Helpers;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
+using Sellevate.Ai.Infrastructure.Configuration;
 using Sellevate.BuildingBlocks.Tenancy;
 using StackExchange.Redis;
 
@@ -84,21 +86,25 @@ internal sealed class ScenarioValidationService : IScenarioValidationService
     private readonly IOpenAiChatService _openAiChatService;
     private readonly IConnectionMultiplexer _redis;
     private readonly ITenantContext _tenantContext;
+    private readonly Guid? _anyTopicUserId;
     private readonly ILogger<ScenarioValidationService> _logger;
 
     public ScenarioValidationService(
         IOpenAiChatService openAiChatService,
         IConnectionMultiplexer redis,
         ITenantContext tenantContext,
+        IOptions<CustomScenarioConfiguration> configuration,
         ILogger<ScenarioValidationService> logger)
     {
         _openAiChatService = openAiChatService;
         _redis = redis;
         _tenantContext = tenantContext;
+        _anyTopicUserId = configuration.Value.AnyTopicUserId;
         _logger = logger;
     }
 
     public async Task<ScenarioValidationResult> ValidateAsync(
+        Guid userId,
         string scenario,
         CancellationToken cancellationToken = default)
     {
@@ -106,6 +112,11 @@ internal sealed class ScenarioValidationService : IScenarioValidationService
         if (lengthComplaint != null)
         {
             return ScenarioValidationResult.Invalid(lengthComplaint);
+        }
+
+        if (userId != Guid.Empty && userId == _anyTopicUserId)
+        {
+            return ScenarioValidationResult.Valid();
         }
 
         var cacheKey = BuildCacheKey(scenario);

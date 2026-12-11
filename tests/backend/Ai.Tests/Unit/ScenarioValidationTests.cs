@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using NSubstitute;
 using NSubstitute.ExceptionExtensions;
 using NUnit.Framework;
@@ -8,6 +9,7 @@ using Sellevate.Ai.Features.Dialog.Helpers;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
 using Sellevate.Ai.Features.Dialog.Services.Implementation;
+using Sellevate.Ai.Infrastructure.Configuration;
 using Sellevate.BuildingBlocks.Tenancy;
 using StackExchange.Redis;
 
@@ -16,6 +18,11 @@ namespace Sellevate.Ai.Tests.Unit;
 [TestFixture]
 public class ScenarioValidationTests
 {
+    private static readonly Guid RegularUserId = Guid.NewGuid();
+    private static readonly Guid AnyTopicUserId = Guid.NewGuid();
+    private static readonly IOptions<CustomScenarioConfiguration> Configuration =
+        Options.Create(new CustomScenarioConfiguration { AnyTopicUserId = AnyTopicUserId });
+
     private const string SalesScenario =
         "Я продаю CRM небольшим агентствам. Звоню владельцу, который уже пользуется таблицами и не видит смысла платить.";
 
@@ -38,7 +45,7 @@ public class ScenarioValidationTests
         _tenantContext.SetOrganization(AiDbContextFactory.DefaultOrganizationId);
 
         _service = new ScenarioValidationService(
-            _openAiChatService, redis, _tenantContext, NullLogger<ScenarioValidationService>.Instance);
+            _openAiChatService, redis, _tenantContext, Configuration, NullLogger<ScenarioValidationService>.Instance);
     }
 
     private void AnswerWith(string answer) =>
@@ -57,7 +64,7 @@ public class ScenarioValidationTests
     [Test]
     public async Task Validate_RejectsTooShortScenario_WithoutCallingTheModel()
     {
-        var verdict = await _service.ValidateAsync("продажи");
+        var verdict = await _service.ValidateAsync(RegularUserId, "продажи");
 
         verdict.IsValid.Should().BeFalse();
         verdict.RejectionReason.Should().Contain(ScenarioLimits.MinimumLength.ToString());
@@ -67,10 +74,35 @@ public class ScenarioValidationTests
     [Test]
     public async Task Validate_RejectsTooLongScenario_WithoutCallingTheModel()
     {
-        var verdict = await _service.ValidateAsync(new string('a', ScenarioLimits.MaximumLength + 1));
+        var verdict = await _service.ValidateAsync(RegularUserId, new string('a', ScenarioLimits.MaximumLength + 1));
 
         verdict.IsValid.Should().BeFalse();
         verdict.RejectionReason.Should().Contain(ScenarioLimits.MaximumLength.ToString());
+        (await ModelCallCountAsync()).Should().Be(0);
+    }
+
+    [Test]
+    public async Task AnyTopicPermission_SkipsTheModelAndIsIndependentOfTheSharedVerdict()
+    {
+        const string scenario = "Обсудим с дирижёром программу завтрашнего концерта.";
+        AnswerWith("""{"relevant": false}""");
+
+        (await _service.ValidateAsync(AnyTopicUserId, scenario)).IsValid.Should().BeTrue();
+        (await ModelCallCountAsync()).Should().Be(0);
+        _cache.Keys.Should().BeEmpty();
+
+        (await _service.ValidateAsync(RegularUserId, scenario)).IsValid.Should().BeFalse();
+        (await _service.ValidateAsync(AnyTopicUserId, scenario)).IsValid.Should().BeTrue();
+        (await _service.ValidateAsync(RegularUserId, scenario)).IsValid.Should().BeFalse();
+        (await ModelCallCountAsync()).Should().Be(1);
+    }
+
+    [Test]
+    public async Task AnyTopicPermission_StillRequiresAScenarioWithinLengthLimits()
+    {
+        (await _service.ValidateAsync(AnyTopicUserId, " ")).IsValid.Should().BeFalse();
+        (await _service.ValidateAsync(AnyTopicUserId, new string('a', ScenarioLimits.MaximumLength + 1)))
+            .IsValid.Should().BeFalse();
         (await ModelCallCountAsync()).Should().Be(0);
     }
 
@@ -79,7 +111,7 @@ public class ScenarioValidationTests
     {
         AnswerWith("""{"relevant": true, "reason": null}""");
 
-        var verdict = await _service.ValidateAsync(SalesScenario);
+        var verdict = await _service.ValidateAsync(RegularUserId, SalesScenario);
 
         verdict.IsValid.Should().BeTrue();
         verdict.RejectionReason.Should().BeNull();
@@ -91,6 +123,7 @@ public class ScenarioValidationTests
         AnswerWith("""{"relevant": false, "reason": "Сценарий про кулинарию, а не про продажи."}""");
 
         var verdict = await _service.ValidateAsync(
+            RegularUserId,
             "Хочу научиться готовить борщ и обсудить рецепт с шеф-поваром ресторана.");
 
         verdict.IsValid.Should().BeFalse();
@@ -102,7 +135,7 @@ public class ScenarioValidationTests
     {
         AnswerWith("""{"relevant": false}""");
 
-        var verdict = await _service.ValidateAsync(SalesScenario);
+        var verdict = await _service.ValidateAsync(RegularUserId, SalesScenario);
 
         verdict.IsValid.Should().BeFalse();
         verdict.RejectionReason.Should().NotBeNullOrWhiteSpace();
@@ -113,7 +146,7 @@ public class ScenarioValidationTests
     {
         AnswerWith("```json\n{\"relevant\": true}\n```");
 
-        (await _service.ValidateAsync(SalesScenario)).IsValid.Should().BeTrue();
+        (await _service.ValidateAsync(RegularUserId, SalesScenario)).IsValid.Should().BeTrue();
     }
 
     [Test]
@@ -121,8 +154,8 @@ public class ScenarioValidationTests
     {
         AnswerWith("""{"relevant": true}""");
 
-        await _service.ValidateAsync(SalesScenario);
-        var second = await _service.ValidateAsync(SalesScenario);
+        await _service.ValidateAsync(RegularUserId, SalesScenario);
+        var second = await _service.ValidateAsync(RegularUserId, SalesScenario);
 
         second.IsValid.Should().BeTrue();
         (await ModelCallCountAsync()).Should().Be(1, "the second run must be served from Redis");
@@ -135,8 +168,8 @@ public class ScenarioValidationTests
     public async Task Validate_CachesOnlyRecognizedPartnerVoices(string modelVoice, string? expected)
     {
         AnswerWith($$"""{"relevant": true, "partnerVoice": "{{modelVoice}}"}""");
-        var first = await _service.ValidateAsync(SalesScenario);
-        var cached = await _service.ValidateAsync(SalesScenario);
+        var first = await _service.ValidateAsync(RegularUserId, SalesScenario);
+        var cached = await _service.ValidateAsync(RegularUserId, SalesScenario);
 
         first.PartnerVoice.Should().Be(expected);
         cached.PartnerVoice.Should().Be(expected);
@@ -148,8 +181,8 @@ public class ScenarioValidationTests
     {
         AnswerWith("""{"relevant": false, "reason": "Не про продажи."}""");
 
-        await _service.ValidateAsync(SalesScenario);
-        var second = await _service.ValidateAsync(SalesScenario);
+        await _service.ValidateAsync(RegularUserId, SalesScenario);
+        var second = await _service.ValidateAsync(RegularUserId, SalesScenario);
 
         second.IsValid.Should().BeFalse();
         second.RejectionReason.Should().Be("Не про продажи.");
@@ -161,8 +194,8 @@ public class ScenarioValidationTests
     {
         AnswerWith("""{"relevant": true}""");
 
-        await _service.ValidateAsync(SalesScenario);
-        await _service.ValidateAsync("   " + SalesScenario.ToUpperInvariant().Replace(" ", "   ") + "\n\n");
+        await _service.ValidateAsync(RegularUserId, SalesScenario);
+        await _service.ValidateAsync(RegularUserId, "   " + SalesScenario.ToUpperInvariant().Replace(" ", "   ") + "\n\n");
 
         (await ModelCallCountAsync()).Should().Be(1);
     }
@@ -172,8 +205,8 @@ public class ScenarioValidationTests
     {
         AnswerWith("""{"relevant": true}""");
 
-        await _service.ValidateAsync(SalesScenario);
-        await _service.ValidateAsync(SalesScenario + " И ещё он торопится на встречу.");
+        await _service.ValidateAsync(RegularUserId, SalesScenario);
+        await _service.ValidateAsync(RegularUserId, SalesScenario + " И ещё он торопится на встречу.");
 
         (await ModelCallCountAsync()).Should().Be(2);
     }
@@ -184,7 +217,7 @@ public class ScenarioValidationTests
         _cache.FailEverything = true;
         AnswerWith("""{"relevant": true}""");
 
-        var verdict = await _service.ValidateAsync(SalesScenario);
+        var verdict = await _service.ValidateAsync(RegularUserId, SalesScenario);
 
         verdict.IsValid.Should().BeTrue("Redis is an optimization, not a dependency");
     }
@@ -197,7 +230,7 @@ public class ScenarioValidationTests
                 Arg.Any<string?>(), Arg.Any<int?>())
             .ThrowsAsync(new OpenAiRequestException("boom", 500));
 
-        var act = () => _service.ValidateAsync(SalesScenario);
+        var act = () => _service.ValidateAsync(RegularUserId, SalesScenario);
 
         await act.Should().ThrowAsync<ScenarioValidationUnavailableException>();
     }
@@ -209,7 +242,7 @@ public class ScenarioValidationTests
     {
         AnswerWith(answer);
 
-        var act = () => _service.ValidateAsync(SalesScenario);
+        var act = () => _service.ValidateAsync(RegularUserId, SalesScenario);
 
         await act.Should().ThrowAsync<ScenarioValidationUnavailableException>();
     }
@@ -218,11 +251,11 @@ public class ScenarioValidationTests
     public async Task Validate_DoesNotCacheAnUnusableAnswer()
     {
         AnswerWith("не знаю");
-        await _service.Invoking(service => service.ValidateAsync(SalesScenario))
+        await _service.Invoking(service => service.ValidateAsync(RegularUserId, SalesScenario))
             .Should().ThrowAsync<ScenarioValidationUnavailableException>();
 
         AnswerWith("""{"relevant": true}""");
-        var retry = await _service.ValidateAsync(SalesScenario);
+        var retry = await _service.ValidateAsync(RegularUserId, SalesScenario);
 
         retry.IsValid.Should().BeTrue("an unavailable check must leave no verdict behind");
     }
@@ -259,7 +292,7 @@ public class ScenarioValidationTests
     {
         AnswerWith("{\"relevant\": true, \"reason\": null}");
 
-        await _service.ValidateAsync(SalesScenario);
+        await _service.ValidateAsync(RegularUserId, SalesScenario);
 
         _cache.Keys.Should().OnlyContain(key =>
             key.StartsWith($"org:{AiDbContextFactory.DefaultOrganizationId}:", StringComparison.Ordinal));
@@ -269,16 +302,16 @@ public class ScenarioValidationTests
     public async Task Two_organizations_do_not_share_a_verdict_for_the_same_text()
     {
         AnswerWith("{\"relevant\": true, \"reason\": null}");
-        await _service.ValidateAsync(SalesScenario);
+        await _service.ValidateAsync(RegularUserId, SalesScenario);
 
         var otherOrganizationContext = new TenantContext();
         otherOrganizationContext.SetOrganization(Guid.NewGuid());
         var redis = Substitute.For<IConnectionMultiplexer>();
         redis.GetDatabase(Arg.Any<int>(), Arg.Any<object>()).Returns(_cache.Database);
         var otherOrganizationService = new ScenarioValidationService(
-            _openAiChatService, redis, otherOrganizationContext, NullLogger<ScenarioValidationService>.Instance);
+            _openAiChatService, redis, otherOrganizationContext, Configuration, NullLogger<ScenarioValidationService>.Instance);
 
-        await otherOrganizationService.ValidateAsync(SalesScenario);
+        await otherOrganizationService.ValidateAsync(RegularUserId, SalesScenario);
 
         _cache.Keys.Should().HaveCount(2,
             "two entries for one text: the second organization paid for its own verdict rather than "
@@ -298,9 +331,9 @@ public class ScenarioValidationTests
         var redis = Substitute.For<IConnectionMultiplexer>();
         redis.GetDatabase(Arg.Any<int>(), Arg.Any<object>()).Returns(_cache.Database);
         var unscopedService = new ScenarioValidationService(
-            _openAiChatService, redis, new TenantContext(), NullLogger<ScenarioValidationService>.Instance);
+            _openAiChatService, redis, new TenantContext(), Configuration, NullLogger<ScenarioValidationService>.Instance);
 
-        var verdict = await unscopedService.ValidateAsync(SalesScenario);
+        var verdict = await unscopedService.ValidateAsync(RegularUserId, SalesScenario);
 
         verdict.IsValid.Should().BeTrue();
         _cache.Keys.Should().BeEmpty();

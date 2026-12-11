@@ -227,6 +227,7 @@ services:
       - ConnectionStrings__Redis=redis:6379
       - Mongo__DatabaseName=sallevate
       - Kafka__BootstrapServers=kafka:29092
+      - CustomScenario__AnyTopicUserId=${CUSTOM_SCENARIO_ANY_TOPIC_USER_ID:-}
       # Phase 40.23: a practice conversation asks learning-service whether it is somebody's assignment.
       - LearningService__BaseUrl=http://learning:8080
       - Frontend__Url=${FRONTEND_URL:-http://localhost:3000,https://sellevate.site}

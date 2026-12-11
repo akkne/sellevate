@@ -140,14 +140,14 @@ public sealed class DialogController : ControllerBase
             return ServiceNotConfigured();
         }
 
-        if (GetUserIdFromClaims() == null)
+        if (GetUserIdFromClaims() is not { } userId)
         {
             return Unauthorized();
         }
 
         try
         {
-            var verdict = await _scenarioValidationService.ValidateAsync(request.Scenario ?? "", cancellationToken);
+            var verdict = await _scenarioValidationService.ValidateAsync(userId, request.Scenario ?? "", cancellationToken);
             return Ok(new ValidateScenarioResponseDto
             {
                 IsValid = verdict.IsValid,

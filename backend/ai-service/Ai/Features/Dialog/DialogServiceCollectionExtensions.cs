@@ -35,6 +35,7 @@ public static class DialogServiceCollectionExtensions
             .Validate(options => options.Provider != OpenAiProvider.OPENAI_CODEX || !string.IsNullOrWhiteSpace(options.CodexModel),
                 "OpenAI:CodexModel is required for OPENAI_CODEX")
             .ValidateOnStart();
+        services.Configure<CustomScenarioConfiguration>(configuration.GetSection(CustomScenarioConfiguration.SectionName));
         services.AddScoped<IOpenAiChatService, OpenAiChatService>();
         services.AddScoped<IDialogSessionRepository, DialogSessionRepository>();
         services.AddScoped<IDialogService, DialogService>();

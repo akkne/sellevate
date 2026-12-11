@@ -207,7 +207,7 @@ internal sealed class DialogService : IDialogService
         if (customScenarioContext != null)
         {
             var verdict = await _scenarioValidationService.ValidateAsync(
-                customScenarioContext.Scenario, cancellationToken);
+                userId, customScenarioContext.Scenario, cancellationToken);
 
             if (!verdict.IsValid)
             {
