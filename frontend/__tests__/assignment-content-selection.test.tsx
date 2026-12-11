@@ -11,20 +11,14 @@ function Form() {
     return <AssignmentContentPicker items={items} onChange={setItems} />;
 }
 
-it("keeps earlier lesson choices visible while picking, collapsing and reopening lessons", async () => {
+it("keeps earlier lesson choices visible when selecting lessons directly and reopening the picker", async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const lessons = [
-        { id: "opening", title: "Начало разговора" },
-        { id: "questions", title: "Вопросы клиенту" },
+        { id: "opening", title: "Начало разговора", assignmentReference: "opening-v2" },
+        { id: "questions", title: "Вопросы клиенту", assignmentReference: "questions-v1" },
     ];
     const source = ["org", "assignment-sources"];
     client.setQueryData([...source, "lessons"], lessons);
-    for (const lesson of lessons) {
-        client.setQueryData([...source, "lesson-versions", lesson.id], [
-            { id: lesson.id + "-v1", versionNumber: 1, status: "published" },
-        ]);
-    }
-
     render(<QueryClientProvider client={client}><Form /></QueryClientProvider>);
     const user = userEvent.setup();
     const open = screen.getByRole("button", { name: "+ Упражнения из урока" });
@@ -32,18 +26,18 @@ it("keeps earlier lesson choices visible while picking, collapsing and reopening
     const dialog = within(screen.getByRole("dialog"));
     const first = dialog.getByRole("button", { name: /Начало разговора/ });
     await user.click(first);
-    await user.click(dialog.getByRole("button", { name: "Выбрать версию 1" }));
     await user.click(dialog.getByRole("button", { name: /Вопросы клиенту/ }));
-    expect(first).toHaveAttribute("aria-expanded", "true");
-    await user.click(dialog.getByRole("button", { name: "Выбрать версию 1" }));
+    expect(first).toHaveAttribute("aria-pressed", "true");
+    expect(dialog.queryByText(/верси[яию]/i)).toBeNull();
     await user.click(first);
-    expect(first).toHaveAccessibleName(/Выбрано/);
+    expect(first).toHaveAttribute("aria-pressed", "false");
+    await user.click(first);
     const summary = dialog.getByRole("list", { name: "Выбранные материалы" });
     expect(within(summary).getAllByRole("listitem")).toHaveLength(2);
     await user.click(dialog.getByRole("button", { name: "Добавить (2)" }));
     expect(within(screen.getByRole("list", { name: "Материалы задания" })).getAllByRole("listitem")).toHaveLength(2);
 
     await user.click(open);
-    expect(screen.getByRole("button", { name: /Начало разговора.*В задании/ })).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getByRole("button", { name: /Начало разговора.*В задании/ })).toBeDisabled();
     expect(screen.getByRole("button", { name: /Вопросы клиенту.*В задании/ })).toBeVisible();
 });

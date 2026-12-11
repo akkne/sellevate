@@ -291,7 +291,7 @@ describe("ProposalDetailPanel", () => {
 
         await waitFor(() => expect(screen.getByText("Принять")).toBeTruthy());
         expect(
-            screen.getByText(/команда увидит её только после публикации новой версии урока/)
+            screen.getByText(/После принятия правка станет доступна команде/)
         ).toBeTruthy();
     });
 

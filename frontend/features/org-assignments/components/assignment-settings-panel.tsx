@@ -141,7 +141,7 @@ export function AssignmentSettingsPanel({ assignment }: AssignmentSettingsPanelP
                         <div>
                             <div className="mb-1 text-xs text-ink-3">Порог</div>
                             <p className="text-sm text-ink-2">
-                                {completionRuleSentence ?? "Порог задан правилом, которое эта версия панели не умеет показывать."}
+                                {completionRuleSentence ?? "Не удалось отобразить условие выполнения."}
                             </p>
                         </div>
 

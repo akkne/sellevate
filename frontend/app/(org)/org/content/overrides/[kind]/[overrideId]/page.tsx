@@ -3,7 +3,7 @@
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Card, CardContent, CardSkeleton } from "@/shared/components/card";
 import { ConfirmDialog } from "@/shared/components/confirm-dialog";
@@ -17,8 +17,6 @@ import {
     type CompareColumn,
 } from "@/features/org-content-overrides/components/three-way-compare";
 import {
-    NO_AUTO_MERGE_NOTICE,
-    NO_BASE_AT_FORK_NOTICE,
     PLATFORM_PANEL_EDIT_HREFS,
     PLATFORM_PANEL_EDIT_NOTICE,
     describeOverrideKind,
@@ -34,16 +32,15 @@ import {
     useKeepOverride,
     useUpdateDialogModePrompts,
 } from "@/features/org-content-overrides/hooks/use-content-overrides";
-import { useLessonVersions } from "@/features/org-content-overrides/hooks/use-lesson-editor";
 import {
     isOverrideKind,
     type LearningOverrideKind,
 } from "@/features/org-content-overrides/types/content-override";
 
-const BACK_LABEL = "Свои версии";
+const BACK_LABEL = "Материалы команды";
 
 const ACCEPT_BASE_CONFIRM_BODY =
-    "Ваша версия уйдёт в архив (не удалится — на неё ссылаются записи о прохождении). Команда снова будет видеть общий материал.";
+    "Копия команды уйдёт в архив. Результаты обучения сохранятся. Команда снова будет видеть общий материал.";
 
 /**
  * O15 «Разбор» (docs/product/team.md O15).
@@ -67,7 +64,7 @@ export default function OrganizationContentOverrideReviewPage() {
                 <EmptyState
                     icon="warning"
                     title="Неизвестный тип материала"
-                    description="Такого раздела нет. Вернитесь к списку своих версий и откройте нужную копию оттуда."
+                    description="Такого раздела нет. Вернитесь к списку материалов команды и откройте нужную копию оттуда."
                 />
             </>
         );
@@ -91,12 +88,6 @@ function ReviewSkeleton() {
     );
 }
 
-function NoAutoMergeNotice() {
-    return (
-        <p className="mt-6 rounded-xl bg-bg-2 p-4 text-sm text-ink-2">{NO_AUTO_MERGE_NOTICE}</p>
-    );
-}
-
 function LearningOverrideReviewScreen({
     kind,
     overrideId,
@@ -114,25 +105,6 @@ function LearningOverrideReviewScreen({
 
     const summary = reviewQuery.data?.summary ?? null;
 
-    // Version numbers for the column headings live on the base lesson's own history, not in the
-    // review payload — it carries version ids only. Lessons only: the other families have none.
-    const baseVersionsQuery = useLessonVersions(
-        summary?.baseId ?? "",
-        kind === "lessons" && Boolean(summary?.baseId)
-    );
-
-    const versionNumberById = useMemo(() => {
-        const lookup = new Map<string, number>();
-        for (const version of baseVersionsQuery.data ?? []) lookup.set(version.id, version.versionNumber);
-        return lookup;
-    }, [baseVersionsQuery.data]);
-
-    const describeVersion = (versionId: string | null, fallback: string) => {
-        if (versionId === null) return fallback;
-        const versionNumber = versionNumberById.get(versionId);
-        return versionNumber === undefined ? fallback : `версия ${versionNumber}`;
-    };
-
     if (reviewQuery.isLoading) return <ReviewSkeleton />;
 
     if (reviewQuery.isError || !reviewQuery.data || !summary) {
@@ -149,29 +121,17 @@ function LearningOverrideReviewScreen({
 
     const review = reviewQuery.data;
     const state = resolveOverrideState(summary);
-    const hasBaseAtFork = review.baseAtFork !== null && review.baseAtFork !== undefined;
-
     const columns: CompareColumn[] = [
-        ...(hasBaseAtFork
-            ? [
-                  {
-                      key: "base-at-fork",
-                      title: "База на момент копирования",
-                      subtitle: describeVersion(summary.forkedFrom, "точка форка"),
-                      document: review.baseAtFork,
-                  },
-              ]
-            : []),
         {
             key: "override",
-            title: "Ваша версия",
+            title: "Материал команды",
             subtitle: "с вашими правками",
             document: review.override,
         },
         {
             key: "base-current",
-            title: "База сейчас",
-            subtitle: describeVersion(summary.baseCurrent, "текущий оригинал"),
+            title: "Оригинал",
+            subtitle: "Общая библиотека",
             document: review.baseCurrent,
         },
     ];
@@ -199,12 +159,10 @@ function LearningOverrideReviewScreen({
                 <CardContent>
                     <ThreeWayCompare
                         columns={columns}
-                        missingBaseAtForkNotice={hasBaseAtFork ? undefined : NO_BASE_AT_FORK_NOTICE}
                     />
                 </CardContent>
             </Card>
 
-            <NoAutoMergeNotice />
 
             <div className="mt-6 flex flex-wrap gap-3">
                 <div>
@@ -213,7 +171,7 @@ function LearningOverrideReviewScreen({
                         disabled={isActing}
                         onClick={() => setIsConfirmingAcceptBase(true)}
                     >
-                        Взять базу
+                        Использовать оригинал
                     </Button>
                     <p className="mt-1 max-w-[200px] text-xs text-ink-3">
                         ваша копия уйдёт в архив, команда вернётся к общему материалу
@@ -243,7 +201,7 @@ function LearningOverrideReviewScreen({
                         </Link>
                         <p className="mt-1 max-w-[220px] text-xs text-ink-3">
                             {kind === "lessons"
-                                ? "откроется редактор; публикация сама снимет пометку"
+                                ? "откроется редактор урока"
                                 : PLATFORM_PANEL_EDIT_NOTICE}
                         </p>
                     </div>
@@ -260,7 +218,7 @@ function LearningOverrideReviewScreen({
                 open={isConfirmingAcceptBase}
                 title="Вернуться к общему материалу?"
                 body={ACCEPT_BASE_CONFIRM_BODY}
-                confirmLabel="Взять базу"
+                confirmLabel="Использовать оригинал"
                 tone="danger"
                 isPending={acceptBase.isPending}
                 onCancel={() => setIsConfirmingAcceptBase(false)}
@@ -318,7 +276,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
     const columns: CompareColumn[] = [
         {
             key: "override",
-            title: "Ваша версия",
+            title: "Материал команды",
             subtitle: "с вашими правками",
             document: {
                 chatSystemPrompt: review.overrideChatSystemPrompt,
@@ -327,7 +285,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
         },
         {
             key: "base-current",
-            title: "База сейчас",
+            title: "Оригинал",
             subtitle: "текущий оригинал",
             document: {
                 chatSystemPrompt: review.baseChatSystemPrompt ?? "",
@@ -383,12 +341,10 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
                         <CardContent>
                             <ThreeWayCompare
                                 columns={columns}
-                                missingBaseAtForkNotice={NO_BASE_AT_FORK_NOTICE}
                             />
                         </CardContent>
                     </Card>
 
-                    <NoAutoMergeNotice />
 
                     <div className="mt-6 flex flex-wrap gap-3">
                         <div>
@@ -397,7 +353,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
                                 disabled={isActing}
                                 onClick={() => setIsConfirmingAcceptBase(true)}
                             >
-                                Взять базу
+                                Использовать оригинал
                             </Button>
                             <p className="mt-1 max-w-[200px] text-xs text-ink-3">
                                 ваша копия уйдёт в архив, команда вернётся к общему режиму
@@ -424,7 +380,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
                                 Править
                             </Button>
                             <p className="mt-1 max-w-[220px] text-xs text-ink-3">
-                                версий у режима нет — сохранение сразу перенаводит отметку форка
+                                изменения будут доступны команде после сохранения
                             </p>
                         </div>
                     </div>
@@ -441,7 +397,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
                 open={isConfirmingAcceptBase}
                 title="Вернуться к общему режиму?"
                 body={ACCEPT_BASE_CONFIRM_BODY}
-                confirmLabel="Взять базу"
+                confirmLabel="Использовать оригинал"
                 tone="danger"
                 isPending={acceptBase.isPending}
                 onCancel={() => setIsConfirmingAcceptBase(false)}

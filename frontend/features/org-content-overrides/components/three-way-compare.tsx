@@ -16,7 +16,7 @@ interface ThreeWayCompareProps {
     missingBaseAtForkNotice?: string;
 }
 
-const EMPTY_CELL_LABEL = "— нет в этой версии";
+const EMPTY_CELL_LABEL = "— нет в материале";
 
 /**
  * Three columns — база на момент копирования, ваша версия, база сейчас — or two, when the family

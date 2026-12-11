@@ -102,6 +102,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
                 <input
                     ref={ref}
                     id={inputId}
+                    aria-invalid={hasError || undefined}
                     required={required}
                     className={`
                         w-full rounded-xl bg-surface text-ink
@@ -211,6 +212,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             <textarea
                 ref={ref}
                 id={inputId}
+                aria-invalid={hasError || undefined}
                 required={required}
                 className={`
                     w-full rounded-xl bg-surface text-ink
@@ -280,6 +282,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
                 <select
                     ref={ref}
                     id={inputId}
+                    aria-invalid={hasError || undefined}
                     required={required}
                     className={`
                         w-full rounded-xl bg-surface text-ink

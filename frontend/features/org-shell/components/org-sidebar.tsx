@@ -106,7 +106,7 @@ export function OrgSidebar({ organizationName, isOpen, onClose, badges }: OrgSid
                             )}
                             {showsStaleDot && (
                                 <span
-                                    aria-label="Есть устаревшие версии"
+                                    aria-label="Есть обновления материалов"
                                     className="inline-block w-2 h-2 rounded-full"
                                     style={{ background: "var(--amber)" }}
                                 />

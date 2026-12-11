@@ -106,8 +106,7 @@ export function BatchStatusPanel({
                     {lessonsToPublish.length > 0 && (
                         <>
                             <p className="text-xs text-ink-2">
-                                Правки записаны в упражнения, но команда увидит их только после
-                                публикации новой версии урока:
+                                Уроки с принятыми правками
                             </p>
                             <ul className="flex flex-col gap-1">
                                 {lessonsToPublish.map((lesson) => (

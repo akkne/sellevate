@@ -156,7 +156,7 @@ export function describeExerciseType(exerciseType: string): string {
  * reaches the team (docs/product/generation.md §6a, «No version is published»).
  */
 export const ACCEPT_PUBLISHING_CAVEAT =
-    "Принятая правка попадёт в упражнение, но команда увидит её только после публикации новой версии урока.";
+    "После принятия правка станет доступна команде.";
 
 /** Shown over a disabled «Принять» when the exercise moved after the proposal was computed. */
 export const STALE_ITEM_EXPLANATION =

@@ -19,7 +19,6 @@ import {
     type AssignmentContentDraftItem,
 } from "@/features/org-assignments/utils/content-draft";
 import {
-    findLatestPublishedVersion,
     useAssignableLessons,
     useDialogBundles,
     useDialogModes,
@@ -260,7 +259,7 @@ export function AssignmentContentPicker({
                 </div>}
             >
                 {openPickerKind === "lesson_version" && (
-                    <LessonVersionPicker items={items} pending={pending} onPick={toggleItem} />
+                    <LessonPicker items={items} pending={pending} onPick={toggleItem} />
                 )}
                 {openPickerKind === "dialog_scenario" && (
                     <DialogScenarioPicker items={items} pending={pending} onPick={toggleItem} />
@@ -279,7 +278,7 @@ interface PickerProps {
     onPick: (item: AssignmentContentDraftItem) => void;
 }
 
-function LessonVersionPicker(props: PickerProps) {
+function LessonPicker(props: PickerProps) {
     const lessonsQuery = useAssignableLessons();
     if (lessonsQuery.isLoading) return <p className="text-sm text-ink-3">Загружаем уроки…</p>;
     if (lessonsQuery.isError) {
@@ -302,42 +301,38 @@ function LessonVersionPicker(props: PickerProps) {
 
 function LessonChoiceRow({ lesson, items, pending, onPick }: PickerProps & { lesson: LessonChoice }) {
     const workspace = useOrganizationWorkspace();
-    const [expanded, setExpanded] = useState(false);
-    const versions = useLessonVersions(lesson.id, expanded);
-    const latest = findLatestPublishedVersion(versions.data);
+    const reference = lesson.assignmentReference;
+    const savedLessons = items.filter(item => item.kind === "lesson_version");
+    const needsLookup = savedLessons.some(item => !item.lessonId && item.reference !== reference);
+    const history = useLessonVersions(lesson.id, needsLookup);
     const belongsToLesson = (item: AssignmentContentDraftItem) =>
-        item.kind === "lesson_version" && (item.lessonId === lesson.id || versions.data?.some(version => version.id === item.reference));
-    const added = items.some(belongsToLesson);
-    const selected = pending.some(belongsToLesson);
-    const marked = added || selected;
-    const latestAdded = latest && containsContentItem(items, "lesson_version", latest.id);
-    const latestSelected = latest && containsContentItem(pending, "lesson_version", latest.id);
+        item.kind === "lesson_version" && (item.lessonId === lesson.id || item.reference === reference ||
+            history.data?.some(version => version.id === item.reference));
+    const added = savedLessons.some(belongsToLesson);
+    const selected = pending.find(belongsToLesson);
 
-    return <div data-selected={marked}
-        className="rounded-lg border border-line p-2 data-[selected=true]:border-info/70 data-[selected=true]:bg-info/10">
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
-            className="flex min-h-9 w-full items-center justify-between gap-2 text-left text-sm text-ink">
-            <span>{lesson.title}<span className="ml-2 text-xs text-ink-3">{lesson.topicTitle}</span></span>
-            <span className="flex shrink-0 items-center gap-1.5">
-                {marked && <><Icon name="check" size="sm" className="text-info" /><span className="text-xs font-semibold">{added ? "В задании" : "Выбрано"}</span></>}
-                <Icon name={expanded ? "chevron-up" : "chevron-down"} size="sm" />
-            </span>
-        </button>
-        {expanded && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-            {versions.isLoading ? <span>Загружаем версии…</span> : versions.isError ? <>
-                <span>Не удалось загрузить версии урока.</span>
-                <button type="button" className="underline" onClick={() => void versions.refetch()}>Повторить</button>
-            </> : latest ? <Button size="sm" variant="outline" disabled={Boolean(latestAdded)}
-                aria-pressed={Boolean(latestAdded || latestSelected)}
-                onClick={() => onPick({ kind: "lesson_version", lessonId: lesson.id, reference: latest.id,
-                    title: `«${lesson.title}» · версия ${latest.versionNumber}`, persona: null })}>
-                {latestAdded ? "Уже в задании" : latestSelected ? "Снять выбор" : `Выбрать версию ${latest.versionNumber}`}
-            </Button> : <>
-                <span>У урока нет опубликованной версии.</span>
-                <Link href={`${workspace}/content/lessons/${lesson.id}`} className="text-ink underline">Открыть редактор</Link>
-            </>}
-        </div>}
-    </div>;
+    return (
+        <div className="rounded-lg border border-line has-[[aria-pressed=true]]:border-info/70 has-[[aria-pressed=true]]:bg-info/10">
+            <button type="button" aria-pressed={added || Boolean(selected)}
+                disabled={added || !reference || (needsLookup && !history.isSuccess)}
+                onClick={() => reference && onPick(selected ?? {
+                    kind: "lesson_version", lessonId: lesson.id, reference, title: lesson.title, persona: null,
+                })}
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg p-2 text-left text-sm text-ink">
+                <span>{lesson.title}<span className="ml-2 text-xs text-ink-3">{lesson.topicTitle}</span></span>
+                {(added || selected) && <span className="flex shrink-0 items-center gap-1 text-xs font-semibold">
+                    <Icon name="check" size="sm" className="text-info" />{added ? "В задании" : "Выбрано"}
+                </span>}
+            </button>
+            {history.isLoading && <p className="px-2 pb-2 text-xs text-ink-3">Загружаем урок…</p>}
+            {history.isError && <p className="px-2 pb-2 text-xs">Не удалось загрузить урок.{" "}
+                <button type="button" className="underline" onClick={() => void history.refetch()}>Повторить</button>
+            </p>}
+            {!reference && <p className="px-2 pb-2 text-xs">Урок пока недоступен.{" "}
+                <Link href={`${workspace}/content/lessons/${lesson.id}`} className="underline">Открыть урок</Link>
+            </p>}
+        </div>
+    );
 }
 
 function DialogScenarioPicker({ items, pending, onPick }: PickerProps) {

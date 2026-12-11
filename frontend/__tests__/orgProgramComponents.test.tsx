@@ -176,100 +176,33 @@ describe("EnrollmentTable", () => {
         buildEnrollment("user-c", "version-2", 2),
     ];
 
-    it("marks the person on the older version as behind and the other one as current", () => {
+    it("shows staff and enrollment dates without asking anyone to manage revisions", () => {
         render(
             <EnrollmentTable
                 enrollments={enrollments}
-                currentPublishedVersion={VERSION_THREE}
                 memberNamesByUserId={new Map([["user-a", "Иванов А."]])}
                 isLoading={false}
-                onShowPendingDiff={() => {}}
             />
         );
-
-        expect(screen.getByText("Отстаёт")).toBeTruthy();
-        expect(screen.getByText("Последняя")).toBeTruthy();
-    });
-
-    it("shows an id fragment for a learner the roster cannot name", () => {
-        render(
-            <EnrollmentTable
-                enrollments={enrollments}
-                currentPublishedVersion={VERSION_THREE}
-                memberNamesByUserId={new Map([["user-a", "Иванов А."]])}
-                isLoading={false}
-                onShowPendingDiff={() => {}}
-            />
-        );
-
+        expect(screen.getByText("Иванов А.")).toBeTruthy();
         expect(screen.getByText("Без имени · user-c")).toBeTruthy();
-    });
-
-    it("offers no control that moves a pin — only reading what a move would change", () => {
-        const { container } = render(
-            <EnrollmentTable
-                enrollments={enrollments}
-                currentPublishedVersion={VERSION_THREE}
-                memberNamesByUserId={new Map()}
-                isLoading={false}
-                onShowPendingDiff={() => {}}
-            />
-        );
-
-        const buttonLabels = [...container.querySelectorAll("button")].map(
-            (button) => button.textContent ?? ""
-        );
-        expect(buttonLabels).toEqual(["Что изменится у него"]);
-        expect(container.textContent).not.toContain("Перевести");
-    });
-
-    it("marks nobody as behind while no version is published", () => {
-        render(
-            <EnrollmentTable
-                enrollments={enrollments}
-                currentPublishedVersion={null}
-                memberNamesByUserId={new Map()}
-                isLoading={false}
-                onShowPendingDiff={() => {}}
-            />
-        );
-
-        expect(screen.queryByText("Отстаёт")).toBeNull();
-        expect(screen.queryByText("Последняя")).toBeNull();
+        expect(screen.getByText("Дата зачисления")).toBeTruthy();
+        expect(screen.queryByText(/версия|v[23]/i)).toBeNull();
+        expect(screen.queryByRole("button")).toBeNull();
     });
 
     it("explains the section instead of showing a bare table when nobody is enrolled", () => {
         render(
             <EnrollmentTable
                 enrollments={[]}
-                currentPublishedVersion={VERSION_THREE}
                 memberNamesByUserId={new Map()}
                 isLoading={false}
-                onShowPendingDiff={() => {}}
             />
         );
 
         expect(screen.getByText("Никто не зачислен")).toBeTruthy();
     });
 
-    it("shows a person who moved themselves as having done so, not as having been enrolled", () => {
-        render(
-            <EnrollmentTable
-                enrollments={[
-                    buildEnrollment("user-a", "version-3", 3, {
-                        switchedAt: "2026-08-14T10:00:00Z",
-                        previousProgramVersionId: "version-2",
-                    }),
-                ]}
-                currentPublishedVersion={VERSION_THREE}
-                memberNamesByUserId={new Map()}
-                isLoading={false}
-                onShowPendingDiff={() => {}}
-            />
-        );
-
-        expect(screen.getByText(/перешёл сам 14 авг/)).toBeTruthy();
-    });
 });
 
 describe("ProgramDiffView", () => {

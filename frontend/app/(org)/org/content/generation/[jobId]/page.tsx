@@ -193,9 +193,8 @@ export default function ContentGenerationRunPage() {
                 {layout === "unknown" && (
                     <Card padding={20}>
                         <p className="text-sm text-ink-2">
-                            Прогон находится в состоянии «{job.status}», которого эта версия панели
-                            не знает. Обновите страницу; если состояние не меняется — напишите вашему
-                            менеджеру Sellevate.
+                            Не удалось определить состояние подготовки. Обновите страницу. Если проблема
+                            сохранится, напишите вашему менеджеру Sellevate.
                         </p>
                     </Card>
                 )}
