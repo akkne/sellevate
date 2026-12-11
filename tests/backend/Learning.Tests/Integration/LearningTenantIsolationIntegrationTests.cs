@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using NUnit.Framework;
 using Sellevate.BuildingBlocks.Tenancy;
+using Sellevate.Learning.Features.DialogReviews.Models;
 using Sellevate.Learning.Features.SkillTree.Services.Implementation;
 using Sellevate.Learning.Features.Techniques.Models;
 using Sellevate.Learning.Features.Techniques.Services.Implementation;
@@ -192,6 +193,35 @@ public class LearningTenantIsolationIntegrationTests
             .Should().NotContain(OrganizationBSkillId);
 
         await transaction.CommitAsync();
+    }
+
+    [TestCase(null)]
+    [TestCase("Как вы оцениваете результат?")]
+    public async Task CoachingNotePersistsWithOrWithoutAQuote(string? quote)
+    {
+        SkipIfPostgresIsNotReachable();
+        await using var context = CreateApplicationContext(OrganizationAId);
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var note = new DialogReviewNote
+        {
+            Id = Guid.NewGuid(),
+            Kind = "coaching_note",
+            Status = "open",
+            SessionId = "review-test",
+            DialogModeKey = "test",
+            AuthorUserId = OrganizationAUserId,
+            SubjectUserId = OrganizationAUserId,
+            Comment = "Обсудите результат с клиентом.",
+            QuotedText = quote,
+            QuotedFromMessageIndex = quote is null ? null : 1,
+            QuotedToMessageIndex = quote is null ? null : 1
+        };
+        context.DialogReviewNotes.Add(note);
+        await context.SaveChangesAsync();
+
+        var saved = await context.DialogReviewNotes.AsNoTracking().SingleAsync(row => row.Id == note.Id);
+        saved.QuotedText.Should().Be(quote);
+        saved.Comment.Should().Be(note.Comment);
     }
 
     [Test]

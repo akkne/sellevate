@@ -162,14 +162,14 @@ export default function OrganizationDialogTranscriptPage() {
                         </Card>
                     )}
 
-                    {transcript && panelScore !== null && transcript.messages.length > 0 && (
+                    {transcript && panelScore !== null && (
                         <Card>
                             <CardContent style={{ marginTop: 0 }}>
                                 <ReviewNoteComposer
                                     sessionId={sessionId}
                                     messages={transcript.messages}
                                     selection={selection}
-                                    onSent={() => setSelection(null)}
+                                    onClearSelection={() => setSelection(null)}
                                 />
                             </CardContent>
                         </Card>

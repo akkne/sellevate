@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Textarea } from "@/shared/components/input";
-import { ApiError } from "@/shared/api/api-client";
 import type { DialogTranscriptMessage } from "@/features/org-dialogs/hooks/use-dialog-transcript";
 import { useCreateCoachingNote } from "@/features/org-dialogs/hooks/use-dialog-review-notes";
 import {
@@ -16,99 +15,94 @@ interface ReviewNoteComposerProps {
     sessionId: string;
     messages: DialogTranscriptMessage[];
     selection: TranscriptSelection | null;
-    onSent: () => void;
+    onClearSelection: () => void;
 }
 
 const SEND_FAILURE_MESSAGE = "Не удалось отправить заметку. Попробуйте ещё раз.";
 
-/**
- * «РАЗБОР» — the right column of O6 (docs/product/team.md O6).
- *
- * Both fields are required, and for different reasons. `comment` because a fragment sent without
- * words is a reprimand with no content; `quotedText` because the server copies the lines into the
- * row instead of referencing them, and a note that renders empty in six months — the session aged
- * out of Mongo — failed at the one moment it existed for.
- *
- * The two requirements are stated as sentences under a disabled button rather than as errors after
- * a click: there is nothing to discover here, only something to do first.
- */
 export function ReviewNoteComposer({
     sessionId,
     messages,
     selection,
-    onSent,
+    onClearSelection,
 }: ReviewNoteComposerProps) {
     const [comment, setComment] = useState("");
     const createCoachingNote = useCreateCoachingNote();
 
     const quotedText = buildQuotedText(messages, selection);
-    const selectedRangeLabel = describeSelectedRange(selection);
+    const selectedRangeLabel = quotedText ? describeSelectedRange(selection) : null;
     const trimmedComment = comment.trim();
-    const canSend = quotedText.length > 0 && trimmedComment.length > 0;
-
-    const failureMessage =
-        createCoachingNote.error instanceof ApiError
-            ? createCoachingNote.error.message
-            : createCoachingNote.isError
-              ? SEND_FAILURE_MESSAGE
-              : null;
+    const quoteTooLong = quotedText.length > 8000;
+    const canSend = trimmedComment.length > 0 && !quoteTooLong;
 
     const send = () => {
-        if (!canSend || selection === null) return;
+        if (!canSend || createCoachingNote.isPending) return;
 
         createCoachingNote.mutate(
             {
                 sessionId,
-                quotedFromMessageIndex: selection.fromIndex,
-                quotedToMessageIndex: selection.toIndex,
-                quotedText,
+                quotedFromMessageIndex: selection && quotedText ? selection.fromIndex : null,
+                quotedToMessageIndex: selection && quotedText ? selection.toIndex : null,
+                quotedText: quotedText || null,
                 comment: trimmedComment,
             },
             {
                 onSuccess: () => {
                     setComment("");
-                    onSent();
+                    onClearSelection();
                 },
             }
         );
     };
 
     return (
-        <section>
-            <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-3">Разбор</h2>
-
-            {selectedRangeLabel === null ? (
-                <p className="text-sm text-ink-3 mb-4">
-                    Выделите реплику в транскрипте слева, чтобы процитировать её. Shift+клик
-                    расширяет выделение на несколько реплик подряд.
-                </p>
-            ) : (
-                <>
-                    <p className="text-sm text-ink-3 mb-2">Выделено: {selectedRangeLabel}</p>
-                    <blockquote
-                        className="rounded-xl px-3 py-2 mb-4 text-sm text-ink-2 whitespace-pre-wrap"
-                        style={{ background: "var(--bg-2)" }}
-                    >
-                        {quotedText}
-                    </blockquote>
-                </>
-            )}
+        <section aria-labelledby="review-heading">
+            <h2 id="review-heading" className="mb-2 text-lg font-bold text-ink">Разбор</h2>
+            <div aria-live="polite">
+                {selectedRangeLabel ? (
+                    <div className="mb-4 rounded-xl border-l-4 border-primary bg-primary-soft px-3 py-2.5">
+                        <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-primary-ink">В цитате: {selectedRangeLabel}</span>
+                            <button type="button" onClick={onClearSelection} className="rounded px-2 py-1 text-ink-2 underline underline-offset-2">
+                                Убрать цитату
+                            </button>
+                        </div>
+                        <blockquote className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words text-sm text-ink-2">
+                            {quotedText}
+                        </blockquote>
+                    </div>
+                ) : (
+                    <p className="mb-4 text-sm text-ink-3">
+                        Напишите комментарий ко всему разговору.{messages.length > 0 && " Чтобы приложить фрагмент, нажмите «Цитировать» у нужной реплики."}
+                    </p>
+                )}
+            </div>
 
             <Textarea
                 label="Комментарий"
+                id="review-comment"
+                aria-label="Комментарий"
+                disabled={createCoachingNote.isPending}
+                maxLength={4000}
                 required
                 rows={4}
                 value={comment}
-                placeholder="Скидка отдана до того, как выяснили объём."
-                onChange={(changeEvent) => setComment(changeEvent.target.value)}
+                placeholder="Что получилось и что попробовать в следующий раз?"
+                onChange={(changeEvent) => {
+                    setComment(changeEvent.target.value);
+                    if (createCoachingNote.isSuccess || createCoachingNote.isError) createCoachingNote.reset();
+                }}
             />
 
-            {failureMessage && (
+            {(quoteTooLong || createCoachingNote.isError) && (
                 <p role="alert" className="mt-2 text-sm" style={{ color: "var(--bad)" }}>
-                    {failureMessage}
+                    {quoteTooLong ? "Сократите цитату до 8000 символов или уберите её." : SEND_FAILURE_MESSAGE}
                 </p>
             )}
 
+            {createCoachingNote.isSuccess && (
+                <p role="status" className="mt-2 text-sm text-good">Комментарий отправлен менеджеру.</p>
+            )}
             <div className="mt-3">
                 <Button
                     variant="primary"

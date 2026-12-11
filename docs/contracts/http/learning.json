@@ -8312,7 +8312,6 @@
       "Sellevate.Learning.Features.DialogReviews.Models.CreateCoachingNoteRequestDto": {
         "required": [
           "comment",
-          "quotedText",
           "sessionId"
         ],
         "type": "object",
@@ -8332,10 +8331,12 @@
             "nullable": true
           },
           "quotedText": {
-            "minLength": 1,
-            "type": "string"
+            "maxLength": 8000,
+            "type": "string",
+            "nullable": true
           },
           "comment": {
+            "maxLength": 4000,
             "minLength": 1,
             "type": "string"
           }

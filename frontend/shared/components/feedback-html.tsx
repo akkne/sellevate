@@ -37,7 +37,10 @@ function decodeFeedbackTextEntities(text: string): string {
 
 /** Strips the LLM's markup down to safe, renderable HTML — never raw model output. */
 export function sanitizeFeedbackHtml(html: string): string {
-    return sanitizeHtml(html, FEEDBACK_HTML_OPTIONS);
+    return sanitizeHtml(html, {
+        ...FEEDBACK_HTML_OPTIONS,
+        textFilter: (text) => text.replace(/\[SUMMARY\]|\{SUMMARY\}|\[DETAILED\]|\{DETAILED\}/gi, ""),
+    });
 }
 
 /**
