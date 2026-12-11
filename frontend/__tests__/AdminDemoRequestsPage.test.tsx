@@ -1,4 +1,3 @@
-import { setAdminLanguage } from "@/features/admin/lib/admin-language-preference";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -117,7 +116,6 @@ function buildProvisionResult(
 
 describe("AdminDemoRequestsPage", () => {
     beforeEach(() => {
-        setAdminLanguage("en");
         vi.clearAllMocks();
         useAuthStore.getState().clearAuthSession();
         useAuthStore.setState({ authenticatedUser: null });
@@ -141,7 +139,7 @@ describe("AdminDemoRequestsPage", () => {
 
         renderDemoRequestsPage();
 
-        const badge = await screen.findByText("Declined", { selector: "span" });
+        const badge = await screen.findByText("Отклонена", { selector: "span" });
         expect(badge.className).toContain("bg-bad-soft");
         expect(badge.className).toContain("text-bad");
     });
@@ -153,7 +151,7 @@ describe("AdminDemoRequestsPage", () => {
 
         renderDemoRequestsPage();
 
-        const select = await screen.findByLabelText("Status for Иван Петров");
+        const select = await screen.findByLabelText("Статус заявки для Иван Петров");
         await userEvent.selectOptions(select, "Contacted");
 
         await waitFor(() =>
@@ -161,7 +159,7 @@ describe("AdminDemoRequestsPage", () => {
                 status: "Contacted",
             }),
         );
-        expect(screen.queryByText(/Confirm approval/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Подтвердить одобрение/)).not.toBeInTheDocument();
     });
 
     it("requires an inline confirmation before approving fires any PATCH", async () => {
@@ -170,13 +168,13 @@ describe("AdminDemoRequestsPage", () => {
 
         renderDemoRequestsPage();
 
-        const select = await screen.findByLabelText("Status for Иван Петров");
+        const select = await screen.findByLabelText("Статус заявки для Иван Петров");
         await userEvent.selectOptions(select, "Approved");
 
-        expect(await screen.findByText(/Approving sends the customer an email/)).toBeInTheDocument();
+        expect(await screen.findByText(/Клиент получит письмо об одобрении заявки/)).toBeInTheDocument();
         expect(mockPatch).not.toHaveBeenCalled();
 
-        const confirmButton = screen.getByRole("button", { name: "Confirm approval" });
+        const confirmButton = screen.getByRole("button", { name: "Подтвердить одобрение" });
         await userEvent.click(confirmButton);
 
         await waitFor(() =>
@@ -191,12 +189,12 @@ describe("AdminDemoRequestsPage", () => {
 
         renderDemoRequestsPage();
 
-        const select = await screen.findByLabelText("Status for Иван Петров");
+        const select = await screen.findByLabelText("Статус заявки для Иван Петров");
         await userEvent.selectOptions(select, "Approved");
 
-        await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+        await userEvent.click(await screen.findByRole("button", { name: "Отмена" }));
 
-        expect(screen.queryByText(/Approving sends the customer an email/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/Клиент получит письмо об одобрении заявки/)).not.toBeInTheDocument();
         expect(mockPatch).not.toHaveBeenCalled();
     });
 
@@ -209,7 +207,7 @@ describe("AdminDemoRequestsPage", () => {
 
         const row = (await screen.findByText("Иван Петров")).closest("tr");
         expect(row).not.toBeNull();
-        expect(within(row as HTMLElement).getByText("No")).toBeInTheDocument();
+        expect(within(row as HTMLElement).getByText("Нет")).toBeInTheDocument();
     });
 
     it("shows the empty state when there are no leads", async () => {
@@ -217,7 +215,7 @@ describe("AdminDemoRequestsPage", () => {
 
         renderDemoRequestsPage();
 
-        expect(await screen.findByText("No demo requests yet.")).toBeInTheDocument();
+        expect(await screen.findByText("Заявок на демо пока нет.")).toBeInTheDocument();
     });
 
     it("names both emails the screen sends, so nobody learns about them from a support ticket", async () => {
@@ -226,7 +224,7 @@ describe("AdminDemoRequestsPage", () => {
         renderDemoRequestsPage();
 
         expect(
-            await screen.findByText(/provisioning sends them their workspace invite/i),
+            await screen.findByText(/ему придёт приглашение в рабочее пространство/i),
         ).toBeInTheDocument();
     });
 
@@ -238,9 +236,9 @@ describe("AdminDemoRequestsPage", () => {
             renderDemoRequestsPage();
 
             await screen.findByText("Acme Corp");
-            expect(screen.queryByRole("button", { name: "Provision" })).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Создать организацию" })).not.toBeInTheDocument();
             // The Admin still sees the rest of the row, including its own status control.
-            expect(screen.getByLabelText("Status for Иван Петров")).toBeInTheDocument();
+            expect(screen.getByLabelText("Статус заявки для Иван Петров")).toBeInTheDocument();
         });
 
         it("shows the Provision button to a SuperAdmin", async () => {
@@ -249,7 +247,7 @@ describe("AdminDemoRequestsPage", () => {
 
             renderDemoRequestsPage();
 
-            expect(await screen.findByRole("button", { name: "Provision" })).toBeInTheDocument();
+            expect(await screen.findByRole("button", { name: "Создать организацию" })).toBeInTheDocument();
         });
     });
 
@@ -263,17 +261,17 @@ describe("AdminDemoRequestsPage", () => {
 
             renderDemoRequestsPage();
 
-            await userEvent.click(await screen.findByRole("button", { name: "Provision" }));
+            await userEvent.click(await screen.findByRole("button", { name: "Создать организацию" }));
 
-            const slugInput = await screen.findByLabelText("Organization slug for Иван Петров");
+            const slugInput = await screen.findByLabelText("Адрес организации для Иван Петров");
             expect(slugInput).toHaveValue("acme-corp");
-            const emailInput = screen.getByLabelText("Invited admin email for Иван Петров");
+            const emailInput = screen.getByLabelText("Адрес приглашённого администратора для Иван Петров");
             expect(emailInput).toHaveValue("ivan@acme.test");
 
             await userEvent.clear(slugInput);
             await userEvent.type(slugInput, "acme-2");
 
-            await userEvent.click(screen.getByRole("button", { name: "Confirm provision" }));
+            await userEvent.click(screen.getByRole("button", { name: "Подтвердить создание" }));
 
             await waitFor(() =>
                 expect(mockPost).toHaveBeenCalledWith("/admin/demo-requests/demo-1/provision", {
@@ -292,13 +290,13 @@ describe("AdminDemoRequestsPage", () => {
 
             renderDemoRequestsPage();
 
-            await userEvent.click(await screen.findByRole("button", { name: "Provision" }));
+            await userEvent.click(await screen.findByRole("button", { name: "Создать организацию" }));
 
-            const emailInput = await screen.findByLabelText("Invited admin email for Иван Петров");
+            const emailInput = await screen.findByLabelText("Адрес приглашённого администратора для Иван Петров");
             await userEvent.clear(emailInput);
             await userEvent.type(emailInput, "someone-else@acme.test");
 
-            await userEvent.click(screen.getByRole("button", { name: "Confirm provision" }));
+            await userEvent.click(screen.getByRole("button", { name: "Подтвердить создание" }));
 
             await waitFor(() =>
                 expect(mockPost).toHaveBeenCalledWith("/admin/demo-requests/demo-1/provision", {
@@ -314,13 +312,13 @@ describe("AdminDemoRequestsPage", () => {
 
             renderDemoRequestsPage();
 
-            await userEvent.click(await screen.findByRole("button", { name: "Provision" }));
-            await screen.findByLabelText("Organization slug for Иван Петров");
+            await userEvent.click(await screen.findByRole("button", { name: "Создать организацию" }));
+            await screen.findByLabelText("Адрес организации для Иван Петров");
 
-            await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+            await userEvent.click(screen.getByRole("button", { name: "Отмена" }));
 
             expect(
-                screen.queryByLabelText("Organization slug for Иван Петров"),
+                screen.queryByLabelText("Адрес организации для Иван Петров"),
             ).not.toBeInTheDocument();
             expect(mockPost).not.toHaveBeenCalled();
         });
@@ -336,15 +334,15 @@ describe("AdminDemoRequestsPage", () => {
 
             renderDemoRequestsPage();
 
-            await userEvent.click(await screen.findByRole("button", { name: "Provision" }));
-            await userEvent.click(screen.getByRole("button", { name: "Confirm provision" }));
+            await userEvent.click(await screen.findByRole("button", { name: "Создать организацию" }));
+            await userEvent.click(screen.getByRole("button", { name: "Подтвердить создание" }));
 
             expect(
-                await screen.findByText(/slug "acme-corp" is already taken/i),
+                await screen.findByText(/Адрес «acme-corp» уже занят/i),
             ).toBeInTheDocument();
             // The panel stays open with the value the admin submitted, ready to amend and resend.
             expect(
-                screen.getByLabelText("Organization slug for Иван Петров"),
+                screen.getByLabelText("Адрес организации для Иван Петров"),
             ).toHaveValue("acme-corp");
         });
 
@@ -361,28 +359,28 @@ describe("AdminDemoRequestsPage", () => {
 
             renderDemoRequestsPage();
 
-            await userEvent.click(await screen.findByRole("button", { name: "Provision" }));
-            await userEvent.click(screen.getByRole("button", { name: "Confirm provision" }));
+            await userEvent.click(await screen.findByRole("button", { name: "Создать организацию" }));
+            await userEvent.click(screen.getByRole("button", { name: "Подтвердить создание" }));
 
             expect(
-                await screen.findByText(/organization was created, but the invite failed to send/i),
+                await screen.findByText(/Организация создана, но приглашение не отправлено/i),
             ).toBeInTheDocument();
             // The list is refetched so the row's real state (OrganizationCreated) is not left stale.
             await waitFor(() => expect(mockGet).toHaveBeenCalledTimes(2));
         });
 
-        it("shows the plain server message on a 400", async () => {
+        it("shows the Russian email validation message on a 400", async () => {
             signIn("SuperAdmin");
             mockGet.mockResolvedValue([buildDemoRequest({ companyName: "Acme Corp" })]);
             mockPost.mockRejectedValueOnce(fakeApiError(400, { message: "adminEmail is not a valid address" }));
 
             renderDemoRequestsPage();
 
-            await userEvent.click(await screen.findByRole("button", { name: "Provision" }));
-            await userEvent.click(screen.getByRole("button", { name: "Confirm provision" }));
+            await userEvent.click(await screen.findByRole("button", { name: "Создать организацию" }));
+            await userEvent.click(screen.getByRole("button", { name: "Подтвердить создание" }));
 
             expect(
-                await screen.findByText("adminEmail is not a valid address"),
+                await screen.findByText("Введите действительный адрес электронной почты администратора."),
             ).toBeInTheDocument();
         });
     });
@@ -401,10 +399,10 @@ describe("AdminDemoRequestsPage", () => {
             renderDemoRequestsPage();
 
             expect(
-                await screen.findByRole("button", { name: "Finish provisioning" }),
+                await screen.findByRole("button", { name: "Завершить создание" }),
             ).toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: "Provision" })).not.toBeInTheDocument();
-            expect(screen.getByText(/organization created, invite not sent/i)).toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Создать организацию" })).not.toBeInTheDocument();
+            expect(screen.getByText(/Организация создана, приглашение не отправлено/i)).toBeInTheDocument();
         });
 
         it("renders the organization, invited email and expiry with no button once admin-invited", async () => {
@@ -422,10 +420,10 @@ describe("AdminDemoRequestsPage", () => {
 
             renderDemoRequestsPage();
 
-            expect(await screen.findByText("Provisioned")).toBeInTheDocument();
+            expect(await screen.findByText("Организация создана")).toBeInTheDocument();
             expect(screen.getByText("ivan@acme.test", { exact: false })).toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: "Provision" })).not.toBeInTheDocument();
-            expect(screen.queryByRole("button", { name: "Finish provisioning" })).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Создать организацию" })).not.toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Завершить создание" })).not.toBeInTheDocument();
         });
 
         // The reload case, which is the reason `DemoRequestDto` carries the organization's name and

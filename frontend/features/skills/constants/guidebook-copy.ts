@@ -1,5 +1,3 @@
-import { useHydrated } from "@/shared/hooks/use-hydrated";
-
 const ruPlural = new Intl.PluralRules("ru");
 
 const ru = {
@@ -67,65 +65,6 @@ const ru = {
 
 export type GuidebookCopy = typeof ru;
 
-const en: GuidebookCopy = {
-    title: "Technique guidebook",
-    count: (value) => `${value ?? "—"} ${value === 1 ? "technique" : "techniques"}`,
-    mastered: "mastered",
-    search: "Search techniques",
-    language: "en",
-    placeholder: "What do you want to improve?",
-    recommend: "Ask AI",
-    recommending: "Finding a technique for your goal…",
-    recommended: "AI recommendation",
-    openTechnique: "Open technique",
-    noRecommendation: "There’s no matching technique in your guidebook yet. Try describing another situation.",
-    recommendationError: "Couldn’t suggest a technique. Try again.",
-    recommendationLimit: "You’ve reached the AI limit. Try later or search by keyword.",
-    team: "From your team",
-    tags: "Selected tags",
-    filterTag: "Filter by tag",
-    removeTag: "Remove tag",
-    clearTags: "Clear",
-    technique: "Technique",
-    read: "Read",
-    difficulty: ["Beginner", "Practitioner", "Advanced", "Expert"],
-    mastery: "Mastery level",
-    level: "Level",
-    notStarted: "Not started",
-    close: "Close panel",
-    how: "How it works",
-    example: "Case study",
-    dialogue: "Sample conversation",
-    seller: "You",
-    customer: "Customer",
-    practice: "Practice this technique",
-    backToTechnique: "Back to technique",
-    lessonHome: "Sellevate — go home",
-    confirmHome: "Are you sure you want to go home?",
-    lessonRestart: "The next time you open this lesson, you’ll start from the beginning.",
-    stayInLesson: "Close dialog and stay in the lesson",
-    stay: "Stay in lesson",
-    goHome: "Go home",
-    practiceComplete: "Practice complete",
-    practiceEmpty: "This lesson doesn’t have any practice exercises yet.",
-    practiceError: "Couldn’t load the practice exercises",
-    accuracy: "Accuracy",
-    duration: "Time",
-    noResults: "No matches found",
-    empty: "Your learning techniques will appear here",
-    emptyHint: "Check back when you receive learning materials.",
-    filterHint: "For a suggestion based on your goal, select Ask AI.",
-    loading: "Loading techniques",
-    detailLoading: "Loading article",
-    error: "Couldn’t load techniques",
-    detailError: "Couldn’t open this technique",
-    retry: "Try again",
-    retryHint: "Check your connection and try again.",
-    continueLesson: "Continue",
-    saveProgressError: "Couldn’t save your progress. Try again.",
-    seenError: "Couldn’t save your reading progress.",
-};
-
 export function useGuidebookCopy() {
-    return useHydrated() && navigator.language.toLowerCase().startsWith("en") ? en : ru;
+    return ru;
 }

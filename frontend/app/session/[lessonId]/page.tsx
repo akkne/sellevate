@@ -32,7 +32,6 @@ import "./studio.css";
 import { TheoryLessonPlayer } from "@/features/exercise/components/theory-lesson-player";
 import { TheoryCardView } from "@/features/exercise/components/theory-card-view";
 import { ExerciseActionFooter } from "@/features/exercise/components/exercise-action-footer";
-import { useHydrated } from "@/shared/hooks/use-hydrated";
 import type { TheoryCardContent } from "@/features/exercise/types/theory-card";
 import { useEnterAction } from "@/features/exercise/hooks/use-enter-action";
 import { useGuidebookCopy } from "@/features/skills/constants/guidebook-copy";
@@ -85,7 +84,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     const team = useTeamCopy();
     const guidebook = useGuidebookCopy();
     const router = useRouter();
-    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
+
     const { data: exercises, isLoading } = useExercisesForLesson(lessonId, practiceOnly);
     const submitExerciseMutation = useSubmitExercise();
     const [sessionStartTime, setSessionStartTime] = useState(Date.now);
@@ -271,7 +270,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
                     <button
                         className="icon-btn"
                         onClick={() => router.push(exitHref)}
-                        aria-label={practiceOnly ? guidebook.backToTechnique : english ? "Exit" : "Выйти"}
+                        aria-label={practiceOnly ? guidebook.backToTechnique : "Выйти"}
                         style={{ flex: "none" }}
                     >
                         <Icon name="close" size={20} />
@@ -300,8 +299,8 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     if (sessionState === "complete") {
         const sessionDurationSeconds = Math.round((sessionEndTime - sessionStartTime) / 1000);
         if (studioLesson) return (
-            <ConversationStudio techniquePractice={practiceOnly} lesson={studioLesson} english={english} onExit={exitStudio} onGoHome={goHome} step={exercises.length - 1} total={exercises.length} phase="result" focusKey="complete">
-                <StudioResult techniquePractice={practiceOnly} english={english} accuracy={accuracy} duration={sessionDurationSeconds} returnLabel={exitHref === HOMEWORK_PATH ? team.backToHomework : undefined} onAction={exitHref === HOMEWORK_PATH ? () => router.replace(exitHref) : exitStudio}/>
+            <ConversationStudio techniquePractice={practiceOnly} lesson={studioLesson} onExit={exitStudio} onGoHome={goHome} step={exercises.length - 1} total={exercises.length} phase="result" focusKey="complete">
+                <StudioResult techniquePractice={practiceOnly} accuracy={accuracy} duration={sessionDurationSeconds} returnLabel={exitHref === HOMEWORK_PATH ? team.backToHomework : undefined} onAction={exitHref === HOMEWORK_PATH ? () => router.replace(exitHref) : exitStudio}/>
             </ConversationStudio>
         );
 
@@ -320,8 +319,8 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     // round, then reveal the exercises they got wrong.
     if (sessionState === "mistakes-intro") {
         if (studioLesson) return (
-            <ConversationStudio techniquePractice={practiceOnly} lesson={studioLesson} english={english} onExit={exitStudio} onGoHome={goHome} step={0} total={mistakeExercises.length} phase="review" focusKey="review-intro">
-                <StudioResult techniquePractice={practiceOnly} english={english} review accuracy={accuracy} duration={0} onAction={handleStartMistakesReview}/>
+            <ConversationStudio techniquePractice={practiceOnly} lesson={studioLesson} onExit={exitStudio} onGoHome={goHome} step={0} total={mistakeExercises.length} phase="review" focusKey="review-intro">
+                <StudioResult techniquePractice={practiceOnly} review accuracy={accuracy} duration={0} onAction={handleStartMistakesReview}/>
             </ConversationStudio>
         );
         return (
@@ -342,7 +341,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
                     <button
                         className="icon-btn"
                         onClick={() => router.push(exitHref)}
-                        aria-label={practiceOnly ? guidebook.backToTechnique : english ? "Exit" : "Выйти"}
+                        aria-label={practiceOnly ? guidebook.backToTechnique : "Выйти"}
                         style={{ flex: "none" }}
                     >
                         <Icon name="close" size={20} />
@@ -377,7 +376,6 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
                 <ChooseOptionExercise
                     key={currentQueued.queueKey}
                     studio={Boolean(studioLesson)}
-                    english={Boolean(studioLesson) && english}
                     content={currentExercise.content as Parameters<typeof ChooseOptionExercise>[0]["content"]}
                     onSubmit={handleExerciseSubmit}
                     onSkip={handleSkip}
@@ -427,7 +425,6 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
                 <CategorizeExercise
                     key={currentQueued.queueKey}
                     studio={Boolean(studioLesson)}
-                    english={Boolean(studioLesson) && english}
                     content={currentExercise.content as Parameters<typeof CategorizeExercise>[0]["content"]}
                     onSubmit={handleExerciseSubmit}
                     onSkip={handleSkip}
@@ -487,7 +484,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
                 />
             )}
             {isLessonPractice(currentExercise) && (
-                <LessonPractice key={currentQueued.queueKey} exercise={currentExercise} english={english}
+                <LessonPractice key={currentQueued.queueKey} exercise={currentExercise}
                     onComplete={firstPassed => {
                         if (firstPassed) setCorrectAnswerCount(count => count + 1);
                         advanceToNext();
@@ -509,7 +506,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
     );
     if (studioLesson) {
         const step = phase === "review" ? currentQueueIndex : exercises.findIndex(item => item.exerciseId === currentExercise.exerciseId);
-        return <ConversationStudio techniquePractice={practiceOnly} lesson={studioLesson} english={english} onExit={exitStudio} onGoHome={goHome}
+        return <ConversationStudio techniquePractice={practiceOnly} lesson={studioLesson} onExit={exitStudio} onGoHome={goHome}
             phase={phase === "review" ? "review" : "lesson"} step={Math.max(0,step)} total={phase === "review" ? activeQueue.length : exercises.length}
             focusKey={currentQueued.queueKey}>
             {content}
@@ -523,7 +520,7 @@ function SessionFlow({ lessonId, exitHref, practiceOnly }: SessionFlowProps) {
                 <button
                     className="icon-btn"
                     onClick={() => router.push(exitHref)}
-                    aria-label={practiceOnly ? guidebook.backToTechnique : english ? "Exit" : "Выйти"}
+                    aria-label={practiceOnly ? guidebook.backToTechnique : "Выйти"}
                     style={{ flex: "none" }}
                 >
                     <Icon name="close" size={20} />
@@ -817,7 +814,7 @@ function TheoryLessonFlow({ exercises, exitHref }: { exercises: ExerciseData[]; 
 
 function SessionRouter({ lessonId }: { lessonId: string }) {
     const router = useRouter();
-    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
+
     const searchParams = useSearchParams();
     const technique = searchParams.get("technique");
     const practiceOnly = Boolean(technique);
@@ -837,8 +834,8 @@ function SessionRouter({ lessonId }: { lessonId: string }) {
     // unmount the whole in-progress SessionFlow/TheoryLessonFlow and discard queue/timer state.
     if (!practiceOnly && error instanceof ApiError && error.status === 404 && isLoadingError) {
         return <main className="mx-auto max-w-xl px-5 py-12 text-ink">
-            <h1 className="screen-title">{english ? "This lesson is unavailable" : "Этот урок недоступен"}</h1>
-            <Link href="/tree" className="btn btn-primary mt-5">{english ? "Open the course" : "Перейти к курсу"}</Link>
+            <h1 className="screen-title">Этот урок недоступен</h1>
+            <Link href="/tree" className="btn btn-primary mt-5">Перейти к курсу</Link>
         </main>;
     }
     if (isLoadingError || !exercises) {
@@ -848,7 +845,7 @@ function SessionRouter({ lessonId }: { lessonId: string }) {
                     <button
                         className="icon-btn"
                         onClick={() => router.push(exitHref)}
-                        aria-label={practiceOnly ? guidebook.backToTechnique : english ? "Exit" : "Выйти"}
+                        aria-label={practiceOnly ? guidebook.backToTechnique : "Выйти"}
                         style={{ flex: "none" }}
                     >
                         <Icon name="close" size={20} />
@@ -856,7 +853,7 @@ function SessionRouter({ lessonId }: { lessonId: string }) {
                 </div>
                 <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>
                     <ErrorState
-                        title={practiceOnly ? guidebook.practiceError : english ? "Couldn’t load the lesson" : "Не удалось загрузить урок"}
+                        title={practiceOnly ? guidebook.practiceError : "Не удалось загрузить урок"}
                         message={guidebook.retryHint}
                         retryLabel={guidebook.retry}
                         onRetry={() => refetch()}

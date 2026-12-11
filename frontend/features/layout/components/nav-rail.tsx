@@ -9,7 +9,6 @@ import { NotificationBell } from "@/features/notifications/components/notificati
 
 import { UserAvatar } from "@/shared/components/user-avatar";
 import { useProfile } from "@/features/profile/hooks/use-profile";
-import { useHydrated } from "@/shared/hooks/use-hydrated";
 
 const RAIL_ICON_SIZE = 28;
 
@@ -18,7 +17,7 @@ export function NavRail() {
     const { authenticatedUser } = useAuthStore();
 
     const { avatarSrc } = useProfile();
-    const profileLabel = useHydrated() && navigator.language.toLowerCase().startsWith("en") ? "Profile" : "Профиль";
+    const profileLabel = "Профиль";
 
     const onProfile = pathname.startsWith("/profile");
 

@@ -12,7 +12,7 @@ function HomeworkCard({ assignment, updatedAt }: { assignment: ActiveAssignment;
     const status = retry ? t.threshold : assignment.status === "in_progress" ? t.started : t.assigned;
     const due = assignment.deadline && new Date(assignment.deadline);
     const late = due && due.getTime() < updatedAt;
-    const rule = describeCompletionRule(assignment.completionRule, t.locale);
+    const rule = describeCompletionRule(assignment.completionRule);
 
     return (
         <article className="team-panel">

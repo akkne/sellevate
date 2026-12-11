@@ -16,9 +16,9 @@ const lessons: LessonSummary[] = topics.flatMap(topic => Array.from({ length: 5 
 
 afterEach(() => vi.unstubAllGlobals());
 
-it.each(["ru", "en"] as const)("links four blocks and shows only the selected five lessons (%s)", lang => {
+it("links four blocks and shows only the selected five lessons", () => {
     vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} });
-    const copy = pathCopy[lang];
+    const copy = pathCopy;
     const blocks = getPathBlocks([...topics].reverse(), lessons);
     const selected = blocks[2];
     render(<SkillLessons skillSlug="sales-basics" block={selected} blocks={blocks} copy={copy} />);

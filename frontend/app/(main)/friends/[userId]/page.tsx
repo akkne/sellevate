@@ -1,5 +1,6 @@
 "use client";
 
+import { PERSONA_LABELS } from "@/features/profile/constants/persona-labels";
 import { useParams, useRouter } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
@@ -9,13 +10,6 @@ import { FriendshipButton } from "@/features/friends/components/friendship-butto
 import { ApiError } from "@/shared/api/api-client";
 import { ErrorState } from "@/shared/components/error-state";
 
-const PERSONA_LABELS: Record<string, string> = {
-    sdr: "SDR",
-    account_executive: "Account Executive",
-    account_manager: "Account Manager",
-    founder: "Основатель",
-    other: "Другое",
-};
 
 export default function PublicProfilePage() {
     const params = useParams<{ userId: string }>();

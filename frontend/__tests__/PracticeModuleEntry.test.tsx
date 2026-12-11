@@ -9,7 +9,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it.each([
     ["ru-RU", "Открыть модуль", "Чат", "Звонок"],
-    ["en-US", "Open module", "Chat", "Call"],
+    ["en-US", "Открыть модуль", "Чат", "Звонок"],
 ])("opens a module before offering the channels supported by each scenario (%s)", (locale, open, chat, call) => {
     vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
     const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });

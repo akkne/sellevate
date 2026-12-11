@@ -1,7 +1,6 @@
 "use client";
 
 import { DialogueMark, VoiceSignal } from "./conversation-marks";
-import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 
 interface ConversationCoverProps {
     variant: "chat" | "voice";
@@ -11,11 +10,10 @@ interface ConversationCoverProps {
 }
 
 export function ConversationCover({ variant, title, description, compact = false }: ConversationCoverProps) {
-    const english = usePracticeLanguage() === "en";
     const voice = variant === "voice";
-    const label = voice ? (english ? "Voice call" : "Голосовой звонок") : (english ? "AI chat" : "Чат с ИИ");
-    const displayTitle = title || (english ? "Start the conversation" : "Начни разговор");
-    const detail = description || (!voice && (english ? "Introduce yourself and tell the customer why you’re calling." : "Представься и расскажи клиенту, почему звонишь."));
+    const label = voice ? ("Голосовой звонок") : ("Чат с ИИ");
+    const displayTitle = title || ("Начни разговор");
+    const detail = description || (!voice && ("Представься и расскажи клиенту, почему звонишь."));
     return (
         <header className={`conversation-cover conversation-cover--${variant}${compact ? " is-compact" : ""}`}>
             <div className="conversation-copy">

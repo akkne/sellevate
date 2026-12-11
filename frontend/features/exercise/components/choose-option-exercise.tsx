@@ -18,7 +18,6 @@ interface ChooseOptionContent {
 interface ChooseOptionExerciseProps {
     content: ChooseOptionContent;
     studio?: boolean;
-    english?: boolean;
     onSubmit: (answer: { selectedOptionIndex: number }) => void;
     onSkip?: () => void;
     onContinue?: () => void;
@@ -30,7 +29,7 @@ interface ChooseOptionExerciseProps {
 export function ChooseOptionExercise({
     content,
     studio = false,
-    english = false,
+
     onSubmit,
     onSkip,
     onContinue,
@@ -65,7 +64,7 @@ export function ChooseOptionExercise({
     return (
         <div className={studio ? styles.exercise : undefined} style={{ display: "flex", flexDirection: "column", gap: 24 }}>
             {studio ? (
-                <StudioExercisePrompt text={content.situation} english={english} />
+                <StudioExercisePrompt text={content.situation} />
             ) : (
                 <>
                     <div><span className="ex-chip ex-chip--choice">Выбери ответ</span></div>
@@ -118,7 +117,6 @@ export function ChooseOptionExercise({
             {/* Footer */}
             {isAnswered ? (
                 <ExerciseResultBanner
-                    english={english}
                     isCorrect={submittedResult.isCorrect}
                     score={submittedResult.score}
                     explanation={submittedResult.explanation ?? null}
@@ -129,7 +127,6 @@ export function ChooseOptionExercise({
                 />
             ) : (
                 <ExerciseActionFooter
-                    english={english}
                     onSkip={onSkip}
                     onSubmit={() => {
                         if (selectedOptionIndex !== null) onSubmit({ selectedOptionIndex });
@@ -138,7 +135,7 @@ export function ChooseOptionExercise({
                     isSubmitting={isSubmitting}
                     submitError={submitError}
                     keyboardHint={studio
-                        ? `1–${content.options.length} ${english ? "to choose · Enter to check" : "выбор · Enter — проверить"}`
+                        ? `1–${content.options.length} ${"выбор · Enter — проверить"}`
                         : "1–4 выбор · Enter — проверить"}
                 />
             )}

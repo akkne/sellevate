@@ -48,18 +48,18 @@ describe("Team workspace", () => {
         const view = render(<HomeworkPage />);
         expect(screen.getByRole("heading", { name: "Second task" })).toBeVisible();
         expect(screen.queryByText("First task")).toBeNull();
-        expect(screen.getByRole("link", { name: "All assignments" })).toHaveAttribute("href", "/team/homework");
+        expect(screen.getByRole("link", { name: "Все задания" })).toHaveAttribute("href", "/team/homework");
         expect(assignments.summary).not.toHaveBeenCalled();
         assignments.personal.mockReturnValue({ data: [work], isFetchedAfterMount: true });
         assignments.summary.mockReturnValue({ data: { title: "Second task", assignmentStatus: "closed", progressStatus: "completed", attemptCount: 2, bestScore: 90 } });
         view.rerender(<HomeworkPage />);
         expect(assignments.summary).toHaveBeenCalledWith("second");
         expect(screen.getByRole("heading", { name: "Second task" })).toBeVisible();
-        expect(screen.getByText("Completed")).toBeVisible();
-        expect(screen.getByText(/Best score 90/)).toBeVisible();
+        expect(screen.getByText("Выполнено")).toBeVisible();
+        expect(screen.getByText(/Лучший результат 90/)).toBeVisible();
         assignments.summary.mockReturnValue({ data: null });
         view.rerender(<HomeworkPage />);
-        expect(screen.getByRole("status")).toHaveTextContent("This assignment is no longer available.");
+        expect(screen.getByRole("status")).toHaveTextContent("Это задание больше недоступно.");
         expect(screen.queryByText("First task")).toBeNull();
     });
     it("shows personal results on the overview and assignments in their own tab", () => {
@@ -67,16 +67,16 @@ describe("Team workspace", () => {
         assignments.personal.mockReturnValue({ data: [], isPending: false, isFetchedAfterMount: true });
         const view = render(<TeamPage />);
         expect(screen.getByText("7")).toBeTruthy();
-        expect(screen.getByRole("link", { name: "Block 1 · Opening" })).toHaveAttribute("href", "/tree?skill=sales-basics&block=opening");
+        expect(screen.getByRole("link", { name: "Блок 1 · Opening" })).toHaveAttribute("href", "/tree?skill=sales-basics&block=opening");
         expect(screen.getByText("1 / 2")).toBeInTheDocument();
         expect(screen.queryByText(/skills mastered|progress by skill/i)).toBeNull();
         expect(screen.getByText("—")).toBeTruthy();
-        expect(screen.getByRole("link", { name: "My homework" })).toHaveAttribute("href", "/team/homework");
+        expect(screen.getByRole("link", { name: "Мои ДЗ" })).toHaveAttribute("href", "/team/homework");
         expect(assignments.personal).not.toHaveBeenCalled();
-        expect(screen.getByRole("link", { name: "My reviews" }).getAttribute("href")).toBe("/dialog-reviews");
+        expect(screen.getByRole("link", { name: "Мои разборы" }).getAttribute("href")).toBe("/dialog-reviews");
         view.rerender(<HomeworkPage />);
-        expect(screen.getByText("No active assignments")).toBeTruthy();
-        expect(screen.getByRole("link", { name: "My homework" })).toHaveAttribute("aria-current", "page");
+        expect(screen.getByText("Пока нет активных заданий")).toBeTruthy();
+        expect(screen.getByRole("link", { name: "Мои ДЗ" })).toHaveAttribute("aria-current", "page");
         expect(assignments.organization).not.toHaveBeenCalled();
     });
     it.each(["TenancyAdmin", "TenancySuperAdmin"] as const)("shows issued work and management actions for %s", role => {
@@ -87,8 +87,8 @@ describe("Team workspace", () => {
         ] });
         render(<TeamPage />);
         expect(screen.getByText("25%")).toBeTruthy();
-        expect(screen.getByRole("link", { name: "Results by sales stage" })).toHaveAttribute("href", "/team/manage");
-        expect(screen.getByRole("link", { name: "Assign work" }).getAttribute("href")).toBe("/team/manage/assignments/new");
+        expect(screen.getByRole("link", { name: "Результаты по этапам продаж" })).toHaveAttribute("href", "/team/manage");
+        expect(screen.getByRole("link", { name: "Выдать задание" }).getAttribute("href")).toBe("/team/manage/assignments/new");
         expect(assignments.personal).not.toHaveBeenCalled();
     });
 });

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useDialogBundles, useDialogModes } from "@/features/dialog/hooks/use-dialog";
-import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 import { Icon } from "@/shared/components/icon";
 import { Skeleton } from "@/shared/components";
 import { trackEvent } from "@/shared/analytics/track";
@@ -42,7 +41,7 @@ function initials(title: string): string {
 
 export default function BundleModesPage() {
     const params = useParams();
-    const english = usePracticeLanguage() === "en";
+
     const bundleId = params.bundleId as string;
 
     const { data: bundles } = useDialogBundles();
@@ -84,7 +83,7 @@ export default function BundleModesPage() {
                     <div className="ic" style={{ background: "var(--heart-soft)", color: "var(--heart)" }}>
                         <Icon name="close" size="lg" />
                     </div>
-                    <h1 className="h3" style={{ marginBottom: 8 }}>{english ? "Could not load practices" : "Не удалось загрузить практики"}</h1>
+                    <h1 className="h3" style={{ marginBottom: 8 }}>Не удалось загрузить практики</h1>
                     <p className="small">{error.message}</p>
                 </div>
             </div>
@@ -99,10 +98,10 @@ export default function BundleModesPage() {
                 <Link
                     href="/dialog"
                     className="back-link"
-                    aria-label={english ? "Back to practice" : "Назад к практике"}
+                    aria-label="Назад к практике"
                 >
                     <Icon name="chevron-left" size={18} />
-                    {english ? "Back" : "Назад"}
+                    Назад
                 </Link>
 
                 {/* ── Bundle header ── */}
@@ -118,7 +117,7 @@ export default function BundleModesPage() {
                     </div>
                     <div>
                         <h1 className="mode-select-title">
-                            {currentBundle?.title ?? (english ? "Practice scenarios" : "Практики")}
+                            {currentBundle?.title ?? ("Практики")}
                         </h1>
                         {currentBundle?.description && (
                             <p className="mode-select-desc">{currentBundle.description}</p>
@@ -132,8 +131,8 @@ export default function BundleModesPage() {
                         <div className="ic">
                             <Icon name="message" size="lg" />
                         </div>
-                        <p className="h4" style={{ marginBottom: 4 }}>{english ? "No practices yet" : "Практик пока нет"}</p>
-                        <p className="small">{english ? "The administrator has not added any scenarios yet." : "Администратор ещё не добавил сценарии."}</p>
+                        <p className="h4" style={{ marginBottom: 4 }}>Практик пока нет</p>
+                        <p className="small">Администратор ещё не добавил сценарии.</p>
                     </div>
                 ) : (
                     <div className="mode-grid" role="list">
@@ -147,20 +146,20 @@ export default function BundleModesPage() {
                                         href={`/dialog/${bundleId}/${mode.id}`}
                                         className="bundle-btn-chat"
                                         onClick={() => trackEvent("start_dialog", "dialog")}
-                                        aria-label={`${english ? "Chat" : "Чат"} — ${mode.title}`}
+                                        aria-label={`${"Чат"} — ${mode.title}`}
                                     >
                                         <Icon name="message" size={15} />
-                                        {english ? "Chat" : "Чат"}
+                                        Чат
                                     </Link>
                                     {mode.voiceEnabled && (
                                         <Link
                                             href={`/dialog/${bundleId}/${mode.id}/voice`}
                                             className="bundle-btn-call"
                                             onClick={() => trackEvent("start_dialog", "dialog")}
-                                            aria-label={`${english ? "Call" : "Звонок"} — ${mode.title}`}
+                                            aria-label={`${"Звонок"} — ${mode.title}`}
                                         >
                                             <Icon name="phone" size={15} />
-                                            {english ? "Call" : "Звонок"}
+                                            Звонок
                                         </Link>
                                     )}
                                 </div>

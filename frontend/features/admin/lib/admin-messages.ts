@@ -1,5 +1,6 @@
 /** English source messages and their Russian translations. Numbered placeholders carry runtime values verbatim. */
 export const ADMIN_MESSAGES_RU = {
+    "adminEmail is not a valid address": "Введите действительный адрес электронной почты администратора.",
     "% of the limit. Content generation, batch rewrite and AI review.": "% лимита. Ограничение касается генерации контента, пакетной переработки и проверки с помощью ИИ.",
     "(no before)": "(нет текста до пропуска)",
     "(no category)": "(без категории)",

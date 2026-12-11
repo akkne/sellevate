@@ -1,18 +1,12 @@
 "use client";
 
+import { PERSONA_LABELS } from "@/features/profile/constants/persona-labels";
 import { useFriendCopy } from "../hooks/use-friend-copy";
 import Link from "next/link";
 import { Icon } from "@/shared/components/icon";
 import { GeoAvatar } from "@/shared/components/geo-avatar";
 import type { Friend } from "@/features/friends/hooks/use-friends";
 
-const PERSONA_LABELS: Record<string, string> = {
-    sdr: "SDR",
-    account_executive: "Account Executive",
-    account_manager: "Account Manager",
-    founder: "Основатель",
-    other: "Другое",
-};
 
 interface FriendCardProps {
     friend: Friend;

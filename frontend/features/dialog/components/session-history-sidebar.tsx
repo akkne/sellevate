@@ -30,7 +30,7 @@ function formatSessionDate(dateString: string): string {
     if (diffDays === 1) return "Вчера";
     if (diffDays < 7) return `${diffDays} дн назад`;
 
-    return sessionDate.toLocaleDateString("en-GB", {
+    return sessionDate.toLocaleDateString("ru-RU", {
         day: "numeric",
         month: "short",
     });

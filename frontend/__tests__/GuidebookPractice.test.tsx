@@ -51,7 +51,7 @@ afterEach(() => {
 });
 
 describe("practice from a guidebook article", () => {
-    it.each([["ru", "Отработать технику"], ["en", "Practice this technique"]])("uses the source lesson in %s", (locale, label) => {
+    it.each([["ru", "Отработать технику"], ["en", "Отработать технику"]])("uses the source lesson in %s", (locale, label) => {
         vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
         render(<QueryClientProvider client={clientFor()}><PracticeButton text={body} /></QueryClientProvider>);
         expect(screen.getByRole("link", { name: new RegExp(label) })).toHaveAttribute("href", `/session/${lessonId}?technique=${slug}`);
@@ -80,7 +80,7 @@ describe("practice from a guidebook article", () => {
 
     it.each([
         ["ru", "Вы точно хотите вернуться на главную?", "При следующем открытии урок начнётся сначала.", "Остаться в уроке", "На главную"],
-        ["en", "Are you sure you want to go home?", "The next time you open this lesson, you’ll start from the beginning.", "Stay in lesson", "Go home"],
+        ["en", "Вы точно хотите вернуться на главную?", "При следующем открытии урок начнётся сначала.", "Остаться в уроке", "На главную"],
     ])("keeps the active answer until going home is confirmed in %s", async (locale, title, warning, stay, leave) => {
         vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
         const submit = vi.spyOn(apiClient, "post").mockResolvedValue({});
@@ -126,7 +126,7 @@ describe("practice from a guidebook article", () => {
             render(<QueryClientProvider client={client}><Suspense><SessionPage params={Promise.resolve({ lessonId })} /></Suspense></QueryClientProvider>);
         });
         fireEvent.click(await screen.findByRole("button", { name: /Пропустить/ }));
-        fireEvent.click(await screen.findByRole("button", { name: "Back to my homework" }));
+        fireEvent.click(await screen.findByRole("button", { name: "Вернуться к моим ДЗ" }));
         expect(navigation.replace).toHaveBeenCalledWith("/team/homework");
         expect(client.getQueryData(["assignments", "active"])).toBeUndefined();
         expect(client.getQueryData(["skills", "progress-summary"])).toBeUndefined();
@@ -148,15 +148,15 @@ describe("practice from a guidebook article", () => {
             render(<QueryClientProvider client={client}><Suspense><SessionPage params={Promise.resolve({ lessonId })} /></Suspense></QueryClientProvider>);
         });
         expect(await screen.findByText(question.content.situation)).toBeVisible();
-        const back = screen.getByRole("button", { name: "Back to technique" });
+        const back = screen.getByRole("button", { name: "Вернуться к технике" });
         fireEvent.click(back);
         expect(navigation.push).toHaveBeenCalledWith(`/guidebook?technique=${slug}`);
         expect(submit).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: /Пропустить/ }));
-        expect(await screen.findByRole("heading", { name: "Practice complete" })).toBeVisible();
+        expect(await screen.findByRole("heading", { name: "Практика завершена" })).toBeVisible();
         expect(submit).toHaveBeenCalledExactlyOnceWith("/exercises/question/submit", { answer: {}, skipped: true });
         expect(client.getQueryData(["exercises", lessonId])).toEqual([reading, question]);
-        fireEvent.click(screen.getByRole("button", { name: "Back to technique" }));
+        fireEvent.click(screen.getByRole("button", { name: "Вернуться к технике" }));
         expect(navigation.push).toHaveBeenCalledTimes(2);
     });
 });
