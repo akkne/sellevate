@@ -5,13 +5,7 @@ import type {
 
 export type CompletionRuleDraftKind = "none" | "dialog_score" | "exercise_accuracy";
 
-/**
- * What the threshold editor holds while it is being filled in.
- *
- * `none` is a real state and the initial one: 40.22 refuses an assignment without a threshold, and
- * a form that pre-selected a rule would hand the РОП a bar they never chose (§O3 — «Без порога
- * задание засчитывалось бы за клик»).
- */
+/** Values preserved when the author switches between completion metrics. */
 export interface CompletionRuleDraft {
     kind: CompletionRuleDraftKind;
     minimumScore: number;
@@ -142,23 +136,13 @@ export function toCompletionRuleDraft(
     return EMPTY_COMPLETION_RULE_DRAFT;
 }
 
-/**
- * The warning `docs/roadmap.md` asks for: an assignment holding both exercises and a
- * conversation is measured on exactly one of the two, and a РОП who is not told this believes the
- * threshold requires both.
- */
-export function describeHalfMeasuredContentWarning(
-    contentKinds: AssignmentContentKind[],
-    ruleKind: CompletionRuleDraftKind
-): string | null {
-    const hasBothHalves =
-        contentKinds.includes("lesson_version") && contentKinds.includes("dialog_scenario");
-    if (!hasBothHalves || ruleKind === "none") return null;
-
-    const measuredHalf = ruleKind === "dialog_score" ? "разговоры" : "упражнения";
-    const unmeasuredHalf = ruleKind === "dialog_score" ? "Упражнения" : "Разговор";
-
-    return `В задании есть и упражнения, и разговор, но порог измеряет только ${measuredHalf}. ${unmeasuredHalf} останется полезной практикой и на выполнение не повлияет.`;
+/** Keep a chosen metric while its material remains in the assignment. */
+export function selectCompatibleRule(content: AssignmentContentKind[], current: CompletionRuleDraftKind): CompletionRuleDraftKind {
+    const required = requiredContentKindForRule(current);
+    if (required && content.includes(required)) return current;
+    if (content.includes("lesson_version")) return "exercise_accuracy";
+    if (content.includes("dialog_scenario")) return "dialog_score";
+    return "none";
 }
 
 /** «лучшая 61» for a dialog score, «точность 61%» for exercise accuracy — the two are not one label. */

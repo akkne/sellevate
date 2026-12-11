@@ -206,30 +206,21 @@ describe("RemindDialog", () => {
 });
 
 describe("CompletionRuleEditor", () => {
-    it("cannot select a rule the assignment has no content for", () => {
-        render(
-            <CompletionRuleEditor
-                draft={EMPTY_COMPLETION_RULE_DRAFT}
-                contentKinds={["dialog_scenario"]}
-                onChange={() => {}}
-            />
-        );
-
-        const radios = screen.getAllByRole("radio");
-        expect(radios[0]).toBeEnabled();
-        expect(radios[1]).toBeDisabled();
-        expect(radios[0]).not.toBeChecked();
+    it("shows only the applicable threshold for a conversation assignment", () => {
+        render(<CompletionRuleEditor
+            draft={{ ...EMPTY_COMPLETION_RULE_DRAFT, kind: "dialog_score" }}
+            contentKinds={["dialog_scenario"]} onChange={() => {}} />);
+        expect(screen.getByRole("spinbutton", { name: "Количество разговоров" })).toHaveValue(3);
+        expect(screen.queryByRole("radio")).toBeNull();
     });
 
-    it("warns about the unmeasured half when the assignment carries both", () => {
-        render(
-            <CompletionRuleEditor
-                draft={{ ...EMPTY_COMPLETION_RULE_DRAFT, kind: "dialog_score" }}
-                contentKinds={["dialog_scenario", "lesson_version"]}
-                onChange={() => {}}
-            />
-        );
-
-        expect(screen.getByText(/порог измеряет только разговоры/)).toBeInTheDocument();
+    it("lets the author switch which part of mixed practice counts", async () => {
+        const onChange = vi.fn();
+        render(<CompletionRuleEditor
+            draft={{ ...EMPTY_COMPLETION_RULE_DRAFT, kind: "dialog_score" }}
+            contentKinds={["dialog_scenario", "lesson_version"]} onChange={onChange} />);
+        expect(screen.getByRole("radio", { name: "По разговорам" })).toBeChecked();
+        await userEvent.click(screen.getByRole("radio", { name: "По упражнениям" }));
+        expect(onChange).toHaveBeenCalledWith({ ...EMPTY_COMPLETION_RULE_DRAFT, kind: "exercise_accuracy" });
     });
 });

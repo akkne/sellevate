@@ -1,12 +1,7 @@
 "use client";
 
 import type { AssignmentContentKind } from "@/features/assignments/utils/completion-rule";
-import {
-    COMPLETION_RULE_LIMITS,
-    describeHalfMeasuredContentWarning,
-    type CompletionRuleDraft,
-    type CompletionRuleDraftKind,
-} from "@/features/org-assignments/utils/completion-rule-draft";
+import { COMPLETION_RULE_LIMITS, type CompletionRuleDraft } from "../utils/completion-rule-draft";
 
 interface CompletionRuleEditorProps {
     draft: CompletionRuleDraft;
@@ -16,122 +11,43 @@ interface CompletionRuleEditorProps {
     error?: string | null;
 }
 
-/**
- * The threshold, which is the whole point of an assignment (docs/product/team.md §1.1):
- * completion is a quality bar, not attendance.
- *
- * Neither option is selected to begin with, and a rule whose content the assignment does not carry
- * cannot be selected at all — `activate` answers 409 for exactly that, and this is the last moment
- * the two can still be reconciled by the person who can fix them.
- */
-export function CompletionRuleEditor({
-    draft,
-    contentKinds,
-    onChange,
-    disabled = false,
-    error = null,
-}: CompletionRuleEditorProps) {
-    const hasDialogContent = contentKinds.includes("dialog_scenario");
-    const hasLessonContent = contentKinds.includes("lesson_version");
-    const warning = describeHalfMeasuredContentWarning(contentKinds, draft.kind);
+export function CompletionRuleEditor({ draft, contentKinds, onChange, disabled, error }: CompletionRuleEditorProps) {
+    if (draft.kind === "none") {
+        return <p className="text-sm text-ink-2">Добавьте урок или разговор в шаге 2, чтобы задать условие выполнения.</p>;
+    }
 
-    const selectKind = (kind: CompletionRuleDraftKind) => onChange({ ...draft, kind });
-
-    return (
-        <div className="flex flex-col gap-3">
-            <label
-                className={`flex flex-wrap items-center gap-2 text-sm ${hasDialogContent ? "text-ink-2" : "text-ink-4"}`}
-            >
-                <input
-                    type="radio"
-                    name="completion-rule-kind"
-                    checked={draft.kind === "dialog_score"}
-                    disabled={disabled || !hasDialogContent}
-                    onChange={() => selectKind("dialog_score")}
-                />
-                <span className="font-medium">Разговоры</span>
-                <input
-                    type="number"
-                    className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink"
-                    aria-label="Сколько разговоров"
-                    min={COMPLETION_RULE_LIMITS.requiredCount.minimum}
-                    max={COMPLETION_RULE_LIMITS.requiredCount.maximum}
-                    value={draft.requiredCount}
-                    disabled={disabled || draft.kind !== "dialog_score"}
-                    onChange={(changeEvent) =>
-                        onChange({ ...draft, requiredCount: Number(changeEvent.target.value) })
-                    }
-                />
-                <span>разговора с оценкой не ниже</span>
-                <input
-                    type="number"
-                    className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink"
-                    aria-label="Минимальная оценка разговора"
-                    min={COMPLETION_RULE_LIMITS.minimumScore.minimum}
-                    max={COMPLETION_RULE_LIMITS.minimumScore.maximum}
-                    value={draft.minimumScore}
-                    disabled={disabled || draft.kind !== "dialog_score"}
-                    onChange={(changeEvent) =>
-                        onChange({ ...draft, minimumScore: Number(changeEvent.target.value) })
-                    }
-                />
+    const mixed = contentKinds.includes("dialog_scenario") && contentKinds.includes("lesson_version");
+    return <div className="flex flex-col items-start gap-3">
+        {mixed && <fieldset disabled={disabled}>
+            <legend className="mb-2 text-sm text-ink-2">По чему засчитать задание?</legend>
+            <div className="flex flex-wrap gap-2">
+                {(["dialog_score", "exercise_accuracy"] as const).map(kind =>
+                    <label className="assignment-option" key={kind}>
+                        <input type="radio" name="completion-rule-kind" checked={draft.kind === kind}
+                            onChange={() => onChange({ ...draft, kind })} />
+                        {kind === "dialog_score" ? "По разговорам" : "По упражнениям"}
+                    </label>)}
+            </div>
+        </fieldset>}
+        {draft.kind === "dialog_score" ? <div className="flex flex-wrap gap-4">
+            <label className="grid gap-1.5 text-sm text-ink-2">Количество разговоров
+                <input type="number" className="w-24 rounded-lg bg-surface px-3 py-2 text-ink" disabled={disabled}
+                    min={COMPLETION_RULE_LIMITS.requiredCount.minimum} max={COMPLETION_RULE_LIMITS.requiredCount.maximum}
+                    value={draft.requiredCount || ""} onChange={event => onChange({ ...draft, requiredCount: Number(event.target.value) })} />
             </label>
-            {!hasDialogContent && (
-                <p className="pl-6 text-xs text-ink-4">
-                    Добавьте разговор в шаге «Что делать», чтобы измерять выполнение по нему.
-                </p>
-            )}
-
-            <label
-                className={`flex flex-wrap items-center gap-2 text-sm ${hasLessonContent ? "text-ink-2" : "text-ink-4"}`}
-            >
-                <input
-                    type="radio"
-                    name="completion-rule-kind"
-                    checked={draft.kind === "exercise_accuracy"}
-                    disabled={disabled || !hasLessonContent}
-                    onChange={() => selectKind("exercise_accuracy")}
-                />
-                <span className="font-medium">Упражнения</span>
-                <span>точность по набору не ниже</span>
-                <input
-                    type="number"
-                    className="w-16 rounded-lg border border-line bg-surface px-2 py-1 text-sm text-ink"
-                    aria-label="Минимальная точность в процентах"
-                    min={COMPLETION_RULE_LIMITS.minimumAccuracyPercent.minimum}
-                    max={COMPLETION_RULE_LIMITS.minimumAccuracyPercent.maximum}
-                    value={draft.minimumAccuracyPercent}
-                    disabled={disabled || draft.kind !== "exercise_accuracy"}
-                    onChange={(changeEvent) =>
-                        onChange({
-                            ...draft,
-                            minimumAccuracyPercent: Number(changeEvent.target.value),
-                        })
-                    }
-                />
-                <span>%</span>
+            <label className="grid gap-1.5 text-sm text-ink-2">Минимальная оценка из 100
+                <input type="number" className="w-24 rounded-lg bg-surface px-3 py-2 text-ink" disabled={disabled}
+                    min={COMPLETION_RULE_LIMITS.minimumScore.minimum} max={COMPLETION_RULE_LIMITS.minimumScore.maximum}
+                    value={draft.minimumScore || ""} onChange={event => onChange({ ...draft, minimumScore: Number(event.target.value) })} />
             </label>
-            {!hasLessonContent && (
-                <p className="pl-6 text-xs text-ink-4">
-                    Добавьте упражнения из урока в шаге «Что делать», чтобы измерять выполнение по
-                    ним.
-                </p>
-            )}
-
-            {warning && (
-                <p
-                    className="rounded-lg px-3 py-2 text-xs"
-                    style={{ background: "var(--amber-soft)", color: "var(--amber)" }}
-                >
-                    ⚠ {warning}
-                </p>
-            )}
-
-            {error && (
-                <p className="text-xs" style={{ color: "var(--heart)" }} role="alert">
-                    {error}
-                </p>
-            )}
-        </div>
-    );
+        </div> : <label className="grid gap-1.5 text-sm text-ink-2">Минимальная точность упражнений, %
+            <input type="number" className="w-24 rounded-lg bg-surface px-3 py-2 text-ink" disabled={disabled}
+                min={COMPLETION_RULE_LIMITS.minimumAccuracyPercent.minimum} max={COMPLETION_RULE_LIMITS.minimumAccuracyPercent.maximum}
+                value={draft.minimumAccuracyPercent || ""} onChange={event => onChange({ ...draft, minimumAccuracyPercent: Number(event.target.value) })} />
+        </label>}
+        {mixed && <p className="text-xs text-ink-3">{draft.kind === "dialog_score"
+            ? "Упражнения останутся для дополнительной практики."
+            : "Разговоры останутся для дополнительной практики."}</p>}
+        {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+    </div>;
 }

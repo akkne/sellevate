@@ -4296,3 +4296,22 @@ html[data-theme="dark"] .stg-logout:hover { background: rgba(217,80,62,.26); }
   .demo-form-card { padding: 24px 20px; }
   .demo-lead { max-width: 100%; }
 }
+
+/* Assignment creation */
+.assignment-form :is(input:not([type=radio]):not([type=checkbox]), textarea, select, .assignment-date-trigger) {
+  @apply border border-ink-4/65 bg-surface text-ink;
+}
+.assignment-form :is(input:not([type=radio]):not([type=checkbox]), textarea, select, .assignment-date-trigger):focus {
+  @apply border-info outline-none ring-2 ring-info/20;
+}
+.assignment-form :is(input, button, select, textarea) { @apply accent-info; }
+.assignment-form :is(button, input[type=radio], input[type=checkbox]):focus-visible {
+  @apply outline-2 outline-offset-2 outline-info;
+}
+.assignment-form .assignment-option {
+  @apply inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-ink-4/65 bg-surface px-3 py-2 text-sm font-medium text-ink-2;
+  @apply has-checked:border-info has-checked:bg-info/10 has-checked:text-ink;
+}
+.assignment-confirm {
+  @apply min-h-10 rounded-lg bg-info px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50;
+}

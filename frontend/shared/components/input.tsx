@@ -1,12 +1,13 @@
 "use client";
 
-import { forwardRef, InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes, ReactNode } from "react";
+import { forwardRef, useId, InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes, ReactNode } from "react";
 import { Icon, IconName } from "./icon";
 
 /**
  * Base input wrapper with label and error support
  */
 interface InputWrapperProps {
+    inputId?: string;
     label?: string;
     error?: string;
     hint?: string;
@@ -16,6 +17,7 @@ interface InputWrapperProps {
 }
 
 export function InputWrapper({
+    inputId,
     label,
     error,
     hint,
@@ -26,7 +28,7 @@ export function InputWrapper({
     return (
         <div className={`flex flex-col gap-1.5 ${className}`}>
             {label && (
-                <label className="text-sm font-medium text-ink">
+                <label htmlFor={inputId} className="text-sm font-medium text-ink">
                     {label}
                     {required && <span className="text-bad ml-0.5">*</span>}
                 </label>
@@ -84,6 +86,8 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
         },
         ref
     ) => {
+        const generatedId = useId();
+        const inputId = props.id ?? generatedId;
         const hasError = !!error;
         const paddingLeft = iconLeft ? "pl-11" : "";
         const paddingRight = iconRight ? "pr-11" : "";
@@ -97,6 +101,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
                 )}
                 <input
                     ref={ref}
+                    id={inputId}
                     required={required}
                     className={`
                         w-full rounded-xl bg-surface text-ink
@@ -123,7 +128,7 @@ export const TextInput = forwardRef<HTMLInputElement, TextInputProps>(
 
         if (label || error || hint) {
             return (
-                <InputWrapper label={label} error={error} hint={hint} required={required}>
+                <InputWrapper inputId={inputId} label={label} error={error} hint={hint} required={required}>
                     {input}
                 </InputWrapper>
             );
@@ -198,11 +203,14 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
         },
         ref
     ) => {
+        const generatedId = useId();
+        const inputId = props.id ?? generatedId;
         const hasError = !!error;
 
         const textarea = (
             <textarea
                 ref={ref}
+                id={inputId}
                 required={required}
                 className={`
                     w-full rounded-xl bg-surface text-ink
@@ -221,7 +229,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
 
         if (label || error || hint) {
             return (
-                <InputWrapper label={label} error={error} hint={hint} required={required}>
+                <InputWrapper inputId={inputId} label={label} error={error} hint={hint} required={required}>
                     {textarea}
                 </InputWrapper>
             );
@@ -263,12 +271,15 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
         },
         ref
     ) => {
+        const generatedId = useId();
+        const inputId = props.id ?? generatedId;
         const hasError = !!error;
 
         const select = (
             <div className="relative">
                 <select
                     ref={ref}
+                    id={inputId}
                     required={required}
                     className={`
                         w-full rounded-xl bg-surface text-ink
@@ -292,7 +303,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
 
         if (label || error || hint) {
             return (
-                <InputWrapper label={label} error={error} hint={hint} required={required}>
+                <InputWrapper inputId={inputId} label={label} error={error} hint={hint} required={required}>
                     {select}
                 </InputWrapper>
             );

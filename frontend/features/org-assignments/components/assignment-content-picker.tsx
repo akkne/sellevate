@@ -58,11 +58,23 @@ export function AssignmentContentPicker({
     const [openPickerKind, setOpenPickerKind] = useState<PickerKind>(null);
     const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
 
-    const addItem = (item: AssignmentContentDraftItem) => {
-        if (containsContentItem(items, item.kind, item.reference)) return;
-        onChange([...items, item]);
+    const [pending, setPending] = useState<AssignmentContentDraftItem[]>([]);
+
+    function openPicker(kind: AssignmentContentKind) {
+        setPending([]);
+        setOpenPickerKind(kind);
+    }
+
+    function toggleItem(item: AssignmentContentDraftItem) {
+        setPending(current => containsContentItem(current, item.kind, item.reference)
+            ? current.filter(other => other.kind !== item.kind || other.reference !== item.reference)
+            : [...current, item]);
+    }
+
+    function addSelection() {
+        onChange([...items, ...pending.filter(item => !containsContentItem(items, item.kind, item.reference))]);
         setOpenPickerKind(null);
-    };
+    }
 
     const removeItem = (index: number) => onChange(items.filter((_, position) => position !== index));
 
@@ -80,26 +92,26 @@ export function AssignmentContentPicker({
         <div className="flex flex-col gap-3">
             <div className="flex flex-wrap gap-2">
                 <Button
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
                     disabled={disabled}
-                    onClick={() => setOpenPickerKind("lesson_version")}
+                    onClick={() => openPicker("lesson_version")}
                 >
                     + Упражнения из урока
                 </Button>
                 <Button
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
                     disabled={disabled}
-                    onClick={() => setOpenPickerKind("dialog_scenario")}
+                    onClick={() => openPicker("dialog_scenario")}
                 >
                     + Разговор
                 </Button>
                 <Button
-                    variant="secondary"
+                    variant="outline"
                     size="sm"
                     disabled={disabled}
-                    onClick={() => setOpenPickerKind("reference_material")}
+                    onClick={() => openPicker("reference_material")}
                 >
                     + Теория
                 </Button>
@@ -107,8 +119,7 @@ export function AssignmentContentPicker({
 
             {items.length === 0 && (
                 <p className="text-sm text-ink-3">
-                    Пока пусто. Задание без содержания просит людей ничего не делать — добавьте
-                    упражнения, разговор или теорию.
+                    Выберите уроки, разговоры или теорию. Можно добавить несколько материалов за раз.
                 </p>
             )}
 
@@ -230,15 +241,21 @@ export function AssignmentContentPicker({
                 onClose={() => setOpenPickerKind(null)}
                 title={openPickerKind ? PICKER_TITLES[openPickerKind] : ""}
                 size="lg"
+                footer={<>
+                    <button type="button" onClick={() => setOpenPickerKind(null)} className="px-3 py-2 text-sm text-ink-2">Отмена</button>
+                    <button type="button" disabled={!pending.length} onClick={addSelection} className="assignment-confirm">
+                        {pending.length ? `Добавить (${pending.length})` : "Добавить"}
+                    </button>
+                </>}
             >
                 {openPickerKind === "lesson_version" && (
-                    <LessonVersionPicker items={items} onPick={addItem} />
+                    <LessonVersionPicker items={items} pending={pending} onPick={toggleItem} />
                 )}
                 {openPickerKind === "dialog_scenario" && (
-                    <DialogScenarioPicker items={items} onPick={addItem} />
+                    <DialogScenarioPicker items={items} pending={pending} onPick={toggleItem} />
                 )}
                 {openPickerKind === "reference_material" && (
-                    <ReferenceMaterialPicker items={items} onPick={addItem} />
+                    <ReferenceMaterialPicker items={items} pending={pending} onPick={toggleItem} />
                 )}
             </Modal>
         </div>
@@ -246,11 +263,12 @@ export function AssignmentContentPicker({
 }
 
 interface PickerProps {
+    pending: AssignmentContentDraftItem[];
     items: AssignmentContentDraftItem[];
     onPick: (item: AssignmentContentDraftItem) => void;
 }
 
-function LessonVersionPicker({ items, onPick }: PickerProps) {
+function LessonVersionPicker({ items, pending, onPick }: PickerProps) {
     const workspace = useOrganizationWorkspace();
     const lessonsQuery = useAssignableLessons();
     const [expandedLesson, setExpandedLesson] = useState<LessonChoice | null>(null);
@@ -307,12 +325,13 @@ function LessonVersionPicker({ items, onPick }: PickerProps) {
                                 {latestPublishedVersion !== null && (
                                     <Button
                                         size="sm"
-                                        variant="secondary"
+                                        variant="outline"
                                         disabled={containsContentItem(
                                             items,
                                             "lesson_version",
                                             latestPublishedVersion.id
                                         )}
+                                        aria-pressed={containsContentItem(pending, "lesson_version", latestPublishedVersion.id)}
                                         onClick={() =>
                                             onPick({
                                                 kind: "lesson_version",
@@ -328,7 +347,9 @@ function LessonVersionPicker({ items, onPick }: PickerProps) {
                                             latestPublishedVersion.id
                                         )
                                             ? "✓ уже добавлено"
-                                            : `Выбрать версию ${latestPublishedVersion.versionNumber}`}
+                                            : containsContentItem(pending, "lesson_version", latestPublishedVersion.id)
+                                              ? "✓ Выбрано"
+                                              : `Выбрать версию ${latestPublishedVersion.versionNumber}`}
                                     </Button>
                                 )}
                             </div>
@@ -340,7 +361,7 @@ function LessonVersionPicker({ items, onPick }: PickerProps) {
     );
 }
 
-function DialogScenarioPicker({ items, onPick }: PickerProps) {
+function DialogScenarioPicker({ items, pending, onPick }: PickerProps) {
     const bundlesQuery = useDialogBundles();
     const [selectedBundleId, setSelectedBundleId] = useState<string | null>(null);
     const modesQuery = useDialogModes(selectedBundleId);
@@ -380,6 +401,7 @@ function DialogScenarioPicker({ items, onPick }: PickerProps) {
                     return (
                         <button
                             key={mode.id}
+                            aria-pressed={containsContentItem(pending, "dialog_scenario", mode.key)}
                             type="button"
                             disabled={isAlreadyAdded}
                             onClick={() =>
@@ -390,9 +412,9 @@ function DialogScenarioPicker({ items, onPick }: PickerProps) {
                                     persona: EMPTY_PERSONA,
                                 })
                             }
-                            className="rounded-lg border border-line p-2 text-left text-sm text-ink disabled:opacity-50"
+                            className="rounded-lg border border-line p-2 text-left text-sm text-ink aria-pressed:border-info aria-pressed:bg-info/10 disabled:opacity-50"
                         >
-                            {isAlreadyAdded ? "✓ " : ""}
+                            {isAlreadyAdded || containsContentItem(pending, "dialog_scenario", mode.key) ? "✓ " : ""}
                             {mode.title}
                             <span className="ml-2 text-xs text-ink-3">{mode.key}</span>
                         </button>
@@ -403,7 +425,7 @@ function DialogScenarioPicker({ items, onPick }: PickerProps) {
     );
 }
 
-function ReferenceMaterialPicker({ items, onPick }: PickerProps) {
+function ReferenceMaterialPicker({ items, pending, onPick }: PickerProps) {
     const [searchTerm, setSearchTerm] = useState("");
     const referenceQuery = useReferenceMaterialSearch(searchTerm);
 
@@ -437,6 +459,7 @@ function ReferenceMaterialPicker({ items, onPick }: PickerProps) {
                     return (
                         <button
                             key={material.materialId}
+                            aria-pressed={containsContentItem(pending, "reference_material", material.materialId)}
                             type="button"
                             disabled={isAlreadyAdded}
                             onClick={() =>
@@ -447,9 +470,9 @@ function ReferenceMaterialPicker({ items, onPick }: PickerProps) {
                                     persona: null,
                                 })
                             }
-                            className="rounded-lg border border-line p-2 text-left text-sm text-ink disabled:opacity-50"
+                            className="rounded-lg border border-line p-2 text-left text-sm text-ink aria-pressed:border-info aria-pressed:bg-info/10 disabled:opacity-50"
                         >
-                            {isAlreadyAdded ? "✓ " : ""}
+                            {isAlreadyAdded || containsContentItem(pending, "reference_material", material.materialId) ? "✓ " : ""}
                             {material.title}
                         </button>
                     );
