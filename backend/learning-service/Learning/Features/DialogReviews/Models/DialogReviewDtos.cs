@@ -25,6 +25,7 @@ public sealed record DialogReviewNoteDto(
     int? QuotedToMessageIndex,
     string? QuotedText,
     string Comment,
+    IReadOnlyList<DialogMessageComment> MessageComments,
     int? DisputedScore,
     string? Resolution,
     int? AdjustedScore,
@@ -56,8 +57,10 @@ public sealed class CreateCoachingNoteRequestDto
     [MaxLength(8000)]
     public string? QuotedText { get; init; }
 
-    [Required, MaxLength(4000)]
+    [MaxLength(4000)]
     public string? Comment { get; init; }
+
+    public List<DialogMessageComment> MessageComments { get; init; } = [];
 }
 
 /// <summary>

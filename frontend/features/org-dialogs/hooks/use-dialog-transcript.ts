@@ -33,6 +33,7 @@ export interface DialogTranscript {
     status: string;
     score: number | null;
     feedback: DialogTranscriptFeedback | null;
+    teamSummary: string | null;
     assignmentId: string | null;
     createdAt: string;
     completedAt: string | null;

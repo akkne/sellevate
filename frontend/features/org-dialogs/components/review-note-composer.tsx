@@ -4,115 +4,76 @@ import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Textarea } from "@/shared/components/input";
 import type { DialogTranscriptMessage } from "@/features/org-dialogs/hooks/use-dialog-transcript";
-import { useCreateCoachingNote } from "@/features/org-dialogs/hooks/use-dialog-review-notes";
-import {
-    buildQuotedText,
-    describeSelectedRange,
-    type TranscriptSelection,
-} from "@/features/org-dialogs/lib/transcript-selection";
+import type { useCreateCoachingNote } from "@/features/org-dialogs/hooks/use-dialog-review-notes";
 
 interface ReviewNoteComposerProps {
     sessionId: string;
-    messages: DialogTranscriptMessage[];
-    selection: TranscriptSelection | null;
-    onClearSelection: () => void;
+    selectedMessages: DialogTranscriptMessage[];
+    onRemove: (index: number) => void;
+    onSent: () => void;
+    createNote: ReturnType<typeof useCreateCoachingNote>;
 }
 
-const SEND_FAILURE_MESSAGE = "Не удалось отправить заметку. Попробуйте ещё раз.";
-
-export function ReviewNoteComposer({
-    sessionId,
-    messages,
-    selection,
-    onClearSelection,
-}: ReviewNoteComposerProps) {
-    const [comment, setComment] = useState("");
-    const createCoachingNote = useCreateCoachingNote();
-
-    const quotedText = buildQuotedText(messages, selection);
-    const selectedRangeLabel = quotedText ? describeSelectedRange(selection) : null;
-    const trimmedComment = comment.trim();
-    const quoteTooLong = quotedText.length > 8000;
-    const canSend = trimmedComment.length > 0 && !quoteTooLong;
+export function ReviewNoteComposer({ sessionId, selectedMessages, onRemove, onSent, createNote }: ReviewNoteComposerProps) {
+    const [general, setGeneral] = useState("");
+    const [drafts, setDrafts] = useState<Record<number, string>>({});
+    const messageComments = selectedMessages.map(({ index, content }) => ({
+        messageIndex: index,
+        quotedText: content.trim(),
+        comment: drafts[index]?.trim() ?? "",
+    }));
+    const oversizedQuote = messageComments.some(({ quotedText }) => quotedText.length > 8000);
+    const missingComment = messageComments.some(({ comment }) => !comment);
+    const canSend = (general.trim() || messageComments.length > 0) && !missingComment && !oversizedQuote;
 
     const send = () => {
-        if (!canSend || createCoachingNote.isPending) return;
-
-        createCoachingNote.mutate(
-            {
-                sessionId,
-                quotedFromMessageIndex: selection && quotedText ? selection.fromIndex : null,
-                quotedToMessageIndex: selection && quotedText ? selection.toIndex : null,
-                quotedText: quotedText || null,
-                comment: trimmedComment,
+        if (!canSend || createNote.isPending) return;
+        createNote.mutate({ sessionId, comment: general.trim(), messageComments }, {
+            onSuccess: () => {
+                setGeneral("");
+                setDrafts({});
+                onSent();
             },
-            {
-                onSuccess: () => {
-                    setComment("");
-                    onClearSelection();
-                },
-            }
-        );
+        });
     };
 
     return (
         <section aria-labelledby="review-heading">
-            <h2 id="review-heading" className="mb-2 text-lg font-bold text-ink">Разбор</h2>
-            <div aria-live="polite">
-                {selectedRangeLabel ? (
-                    <div className="mb-4 rounded-xl border-l-4 border-primary bg-primary-soft px-3 py-2.5">
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                            <span className="font-semibold text-primary-ink">В цитате: {selectedRangeLabel}</span>
-                            <button type="button" onClick={onClearSelection} className="rounded px-2 py-1 text-ink-2 underline underline-offset-2">
-                                Убрать цитату
-                            </button>
-                        </div>
-                        <blockquote className="mt-1 max-h-40 overflow-auto whitespace-pre-wrap break-words text-sm text-ink-2">
-                            {quotedText}
-                        </blockquote>
-                    </div>
-                ) : (
-                    <p className="mb-4 text-sm text-ink-3">
-                        Напишите комментарий ко всему разговору.{messages.length > 0 && " Чтобы приложить фрагмент, нажмите «Цитировать» у нужной реплики."}
-                    </p>
+            <h2 id="review-heading" className="mb-3 text-lg font-bold text-ink">Разбор</h2>
+            <fieldset disabled={createNote.isPending} className="space-y-4">
+                <Textarea id="review-comment" label="Общий комментарий" aria-label="Общий комментарий"
+                    value={general} rows={3} maxLength={4000} placeholder="Что получилось и над чем поработать?"
+                    onChange={(event) => { setGeneral(event.target.value); createNote.reset(); }} />
+                {selectedMessages.length === 0 && (
+                    <p className="text-sm text-ink-3">Чтобы прокомментировать конкретные слова, выберите реплику в разговоре.</p>
                 )}
-            </div>
-
-            <Textarea
-                label="Комментарий"
-                id="review-comment"
-                aria-label="Комментарий"
-                disabled={createCoachingNote.isPending}
-                maxLength={4000}
-                required
-                rows={4}
-                value={comment}
-                placeholder="Что получилось и что попробовать в следующий раз?"
-                onChange={(changeEvent) => {
-                    setComment(changeEvent.target.value);
-                    if (createCoachingNote.isSuccess || createCoachingNote.isError) createCoachingNote.reset();
-                }}
-            />
-
-            {(quoteTooLong || createCoachingNote.isError) && (
-                <p role="alert" className="mt-2 text-sm" style={{ color: "var(--bad)" }}>
-                    {quoteTooLong ? "Сократите цитату до 8000 символов или уберите её." : SEND_FAILURE_MESSAGE}
-                </p>
-            )}
-
-            {createCoachingNote.isSuccess && (
-                <p role="status" className="mt-2 text-sm text-good">Комментарий отправлен менеджеру.</p>
-            )}
-            <div className="mt-3">
-                <Button
-                    variant="primary"
-                    onClick={send}
-                    disabled={!canSend}
-                    loading={createCoachingNote.isPending}
-                >
-                    Отправить менеджеру
-                </Button>
-            </div>
+                {selectedMessages.map(({ index, content }) => {
+                    const label = `Комментарий к реплике № ${index}`;
+                    return (
+                        <div key={index} className="space-y-2 border-t border-line pt-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-xs font-semibold text-primary-ink">Реплика № {index}</span>
+                                <button type="button" className="rounded px-2 py-1 text-xs text-ink-3 underline"
+                                    aria-label={`Убрать реплику № ${index}`} onClick={() => onRemove(index)}>Убрать</button>
+                            </div>
+                            <blockquote className="max-h-32 overflow-auto whitespace-pre-wrap break-words border-l-2 border-primary pl-3 text-sm text-ink-2">{content}</blockquote>
+                            <Textarea label={label} aria-label={label} maxLength={4000} rows={2} value={drafts[index] ?? ""}
+                                onChange={(event) => {
+                                    const value = event.target.value;
+                                    setDrafts((previous) => ({ ...previous, [index]: value }));
+                                    createNote.reset();
+                                }} />
+                        </div>
+                    );
+                })}
+            </fieldset>
+            {missingComment && <p className="mt-2 text-sm text-ink-3">Добавьте комментарий к каждой выбранной реплике или уберите её из разбора.</p>}
+            {oversizedQuote && <p role="alert" className="mt-2 text-sm text-bad">В цитате может быть до 8000 символов. Уберите слишком длинную реплику.</p>}
+            {createNote.isError && <p role="alert" className="mt-2 text-sm text-bad">Не удалось отправить разбор. Попробуйте ещё раз.</p>}
+            {createNote.isSuccess && <p role="status" className="mt-2 text-sm text-good">Разбор отправлен менеджеру.</p>}
+            <Button className="mt-3" variant="primary" onClick={send} disabled={!canSend} loading={createNote.isPending}>
+                Отправить менеджеру
+            </Button>
         </section>
     );
 }

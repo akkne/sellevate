@@ -1,5 +1,6 @@
 "use client";
 
+import { DialogMessageComments } from "@/shared/components/dialog-message-comments";
 import { Chip } from "@/shared/components/chip";
 import type { DialogReviewNote } from "@/features/org-dialogs/hooks/use-dialog-review-notes";
 import { formatDialogMomentInFull } from "@/features/org-dialogs/lib/format-dialog-moment";
@@ -26,7 +27,7 @@ export function ReviewNoteThreadView({ note, context }: ReviewNoteThreadViewProp
 
     return (
         <ol className="flex flex-col gap-3">
-            {turns.map((turn) => {
+            {turns.map((turn, index) => {
                 const isOrganizationSide = turn.side === "organization";
                 return (
                     <li
@@ -57,6 +58,7 @@ export function ReviewNoteThreadView({ note, context }: ReviewNoteThreadViewProp
                         {turn.body && (
                             <p className="mt-1 text-sm text-ink-2 whitespace-pre-wrap">{turn.body}</p>
                         )}
+                        {index === 0 && <DialogMessageComments comments={note.messageComments} />}
                     </li>
                 );
             })}

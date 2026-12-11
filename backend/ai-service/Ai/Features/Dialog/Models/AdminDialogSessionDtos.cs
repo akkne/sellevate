@@ -49,6 +49,7 @@ public sealed record AdminDialogTranscriptDto(
     string Status,
     int? Score,
     DialogFeedbackDto? Feedback,
+    string? TeamSummary,
     Guid? AssignmentId,
     DateTime CreatedAt,
     DateTime? CompletedAt,

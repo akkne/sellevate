@@ -1,5 +1,7 @@
 "use client";
 
+import { DialogMessageComments } from "@/shared/components/dialog-message-comments";
+
 import { QueryLink } from "@/shared/components/query-link";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
@@ -146,6 +148,8 @@ function ReviewCard({ note }: { note: DialogReviewNote }) {
             )}
 
             <p style={{ fontSize: 14, margin: 0, whiteSpace: "pre-wrap" }}>{note.comment}</p>
+
+            <DialogMessageComments comments={note.messageComments} />
 
             {note.resolution && (
                 <p

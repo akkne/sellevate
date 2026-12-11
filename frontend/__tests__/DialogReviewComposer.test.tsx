@@ -3,34 +3,43 @@ import { describe, expect, it, vi } from "vitest";
 import { ReviewNoteComposer } from "@/features/org-dialogs/components/review-note-composer";
 import { FeedbackTextPreview } from "@/shared/components/feedback-html";
 
+import { useCreateCoachingNote } from "@/features/org-dialogs/hooks/use-dialog-review-notes";
+
 const mutate = vi.hoisted(() => vi.fn());
 vi.mock("@/features/org-dialogs/hooks/use-dialog-review-notes", () => ({
-    useCreateCoachingNote: () => ({ mutate }),
+    useCreateCoachingNote: () => ({ mutate, reset: vi.fn() }),
 }));
 
 describe("отправка разбора", () => {
-    it("сохраняет комментарий при смене цитаты и отправляет оба варианта", () => {
-        const props = {
-            sessionId: "session",
-            messages: [{ index: 4, role: "user", content: "Когда удобно?", timestamp: "" }],
-            onClearSelection: vi.fn(),
-        };
-        const { rerender } = render(<ReviewNoteComposer {...props} selection={null} />);
+    it("отправляет общий комментарий и независимые замечания одним запросом", () => {
+        const messages = [1, 4].map((index) => ({ index, role: "user", content: "Когда удобно?", timestamp: "" }));
+        const props = { sessionId: "session", onRemove: vi.fn(), onSent: vi.fn() };
+        function Composer({ selectedMessages }: { selectedMessages: typeof messages }) {
+            return <ReviewNoteComposer {...props} createNote={useCreateCoachingNote()} selectedMessages={selectedMessages} />;
+        }
+        const { rerender } = render(<Composer selectedMessages={[]} />);
         const button = screen.getByRole("button", { name: "Отправить менеджеру" });
         expect(button).toBeDisabled();
-        fireEvent.change(screen.getByRole("textbox", { name: "Комментарий" }), { target: { value: "Хороший вопрос" } });
-        rerender(<ReviewNoteComposer {...props} selection={{ fromIndex: 4, toIndex: 4 }} />);
+        const general = screen.getByRole("textbox", { name: "Общий комментарий" });
+        fireEvent.change(general, { target: { value: "Хороший разговор" } });
         fireEvent.click(button);
         expect(mutate).toHaveBeenLastCalledWith({
-            sessionId: "session", quotedText: "Когда удобно?", quotedFromMessageIndex: 4, quotedToMessageIndex: 4, comment: "Хороший вопрос",
+            sessionId: "session", messageComments: [], comment: "Хороший разговор",
         }, expect.anything());
-        fireEvent.click(screen.getByRole("button", { name: "Убрать цитату" }));
-        expect(props.onClearSelection).toHaveBeenCalledOnce();
-        rerender(<ReviewNoteComposer {...props} selection={null} />);
+        rerender(<Composer selectedMessages={messages} />);
+        expect(button).toBeDisabled();
+        for (const { index } of messages) {
+            fireEvent.change(screen.getByRole("textbox", { name: `Комментарий к реплике № ${index}` }),
+                { target: { value: `Замечание ${index}` } });
+        }
         fireEvent.click(button);
-        expect(mutate).toHaveBeenLastCalledWith({
-            sessionId: "session", quotedText: null, quotedFromMessageIndex: null, quotedToMessageIndex: null, comment: "Хороший вопрос",
-        }, expect.anything());
+        const messageComments = messages.map(({ index, content }) => ({
+            messageIndex: index, quotedText: content, comment: `Замечание ${index}`,
+        }));
+        expect(mutate).toHaveBeenLastCalledWith({ sessionId: "session", messageComments, comment: "Хороший разговор" }, expect.anything());
+        fireEvent.change(general, { target: { value: " " } });
+        fireEvent.click(button);
+        expect(mutate).toHaveBeenLastCalledWith({ sessionId: "session", messageComments, comment: "" }, expect.anything());
     });
 
     it("показывает текст старой практики без маркеров", () => {

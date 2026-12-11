@@ -8311,7 +8311,6 @@
       },
       "Sellevate.Learning.Features.DialogReviews.Models.CreateCoachingNoteRequestDto": {
         "required": [
-          "comment",
           "sessionId"
         ],
         "type": "object",
@@ -8337,8 +8336,15 @@
           },
           "comment": {
             "maxLength": 4000,
-            "minLength": 1,
-            "type": "string"
+            "type": "string",
+            "nullable": true
+          },
+          "messageComments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sellevate.Learning.Features.DialogReviews.Models.DialogMessageComment"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -8369,6 +8375,33 @@
             "nullable": true
           },
           "comment": {
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Learning.Features.DialogReviews.Models.DialogMessageComment": {
+        "required": [
+          "comment",
+          "messageIndex",
+          "quotedText"
+        ],
+        "type": "object",
+        "properties": {
+          "messageIndex": {
+            "maximum": 2147483647,
+            "minimum": 0,
+            "type": "integer",
+            "format": "int32"
+          },
+          "quotedText": {
+            "maxLength": 8000,
+            "minLength": 1,
+            "type": "string"
+          },
+          "comment": {
+            "maxLength": 4000,
             "minLength": 1,
             "type": "string"
           }
@@ -8430,6 +8463,13 @@
           },
           "comment": {
             "type": "string",
+            "nullable": true
+          },
+          "messageComments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sellevate.Learning.Features.DialogReviews.Models.DialogMessageComment"
+            },
             "nullable": true
           },
           "disputedScore": {

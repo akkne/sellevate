@@ -2340,6 +2340,10 @@
           "feedback": {
             "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogFeedbackDto"
           },
+          "teamSummary": {
+            "type": "string",
+            "nullable": true
+          },
           "assignmentId": {
             "type": "string",
             "format": "uuid",

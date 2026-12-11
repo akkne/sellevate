@@ -28,6 +28,7 @@ function note(overrides: Partial<DialogReviewNote>): DialogReviewNote {
         authorDisplayName: "Иванов А.",
         quotedFromMessageIndex: 5,
         quotedToMessageIndex: 6,
+        messageComments: [],
         quotedText: "Хорошо, могу дать 15% скидки.",
         comment: "Клиент сам предложил скидку, я её не отдавал.",
         disputedScore: 40,

@@ -107,6 +107,7 @@ CREATE TABLE "DialogReviewNotes" (
     "ResolvedAt" timestamp with time zone,
     "CreatedAt" timestamp with time zone NOT NULL,
     "UpdatedAt" timestamp with time zone NOT NULL,
+    "MessageComments" jsonb,
     CONSTRAINT "PK_DialogReviewNotes" PRIMARY KEY ("Id")
 );
 

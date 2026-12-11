@@ -47,7 +47,30 @@ internal sealed class DialogReviewService(
         ArgumentNullException.ThrowIfNull(requestDto);
 
         var sessionId = RequireSessionId(requestDto.SessionId);
-        var comment = RequireComment(requestDto.Comment);
+        var comment = requestDto.Comment?.Trim() ?? string.Empty;
+        var messageComments = new List<DialogMessageComment>();
+        var indexes = new HashSet<int>();
+        foreach (var item in requestDto.MessageComments)
+        {
+            if (item is null || item.MessageIndex < 0 || !indexes.Add(item.MessageIndex)
+                || string.IsNullOrWhiteSpace(item.QuotedText) || string.IsNullOrWhiteSpace(item.Comment))
+            {
+                throw new DialogReviewValidationException("Для каждой выбранной реплики укажите цитату и отдельный комментарий.");
+            }
+
+            messageComments.Add(new DialogMessageComment
+            {
+                MessageIndex = item.MessageIndex,
+                QuotedText = item.QuotedText.Trim(),
+                Comment = item.Comment.Trim()
+            });
+        }
+
+        if (comment.Length == 0 && messageComments.Count == 0)
+        {
+            throw new DialogReviewValidationException("Напишите общий комментарий или прокомментируйте реплику.");
+        }
+
         var quotedText = string.IsNullOrWhiteSpace(requestDto.QuotedText) ? null : requestDto.QuotedText.Trim();
 
         if (quotedText is null && (requestDto.QuotedFromMessageIndex.HasValue || requestDto.QuotedToMessageIndex.HasValue))
@@ -74,6 +97,7 @@ internal sealed class DialogReviewService(
             QuotedToMessageIndex = requestDto.QuotedToMessageIndex,
             QuotedText = quotedText,
             Comment = comment,
+            MessageComments = messageComments,
             DisputedScore = score.Score,
             Status = DialogReviewStatuses.Open,
             CreatedAt = DateTime.UtcNow,
@@ -83,7 +107,9 @@ internal sealed class DialogReviewService(
         databaseContext.DialogReviewNotes.Add(note);
 
         await eventPublisher.PublishDialogReviewCommentedAsync(
-            new DialogReviewCommentedEvent(note.Id, note.SubjectUserId, note.SessionId, quotedText, comment),
+            new DialogReviewCommentedEvent(note.Id, note.SubjectUserId, note.SessionId,
+                comment.Length == 0 ? messageComments[0].QuotedText : quotedText,
+                comment.Length == 0 ? messageComments[0].Comment : comment),
             cancellationToken);
 
         await databaseContext.SaveChangesAsync(cancellationToken);
@@ -533,6 +559,7 @@ internal sealed class DialogReviewService(
             note.QuotedToMessageIndex,
             note.QuotedText,
             note.Comment,
+            note.MessageComments,
             note.DisputedScore,
             note.Resolution,
             note.AdjustedScore,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { DialogMessageComment } from "@/shared/components/dialog-message-comments";
 import { apiClient } from "@/shared/api/api-client";
 import { toast } from "@/features/notifications/store/toast-store";
 
@@ -27,6 +28,7 @@ export interface DialogReviewNote {
     quotedFromMessageIndex: number | null;
     quotedToMessageIndex: number | null;
     quotedText: string | null;
+    messageComments: DialogMessageComment[];
     comment: string;
     disputedScore: number | null;
     resolution: string | null;

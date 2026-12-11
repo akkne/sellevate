@@ -14,7 +14,7 @@ import { useTeamMemberNames } from "@/features/org-shell/hooks/use-team-director
 import { ReviewNoteComposer } from "@/features/org-dialogs/components/review-note-composer";
 import { ReviewNoteThreadView } from "@/features/org-dialogs/components/review-note-thread-view";
 import { TranscriptViewer } from "@/features/org-dialogs/components/transcript-viewer";
-import { useSessionReviewNotes } from "@/features/org-dialogs/hooks/use-dialog-review-notes";
+import { useCreateCoachingNote, useSessionReviewNotes } from "@/features/org-dialogs/hooks/use-dialog-review-notes";
 import {
     isTranscriptNotFound,
     useDialogTranscript,
@@ -27,7 +27,7 @@ import {
 } from "@/features/org-dialogs/lib/team-member-labels";
 import {
     toggleTranscriptSelection,
-    type TranscriptSelection,
+    EMPTY_SELECTION,
 } from "@/features/org-dialogs/lib/transcript-selection";
 
 const TRANSCRIPT_SKELETON_ROW_COUNT = 8;
@@ -41,16 +41,20 @@ const TRANSCRIPT_SKELETON_ROW_COUNT = 8;
  * because one is would be a lie the screen is in a position to avoid.
  */
 export default function OrganizationDialogTranscriptPage() {
-    const workspace = useOrganizationWorkspace();
-    const routeParameters = useParams<{ sessionId: string }>();
-    const sessionId = decodeURIComponent(String(routeParameters.sessionId ?? ""));
+    const params = useParams<{ sessionId: string }>();
+    const sessionId = decodeURIComponent(String(params.sessionId ?? ""));
+    return <DialogTranscriptPage key={sessionId} sessionId={sessionId} />;
+}
 
+function DialogTranscriptPage({ sessionId }: { sessionId: string }) {
+    const workspace = useOrganizationWorkspace();
+    const createNote = useCreateCoachingNote();
     const transcriptQuery = useDialogTranscript(sessionId);
     const notesQuery = useSessionReviewNotes(sessionId);
     const { memberNames } = useTeamMemberNames();
     const authenticatedUser = useAuthStore((state) => state.authenticatedUser);
 
-    const [selection, setSelection] = useState<TranscriptSelection | null>(null);
+    const [selection, setSelection] = useState(EMPTY_SELECTION);
 
     const memberNamesByUserId = useMemo(
         () => buildMemberNamesByUserId(memberNames),
@@ -135,13 +139,15 @@ export default function OrganizationDialogTranscriptPage() {
                             <TranscriptViewer
                                 messages={transcript.messages}
                                 managerLabel={managerLabel}
-                                selection={selection}
+                                selectedIndexes={selection.indexes}
+                                disabled={createNote.isPending}
                                 onMessageClick={(messageIndex, isRangeExtension) =>
                                     setSelection((current) =>
                                         toggleTranscriptSelection(
                                             current,
                                             messageIndex,
-                                            isRangeExtension
+                                            isRangeExtension,
+                                            transcript.messages
                                         )
                                     )
                                 }
@@ -167,9 +173,10 @@ export default function OrganizationDialogTranscriptPage() {
                             <CardContent style={{ marginTop: 0 }}>
                                 <ReviewNoteComposer
                                     sessionId={sessionId}
-                                    messages={transcript.messages}
-                                    selection={selection}
-                                    onClearSelection={() => setSelection(null)}
+                                    selectedMessages={transcript.messages.filter((message) => selection.indexes.includes(message.index))}
+                                    createNote={createNote}
+                                    onRemove={(index) => setSelection((current) => toggleTranscriptSelection(current, index, false, transcript.messages))}
+                                    onSent={() => setSelection(EMPTY_SELECTION)}
                                 />
                             </CardContent>
                         </Card>
@@ -179,12 +186,17 @@ export default function OrganizationDialogTranscriptPage() {
                         <Card>
                             <CardContent style={{ marginTop: 0 }}>
                                 <h2 className="text-xs font-medium text-ink-3 uppercase tracking-wide mb-3">
-                                    Обратная связь ИИ
+                                    Итог для руководителя
                                 </h2>
-                                <FeedbackHtml
-                                    html={transcript.feedback.content}
-                                    className="text-sm text-ink-2 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3:first-child]:mt-0 [&_strong]:font-semibold [&_em]:italic [&_p]:my-2 [&_ul]:my-2 [&_ul]:pl-5"
-                                />
+                                {transcript.teamSummary ? (
+                                    <FeedbackHtml html={transcript.teamSummary} className="text-sm text-ink-2" />
+                                ) : (
+                                    <p className="text-sm text-ink-3">Для этого разговора сохранён только разбор участника.</p>
+                                )}
+                                <details className="mt-3">
+                                    <summary className="cursor-pointer rounded text-sm font-medium text-ink">Обратная связь участнику</summary>
+                                    <FeedbackHtml html={transcript.feedback.content} className="mt-2 text-sm text-ink-2 [&_p]:my-2 [&_ul]:pl-5" />
+                                </details>
                             </CardContent>
                         </Card>
                     )}
