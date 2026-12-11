@@ -22,6 +22,8 @@ public static class DialogFeedbackMarkup
     /// <summary>Splits the short summary from the detailed breakdown in a feedback answer.</summary>
     public const string DetailedSectionDelimiter = "[DETAILED]";
 
+    public const string SummarySectionDelimiter = "[SUMMARY]";
+
     /// <summary>Matches <c>[XP:number]</c> — the experience-point award at the end of the answer.</summary>
     public const string ExperiencePointsTagPattern = @"\[XP:(\d+)\]";
 

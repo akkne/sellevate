@@ -84,7 +84,7 @@ export interface CreateCoachingNoteInput {
     sessionId: string;
     quotedFromMessageIndex: number | null;
     quotedToMessageIndex: number | null;
-    quotedText: string;
+    quotedText: string | null;
     comment: string;
 }
 

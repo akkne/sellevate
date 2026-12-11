@@ -44,27 +44,24 @@ public sealed record DialogReviewNoteDto(
 /// without a second check.
 /// </para>
 /// </summary>
-/// <param name="QuotedText">
-/// The lines themselves. Required, because a coaching note whose whole content is "messages 4 to 6"
-/// is a note the РОП cannot re-read next month and the manager cannot read at all if the session has
-/// aged out.
-/// </param>
-public sealed record CreateCoachingNoteRequestDto(
-    [property: Required] string? SessionId,
-    int? QuotedFromMessageIndex,
-    int? QuotedToMessageIndex,
-    [property: Required] string? QuotedText,
-    [property: Required] string? Comment);
+public sealed class CreateCoachingNoteRequestDto
+{
+    [Required]
+    public string? SessionId { get; init; }
+
+    public int? QuotedFromMessageIndex { get; init; }
+
+    public int? QuotedToMessageIndex { get; init; }
+
+    [MaxLength(8000)]
+    public string? QuotedText { get; init; }
+
+    [Required, MaxLength(4000)]
+    public string? Comment { get; init; }
+}
 
 /// <summary>
 /// Phase 40.25. The manager says the grade was wrong.
-///
-/// <para>
-/// A quoted fragment is optional here and required on a coaching note, which is the asymmetry the
-/// two directions actually have: the РОП is pointing at something specific, while the manager is
-/// usually arguing about the conversation as a whole. Demanding a fragment would put a step between
-/// a person who feels wronged and the mechanism that exists to keep them trusting the numbers.
-/// </para>
 /// </summary>
 public sealed record CreateScoreDisputeRequestDto(
     [property: Required] string? SessionId,

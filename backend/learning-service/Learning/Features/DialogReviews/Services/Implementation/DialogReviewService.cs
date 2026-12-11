@@ -48,12 +48,12 @@ internal sealed class DialogReviewService(
 
         var sessionId = RequireSessionId(requestDto.SessionId);
         var comment = RequireComment(requestDto.Comment);
-        var quotedText = requestDto.QuotedText?.Trim();
+        var quotedText = string.IsNullOrWhiteSpace(requestDto.QuotedText) ? null : requestDto.QuotedText.Trim();
 
-        if (string.IsNullOrEmpty(quotedText))
+        if (quotedText is null && (requestDto.QuotedFromMessageIndex.HasValue || requestDto.QuotedToMessageIndex.HasValue))
         {
             throw new DialogReviewValidationException(
-                "A coaching note has to carry the lines it is about. Select a fragment of the conversation first.");
+                "Для выбранных реплик нужен текст цитаты.");
         }
 
         ValidateQuoteRange(requestDto.QuotedFromMessageIndex, requestDto.QuotedToMessageIndex);

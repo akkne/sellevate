@@ -36,45 +36,38 @@ export function TranscriptViewer({
     onMessageClick,
 }: TranscriptViewerProps) {
     return (
-        <ol className="flex flex-col gap-1">
-            {messages.map((message) => {
-                const isSelected = isMessageSelected(selection, message.index);
-                const isClient = message.role === CLIENT_ROLE;
-
-                return (
-                    <li key={message.index}>
-                        <button
-                            type="button"
-                            aria-pressed={isSelected}
-                            onClick={(clickEvent) =>
-                                onMessageClick(message.index, clickEvent.shiftKey)
-                            }
-                            className="w-full text-left rounded-xl px-3 py-2 transition-colors"
-                            style={{
-                                background: isSelected ? "var(--primary-soft)" : "transparent",
-                                border: `1px solid ${isSelected ? "var(--primary)" : "transparent"}`,
-                            }}
-                        >
-                            <span className="flex items-baseline gap-3">
-                                <span
-                                    className="tnum text-xs text-ink-4 shrink-0"
-                                    style={{ fontFamily: "var(--font-mono)", minWidth: "1.5rem" }}
-                                >
-                                    {message.index}
+        <section aria-labelledby="transcript-heading">
+            <h2 id="transcript-heading" className="mb-1 text-lg font-bold text-ink">Реплики</h2>
+            <p className="mb-4 text-sm text-ink-3">
+                Нажмите на реплику, чтобы добавить её в разбор. Для нескольких подряд удерживайте Shift и выберите последнюю.
+            </p>
+            <ol className="flex flex-col gap-2">
+                {messages.map((message) => {
+                    const isSelected = isMessageSelected(selection, message.index);
+                    const speaker = message.role === CLIENT_ROLE ? "Клиент" : managerLabel;
+                    return (
+                        <li key={message.index}>
+                            <button
+                                type="button"
+                                aria-pressed={isSelected}
+                                onClick={(event) => onMessageClick(message.index, event.shiftKey)}
+                                className="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-left hover:border-line-strong focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-soft"
+                            >
+                                <span className="flex items-baseline justify-between gap-2 text-xs">
+                                    <span className="font-semibold text-ink-2">{speaker} <span className="ml-1 font-normal text-ink-3">№ {message.index}</span></span>
+                                    <span className="shrink-0 text-primary-ink">{isSelected ? "✓ В цитате" : "Цитировать"}</span>
                                 </span>
-                                <span className="min-w-0">
-                                    <span className="block text-xs font-medium text-ink-3">
-                                        {isClient ? "Клиент" : managerLabel}
-                                    </span>
-                                    <span className="block text-sm text-ink-2 whitespace-pre-wrap">
-                                        {message.content}
-                                    </span>
-                                </span>
-                            </span>
-                        </button>
-                    </li>
-                );
-            })}
-        </ol>
+                                <span className="mt-1 block whitespace-pre-wrap break-words text-sm text-ink">{message.content}</span>
+                            </button>
+                        </li>
+                    );
+                })}
+            </ol>
+            {selection && (
+                <a href="#review-comment" className="mt-3 inline-block rounded py-1 text-sm font-semibold text-primary-ink underline underline-offset-2">
+                    Перейти к комментарию
+                </a>
+            )}
+        </section>
     );
 }

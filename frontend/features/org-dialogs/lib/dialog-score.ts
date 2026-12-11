@@ -1,5 +1,3 @@
-import type { ChipTone } from "@/shared/components/chip";
-
 /**
  * O5–O7 grade the same conversation on two different scales, and this file is the single place the
  * panel reconciles them.
@@ -53,7 +51,7 @@ export const DEFAULT_PANEL_SCORE_CEILING = 60;
  * `features/dialog/components/feedback-modal.tsx` («Провал/Слабо» ≤ 4, «Нормально» ≤ 6) so the two
  * sides of the product do not disagree about whether a conversation went badly.
  */
-export function resolvePanelScoreTone(panelScore: number | null): ChipTone {
+export function resolvePanelScoreTone(panelScore: number | null): "neutral" | "bad" | "warn" | "good" {
     if (panelScore === null) return "neutral";
     if (panelScore <= 40) return "bad";
     if (panelScore <= 60) return "warn";

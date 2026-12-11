@@ -450,20 +450,29 @@ endCall: false ЗАПРЕЩЕНО.
     /// an error: the leading sentences become the summary and the whole answer the detail, so the
     /// learner still gets both panes filled rather than one blank one.
     /// </summary>
-    private static (string Summary, string Content) ExtractSummaryAndContent(string response)
+    internal static (string Summary, string Content) ExtractSummaryAndContent(string response)
     {
-        var delimiter = DialogFeedbackMarkup.DetailedSectionDelimiter;
-        var delimiterIndex = response.IndexOf(delimiter, StringComparison.OrdinalIgnoreCase);
+        const StringComparison comparison = StringComparison.OrdinalIgnoreCase;
+        const string summaryTag = DialogFeedbackMarkup.SummarySectionDelimiter;
+        const string detailTag = DialogFeedbackMarkup.DetailedSectionDelimiter;
+        response = response.Replace("{SUMMARY}", summaryTag, comparison).Replace("{DETAILED}", detailTag, comparison);
 
-        if (delimiterIndex >= 0)
+        var summaryIndex = response.IndexOf(summaryTag, comparison);
+        var detailIndex = response.IndexOf(detailTag, comparison);
+        if (detailIndex >= 0 && summaryIndex > detailIndex)
         {
-            var summary = response[..delimiterIndex].Trim();
-            var content = response[(delimiterIndex + delimiter.Length)..].Trim();
-            return (summary, content);
+            return (response[(summaryIndex + summaryTag.Length)..].Trim(), response[(detailIndex + detailTag.Length)..summaryIndex].Trim());
         }
 
-        var summaryFallback = ExtractFirstSentences(response, DialogFeedbackMarkup.SummaryFallbackSentenceCount);
-        return (summaryFallback, response);
+        var summaryStart = summaryIndex < 0 ? 0 : summaryIndex + summaryTag.Length;
+        var summary = response[summaryStart..(detailIndex < 0 ? response.Length : detailIndex)].Trim();
+        var content = detailIndex < 0 ? summary : response[(detailIndex + detailTag.Length)..].Trim();
+        if (summaryIndex < 0 && (detailIndex < 0 || summary.Length == 0))
+        {
+            summary = ExtractFirstSentences(content, DialogFeedbackMarkup.SummaryFallbackSentenceCount);
+        }
+
+        return (summary, content);
     }
 
     private static string ExtractFirstSentences(string text, int count)

@@ -58,14 +58,7 @@ export default function OrganizationDialogsPage() {
         useState<DialogSessionFilterSelection>(INITIAL_SELECTION);
     const [limit, setLimit] = useState(DEFAULT_DIALOG_SESSION_LIMIT);
 
-    // Remounting the filter form is how a reset from outside it — the empty state's «Показать все
-    // разговоры» — throws away the draft the person left in it.
-    const [filtersInstanceKey, setFiltersInstanceKey] = useState(0);
-
-    // The scenario the list is narrowed to, kept whole rather than as an id: once the filter is
-    // applied every row on screen is that scenario, so a selector rebuilt from the rows would
-    // otherwise be a control offering only the value it already has.
-    const [appliedScenario, setAppliedScenario] = useState<DialogScenarioOption | null>(null);
+    const [knownScenarios, setKnownScenarios] = useState<DialogScenarioOption[]>([]);
 
     const sessionsQuery = useDialogSessions({ ...appliedSelection, limit });
     const { memberNames } = useTeamMemberNames();
@@ -81,26 +74,19 @@ export default function OrganizationDialogsPage() {
     // uses, so the answer is the one the data already gave (ADMIN_UI_DESIGN.md O5).
     const scenarioOptions = useMemo<DialogScenarioOption[]>(() => {
         const titlesByModeId = new Map<string, string>();
-        if (appliedScenario) titlesByModeId.set(appliedScenario.modeId, appliedScenario.title);
+        for (const scenario of knownScenarios) titlesByModeId.set(scenario.modeId, scenario.title);
         for (const session of sessions) {
             if (session.modeTitle) titlesByModeId.set(session.modeId, session.modeTitle);
         }
         return Array.from(titlesByModeId.entries())
             .map(([modeId, title]) => ({ modeId, title }))
             .sort((left, right) => left.title.localeCompare(right.title, "ru"));
-    }, [sessions, appliedScenario]);
+    }, [sessions, knownScenarios]);
 
     const applySelection = (selection: DialogSessionFilterSelection) => {
         setAppliedSelection(selection);
-        setAppliedScenario(
-            scenarioOptions.find((scenario) => scenario.modeId === selection.modeId) ?? null
-        );
+        setKnownScenarios(scenarioOptions);
         setLimit(DEFAULT_DIALOG_SESSION_LIMIT);
-    };
-
-    const resetFilters = () => {
-        applySelection(UNFILTERED_SELECTION);
-        setFiltersInstanceKey((previousKey) => previousKey + 1);
     };
 
     const isFiltered = hasAnyFilter(appliedSelection);
@@ -109,19 +95,17 @@ export default function OrganizationDialogsPage() {
         <>
             <PageHeader
                 title="Разговоры команды"
-                subtitle="Оценённые разговоры менеджеров, новые сверху. Откройте разговор, чтобы процитировать фрагмент."
+                subtitle="Практики менеджеров и обратная связь по каждому разговору."
             />
 
             <DialogSessionFilters
-                key={filtersInstanceKey}
                 memberOptions={memberNames.map((member) => ({
                     userId: member.userId,
                     displayName: member.displayName,
                 }))}
                 scenarioOptions={scenarioOptions}
-                initialSelection={appliedSelection}
-                onApply={applySelection}
-                isRefreshing={sessionsQuery.isFetching}
+                selection={appliedSelection}
+                onChange={applySelection}
             />
 
             {sessionsQuery.isLoading && (
@@ -151,7 +135,7 @@ export default function OrganizationDialogsPage() {
                     }
                     action={
                         isFiltered ? (
-                            <Button variant="secondary" onClick={resetFilters}>
+                            <Button variant="secondary" onClick={() => applySelection(UNFILTERED_SELECTION)}>
                                 Показать все разговоры
                             </Button>
                         ) : undefined
