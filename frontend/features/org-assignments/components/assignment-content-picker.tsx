@@ -60,6 +60,8 @@ export function AssignmentContentPicker({
 
     const [pending, setPending] = useState<AssignmentContentDraftItem[]>([]);
 
+    const selection = [...items, ...pending];
+
     function openPicker(kind: AssignmentContentKind) {
         setPending([]);
         setOpenPickerKind(kind);
@@ -123,7 +125,7 @@ export function AssignmentContentPicker({
                 </p>
             )}
 
-            <ol className="flex flex-col gap-2">
+            <ol aria-label="Материалы задания" className="flex flex-col gap-2">
                 {items.map((item, index) => (
                     <li
                         key={`${item.kind}:${item.reference}`}
@@ -136,7 +138,7 @@ export function AssignmentContentPicker({
                             }
                             setDraggedIndex(null);
                         }}
-                        className="rounded-xl border border-line bg-surface p-3"
+                        className="rounded-xl border border-info/45 bg-info/5 p-3"
                     >
                         <div className="flex items-start gap-2">
                             <span className="mt-0.5 cursor-grab text-ink-4" aria-hidden>
@@ -241,12 +243,21 @@ export function AssignmentContentPicker({
                 onClose={() => setOpenPickerKind(null)}
                 title={openPickerKind ? PICKER_TITLES[openPickerKind] : ""}
                 size="lg"
-                footer={<>
-                    <button type="button" onClick={() => setOpenPickerKind(null)} className="px-3 py-2 text-sm text-ink-2">Отмена</button>
-                    <button type="button" disabled={!pending.length} onClick={addSelection} className="assignment-confirm">
-                        {pending.length ? `Добавить (${pending.length})` : "Добавить"}
-                    </button>
-                </>}
+                footer={<div className="flex w-full min-w-0 flex-col gap-3">
+                    {selection.length > 0 && <ul aria-label="Выбранные материалы" className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                        {selection.map(item => <li key={`${item.kind}:${item.reference}`}
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-lg border border-info/40 bg-info/10 px-2 py-1 text-xs text-ink">
+                            <Icon name="check" size="sm" className="shrink-0 text-info" />
+                            <span className="break-words">{item.title ?? item.reference}</span>
+                        </li>)}
+                    </ul>}
+                    <div className="flex justify-end gap-2">
+                        <button type="button" onClick={() => setOpenPickerKind(null)} className="px-3 py-2 text-sm text-ink-2">Отмена</button>
+                        <button type="button" disabled={!pending.length} onClick={addSelection} className="assignment-confirm">
+                            {pending.length ? `Добавить (${pending.length})` : "Добавить"}
+                        </button>
+                    </div>
+                </div>}
             >
                 {openPickerKind === "lesson_version" && (
                     <LessonVersionPicker items={items} pending={pending} onPick={toggleItem} />
@@ -268,13 +279,8 @@ interface PickerProps {
     onPick: (item: AssignmentContentDraftItem) => void;
 }
 
-function LessonVersionPicker({ items, pending, onPick }: PickerProps) {
-    const workspace = useOrganizationWorkspace();
+function LessonVersionPicker(props: PickerProps) {
     const lessonsQuery = useAssignableLessons();
-    const [expandedLesson, setExpandedLesson] = useState<LessonChoice | null>(null);
-    const versionsQuery = useLessonVersions(expandedLesson?.id ?? null);
-    const latestPublishedVersion = findLatestPublishedVersion(versionsQuery.data);
-
     if (lessonsQuery.isLoading) return <p className="text-sm text-ink-3">Загружаем уроки…</p>;
     if (lessonsQuery.isError) {
         return (
@@ -289,76 +295,49 @@ function LessonVersionPicker({ items, pending, onPick }: PickerProps) {
 
     return (
         <div className="flex flex-col gap-1">
-            {(lessonsQuery.data ?? []).map((lesson) => {
-                const isExpanded = expandedLesson?.id === lesson.id;
-
-                return (
-                    <div key={lesson.id} className="rounded-lg border border-line p-2">
-                        <button
-                            type="button"
-                            className="w-full text-left text-sm text-ink"
-                            onClick={() => setExpandedLesson(isExpanded ? null : lesson)}
-                        >
-                            {lesson.title}
-                            <span className="ml-2 text-xs text-ink-3">{lesson.topicTitle}</span>
-                        </button>
-
-                        {isExpanded && (
-                            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-                                {versionsQuery.isLoading && (
-                                    <span className="text-ink-3">Смотрим версии…</span>
-                                )}
-                                {!versionsQuery.isLoading && latestPublishedVersion === null && (
-                                    <>
-                                        <span className="text-ink-3">
-                                            у урока нет опубликованной версии — опубликуйте её в
-                                            редакторе
-                                        </span>
-                                        <Link
-                                            href={`${workspace}/content/lessons/${lesson.id}`}
-                                            className="text-primary-ink underline"
-                                        >
-                                            Открыть редактор
-                                        </Link>
-                                    </>
-                                )}
-                                {latestPublishedVersion !== null && (
-                                    <Button
-                                        size="sm"
-                                        variant="outline"
-                                        disabled={containsContentItem(
-                                            items,
-                                            "lesson_version",
-                                            latestPublishedVersion.id
-                                        )}
-                                        aria-pressed={containsContentItem(pending, "lesson_version", latestPublishedVersion.id)}
-                                        onClick={() =>
-                                            onPick({
-                                                kind: "lesson_version",
-                                                reference: latestPublishedVersion.id,
-                                                title: `«${lesson.title}» · версия ${latestPublishedVersion.versionNumber}`,
-                                                persona: null,
-                                            })
-                                        }
-                                    >
-                                        {containsContentItem(
-                                            items,
-                                            "lesson_version",
-                                            latestPublishedVersion.id
-                                        )
-                                            ? "✓ уже добавлено"
-                                            : containsContentItem(pending, "lesson_version", latestPublishedVersion.id)
-                                              ? "✓ Выбрано"
-                                              : `Выбрать версию ${latestPublishedVersion.versionNumber}`}
-                                    </Button>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                );
-            })}
+            {lessonsQuery.data?.map(lesson => <LessonChoiceRow key={lesson.id} lesson={lesson} {...props} />)}
         </div>
     );
+}
+
+function LessonChoiceRow({ lesson, items, pending, onPick }: PickerProps & { lesson: LessonChoice }) {
+    const workspace = useOrganizationWorkspace();
+    const [expanded, setExpanded] = useState(false);
+    const versions = useLessonVersions(lesson.id, expanded);
+    const latest = findLatestPublishedVersion(versions.data);
+    const belongsToLesson = (item: AssignmentContentDraftItem) =>
+        item.kind === "lesson_version" && (item.lessonId === lesson.id || versions.data?.some(version => version.id === item.reference));
+    const added = items.some(belongsToLesson);
+    const selected = pending.some(belongsToLesson);
+    const marked = added || selected;
+    const latestAdded = latest && containsContentItem(items, "lesson_version", latest.id);
+    const latestSelected = latest && containsContentItem(pending, "lesson_version", latest.id);
+
+    return <div data-selected={marked}
+        className="rounded-lg border border-line p-2 data-[selected=true]:border-info/70 data-[selected=true]:bg-info/10">
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+            className="flex min-h-9 w-full items-center justify-between gap-2 text-left text-sm text-ink">
+            <span>{lesson.title}<span className="ml-2 text-xs text-ink-3">{lesson.topicTitle}</span></span>
+            <span className="flex shrink-0 items-center gap-1.5">
+                {marked && <><Icon name="check" size="sm" className="text-info" /><span className="text-xs font-semibold">{added ? "В задании" : "Выбрано"}</span></>}
+                <Icon name={expanded ? "chevron-up" : "chevron-down"} size="sm" />
+            </span>
+        </button>
+        {expanded && <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+            {versions.isLoading ? <span>Загружаем версии…</span> : versions.isError ? <>
+                <span>Не удалось загрузить версии урока.</span>
+                <button type="button" className="underline" onClick={() => void versions.refetch()}>Повторить</button>
+            </> : latest ? <Button size="sm" variant="outline" disabled={Boolean(latestAdded)}
+                aria-pressed={Boolean(latestAdded || latestSelected)}
+                onClick={() => onPick({ kind: "lesson_version", lessonId: lesson.id, reference: latest.id,
+                    title: `«${lesson.title}» · версия ${latest.versionNumber}`, persona: null })}>
+                {latestAdded ? "Уже в задании" : latestSelected ? "Снять выбор" : `Выбрать версию ${latest.versionNumber}`}
+            </Button> : <>
+                <span>У урока нет опубликованной версии.</span>
+                <Link href={`${workspace}/content/lessons/${lesson.id}`} className="text-ink underline">Открыть редактор</Link>
+            </>}
+        </div>}
+    </div>;
 }
 
 function DialogScenarioPicker({ items, pending, onPick }: PickerProps) {
@@ -398,10 +377,11 @@ function DialogScenarioPicker({ items, pending, onPick }: PickerProps) {
                 {(modesQuery.data ?? []).map((mode) => {
                     const isAlreadyAdded = containsContentItem(items, "dialog_scenario", mode.key);
 
+                    const marked = isAlreadyAdded || containsContentItem(pending, "dialog_scenario", mode.key);
                     return (
                         <button
                             key={mode.id}
-                            aria-pressed={containsContentItem(pending, "dialog_scenario", mode.key)}
+                            aria-pressed={marked}
                             type="button"
                             disabled={isAlreadyAdded}
                             onClick={() =>
@@ -412,9 +392,9 @@ function DialogScenarioPicker({ items, pending, onPick }: PickerProps) {
                                     persona: EMPTY_PERSONA,
                                 })
                             }
-                            className="rounded-lg border border-line p-2 text-left text-sm text-ink aria-pressed:border-info aria-pressed:bg-info/10 disabled:opacity-50"
+                            className="rounded-lg border border-line p-2 text-left text-sm text-ink aria-pressed:border-info/70 aria-pressed:bg-info/10 aria-pressed:font-semibold"
                         >
-                            {isAlreadyAdded || containsContentItem(pending, "dialog_scenario", mode.key) ? "✓ " : ""}
+                            {marked && <Icon name="check" size="sm" className="mr-1.5 inline-block text-info" />}
                             {mode.title}
                             <span className="ml-2 text-xs text-ink-3">{mode.key}</span>
                         </button>
@@ -456,10 +436,11 @@ function ReferenceMaterialPicker({ items, pending, onPick }: PickerProps) {
                         material.materialId
                     );
 
+                    const marked = isAlreadyAdded || containsContentItem(pending, "reference_material", material.materialId);
                     return (
                         <button
                             key={material.materialId}
-                            aria-pressed={containsContentItem(pending, "reference_material", material.materialId)}
+                            aria-pressed={marked}
                             type="button"
                             disabled={isAlreadyAdded}
                             onClick={() =>
@@ -470,9 +451,9 @@ function ReferenceMaterialPicker({ items, pending, onPick }: PickerProps) {
                                     persona: null,
                                 })
                             }
-                            className="rounded-lg border border-line p-2 text-left text-sm text-ink aria-pressed:border-info aria-pressed:bg-info/10 disabled:opacity-50"
+                            className="rounded-lg border border-line p-2 text-left text-sm text-ink aria-pressed:border-info/70 aria-pressed:bg-info/10 aria-pressed:font-semibold"
                         >
-                            {isAlreadyAdded || containsContentItem(pending, "reference_material", material.materialId) ? "✓ " : ""}
+                            {marked && <Icon name="check" size="sm" className="mr-1.5 inline-block text-info" />}
                             {material.title}
                         </button>
                     );
