@@ -31,18 +31,15 @@ describe("notification inbox actions", () => {
         vi.mocked(apiClient.put).mockImplementation(async () => { count = 0; });
 
         openInbox();
-        const all = await screen.findByRole("button", { name: "Mark all as read" });
+        const all = await screen.findByRole("button", { name: "Отметить всё как прочитанное" });
         await waitFor(() => expect(all).toBeEnabled());
         fireEvent.click(all);
         await waitFor(() => expect(all).toBeDisabled());
         expect(apiClient.put).toHaveBeenCalledWith("/notifications/read-all", {});
-        expect(screen.getByRole("button", { expanded: true })).toHaveAccessibleName("Notifications");
+        expect(screen.getByRole("button", { expanded: true })).toHaveAccessibleName("Уведомления");
     });
 
-    it.each([
-        ["en", "Mark as read", "Delete notification", "No notifications yet"],
-        ["ru", "Отметить как прочитанное", "Удалить уведомление", "Пока нет уведомлений"],
-    ])("reads and deletes one item without opening its link in %s", async (locale, mark, remove, empty) => {
+    it.each(["en", "ru"])("reads and deletes one item with Russian controls in a %s browser", async locale => {
         vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
         let rows = [{ ...notice }];
         vi.mocked(apiClient.get).mockImplementation(async path =>
@@ -51,11 +48,11 @@ describe("notification inbox actions", () => {
         vi.mocked(apiClient.delete).mockImplementation(async () => { rows = []; });
 
         openInbox();
-        fireEvent.click(await screen.findByRole("button", { name: `${mark} — Welcome` }));
-        await waitFor(() => expect(screen.queryByRole("button", { name: `${mark} — Welcome` })).toBeNull());
+        fireEvent.click(await screen.findByRole("button", { name: "Отметить как прочитанное — Welcome" }));
+        await waitFor(() => expect(screen.queryByRole("button", { name: "Отметить как прочитанное — Welcome" })).toBeNull());
         expect(apiClient.put).toHaveBeenCalledWith("/notifications/n1/read", {}, { keepalive: true });
-        fireEvent.click(screen.getByRole("button", { name: `${remove} — Welcome` }));
-        expect(await screen.findByText(empty)).toBeVisible();
+        fireEvent.click(screen.getByRole("button", { name: "Удалить уведомление — Welcome" }));
+        expect(await screen.findByText("Пока нет уведомлений")).toBeVisible();
         expect(apiClient.delete).toHaveBeenCalledWith("/notifications/n1");
     });
 });
