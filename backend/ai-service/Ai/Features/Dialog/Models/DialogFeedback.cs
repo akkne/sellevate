@@ -7,6 +7,10 @@ public sealed class DialogFeedback
     [BsonElement("summary")]
     public string Summary { get; set; } = null!;
 
+    [BsonElement("teamSummary")]
+    [BsonIgnoreIfNull]
+    public string? TeamSummary { get; set; }
+
     [BsonElement("content")]
     public string Content { get; set; } = null!;
 

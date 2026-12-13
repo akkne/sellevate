@@ -1,16 +1,12 @@
 "use client";
 
 import type { DialogTranscriptMessage } from "@/features/org-dialogs/hooks/use-dialog-transcript";
-import {
-    isMessageSelected,
-    type TranscriptSelection,
-} from "@/features/org-dialogs/lib/transcript-selection";
-
 interface TranscriptViewerProps {
     messages: DialogTranscriptMessage[];
     /** The manager's name, used as the speaker label for their own lines. */
     managerLabel: string;
-    selection: TranscriptSelection | null;
+    selectedIndexes: number[];
+    disabled: boolean;
     onMessageClick: (messageIndex: number, isRangeExtension: boolean) => void;
 }
 
@@ -32,7 +28,8 @@ const CLIENT_ROLE = "assistant";
 export function TranscriptViewer({
     messages,
     managerLabel,
-    selection,
+    selectedIndexes,
+    disabled,
     onMessageClick,
 }: TranscriptViewerProps) {
     return (
@@ -43,19 +40,20 @@ export function TranscriptViewer({
             </p>
             <ol className="flex flex-col gap-2">
                 {messages.map((message) => {
-                    const isSelected = isMessageSelected(selection, message.index);
+                    const isSelected = selectedIndexes.includes(message.index);
                     const speaker = message.role === CLIENT_ROLE ? "Клиент" : managerLabel;
                     return (
                         <li key={message.index}>
                             <button
                                 type="button"
+                                disabled={disabled || !message.content.trim()}
                                 aria-pressed={isSelected}
                                 onClick={(event) => onMessageClick(message.index, event.shiftKey)}
                                 className="w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-left hover:border-line-strong focus-visible:outline-primary aria-pressed:border-primary aria-pressed:bg-primary-soft"
                             >
                                 <span className="flex items-baseline justify-between gap-2 text-xs">
                                     <span className="font-semibold text-ink-2">{speaker} <span className="ml-1 font-normal text-ink-3">№ {message.index}</span></span>
-                                    <span className="shrink-0 text-primary-ink">{isSelected ? "✓ В цитате" : "Цитировать"}</span>
+                                    <span className="shrink-0 text-primary-ink">{isSelected ? "✓ В разборе" : "В разбор"}</span>
                                 </span>
                                 <span className="mt-1 block whitespace-pre-wrap break-words text-sm text-ink">{message.content}</span>
                             </button>
@@ -63,7 +61,7 @@ export function TranscriptViewer({
                     );
                 })}
             </ol>
-            {selection && (
+            {selectedIndexes.length > 0 && (
                 <a href="#review-comment" className="mt-3 inline-block rounded py-1 text-sm font-semibold text-primary-ink underline underline-offset-2">
                     Перейти к комментарию
                 </a>

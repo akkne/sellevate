@@ -225,6 +225,33 @@ public class LearningTenantIsolationIntegrationTests
     }
 
     [Test]
+    public async Task CoachingReviewPersistsSeparateCommentsForRepeatedLinesWithoutAGeneralComment()
+    {
+        SkipIfPostgresIsNotReachable();
+        await using var context = CreateApplicationContext(OrganizationAId);
+        await using var transaction = await context.Database.BeginTransactionAsync();
+        var note = new DialogReviewNote
+        {
+            Id = Guid.NewGuid(),
+            SessionId = "review-lines",
+            DialogModeKey = "test",
+            AuthorUserId = OrganizationAUserId,
+            SubjectUserId = OrganizationAUserId,
+            MessageComments =
+            [
+                new() { MessageIndex = 0, QuotedText = "Да", Comment = "Уточните условие." },
+                new() { MessageIndex = 2, QuotedText = "Да", Comment = "Подтвердите срок." }
+            ]
+        };
+        context.DialogReviewNotes.Add(note);
+        await context.SaveChangesAsync();
+
+        var saved = await context.DialogReviewNotes.AsNoTracking().SingleAsync(row => row.Id == note.Id);
+        saved.Comment.Should().BeEmpty();
+        saved.MessageComments.Should().BeEquivalentTo(note.MessageComments, options => options.WithStrictOrdering());
+    }
+
+    [Test]
     public async Task ConcurrentTechniqueReadsCountOncePerWorkspace()
     {
         SkipIfPostgresIsNotReachable();

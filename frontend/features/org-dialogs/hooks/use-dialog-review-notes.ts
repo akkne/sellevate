@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { DialogMessageComment } from "@/shared/components/dialog-message-comments";
 import { apiClient } from "@/shared/api/api-client";
 import type {
     DialogReviewKind,
@@ -31,6 +32,7 @@ export interface DialogReviewNote {
     quotedFromMessageIndex: number | null;
     quotedToMessageIndex: number | null;
     quotedText: string | null;
+    messageComments: DialogMessageComment[];
     comment: string;
     /** The contested grade, frozen at write time, on learning-service's 0–100 scale. */
     disputedScore: number | null;
@@ -82,9 +84,7 @@ export function useSessionReviewNotes(sessionId: string) {
 
 export interface CreateCoachingNoteInput {
     sessionId: string;
-    quotedFromMessageIndex: number | null;
-    quotedToMessageIndex: number | null;
-    quotedText: string | null;
+    messageComments: DialogMessageComment[];
     comment: string;
 }
 

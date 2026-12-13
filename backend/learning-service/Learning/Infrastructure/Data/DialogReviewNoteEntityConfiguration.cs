@@ -24,6 +24,7 @@ public sealed class DialogReviewNoteEntityConfiguration : IEntityTypeConfigurati
         builder.ToTable("DialogReviewNotes");
 
         builder.HasKey(note => note.Id);
+        builder.OwnsMany(note => note.MessageComments, comments => comments.ToJson());
 
         builder.Property(note => note.OrganizationId).IsRequired();
 

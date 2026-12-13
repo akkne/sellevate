@@ -79,7 +79,7 @@ public sealed class AdminDialogSessionsController(
                     session.Status.ToString().ToLowerInvariant(),
                     session.Messages.Count,
                     session.Feedback?.Score,
-                    session.Feedback?.Summary,
+                    session.Feedback?.TeamSummary,
                     session.AssignmentPracticeContext?.AssignmentId,
                     session.CreatedAt,
                     session.CompletedAt);
@@ -112,6 +112,7 @@ public sealed class AdminDialogSessionsController(
             session.Status.ToString().ToLowerInvariant(),
             session.Feedback?.Score,
             session.Feedback is null ? null : DialogFeedbackDto.FromEntity(session.Feedback),
+            session.Feedback?.TeamSummary,
             session.AssignmentPracticeContext?.AssignmentId,
             session.CreatedAt,
             session.CompletedAt,

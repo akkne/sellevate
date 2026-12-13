@@ -412,6 +412,7 @@ internal sealed class DialogService : IDialogService
         var feedback = new DialogFeedback
         {
             Summary = feedbackResult.Summary,
+            TeamSummary = feedbackResult.TeamSummary,
             Content = feedbackResult.Content,
             Score = feedbackResult.Score,
             GeneratedAt = DateTime.UtcNow

@@ -91,6 +91,8 @@ public sealed class DialogReviewNote : ITenantScoped
     /// <summary>The РОП's coaching, or the manager's reason for disputing. Never blank.</summary>
     public string Comment { get; set; } = string.Empty;
 
+    public List<DialogMessageComment> MessageComments { get; set; } = [];
+
     /// <summary>
     /// The 0–100 grade being argued about, frozen at the moment the row was written. Frozen rather
     /// than read live because the point of the row is what the machine said <i>then</i>: a dataset
