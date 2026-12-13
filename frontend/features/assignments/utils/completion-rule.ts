@@ -33,20 +33,15 @@ export type AssignmentCompletionRule =
  * plain function out of a hook module would drag React Query into every one of them.
  */
 export function describeCompletionRule(
-    rule: AssignmentCompletionRule | null | undefined,
-    locale = "ru-RU"
+    rule: AssignmentCompletionRule | null | undefined
 ): string | null {
     if (!rule) return null;
 
     if (rule.kind === "dialog_score" && "requiredCount" in rule && "minimumScore" in rule) {
-        if (locale.startsWith("en")) {
-            return `${rule.requiredCount} ${rule.requiredCount === 1 ? "conversation" : "conversations"} scoring at least ${rule.minimumScore}`;
-        }
         return `${rule.requiredCount} ${pluralConversations(rule.requiredCount)} с оценкой не ниже ${rule.minimumScore}`;
     }
 
     if (rule.kind === "exercise_accuracy" && "minimumAccuracyPercent" in rule) {
-        if (locale.startsWith("en")) return `at least ${rule.minimumAccuracyPercent}% exercise accuracy`;
         return `точность по упражнениям не ниже ${rule.minimumAccuracyPercent}%`;
     }
 

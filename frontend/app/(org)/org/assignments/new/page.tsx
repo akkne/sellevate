@@ -7,12 +7,14 @@ import { Button } from "@/shared/components/button";
 import { Card, CardContent } from "@/shared/components/card";
 import { PageHeader } from "@/shared/components/page-header";
 import { TextInput, Textarea } from "@/shared/components/input";
+import { AssignmentDateField } from "@/features/org-assignments/components/assignment-date-field";
 import { AssignmentContentPicker } from "@/features/org-assignments/components/assignment-content-picker";
 import { AudiencePicker } from "@/features/org-assignments/components/audience-picker";
 import { CompletionRuleEditor } from "@/features/org-assignments/components/completion-rule-editor";
 import {
     useActivateAssignment,
     useCreateAssignment,
+    useUpdateAssignment,
 } from "@/features/org-assignments/hooks/use-org-assignments";
 import type {
     AssignmentAudienceKind,
@@ -26,6 +28,7 @@ import { buildAudienceRule, validateAudienceRule } from "@/features/org-assignme
 import {
     buildCompletionRuleDocument,
     validateCompletionRuleDraft,
+    selectCompatibleRule,
     EMPTY_COMPLETION_RULE_DRAFT,
     type CompletionRuleDraft,
 } from "@/features/org-assignments/utils/completion-rule-draft";
@@ -82,13 +85,14 @@ export default function CreateAssignmentPage() {
 
     const [submitPhase, setSubmitPhase] = useState<SubmitPhase>("idle");
     const [createdAssignmentId, setCreatedAssignmentId] = useState<string | null>(null);
+    const updateAssignmentMutation = useUpdateAssignment(createdAssignmentId ?? "");
     const [submitFailure, setSubmitFailure] = useState<string | null>(null);
     const [completionRuleFailure, setCompletionRuleFailure] = useState<string | null>(null);
 
     const contentKinds = useMemo(() => collectContentKinds(contentItems), [contentItems]);
     const audience = buildAudienceRule(audienceKind, selectedUserIds);
 
-    const titleFailure = title.trim().length === 0 ? "Название обязательно." : null;
+    const titleFailure = title.trim().length === 0 ? "введите название в шаге 1." : null;
     const contentFailure =
         contentItems.length === 0
             ? "Добавьте хотя бы один материал — иначе задание просит людей ничего не делать."
@@ -107,13 +111,19 @@ export default function CreateAssignmentPage() {
             : null;
     const scheduleFailure = deadlineFailure ?? opensAtFailure;
 
-    const canIssue =
-        titleFailure === null &&
-        contentFailure === null &&
-        completionRuleValidation === null &&
-        audienceFailure === null &&
-        repeatFailure === null &&
-        scheduleFailure === null;
+    const draftFailure = titleFailure ?? (completionRuleDraft.kind === "none"
+        ? "добавьте урок или разговор в шаге 2."
+        : completionRuleValidation) ?? audienceFailure ?? scheduleFailure ?? repeatFailure;
+    const canIssue = !draftFailure && !contentFailure;
+
+    function changeContent(items: AssignmentContentDraftItem[]) {
+        setContentItems(items);
+        setCompletionRuleDraft(previous => ({
+            ...previous,
+            kind: selectCompatibleRule(collectContentKinds(items), previous.kind),
+        }));
+        setCompletionRuleFailure(null);
+    }
 
     const buildRequest = (): CreateAssignmentRequest | null => {
         const completionRule = buildCompletionRuleDocument(completionRuleDraft);
@@ -134,12 +144,14 @@ export default function CreateAssignmentPage() {
     };
 
     const ensureDraftExists = async (): Promise<string | null> => {
-        if (createdAssignmentId !== null) return createdAssignmentId;
-
         const request = buildRequest();
         if (request === null) return null;
 
         setSubmitPhase("creating");
+        if (createdAssignmentId !== null) {
+            await updateAssignmentMutation.mutateAsync(request);
+            return createdAssignmentId;
+        }
         const created = await createAssignmentMutation.mutateAsync(request);
         setCreatedAssignmentId(created.id);
 
@@ -192,10 +204,10 @@ export default function CreateAssignmentPage() {
                 title="Новое задание"
                 backHref={`${workspace}/assignments`}
                 backLabel="Задания"
-                subtitle="Практика с дедлайном и порогом. Порог обязателен: без него задание засчитывалось бы за клик."
+                subtitle="Выберите практику, условие выполнения и участников."
             />
 
-            <div className="flex flex-col gap-4">
+            <fieldset disabled={isBusy} className="assignment-form flex min-w-0 flex-col gap-4">
                 <Card>
                     <CardContent>
                         <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-ink-3">
@@ -217,23 +229,26 @@ export default function CreateAssignmentPage() {
                                 onChange={(changeEvent) => setGoal(changeEvent.target.value)}
                                 placeholder="После тренинга 14 августа. Нужно, чтобы отработали три сценария и не сыпались на скидке."
                             />
-                            <div className="flex flex-wrap gap-4">
-                                {SOURCE_TYPE_OPTIONS.map((option) => (
-                                    <label
-                                        key={option.value}
-                                        className="flex items-center gap-2 text-sm text-ink-2"
-                                    >
-                                        <input
-                                            type="radio"
-                                            name="assignment-source-type"
-                                            checked={sourceType === option.value}
-                                            disabled={isBusy}
-                                            onChange={() => setSourceType(option.value)}
-                                        />
-                                        {option.label}
-                                    </label>
-                                ))}
-                            </div>
+                            <fieldset>
+                                <legend className="mb-2 text-sm font-medium text-ink">Источник задания</legend>
+                                <div className="flex flex-wrap gap-2">
+                                    {SOURCE_TYPE_OPTIONS.map((option) => (
+                                        <label
+                                            key={option.value}
+                                            className="assignment-option"
+                                        >
+                                            <input
+                                                type="radio"
+                                                name="assignment-source-type"
+                                                checked={sourceType === option.value}
+                                                disabled={isBusy}
+                                                onChange={() => setSourceType(option.value)}
+                                            />
+                                            {option.label}
+                                        </label>
+                                    ))}
+                                </div>
+                            </fieldset>
                         </div>
                     </CardContent>
                 </Card>
@@ -245,7 +260,7 @@ export default function CreateAssignmentPage() {
                         </h2>
                         <AssignmentContentPicker
                             items={contentItems}
-                            onChange={setContentItems}
+                            onChange={changeContent}
                             disabled={isBusy}
                         />
                     </CardContent>
@@ -259,9 +274,9 @@ export default function CreateAssignmentPage() {
                         <CompletionRuleEditor
                             draft={completionRuleDraft}
                             contentKinds={contentKinds}
-                            onChange={setCompletionRuleDraft}
+                            onChange={next => { setCompletionRuleDraft(next); setCompletionRuleFailure(null); }}
                             disabled={isBusy}
-                            error={completionRuleFailure}
+                            error={completionRuleFailure ?? completionRuleValidation}
                         />
                     </CardContent>
                 </Card>
@@ -282,28 +297,10 @@ export default function CreateAssignmentPage() {
                             />
 
                             <div className="grid gap-3 sm:grid-cols-2">
-                                <TextInput
-                                    type="datetime-local"
-                                    label="Открыть"
-                                    hint="Пусто — задание открывается сразу."
-                                    error={opensAtFailure ?? undefined}
-                                    value={opensAtInput}
-                                    disabled={isBusy}
-                                    onChange={(changeEvent) =>
-                                        setOpensAtInput(changeEvent.target.value)
-                                    }
-                                />
-                                <TextInput
-                                    type="date"
-                                    label="Срок"
-                                    hint="Срок считается до конца выбранного дня."
-                                    error={deadlineFailure ?? undefined}
-                                    value={deadlineInput}
-                                    disabled={isBusy}
-                                    onChange={(changeEvent) =>
-                                        setDeadlineInput(changeEvent.target.value)
-                                    }
-                                />
+                                <AssignmentDateField label="Открыть" withTime value={opensAtInput} disabled={isBusy}
+                                    onChange={setOpensAtInput} hint="Без даты задание откроется сразу." error={opensAtFailure} />
+                                <AssignmentDateField label="Срок" value={deadlineInput} disabled={isBusy}
+                                    onChange={setDeadlineInput} hint="До конца выбранного дня." error={deadlineFailure} />
                             </div>
 
                             <div className="flex flex-col gap-2">
@@ -417,24 +414,13 @@ export default function CreateAssignmentPage() {
                 )}
 
                 <div className="flex flex-wrap items-center justify-end gap-3">
-                    {!canIssue && (
-                        <span className="text-xs text-ink-4">
-                            {completionRuleValidation ??
-                                contentFailure ??
-                                titleFailure ??
-                                audienceFailure ??
-                                scheduleFailure ??
-                                repeatFailure}
-                        </span>
-                    )}
+                    {draftFailure && <p id="draft-requirements" className="text-sm text-ink-2" aria-live="polite">
+                        Чтобы сохранить черновик, {draftFailure.charAt(0).toLocaleLowerCase("ru") + draftFailure.slice(1)}
+                    </p>}
                     <Button
-                        variant="secondary"
-                        disabled={
-                            isBusy ||
-                            titleFailure !== null ||
-                            completionRuleValidation !== null ||
-                            scheduleFailure !== null
-                        }
+                        variant="outline"
+                        aria-describedby={draftFailure ? "draft-requirements" : undefined}
+                        disabled={isBusy || Boolean(draftFailure)}
                         loading={submitPhase === "creating"}
                         onClick={() => void saveDraft()}
                     >
@@ -453,7 +439,7 @@ export default function CreateAssignmentPage() {
                               : "Выдать команде"}
                     </Button>
                 </div>
-            </div>
+            </fieldset>
         </>
     );
 }

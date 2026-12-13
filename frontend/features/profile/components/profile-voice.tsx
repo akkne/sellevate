@@ -4,49 +4,28 @@ import { useVoiceUsage } from "@/features/voice/hooks/use-voice-usage";
 import { Button } from "@/shared/components/button";
 
 const voiceCopy = {
-    ru: {
-        title: "Минуты озвучки",
-        account: "Аудиозвонки на аккаунт",
-        available: "Общий лимит на всё время",
-        exhausted: "Пять минут аудиозвонков использованы.",
-        today: "Сегодня",
-        month: "В этом месяце",
-        minutes: "мин",
-        of: "из",
-        dailyReset: "Обновляется ежедневно",
-        monthlyReset: "Обновляется ежемесячно",
-        dailyReached: "Дневной лимит исчерпан до завтра.",
-        monthlyReached: "Лимит исчерпан до следующего месяца.",
-        unlimited: "Голосовые звонки без ограничений.",
-        loading: "Загружаем лимиты…",
-        error: "Не удалось загрузить лимиты.",
-        stale: "Не удалось обновить лимиты. Показаны последние данные.",
-        retry: "Повторить",
-    },
-    en: {
-        title: "Voice minutes",
-        account: "Audio calls per account",
-        available: "Lifetime allowance",
-        exhausted: "You’ve used your five minutes of audio calls.",
-        today: "Today",
-        month: "This month",
-        minutes: "min",
-        of: "of",
-        dailyReset: "Resets daily",
-        monthlyReset: "Resets monthly",
-        dailyReached: "Daily limit reached until tomorrow.",
-        monthlyReached: "Monthly limit reached until next month.",
-        unlimited: "Voice calls are unlimited.",
-        loading: "Loading limits…",
-        error: "Couldn’t load your limits.",
-        stale: "Couldn’t update your limits. Showing the last available figures.",
-        retry: "Try again",
-    },
+    title: "Минуты озвучки",
+    account: "Аудиозвонки на аккаунт",
+    available: "Общий лимит на всё время",
+    exhausted: "Пять минут аудиозвонков использованы.",
+    today: "Сегодня",
+    month: "В этом месяце",
+    minutes: "мин",
+    of: "из",
+    dailyReset: "Обновляется ежедневно",
+    monthlyReset: "Обновляется ежемесячно",
+    dailyReached: "Дневной лимит исчерпан до завтра.",
+    monthlyReached: "Лимит исчерпан до следующего месяца.",
+    unlimited: "Голосовые звонки без ограничений.",
+    loading: "Загружаем лимиты…",
+    error: "Не удалось загрузить лимиты.",
+    stale: "Не удалось обновить лимиты. Показаны последние данные.",
+    retry: "Повторить",
 };
 
-export function ProfileVoice({ language }: { language: keyof typeof voiceCopy }) {
+export function ProfileVoice() {
     const { data, isPending, isError, isFetching, refetch } = useVoiceUsage();
-    const copy = voiceCopy[language];
+    const copy = voiceCopy;
     const quotas = data ? [
         { label: copy.account, used: data.accountLimitSeconds - data.accountRemainingSeconds, limit: data.accountLimitSeconds,
           reset: copy.available, reached: copy.exhausted },
@@ -72,8 +51,8 @@ export function ProfileVoice({ language }: { language: keyof typeof voiceCopy })
             {isPending && <p role="status" className="mt-5 text-sm text-ink-3">{copy.loading}</p>}
             {data && quotas.length === 0 && <p className="mt-5 text-sm text-ink-2">{copy.unlimited}</p>}
             {quotas.map(({ label, used, limit, reset, reached }) => {
-                const usedMinutes = (used / 60).toLocaleString(language, { maximumFractionDigits: 2 });
-                const limitMinutes = Math.round(limit / 60).toLocaleString(language);
+                const usedMinutes = (used / 60).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
+                const limitMinutes = Math.round(limit / 60).toLocaleString("ru-RU");
                 const exhausted = used >= limit;
 
                 return (

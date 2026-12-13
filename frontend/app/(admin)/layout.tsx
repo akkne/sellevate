@@ -1,6 +1,5 @@
 "use client";
 
-import { AdminLanguageSwitch } from "@/features/admin/components/admin-language-switch";
 import { adminRoleName } from "@/features/admin/lib/admin-account-labels";
 import { useAdminText } from "@/features/admin/hooks/use-admin-text";
 import Link from "next/link";
@@ -82,7 +81,7 @@ export default function AdminLayout({
 
     if (accessToken && !authenticatedUser) {
         return (
-            <div lang={tr.language} className="screen-scale min-h-(--screen-height) flex items-center justify-center text-ink-3 text-sm bg-surface">
+            <div lang="ru" className="screen-scale min-h-(--screen-height) flex items-center justify-center text-ink-3 text-sm bg-surface">
                 {tr("Loading...")}
             </div>
         );
@@ -103,7 +102,7 @@ export default function AdminLayout({
     });
 
     return (
-        <div lang={tr.language} className="min-h-screen md:flex bg-surface">
+        <div lang="ru" className="min-h-screen md:flex bg-surface">
             {/* Mobile top bar with hamburger */}
             <div className="md:hidden sticky top-0 z-30 flex items-center gap-3 h-14 px-4 bg-surface border-b border-line">
                 <button
@@ -115,7 +114,6 @@ export default function AdminLayout({
                     <Icon name="grid" size="md" />
                 </button>
                 <span className="flex-1 font-bold text-ink text-sm">{tr("Admin Panel")}</span>
-                <AdminLanguageSwitch />
             </div>
 
             {/* Drawer backdrop (mobile only) */}
@@ -172,7 +170,6 @@ export default function AdminLayout({
                     })}
                 </nav>
                 <div className="space-y-3 px-5 py-4">
-                    <div className="hidden md:block"><AdminLanguageSwitch /></div>
                     <Link
                         href="/tree"
                         className="flex items-center gap-2 text-xs text-ink-3 hover:text-ink transition-colors"

@@ -2,7 +2,6 @@
 
 import { useState, FormEvent } from "react";
 import { Icon } from "@/shared/components/icon";
-import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 
 interface ChatInputProps {
     // Returns whether the send actually succeeded. The composer clears the draft as soon as
@@ -15,8 +14,7 @@ interface ChatInputProps {
 }
 
 export function ChatInput({ onSend, disabled, ended = false }: ChatInputProps) {
-    const english = usePracticeLanguage() === "en";
-    const placeholder = ended ? (english ? "Conversation ended" : "Диалог завершён") : (english ? "Write a message…" : "Напиши сообщение…");
+    const placeholder = ended ? ("Диалог завершён") : ("Напиши сообщение…");
     const [inputValue, setInputValue] = useState("");
 
     const handleSubmit = async (submitEvent: FormEvent) => {
@@ -46,9 +44,9 @@ export function ChatInput({ onSend, disabled, ended = false }: ChatInputProps) {
                 disabled={disabled}
                 placeholder={placeholder}
                 className="dc-draft"
-                aria-label={english ? "Message" : "Сообщение"}
+                aria-label="Сообщение"
             />
-            <button type="submit" disabled={!canSend} aria-label={english ? "Send" : "Отправить"} className="dc-send">
+            <button type="submit" disabled={!canSend} aria-label="Отправить" className="dc-send">
                 <Icon name="send" size={22} />
             </button>
         </form>

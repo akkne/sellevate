@@ -10,6 +10,7 @@ using Sellevate.Learning.Features.ContentAdaptation.Models;
 using Sellevate.Learning.Features.ContentAdaptation.Services.Abstract;
 using Sellevate.Learning.Features.Exercises.Services;
 using Sellevate.Learning.Features.Lessons.Models;
+using Sellevate.Learning.Features.Lessons.Services.Abstract;
 using Sellevate.Learning.Infrastructure.Data;
 
 namespace Sellevate.Learning.Features.ContentAdaptation.Services.Implementation;
@@ -30,6 +31,7 @@ internal sealed class ContentAdaptationJobService(
     LearningDbContext databaseContext,
     ITenantContext tenantContext,
     IContentOverrideService contentOverrideService,
+    ILessonVersionService lessonVersionService,
     IOptions<ContentAdaptationOptions> options,
     ILogger<ContentAdaptationJobService> logger) : IContentAdaptationJobService
 {
@@ -385,6 +387,8 @@ internal sealed class ContentAdaptationJobService(
         await RefreshJobStatusAsync(job, now, cancellationToken);
 
         await databaseContext.SaveChangesAsync(cancellationToken);
+
+        await lessonVersionService.PublishAsync(target.LessonId, isBreaking: true, actorId, cancellationToken);
 
         var described = await DescribeItemAsync(item, cancellationToken);
 

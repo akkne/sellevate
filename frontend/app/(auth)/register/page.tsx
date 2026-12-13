@@ -37,7 +37,7 @@ export default function RegisterPage() {
                     />
                     <input
                         type="email"
-                        placeholder="Email"
+                        placeholder="Электронная почта"
                         value={email}
                         onChange={(event) => setEmail(event.target.value)}
                         required

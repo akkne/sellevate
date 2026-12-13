@@ -15,6 +15,7 @@ export interface AssignmentContentDraftItem {
     kind: AssignmentContentKind;
     reference: string;
     title: string | null;
+    lessonId?: string;
     persona: AssignmentPersona | null;
 }
 

@@ -45,7 +45,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); vi.restoreAllMocks(); });
 describe("technique guidebook", () => {
     it.each([
         ["ru-RU", "От команды", "Закрыть панель", "Поиск техник", "Ничего не найдено"],
-        ["en-US", "From your team", "Close panel", "Search techniques", "No matches found"],
+        ["en-US", "От команды", "Закрыть панель", "Поиск техник", "Ничего не найдено"],
     ])("reads a team article and searches in %s", (language, teamFilter, close, search, empty) => {
         vi.spyOn(navigator, "language", "get").mockReturnValue(language);
         renderGuidebook();
@@ -72,7 +72,7 @@ describe("technique guidebook", () => {
 
     it.each([
         ["ru-RU", "ru", "Подобрать с ИИ", "Открыть технику"],
-        ["en-US", "en", "Ask AI", "Open technique"],
+        ["en-US", "ru", "Подобрать с ИИ", "Открыть технику"],
     ])("opens a semantic match outside literal results in %s", async (locale, language, submit, open) => {
         vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
         const reason = "Дай собеседнику время подумать.";
@@ -83,7 +83,7 @@ describe("technique guidebook", () => {
         expect(post).not.toHaveBeenCalled();
         fireEvent.click(screen.getByRole("button", { name: submit }));
         expect(await screen.findByText(reason)).toBeVisible();
-        expect(screen.getByText(language === "ru" ? "1 техника · освоено 0" : "1 technique · mastered 0")).toBeVisible();
+        expect(screen.getByText("1 техника · освоено 0")).toBeVisible();
         expect(post).toHaveBeenCalledWith("/techniques/recommend", { goal, language, tags: [], teamOnly: false });
         const trigger = screen.getByRole("button", { name: open });
         fireEvent.click(trigger);
@@ -99,9 +99,9 @@ describe("technique guidebook", () => {
         vi.spyOn(apiClient, "post").mockResolvedValue({ technique: article, reason: "Practice this question." });
         renderGuidebook();
         fireEvent.change(screen.getByRole("searchbox"), { target: { value: article.name } });
-        fireEvent.click(screen.getByRole("button", { name: "Ask AI" }));
-        await screen.findByRole("region", { name: "AI recommendation" });
-        expect(screen.getByText("1 technique · mastered 0")).toBeVisible();
+        fireEvent.click(screen.getByRole("button", { name: "Подобрать с ИИ" }));
+        await screen.findByRole("region", { name: "ИИ рекомендует" });
+        expect(screen.getByText("1 техника · освоено 0")).toBeVisible();
     });
 
     it("keeps keyword browsing usable when AI fails or has no match", async () => {
@@ -110,21 +110,21 @@ describe("technique guidebook", () => {
             .mockResolvedValueOnce({ technique: null, reason: null });
         renderGuidebook();
         fireEvent.change(screen.getByRole("searchbox"), { target: { value: article.name } });
-        const submit = screen.getByRole("button", { name: "Ask AI" });
+        const submit = screen.getByRole("button", { name: "Подобрать с ИИ" });
         fireEvent.click(submit);
-        expect(await screen.findByText("Couldn’t suggest a technique. Try again.")).toBeVisible();
+        expect(await screen.findByText("Не удалось подобрать технику. Попробуй ещё раз.")).toBeVisible();
         expect(screen.getByRole("button", { name: article.name })).toBeVisible();
         fireEvent.click(submit);
-        expect(await screen.findByText(/no matching technique/)).toBeVisible();
+        expect(await screen.findByText(/пока нет подходящей техники/)).toBeVisible();
     });
 
     it("filters by a card tag without opening the reading panel", () => {
         vi.spyOn(navigator, "language", "get").mockReturnValue("en-US");
         renderGuidebook();
-        fireEvent.click(screen.getByRole("button", { name: "Filter by tag цена" }));
+        fireEvent.click(screen.getByRole("button", { name: "Фильтр по тегу цена" }));
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(screen.queryByRole("button", { name: courseArticle.name })).toBeNull();
-        fireEvent.click(screen.getByRole("button", { name: "Remove tag цена" }));
+        fireEvent.click(screen.getByRole("button", { name: "Убрать тег цена" }));
         expect(screen.getByRole("button", { name: courseArticle.name })).toBeVisible();
     });
 
@@ -133,7 +133,7 @@ describe("technique guidebook", () => {
         state.failed = true;
         renderGuidebook();
         fireEvent.click(screen.getByRole("button", { name: article.name }));
-        fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Try again" }));
+        fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Повторить" }));
         expect(state.retry).toHaveBeenCalled();
         expect(state.seen).not.toHaveBeenCalled();
     });

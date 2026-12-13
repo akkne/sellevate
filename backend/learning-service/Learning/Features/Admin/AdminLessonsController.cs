@@ -30,7 +30,12 @@ public sealed class AdminLessonsController(LearningDbContext database, ILogger<A
             .OrderBy(pair => pair.topic.IconicName).ThenBy(pair => pair.lesson.OrderInTopic)
             .Select(pair => new AdminLessonWithTopicDto(
                 pair.lesson.Id, pair.lesson.TopicId, pair.topic.IconicName, pair.topic.Title,
-                pair.lesson.Title, pair.lesson.OrderInTopic))
+                pair.lesson.Title, pair.lesson.OrderInTopic,
+                database.LessonVersions
+                    .Where(version => version.LessonId == pair.lesson.Id && version.Status == LessonVersionStatuses.Published)
+                    .OrderByDescending(version => version.VersionNumber)
+                    .Select(version => (Guid?)version.Id)
+                    .FirstOrDefault()))
             .ToListAsync(cancellationToken);
 
         return Ok(lessons);

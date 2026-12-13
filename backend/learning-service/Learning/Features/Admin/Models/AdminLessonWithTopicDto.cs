@@ -6,5 +6,6 @@ public record AdminLessonWithTopicDto(
     string TopicIconicName,
     string TopicTitle,
     string Title,
-    int OrderInTopic
+    int OrderInTopic,
+    Guid? AssignmentReference = null
 );

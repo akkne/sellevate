@@ -31,10 +31,10 @@ it("filters both groups by name and restores the roster when the search is clear
     expect(directory.getByText("Мария")).toBeInTheDocument();
 });
 
-it("shows the role groups and the viewer in a small English roster", () => {
+it("shows the role groups and the viewer in a Russian roster in an English browser", () => {
     renderDirectory(members.slice(1, 2), "en-US");
     expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
-    expect(screen.getByText("Your team has no lead yet.")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Colleagues" })).toBeInTheDocument();
-    expect(screen.getByText("You")).toBeInTheDocument();
+    expect(screen.getByText("В команде пока нет руководителя.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Коллеги" })).toBeInTheDocument();
+    expect(screen.getByText("Вы")).toBeInTheDocument();
 });

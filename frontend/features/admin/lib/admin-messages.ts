@@ -1,5 +1,6 @@
 /** English source messages and their Russian translations. Numbered placeholders carry runtime values verbatim. */
 export const ADMIN_MESSAGES_RU = {
+    "adminEmail is not a valid address": "Введите действительный адрес электронной почты администратора.",
     "% of the limit. Content generation, batch rewrite and AI review.": "% лимита. Ограничение касается генерации контента, пакетной переработки и проверки с помощью ИИ.",
     "(no before)": "(нет текста до пропуска)",
     "(no category)": "(без категории)",
@@ -597,7 +598,7 @@ export const ADMIN_MESSAGES_RU = {
     "This is the spend of organization {0} — the one your session is scoped to — not of the organization in this URL.": "Показаны расходы организации {0}, к которой относится ваш сеанс. В адресе страницы указана другая организация.",
     "This month": "В этом месяце",
     "This month, min": "За месяц, мин",
-    "This organization has no published programme version yet.": "У этой организации пока нет опубликованной версии программы.",
+    "This organization has no published programme version yet.": "Программа обучения этой организации пока не готова.",
     "This organization has no quota row yet. It is not unmetered — every number below is the platform default and is already being enforced. Saving creates the row.": "Для организации пока действуют лимиты платформы. Сохраните изменения, чтобы задать собственную квоту.",
     "This screen cannot write to that organization.": "У текущего сеанса нет прав на изменение квоты этой организации.",
     "This will also delete all modes in this bundle. This action cannot be undone.": "Все режимы этого набора будут удалены. Это действие нельзя отменить.",

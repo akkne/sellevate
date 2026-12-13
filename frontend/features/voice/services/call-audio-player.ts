@@ -66,8 +66,8 @@ export class CallAudioPlayer {
             this.stop();
             this.failed = true;
             this.options.onStateChange?.("error");
-            const english = navigator.language.toLowerCase().startsWith("en");
-            this.options.onError?.(new Error(english ? "Could not play the spoken reply" : "Не удалось воспроизвести голосовой ответ"));
+
+            this.options.onError?.(new Error("Не удалось воспроизвести голосовой ответ"));
         };
         this.audio.onerror = reportError;
         void this.audio.play().catch(reportError);

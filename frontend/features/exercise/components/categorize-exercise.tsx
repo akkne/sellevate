@@ -22,7 +22,6 @@ interface CategorizeContent {
 interface CategorizeExerciseProps {
     content: CategorizeContent;
     studio?: boolean;
-    english?: boolean;
     onSubmit: (answer: { mapping: Record<number, string> }) => void;
     onSkip?: () => void;
     onContinue?: () => void;
@@ -40,7 +39,7 @@ const CATEGORY_COLORS = [
 export function CategorizeExercise({
     content,
     studio = false,
-    english = false,
+
     onSubmit,
     onSkip,
     onContinue,
@@ -116,7 +115,6 @@ export function CategorizeExercise({
 
     const footer = isAnswered ? (
         <ExerciseResultBanner
-            english={english}
             isCorrect={submittedResult.isCorrect}
             score={submittedResult.score}
             explanation={submittedResult.explanation ?? null}
@@ -125,20 +123,19 @@ export function CategorizeExercise({
         />
     ) : (
         <ExerciseActionFooter
-            english={english}
             onSkip={onSkip}
             onSubmit={() => onSubmit({ mapping })}
             canSubmit={canSubmit}
             isSubmitting={isSubmitting}
             submitError={submitError}
-            keyboardHint={english ? "Enter to check" : "Enter — проверить"}
+            keyboardHint={"Enter — проверить"}
         />
     );
 
     if (studio) {
         return (
             <div className={`col gap-6 ${styles.exercise}`}>
-                <StudioExercisePrompt text={content.instruction} categorize english={english} />
+                <StudioExercisePrompt text={content.instruction} categorize />
                 <div className={styles.groups}>
                     {content.items.map((item, index) => (
                         <fieldset key={index} className={styles.group} disabled={isAnswered || isSubmitting}>

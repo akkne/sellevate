@@ -8,8 +8,7 @@ import type { ChipTone } from "@/shared/components/chip";
 export const PROGRAM_PAGE_TITLE = "Программа обучения";
 
 export const PROGRAM_PAGE_SUBTITLE =
-    "Пока программа не опубликована, команда учится по живому дереву навыков и видит все изменения " +
-    "сразу. Опубликованная версия фиксирует порядок и версии уроков для тех, кого вы на неё зачислите.";
+    "Подготовьте уроки для команды и выберите, кого зачислить.";
 
 /**
  * The paragraph the design calls «часть защиты»: it is on the screen so that the absence of a
@@ -63,10 +62,10 @@ export const NO_VERSIONS_DESCRIPTION =
 export const NO_ENROLLMENTS_TITLE = "Никто не зачислен";
 
 export const NO_ENROLLMENTS_DESCRIPTION =
-    "Опубликованная версия ни на кого не влияет, пока вы не зачислите людей. Незачисленный человек " +
-    "продолжает учиться по живому дереву.";
+    "После зачисления здесь появятся сотрудники и даты начала обучения.";
 
-export const ENROLL_HINT = "Зачислит новичков и не тронет тех, кто уже учится.";
+export const ENROLL_HINT =
+    "Выберите сотрудника для зачисления на программу.";
 
 export const ENROLL_BUTTON_LABEL = "Зачислить ещё";
 
@@ -98,7 +97,7 @@ export const DRAFT_FAILED_MESSAGE = "Не удалось собрать черн
 export const ENROLL_FAILED_MESSAGE = "Не удалось зачислить. Попробуйте ещё раз.";
 
 export const ENROLL_NO_PUBLISHED_VERSION_MESSAGE =
-    "Зачислять пока некуда: опубликованной версии программы нет.";
+    "Сначала подготовьте программу обучения.";
 
 export const NO_ORGANIZATION_MESSAGE =
     "Программа принадлежит одной организации. Войдите в организацию из реестра, чтобы её собрать.";

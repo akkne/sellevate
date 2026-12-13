@@ -6,18 +6,16 @@ interface Allowance {
 }
 
 export function callLimitMessage() {
-    return navigator.language.toLowerCase().startsWith("en")
-        ? "You’ve used your five minutes of audio calls."
-        : "Вы использовали все пять минут аудиозвонков.";
+    return "Вы использовали все пять минут аудиозвонков.";
 }
 
 function connectionError(error: unknown) {
-    const english = navigator.language.toLowerCase().startsWith("en");
+
     if (error instanceof ApiError && error.status === 429) return new Error(callLimitMessage());
     if (error instanceof ApiError && error.status === 409) {
-        return new Error(english ? "The call is already open or has ended." : "Звонок уже открыт или завершён.");
+        return new Error("Звонок уже открыт или завершён.");
     }
-    return new Error(english ? "Couldn’t connect the call." : "Не удалось подключить звонок.");
+    return new Error("Не удалось подключить звонок.");
 }
 
 /** Keeps the server-side clock running while the microphone or the other person's audio is live. */

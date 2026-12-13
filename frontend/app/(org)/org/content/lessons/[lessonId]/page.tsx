@@ -2,7 +2,7 @@
 
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { ApiError } from "@/shared/api/api-client";
 import { Button } from "@/shared/components/button";
 import { Card, CardContent, CardHeader, CardSkeleton } from "@/shared/components/card";
@@ -10,19 +10,10 @@ import { ConfirmDialog } from "@/shared/components/confirm-dialog";
 import { ErrorState } from "@/shared/components/error-state";
 import { Icon } from "@/shared/components/icon";
 import { TextInput } from "@/shared/components/input";
-import { Modal } from "@/shared/components/modal";
 import { PageHeader } from "@/shared/components/page-header";
 import { Skeleton } from "@/shared/components/skeleton";
-import { AccuracySeriesChart } from "@/features/org-content-overrides/components/accuracy-series-chart";
 import { ExerciseEditorModal } from "@/features/org-content-overrides/components/exercise-editor-modal";
 import { ExerciseList } from "@/features/org-content-overrides/components/exercise-list";
-import { PublishDialog } from "@/features/org-content-overrides/components/publish-dialog";
-import { UnpublishedDraftBanner } from "@/features/org-content-overrides/components/unpublished-draft-banner";
-import {
-    LEAVE_WITH_DRAFT_BODY,
-    LEAVE_WITH_DRAFT_TITLE,
-    NOTHING_TO_PUBLISH_MESSAGE,
-} from "@/features/org-content-overrides/constants/override-dictionary";
 import {
     useContentOverrides,
     useCreateContentOverride,
@@ -42,28 +33,8 @@ import {
 } from "@/features/org-content-overrides/hooks/use-lesson-editor";
 import type { AdminExercise, WriteExerciseRequest } from "@/features/org-content-overrides/types/lesson-editor";
 import { moveExerciseInList } from "@/features/org-content-overrides/utils/exercise-summary";
-import {
-    describeLessonVersionState,
-    resolveLessonVersionState,
-} from "@/features/org-content-overrides/utils/lesson-draft";
-
 const BACK_LABEL = "Контент";
 
-/**
- * O19 «Редактор урока организации» (docs/product/team.md O19).
- *
- * Two things this screen exists for. The first is that a lesson has no body of its own — everything
- * a customer wants to change lives in its exercises (docs/product/generation.md §0). The second
- * is decision 8 of the design: **publication is the end of editing, not a separate button**, because
- * editing without publishing binds the team's answers to the previous snapshot and says nothing.
- *
- * There is no `GET /admin/lessons/{id}` and no endpoint returns a lesson's `organizationId`, so
- * ownership is established by looking the lesson up in the organization's own override list. A
- * lesson that is the organization's but is not an override — one produced by the generation
- * pipeline — cannot be told from a global one that way; pressing «Сделать свою версию» on it
- * answers 409 «already an organization's own copy», and that answer is what unlocks editing. Both
- * halves are written down in docs/TESTING/ORG_PANEL.md.
- */
 export default function OrganizationLessonEditorPage() {
     const workspace = useOrganizationWorkspace();
     const workspaceBackHref = `${workspace}/content`;
@@ -89,9 +60,7 @@ export default function OrganizationLessonEditorPage() {
     const [editedExercise, setEditedExercise] = useState<AdminExercise | null>(null);
     const [isExerciseModalOpen, setIsExerciseModalOpen] = useState(false);
     const [exerciseToDelete, setExerciseToDelete] = useState<AdminExercise | null>(null);
-    const [isPublishOpen, setIsPublishOpen] = useState(false);
-    const [publishNotice, setPublishNotice] = useState<string | null>(null);
-    const [isLeaveConfirmOpen, setIsLeaveConfirmOpen] = useState(false);
+    const [applyFailure, setApplyFailure] = useState(false);
     const [isEditableDespiteNotBeingAnOverride, setIsEditableDespiteNotBeingAnOverride] =
         useState(false);
     // Null means «не трогали»: the field then shows whatever the server last said, without an
@@ -114,66 +83,45 @@ export default function OrganizationLessonEditorPage() {
 
     const isEditable = isOwnOverride || isEditableDespiteNotBeingAnOverride;
 
-    const versionState = useMemo(
-        () => resolveLessonVersionState(versionsQuery.data ?? []),
-        [versionsQuery.data]
-    );
+    const saving = ensureDraft.isPending || publishVersion.isPending || createExercise.isPending ||
+        updateExercise.isPending || deleteExercise.isPending || reorderExercises.isPending || updateLessonTitle.isPending;
+    const hasDraft = versionsQuery.data?.some(item => item.status === "draft");
 
     const exercises = useMemo(
         () => [...(exercisesQuery.data ?? [])].sort((left, right) => left.orderInLesson - right.orderInLesson),
         [exercisesQuery.data]
     );
 
-    // The browser half of decision 8. The in-app half is the confirmation on the back control below;
-    // this one covers the tab close, which no router can intercept.
-    useEffect(() => {
-        if (!versionState.hasUnpublishedDraft) return;
-
-        const warnBeforeUnload = (unloadEvent: BeforeUnloadEvent) => {
-            unloadEvent.preventDefault();
-        };
-
-        window.addEventListener("beforeunload", warnBeforeUnload);
-        return () => window.removeEventListener("beforeunload", warnBeforeUnload);
-    }, [versionState.hasUnpublishedDraft]);
-
-    const leave = () => router.push(workspaceBackHref);
-
-    const goBack = () => {
-        if (versionState.hasUnpublishedDraft) {
-            setIsLeaveConfirmOpen(true);
-            return;
+    const applyChanges = async (changedExercises: boolean) => {
+        setApplyFailure(false);
+        try {
+            await publishVersion.mutateAsync(changedExercises);
+        } catch {
+            setApplyFailure(true);
         }
-        leave();
     };
 
-    /**
-     * Every content write opens the draft first. Exercise rows are live rows; without a draft the
-     * edit is real but invisible — the team keeps answering the last published snapshot and nothing
-     * on screen says so. Opening the draft is idempotent, so doing it before each write costs one
-     * request and makes the banner truthful.
-     */
-    const withDraft = async (write: () => Promise<unknown>) => {
+    const saveChanges = async (write: () => Promise<unknown>, changedExercises = false) => {
         setWriteFailure(null);
         try {
             await ensureDraft.mutateAsync();
             await write();
-            return true;
         } catch (error) {
-            setWriteFailure(
-                error instanceof ApiError && error.status === 403
-                    ? "Этот урок принадлежит общей библиотеке — его правит Sellevate."
-                    : "Не удалось сохранить. Попробуйте ещё раз."
-            );
+            setWriteFailure(error instanceof ApiError && error.status === 403
+                ? "Этот урок доступен только для чтения."
+                : "Не удалось сохранить. Попробуйте ещё раз.");
             return false;
         }
+        // The edit is already stored. A retry should only apply it, never repeat a creation.
+        await applyChanges(changedExercises);
+        return true;
     };
 
     const saveExercise = async (body: WriteExerciseRequest) => {
-        const saved = await withDraft(() =>
+        const saved = await saveChanges(() =>
             editedExercise
                 ? updateExercise.mutateAsync({ exerciseId: editedExercise.id, body })
-                : createExercise.mutateAsync(body)
+                : createExercise.mutateAsync(body), true
         );
 
         if (saved) {
@@ -193,7 +141,7 @@ export default function OrganizationLessonEditorPage() {
     const moveExercise = async (fromIndex: number, toIndex: number) => {
         const reordered = moveExerciseInList(exercises, fromIndex, toIndex);
 
-        await withDraft(() =>
+        await saveChanges(() =>
             reorderExercises.mutateAsync(
                 reordered.map((exercise) => ({
                     exerciseId: exercise.id,
@@ -201,20 +149,6 @@ export default function OrganizationLessonEditorPage() {
                 }))
             )
         );
-    };
-
-    const publish = (isBreaking: boolean) => {
-        setPublishNotice(null);
-        publishVersion.mutate(isBreaking, {
-            onSuccess: (result) => {
-                if (result.createdNewVersion) {
-                    setIsPublishOpen(false);
-                    return;
-                }
-                setPublishNotice(NOTHING_TO_PUBLISH_MESSAGE);
-            },
-            onError: () => setPublishNotice("Опубликовать не удалось. Попробуйте ещё раз."),
-        });
     };
 
     const makeOwnCopy = () => {
@@ -229,7 +163,7 @@ export default function OrganizationLessonEditorPage() {
                         setIsEditableDespiteNotBeingAnOverride(true);
                         return;
                     }
-                    setWriteFailure("Не удалось создать свою версию. Попробуйте ещё раз.");
+                    setWriteFailure("Не удалось подготовить урок для команды. Попробуйте ещё раз.");
                 },
             }
         );
@@ -275,13 +209,19 @@ export default function OrganizationLessonEditorPage() {
         );
     }
 
+    const statistics = accuracyQuery.data && [
+        accuracyQuery.data.unversionedAttempts,
+        ...accuracyQuery.data.segments.map(segment => segment.statistics),
+    ];
+    const attempts = statistics?.reduce((total, item) => total + item.attemptCount, 0) ?? 0;
+    const correct = statistics?.reduce((total, item) => total + item.correctAttemptCount, 0) ?? 0;
     const titleDraft = editedTitle ?? lesson.title;
 
     return (
         <>
             <button
                 type="button"
-                onClick={goBack}
+                onClick={() => router.push(workspaceBackHref)}
                 className="mb-3 inline-flex items-center gap-1.5 text-xs text-ink-3 transition-colors hover:text-ink"
             >
                 <Icon name="arrow-left" size="sm" />
@@ -290,18 +230,16 @@ export default function OrganizationLessonEditorPage() {
 
             <PageHeader
                 title={lesson.title}
-                subtitle={`${lesson.topicTitle} · ${describeLessonVersionState(versionState, isEditable)}`}
+                subtitle={lesson.topicTitle}
             />
 
-            {versionState.hasUnpublishedDraft && (
-                <UnpublishedDraftBanner
-                    publishedVersionNumber={versionState.latestPublished?.versionNumber ?? null}
-                    isPublishing={publishVersion.isPending}
-                    onPublish={() => {
-                        setPublishNotice(null);
-                        setIsPublishOpen(true);
-                    }}
-                />
+            {(hasDraft || applyFailure) && !saving && (
+                <div className="mb-4 flex flex-wrap items-center gap-3">
+                    <p role="status" className="text-sm text-ink-2">
+                        {applyFailure ? "Правки сохранены. Пока не удалось применить их для команды." : "В уроке есть правки, которые можно применить для команды."}
+                    </p>
+                    <Button variant="outline" onClick={() => void applyChanges(true)}>Применить изменения</Button>
+                </div>
             )}
 
             {!isEditable && (
@@ -314,13 +252,11 @@ export default function OrganizationLessonEditorPage() {
                     <div className="min-w-0 flex-1">
                         <h2 className="text-sm font-medium text-ink">Урок из общей библиотеки</h2>
                         <p className="mt-1 text-sm text-ink-2">
-                            Он открыт только на чтение. Своя копия появится ровно в тот момент, когда
-                            вы нажмёте «Сделать свою версию» — и с этого момента обновления оригинала
-                            перестанут приходить в неё автоматически.
+                            Чтобы изменить этот урок для команды, создайте копию. Дальше её можно редактировать самостоятельно.
                         </p>
                     </div>
                     <Button variant="primary" onClick={makeOwnCopy} disabled={createOverride.isPending}>
-                        {createOverride.isPending ? "Создаём…" : "Сделать свою версию"}
+                        {createOverride.isPending ? "Создаём…" : "Редактировать для команды"}
                     </Button>
                 </div>
             )}
@@ -331,6 +267,7 @@ export default function OrganizationLessonEditorPage() {
                 </p>
             )}
 
+            <fieldset disabled={saving} className="contents">
             {isEditable && (
                 <Card className="mb-6">
                     <CardContent>
@@ -350,7 +287,7 @@ export default function OrganizationLessonEditorPage() {
                                     titleDraft === lesson.title
                                 }
                                 onClick={() =>
-                                    void withDraft(() =>
+                                    void saveChanges(() =>
                                         updateLessonTitle.mutateAsync({
                                             title: titleDraft.trim(),
                                             orderInTopic: lesson.orderInTopic,
@@ -388,7 +325,7 @@ export default function OrganizationLessonEditorPage() {
                     <ExerciseList
                         exercises={exercises}
                         readOnly={!isEditable}
-                        isReordering={updateExercise.isPending}
+                        isReordering={saving}
                         onAdd={() => {
                             setEditedExercise(null);
                             setIsExerciseModalOpen(true);
@@ -404,17 +341,19 @@ export default function OrganizationLessonEditorPage() {
             </Card>
 
             <Card>
-                <CardHeader title="Точность по версиям" />
+                <CardHeader title="Точность ответов" />
                 <CardContent>
                     {accuracyQuery.isLoading && <Skeleton height={160} />}
                     {accuracyQuery.isError && (
                         <ErrorState
                             compact
-                            message="Не удалось посчитать точность по версиям. Сам урок это не затрагивает."
+                            message="Не удалось загрузить точность ответов."
                             onRetry={() => void accuracyQuery.refetch()}
                         />
                     )}
-                    {accuracyQuery.data && <AccuracySeriesChart series={accuracyQuery.data} />}
+                    {statistics && <p className="text-sm text-ink-2">
+                        {attempts ? `Верных ответов: ${correct} из ${attempts} (${Math.round(correct * 100 / attempts)}%)` : "У команды пока нет ответов на этот урок."}
+                    </p>}
                 </CardContent>
             </Card>
 
@@ -422,7 +361,7 @@ export default function OrganizationLessonEditorPage() {
                 open={isExerciseModalOpen}
                 exercise={editedExercise}
                 nextOrderInLesson={exercises.length + 1}
-                isPending={createExercise.isPending || updateExercise.isPending || ensureDraft.isPending}
+                isPending={saving}
                 failureMessage={writeFailure}
                 onCancel={() => {
                     setIsExerciseModalOpen(false);
@@ -434,59 +373,20 @@ export default function OrganizationLessonEditorPage() {
             <ConfirmDialog
                 open={exerciseToDelete !== null}
                 title="Удалить упражнение?"
-                body="Оно исчезнет из урока. Уже записанные ответы команды останутся привязаны к опубликованным версиям."
+                body="Оно исчезнет из урока. Результаты команды сохранятся."
                 confirmLabel="Удалить"
                 tone="danger"
-                isPending={deleteExercise.isPending}
+                isPending={saving}
                 onCancel={() => setExerciseToDelete(null)}
                 onConfirm={() => {
                     const exercise = exerciseToDelete;
                     if (!exercise) return;
-                    void withDraft(() => deleteExercise.mutateAsync(exercise.id)).then((deleted) => {
+                    void saveChanges(() => deleteExercise.mutateAsync(exercise.id), true).then((deleted) => {
                         if (deleted) setExerciseToDelete(null);
                     });
                 }}
             />
-
-            <PublishDialog
-                open={isPublishOpen}
-                isPending={publishVersion.isPending}
-                notice={publishNotice}
-                onCancel={() => setIsPublishOpen(false)}
-                onConfirm={publish}
-            />
-
-            <Modal
-                open={isLeaveConfirmOpen}
-                onClose={() => setIsLeaveConfirmOpen(false)}
-                title={LEAVE_WITH_DRAFT_TITLE}
-                size="sm"
-                footer={
-                    <>
-                        <Button
-                            variant="ghost"
-                            onClick={() => {
-                                setIsLeaveConfirmOpen(false);
-                                leave();
-                            }}
-                        >
-                            Уйти без публикации
-                        </Button>
-                        <Button
-                            variant="primary"
-                            onClick={() => {
-                                setIsLeaveConfirmOpen(false);
-                                setPublishNotice(null);
-                                setIsPublishOpen(true);
-                            }}
-                        >
-                            Опубликовать сейчас
-                        </Button>
-                    </>
-                }
-            >
-                <p className="text-sm text-ink-2">{LEAVE_WITH_DRAFT_BODY}</p>
-            </Modal>
+            </fieldset>
         </>
     );
 }

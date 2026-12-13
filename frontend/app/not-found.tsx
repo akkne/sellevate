@@ -20,13 +20,13 @@ export default function NotFound() {
         return (
             <NotFoundLayout>
                 <h1 className="font-medium text-ink" style={{ fontSize: 20, marginBottom: 8 }}>
-                    Page not found
+                    Страница не найдена
                 </h1>
                 <p className="text-sm text-ink-3" style={{ maxWidth: 360, marginBottom: 24 }}>
-                    This page doesn&apos;t exist or has been moved.
+                    Такой страницы не существует или она была перемещена.
                 </p>
                 <Link href="/admin">
-                    <Button variant="primary">Back to admin</Button>
+                    <Button variant="primary">Вернуться в панель</Button>
                 </Link>
             </NotFoundLayout>
         );

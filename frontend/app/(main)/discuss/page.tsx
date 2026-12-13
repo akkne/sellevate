@@ -183,7 +183,7 @@ export default function DiscussPage() {
                                         </span>
                                         <span className="dsc-author-pts">
                                             <Icon name="arrow-up" size={12} />
-                                            {author.upvotesReceived.toLocaleString("en")}
+                                            {author.upvotesReceived.toLocaleString("ru-RU")}
                                         </span>
                                     </div>
                                 ))}

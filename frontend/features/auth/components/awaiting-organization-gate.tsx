@@ -7,8 +7,7 @@ export function AwaitingOrganizationGate({ children }: { children: React.ReactNo
     const { authenticatedUser, accessToken } = useAuthStore();
     if (!useHydrated()) return null;
     if (accessToken && !authenticatedUser) {
-        const english = navigator.language.toLowerCase().startsWith("en");
-        return <p role="status" className="p-6 text-ink-2">{english ? "Opening your workspace…" : "Открываем учебное пространство…"}</p>;
+        return <p role="status" className="p-6 text-ink-2">Открываем учебное пространство…</p>;
     }
     return <>{children}</>;
 }

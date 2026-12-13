@@ -11,7 +11,7 @@ afterEach(() => {
 
 it.each([
     ["ru-RU", "Добавить", "Заявка отправлена"],
-    ["en-US", "Add friend", "Request sent"],
+    ["en-US", "Добавить", "Заявка отправлена"],
 ])("submits a touch selection after the input loses focus in %s", async (locale, add, sent) => {
     vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
     const person = { userId: "peer", nickname: "friend", displayName: "Friend" };

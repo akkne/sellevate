@@ -20,7 +20,7 @@ import {
 import {
     buildCompletionRuleDocument,
     describeBestScore,
-    describeHalfMeasuredContentWarning,
+    selectCompatibleRule,
     requiredContentKindForRule,
     toCompletionRuleDraft,
     validateCompletionRuleDraft,
@@ -201,20 +201,12 @@ describe("completion rule draft", () => {
         expect(toCompletionRuleDraft(null).kind).toBe("none");
     });
 
-    it("warns about the unmeasured half only when both halves are present", () => {
-        expect(
-            describeHalfMeasuredContentWarning(["lesson_version", "dialog_scenario"], "dialog_score")
-        ).toMatch(/только разговоры/);
-        expect(
-            describeHalfMeasuredContentWarning(
-                ["lesson_version", "dialog_scenario"],
-                "exercise_accuracy"
-            )
-        ).toMatch(/только упражнения/);
-        expect(describeHalfMeasuredContentWarning(["dialog_scenario"], "dialog_score")).toBeNull();
-        expect(
-            describeHalfMeasuredContentWarning(["lesson_version", "dialog_scenario"], "none")
-        ).toBeNull();
+    it("selects a compatible metric and keeps the selected one for mixed practice", () => {
+        expect(selectCompatibleRule(["reference_material"], "none")).toBe("none");
+        expect(selectCompatibleRule(["dialog_scenario"], "none")).toBe("dialog_score");
+        expect(selectCompatibleRule(["dialog_scenario", "lesson_version"], "dialog_score")).toBe("dialog_score");
+        expect(selectCompatibleRule(["lesson_version"], "dialog_score")).toBe("exercise_accuracy");
+        expect(selectCompatibleRule([], "exercise_accuracy")).toBe("none");
     });
 
     it("labels a score by the rule it was measured with, and a missing one as a dash", () => {

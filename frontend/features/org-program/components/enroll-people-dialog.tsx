@@ -11,14 +11,11 @@ import {
     ENROLL_HINT,
     ROSTER_UNAVAILABLE_NOTE,
 } from "../constants/program-dictionary";
-import { formatVersionLabel } from "../lib/format-program-text";
 import { describeEnrollFailure, useEnrollInProgram } from "../hooks/use-program";
-import type { ProgramVersionSummary } from "../types/program";
 
 interface EnrollPeopleDialogProps {
     open: boolean;
     enrollableMembers: ProgramRosterMember[];
-    currentPublishedVersion: ProgramVersionSummary;
     isRosterLoading: boolean;
     isRosterKnown: boolean;
     onClose: () => void;
@@ -34,7 +31,6 @@ interface EnrollPeopleDialogProps {
 export function EnrollPeopleDialog({
     open,
     enrollableMembers,
-    currentPublishedVersion,
     isRosterLoading,
     isRosterKnown,
     onClose,
@@ -54,13 +50,6 @@ export function EnrollPeopleDialog({
 
     return (
         <Modal open={open} onClose={onClose} title={ENROLL_BUTTON_LABEL} size="md">
-            <p className="text-sm text-ink-2 mb-1">
-                Зачисление ставит человека на{" "}
-                <span className="tnum" style={{ fontFamily: "var(--font-mono)" }}>
-                    {formatVersionLabel(currentPublishedVersion.versionNumber)}
-                </span>{" "}
-                — последнюю опубликованную версию.
-            </p>
             <p className="text-sm text-ink-3 mb-4">{ENROLL_HINT}</p>
 
             {failureMessage && (

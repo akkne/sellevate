@@ -115,6 +115,7 @@ function useQueueInvalidation(jobId: string) {
  * copy-on-write): the organization gets its own copy, and nobody else's curriculum moves.
  */
 export function useAcceptAdaptationItem(jobId: string) {
+    const client = useQueryClient();
     const invalidateQueue = useQueueInvalidation(jobId);
 
     return useMutation<ContentAdaptationItem, unknown, string>({
@@ -123,7 +124,11 @@ export function useAcceptAdaptationItem(jobId: string) {
                 `/admin/content/adaptations/${jobId}/items/${itemId}/accept`,
                 {}
             ),
-        onSuccess: (item) => invalidateQueue(item.summary.id),
+        onSuccess: (item) => {
+            invalidateQueue(item.summary.id);
+            void client.invalidateQueries({ queryKey: ["org", "assignment-sources", "lessons"] });
+            void client.invalidateQueries({ queryKey: ["org", "content", "lessons"] });
+        },
     });
 }
 

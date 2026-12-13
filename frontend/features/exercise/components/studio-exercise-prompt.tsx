@@ -3,10 +3,9 @@ import styles from "./studio-exercises.module.css";
 interface StudioExercisePromptProps {
     text: string;
     categorize?: boolean;
-    english?: boolean;
 }
 
-export function StudioExercisePrompt({ text, categorize, english }: StudioExercisePromptProps) {
+export function StudioExercisePrompt({ text, categorize }: StudioExercisePromptProps) {
     const paragraphs = text.trim().split(/\r?\n\s*\n/).map(part => part.trim()).filter(Boolean);
     const rowInstruction = /^(Выбери категорию для каждой строки|Choose a category for each row)\.?$/i;
     let hint = "";
@@ -17,7 +16,7 @@ export function StudioExercisePrompt({ text, categorize, english }: StudioExerci
         paragraphs.pop();
         heading = paragraphs.shift() ?? "";
         if (!paragraphs.some(paragraph => /выбери|choose/i.test(paragraph))) {
-            hint = english ? "Choose a category for each row." : "Выбери категорию для каждой строки.";
+            hint = "Выбери категорию для каждой строки.";
         }
     } else {
         heading = paragraphs.pop() ?? "";
@@ -27,7 +26,7 @@ export function StudioExercisePrompt({ text, categorize, english }: StudioExerci
             if (firstQuestion > 0) paragraphs.push(sentences.splice(0, firstQuestion).join(" "));
             if (sentences.length > 1 && /^Выбери вариант, в котором верны обе части\.$/.test(sentences.at(-1) ?? "")) {
                 const pairedInstruction = sentences.pop()!;
-                hint = english ? "Choose the option with both parts correct." : pairedInstruction;
+                hint = pairedInstruction;
             }
             heading = sentences.join(" ");
         }

@@ -16,5 +16,5 @@ export default function TeamLayout({ children }: { children: React.ReactNode }) 
         else if (authenticatedUser && !member) router.replace("/tree");
     }, [hydrated, accessToken, authenticatedUser, member, router]);
 
-    return hydrated && accessToken && member ? children : null;
+    return hydrated && accessToken && member ? <div className="team-workspace contents">{children}</div> : null;
 }

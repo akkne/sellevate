@@ -6167,6 +6167,11 @@
           "orderInTopic": {
             "type": "integer",
             "format": "int32"
+          },
+          "assignmentReference": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
           }
         },
         "additionalProperties": false

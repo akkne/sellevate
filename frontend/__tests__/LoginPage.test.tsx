@@ -57,7 +57,7 @@ describe("LoginPage", () => {
 
         expect(screen.queryByPlaceholderText("Пароль")).not.toBeInTheDocument();
 
-        await userEvent.type(screen.getByPlaceholderText("Email"), "member@customer.test");
+        await userEvent.type(screen.getByPlaceholderText("Электронная почта"), "member@customer.test");
         await userEvent.click(screen.getByRole("button", { name: "Продолжить" }));
 
         await waitFor(() =>
@@ -86,7 +86,7 @@ describe("LoginPage", () => {
             });
         renderLoginPage();
 
-        await userEvent.type(screen.getByPlaceholderText("Email"), "member@customer.test");
+        await userEvent.type(screen.getByPlaceholderText("Электронная почта"), "member@customer.test");
         await userEvent.click(screen.getByRole("button", { name: "Продолжить" }));
         await userEvent.type(await screen.findByPlaceholderText("Пароль"), "Password123!");
         await userEvent.click(screen.getByRole("button", { name: "Войти" }));
@@ -108,7 +108,7 @@ describe("LoginPage", () => {
         mockPost.mockResolvedValueOnce({ method: "oidc" });
         renderLoginPage();
 
-        await userEvent.type(screen.getByPlaceholderText("Email"), "employee@bigcustomer.test");
+        await userEvent.type(screen.getByPlaceholderText("Электронная почта"), "employee@bigcustomer.test");
         await userEvent.click(screen.getByRole("button", { name: "Продолжить" }));
 
         expect(await screen.findByText(/корпоративный вход \(SSO\)/)).toBeInTheDocument();
@@ -119,11 +119,11 @@ describe("LoginPage", () => {
         mockPost.mockResolvedValueOnce({ method: "password" });
         renderLoginPage();
 
-        await userEvent.type(screen.getByPlaceholderText("Email"), "member@customer.test");
+        await userEvent.type(screen.getByPlaceholderText("Электронная почта"), "member@customer.test");
         await userEvent.click(screen.getByRole("button", { name: "Продолжить" }));
         await userEvent.click(await screen.findByRole("button", { name: "Изменить" }));
 
-        expect(screen.getByPlaceholderText("Email")).toBeInTheDocument();
+        expect(screen.getByPlaceholderText("Электронная почта")).toBeInTheDocument();
         expect(screen.queryByPlaceholderText("Пароль")).not.toBeInTheDocument();
     });
 });

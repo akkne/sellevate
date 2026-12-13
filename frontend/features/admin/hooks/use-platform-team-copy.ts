@@ -1,5 +1,3 @@
-import { useAdminText } from "./use-admin-text";
-
 const ru = {
     users: "Пользователи", teams: "Команды", team: "Команда", role: "Роль в команде", platformRole: "Роль на платформе",
     employee: "Сотрудник", leader: "Руководитель", personal: "Без команды", allTeams: "Все команды",
@@ -22,28 +20,7 @@ const ru = {
     reason: "Укажите причину входа для журнала", operationError: "Не удалось выполнить действие. Проверьте данные и повторите попытку.",
     chooseTeam: "Фильтр по команде", suspended: "приостановлена", legacyLeader: "Руководитель (прежняя роль)",
 };
-const en: typeof ru = {
-    users: "Users", teams: "Teams", team: "Team", role: "Team role", platformRole: "Platform role",
-    employee: "Employee", leader: "Team leader", personal: "No team", allTeams: "All teams",
-    name: "Name", slug: "Slug (optional)", createTeam: "Create team", teamCreated: "Team created",
-    manageMembers: "Assign team leaders and employees", find: "Search by name or email",
-    save: "Save team", saving: "Saving…", saved: "Team membership updated.",
-    error: "Couldn’t update the team. Check its status and try again.",
-    createError: "Couldn’t create the team. Check its name and slug.", noResults: "No matching users.",
-    displayName: "Display name", provider: "Sign-in method", registered: "Registered", manage: "Manage", view: "View",
-    userSettings: "User settings", close: "Close", photo: "Photo",
-    emailVerified: "Email verified", emailUnverified: "Email unverified",
-    customPhoto: "Using a custom photo.", defaultAvatar: "Using a default avatar.",
-    removePhoto: "Remove photo (reset to default)", removingPhoto: "Removing photo…", saveName: "Save",
-    invalidDisplayName: "Enter 2–50 characters.", ownRole: "You cannot change your own role.",
-    account: "Account", persona: "Persona",
-    loading: "Loading…", you: "you", unverified: "unverified", staff: "This page is available to platform staff.",
-    address: "Slug", status: "Status", active: "Active", inviteLeader: "Invite a team leader", invite: "Invite",
-    inviteSent: "Invitation sent", leaderEmail: "Leader email", resume: "Resume", suspend: "Suspend",
-    quota: "Quota", enterTeam: "Enter team", entries: "Recent team access", noEntries: "No team access recorded.",
-    reason: "Enter the reason for the access log", operationError: "Couldn’t complete the action. Check the details and try again.",
-    chooseTeam: "Filter by team", suspended: "suspended", legacyLeader: "Team leader (legacy role)",
-};
+
 export function usePlatformTeamCopy() {
-    return useAdminText().language === "en" ? en : ru;
+    return ru;
 }

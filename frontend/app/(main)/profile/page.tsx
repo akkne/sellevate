@@ -1,5 +1,6 @@
 "use client";
 
+import { PERSONA_LABELS } from "@/features/profile/constants/persona-labels";
 import { courseName, courseSlug } from "@/features/skills/constants/course";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
@@ -11,25 +12,14 @@ import { useProgressSummary } from "@/features/skills/hooks/use-progress-summary
 import { useSkills } from "@/features/skills/hooks/use-skill-tree";
 import { ErrorState } from "@/shared/components/error-state";
 import { Icon } from "@/shared/components/icon";
-import { useHydrated } from "@/shared/hooks/use-hydrated";
 
 const copy = {
-    ru: {
-        title: "Профиль", edit: "Редактировать профиль", accuracy: "Точность",
-        lessons: "Пройдено уроков", founder: "Основатель", other: "Другое",
-        loading: "Загрузка профиля", error: "Не удалось загрузить профиль",
-        hint: "Проверь подключение и попробуй ещё раз.", retry: "Повторить",
-        progressError: "Не удалось обновить точность.",
-        changeAvatar: "Сменить аватар", path: courseName.ru,
-    },
-    en: {
-        title: "Profile", edit: "Edit profile", accuracy: "Accuracy",
-        lessons: "Lessons completed", founder: "Founder", other: "Other",
-        loading: "Loading profile", error: "Couldn’t load your profile",
-        hint: "Check your connection and try again.", retry: "Try again",
-        progressError: "Couldn’t update your accuracy.",
-        changeAvatar: "Change avatar", path: courseName.en,
-    },
+    title: "Профиль", edit: "Редактировать профиль", accuracy: "Точность",
+    lessons: "Пройдено уроков", founder: "Основатель", other: "Другое",
+    loading: "Загрузка профиля", error: "Не удалось загрузить профиль",
+    hint: "Проверь подключение и попробуй ещё раз.", retry: "Повторить",
+    progressError: "Не удалось обновить точность.",
+    changeAvatar: "Сменить аватар", path: courseName,
 };
 
 function initials(name: string): string {
@@ -48,23 +38,17 @@ function ProfileMetric({ label, children }: { label: string; children: ReactNode
 }
 
 export default function ProfilePage() {
-    const hydrated = useHydrated();
-    const language = hydrated && navigator.language.toLowerCase().startsWith("en") ? "en" : "ru";
-    const t = copy[language];
+    const t = copy;
     const profile = useProfile();
     const catalog = useSkills();
     const summary = useProgressSummary();
     const [editOpen, setEditOpen] = useState(false);
     const person = profile.data;
-    const personaLabels: Record<string, string> = {
-        sdr: "SDR", account_executive: "Account Executive", account_manager: "Account Manager",
-        founder: t.founder, other: t.other,
-    };
     const avatarSrc = profile.avatarSrc;
     const totalLessons = catalog.data?.find(course => course.slug === courseSlug)?.completedLessonCount;
 
     return (
-        <div lang={language} className="min-h-full bg-surface-2 text-ink">
+        <div lang="ru" className="min-h-full bg-surface-2 text-ink">
             <div className="mx-auto max-w-[1328px] px-4 pt-5 pb-10 sm:px-7 md:pt-8 xl:px-12 xl:pt-11">
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:mb-6">
                     <h1 className="screen-title">{t.title}</h1>
@@ -92,7 +76,7 @@ export default function ProfilePage() {
                                     <div className="min-w-0">
                                         <h2 id="profile-name" className="text-[clamp(2rem,3vw,2.75rem)] leading-[1.03] font-bold tracking-[-.045em] [overflow-wrap:anywhere]">{person.displayName}</h2>
                                         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-3 sm:text-base">
-                                            {person.persona && <span className="rounded-md bg-surface-3 px-2 py-0.5 text-xs font-semibold text-ink-2">{personaLabels[person.persona] ?? person.persona}</span>}
+                                            {person.persona && <span className="rounded-md bg-surface-3 px-2 py-0.5 text-xs font-semibold text-ink-2">{PERSONA_LABELS[person.persona] ?? person.persona}</span>}
                                             <span className="min-w-0 [overflow-wrap:anywhere]">{person.email}</span>
                                         </div>
                                     </div>
@@ -112,7 +96,7 @@ export default function ProfilePage() {
                             <Link href="/tree" className="self-start rounded-3xl border border-line bg-surface px-6 py-5 text-lg font-semibold focus-visible:outline-2">
                                 {t.path} →
                             </Link>
-                            <ProfileVoice language={language} />
+                            <ProfileVoice />
                         </div>
                         {editOpen && <EditProfileModal initialName={person.displayName} initialPersona={person.persona}
                             avatarSrc={avatarSrc} avatarInitials={initials(person.displayName)}

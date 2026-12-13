@@ -1,6 +1,5 @@
 "use client";
 
-import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -77,7 +76,7 @@ function describeEndedCall(isCompleting: boolean, hasFeedback: boolean, hasAnaly
     return "Разбирать нечего — в этом звонке не было реплик";
 }
 
-function describePipeline(state: VoicePipelineState, callStatus: CallStatus, endedHint: string, english: boolean): StateInfo {
+function describePipeline(state: VoicePipelineState, callStatus: CallStatus, endedHint: string): StateInfo {
     if (callStatus === "idle") {
         return {
             label: "Готов к звонку",
@@ -106,7 +105,7 @@ function describePipeline(state: VoicePipelineState, callStatus: CallStatus, end
         case "listening":
             return {
                 label: "На связи · слушаю",
-                hint: english ? "Microphone is on" : "Микрофон включён",
+                hint: "Микрофон включён",
                 ringColor: "var(--success)",
                 pulse: false,
             };
@@ -127,7 +126,7 @@ function describePipeline(state: VoicePipelineState, callStatus: CallStatus, end
         case "playing":
             return {
                 label: "Собеседник говорит",
-                hint: english ? "Your microphone will turn on after the reply" : "Микрофон включится после ответа",
+                hint: "Микрофон включится после ответа",
                 ringColor: "var(--flame)",
                 pulse: true,
             };
@@ -149,7 +148,6 @@ function describePipeline(state: VoicePipelineState, callStatus: CallStatus, end
 }
 
 export default function CompanyVoiceCallPage() {
-    const english = usePracticeLanguage() === "en";
     const params = useParams<{ id: string }>();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -416,7 +414,7 @@ export default function CompanyVoiceCallPage() {
         voiceState,
         callStatus,
         describeEndedCall(isCompleting, !!feedback, !!analysisError),
-        english,
+
     );
     const isCallActive = callStatus === "connected" || callStatus === "dialing";
 
@@ -520,7 +518,7 @@ export default function CompanyVoiceCallPage() {
 
                 <div style={{ minWidth: 0, flex: "none", display: "flex", justifyContent: "flex-end" }}>
                     {usage && <span className="voice-quota num">
-                        {english ? "Time left" : "Осталось"} {formatTime(callStatus === "connected" && startingAllowanceSeconds != null
+                        {"Осталось"} {formatTime(callStatus === "connected" && startingAllowanceSeconds != null
                             ? Math.max(0, startingAllowanceSeconds - sessionTimer) : usage.accountRemainingSeconds)}
                     </span>}
                 </div>
@@ -528,7 +526,7 @@ export default function CompanyVoiceCallPage() {
 
             {/* Call stage */}
             <main className="voice-stage">
-                <ConversationCover variant="voice" title={company?.name ?? (english ? "Company" : "Компания")} description={goal} compact={isCallActive} />
+                <ConversationCover variant="voice" title={company?.name ?? ("Компания")} description={goal} compact={isCallActive} />
                 {callStatus !== "ended" && (
                     <VoiceTurnControls mode={turnMode} onChange={changeTurnMode} onSend={sendTurn}
                         pauseSeconds={pauseSeconds} active={callStatus === "connected"}
@@ -562,8 +560,6 @@ export default function CompanyVoiceCallPage() {
                         )}
                     </div>
                 )}
-
-
 
                 {(error || analysisError) && (
                     <span

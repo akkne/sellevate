@@ -28,7 +28,7 @@ const SUBTITLE =
     "Когда вы редактируете материал из общей библиотеки, у вас появляется своя копия. Если Sellevate обновит оригинал, копия помечается устаревшей — автоматически они не сливаются.";
 
 /**
- * O14 «Свои версии материалов» (docs/product/team.md O14).
+ * O14 «Материалы команды» (docs/product/team.md O14).
  *
  * Two services, one table. Splitting lessons/техники/справки from dialog prompts into tabs was
  * refused in the design: to the customer it is one question — «что я поменял под себя и что из
@@ -40,7 +40,7 @@ const SUBTITLE =
  */
 export default function OrganizationContentOverridesPage() {
     const workspace = useOrganizationWorkspace();
-    const [filter, setFilter] = useState<OverridesFilter>("stale");
+    const [filter, setFilter] = useState<OverridesFilter>("all");
 
     const learningQuery = useContentOverrides();
     const dialogModesQuery = useDialogModeOverrides();
@@ -94,7 +94,7 @@ export default function OrganizationContentOverridesPage() {
         return (
             <>
                 <PageHeader
-                    title="Свои версии материалов"
+                    title="Материалы команды"
                     subtitle={SUBTITLE}
                     backHref={`${workspace}/content`}
                     backLabel="Контент"
@@ -115,7 +115,7 @@ export default function OrganizationContentOverridesPage() {
     return (
         <>
             <PageHeader
-                title="Свои версии материалов"
+                title="Материалы команды"
                 subtitle={SUBTITLE}
                 backHref={`${workspace}/content`}
                 backLabel="Контент"
@@ -159,14 +159,14 @@ export default function OrganizationContentOverridesPage() {
                     rows.length === 0 ? (
                         <EmptyState
                             icon="layers"
-                            title="Своих версий нет"
-                            description="Вы читаете общую библиотеку целиком, и все её улучшения приходят к вам автоматически. Это нормальное и лучшее состояние: копия нужна, только когда текст надо поменять под себя."
+                            title="Материалов команды пока нет"
+                            description="Здесь появятся материалы из общей библиотеки, которые вы отредактировали для команды."
                         />
                     ) : (
                         <EmptyState
                             icon="check"
                             title="Устаревших копий нет"
-                            description="Все ваши версии сделаны от текущих оригиналов. Разбирать нечего."
+                            description="У всех материалов команды актуальные оригиналы."
                         />
                     )
                 }

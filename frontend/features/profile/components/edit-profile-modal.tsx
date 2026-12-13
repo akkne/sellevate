@@ -1,37 +1,24 @@
 "use client";
 
+import { PERSONA_LABELS } from "@/features/profile/constants/persona-labels";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { Button } from "@/shared/components/button";
 import { Modal } from "@/shared/components/modal";
 import { ProfileAvatar } from "./profile-avatar";
 import { useUpdateProfile } from "../hooks/use-update-profile";
-import { useHydrated } from "@/shared/hooks/use-hydrated";
 
 const copy = {
-    ru: {
-        title: "Редактировать профиль", close: "Закрыть", changePhoto: "Изменить фото",
-        photoHint: "PNG, JPG или WebP до 5 МБ",
-        invalidFile: "Выбери PNG, JPG или WebP размером до 5 МБ.",
-        name: "Имя", namePlaceholder: "Твоё имя", position: "Должность", unspecified: "Не указано",
-        founder: "Основатель", other: "Другое", cancel: "Отмена", save: "Сохранить",
-        saving: "Сохранение…", saveFailed: "Не удалось сохранить профиль. Попробуй ещё раз.",
-    },
-    en: {
-        title: "Edit profile", close: "Close", changePhoto: "Change photo",
-        photoHint: "PNG, JPG or WebP up to 5 MB",
-        invalidFile: "Choose a PNG, JPG or WebP file up to 5 MB.",
-        name: "Name", namePlaceholder: "Your name", position: "Job title", unspecified: "Not specified",
-        founder: "Founder", other: "Other", cancel: "Cancel", save: "Save",
-        saving: "Saving…", saveFailed: "Couldn’t save your profile. Try again.",
-    },
+    title: "Редактировать профиль", close: "Закрыть", changePhoto: "Изменить фото",
+    photoHint: "PNG, JPG или WebP до 5 МБ",
+    invalidFile: "Выбери PNG, JPG или WebP размером до 5 МБ.",
+    name: "Имя", namePlaceholder: "Твоё имя", position: "Должность", unspecified: "Не указано",
+    founder: "Основатель", other: "Другое", cancel: "Отмена", save: "Сохранить",
+    saving: "Сохранение…", saveFailed: "Не удалось сохранить профиль. Попробуй ещё раз.",
 };
 
 const fieldStyle = "mt-1.5 block min-h-11 w-full rounded-xl border border-line-strong bg-surface-2 px-3 text-base font-normal text-ink placeholder:text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
-const avatarNames = [
-    ["Кудри", "Curls"], ["Каре", "Bob cut"], ["В шапке", "Beanie"],
-    ["Кот", "Cat"], ["Лиса", "Fox"], ["Панда", "Panda"], ["Такса", "Dachshund"],
-];
+const avatarNames = ["Кудри", "Каре", "В шапке", "Кот", "Лиса", "Панда", "Такса"];
 
 interface EditProfileModalProps {
     initialName: string;
@@ -44,8 +31,7 @@ interface EditProfileModalProps {
 export function EditProfileModal({
     initialName, initialPersona, avatarSrc, avatarInitials, onClose,
 }: EditProfileModalProps) {
-    const english = useHydrated() && navigator.language.toLowerCase().startsWith("en");
-    const t = english ? copy.en : copy.ru;
+    const t = copy;
     const save = useUpdateProfile();
     const isSaving = save.isPending;
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -78,10 +64,6 @@ export function EditProfileModal({
     const [persona, setPersona] = useState(initialPersona ?? "");
     const trimmedName = name.trim();
     const canSave = trimmedName.length > 0 && trimmedName.length <= 100 && !isSaving && !invalidFile;
-    const personaLabels: Record<string, string> = {
-        sdr: "SDR", account_executive: "Account Executive", account_manager: "Account Manager",
-        founder: t.founder, other: t.other,
-    };
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -109,11 +91,10 @@ export function EditProfileModal({
                 </div>
                 <fieldset disabled={isSaving} className="min-w-0">
                     <legend className="mb-2 text-sm font-semibold">
-                        {english ? "Choose an avatar" : "Выбрать аватар"}
+                        Выбрать аватар
                     </legend>
                     <div className="flex flex-wrap gap-3">
-                        {avatarNames.map(([ru, en], index) => {
-                            const label = english ? en : ru;
+                        {avatarNames.map((label, index) => {
                             const src = `/stock-avatars/avatar-0${index}.png`;
                             return (
                                 <button key={src} type="button" title={label} aria-label={label}
@@ -127,7 +108,7 @@ export function EditProfileModal({
                         })}
                     </div>
                     <p className="mt-2 text-xs text-ink-3">
-                        {english ? "Choose an avatar, then click Save." : "Выбери аватар и нажми «Сохранить»."}
+                        Выбери аватар и нажми «Сохранить».
                     </p>
                 </fieldset>
 
@@ -140,9 +121,9 @@ export function EditProfileModal({
                     {t.position}
                     <select className={fieldStyle} value={persona} disabled={isSaving} onChange={event => setPersona(event.target.value)}>
                         <option value="">{t.unspecified}</option>
-                        {initialPersona && !Object.hasOwn(personaLabels, initialPersona) &&
+                        {initialPersona && !Object.hasOwn(PERSONA_LABELS, initialPersona) &&
                             <option value={initialPersona}>{initialPersona}</option>}
-                        {Object.entries(personaLabels).map(([value, label]) =>
+                        {Object.entries(PERSONA_LABELS).map(([value, label]) =>
                             <option key={value} value={value}>{label}</option>
                         )}
                     </select>

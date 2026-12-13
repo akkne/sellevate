@@ -1,6 +1,5 @@
 "use client";
 
-import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -52,7 +51,6 @@ function readStoredPersona(companyId: string): StoredPersona | null {
 }
 
 export default function CompanyChatCallPage() {
-    const english = usePracticeLanguage() === "en";
     const params = useParams<{ id: string }>();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -270,7 +268,7 @@ export default function CompanyChatCallPage() {
                                 style={{ background: "var(--heart-soft)", color: "var(--heart)", flex: "none", borderColor: "transparent" }}
                             >
                                 <Icon name="close" size="sm" />
-                                {english ? "End conversation" : "Завершить"}
+                                Завершить
                             </button>
                         )}
                     </div>

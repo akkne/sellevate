@@ -13,7 +13,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it.each([
     ["ru-RU", "Дальше", "Не удалось сохранить прогресс. Попробуй ещё раз."],
-    ["en-US", "Continue", "Couldn’t save your progress. Try again."],
+    ["en-US", "Дальше", "Не удалось сохранить прогресс. Попробуй ещё раз."],
 ])("advances saved theory cards and scores only practice (%s)", async (locale, next, saveError) => {
     vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
     const practice = {

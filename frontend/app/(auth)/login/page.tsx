@@ -55,7 +55,7 @@ export default function LoginPage() {
                         <form onSubmit={handleEmailSubmit} className="col gap-3">
                             <input
                                 type="email"
-                                placeholder="Email"
+                                placeholder="Электронная почта"
                                 value={email}
                                 onChange={(event) => setEmail(event.target.value)}
                                 required

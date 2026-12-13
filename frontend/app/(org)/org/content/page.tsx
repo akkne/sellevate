@@ -27,7 +27,7 @@ export default function OrganizationContentPage() {
         <>
             <PageHeader
                 title="Контент"
-                subtitle="Три очереди: свои уроки из ваших материалов, массовая правка под ваш продукт и ваши версии уроков из общей библиотеки."
+                subtitle="Создавайте уроки, адаптируйте упражнения и редактируйте материалы команды."
             />
 
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -50,7 +50,7 @@ export default function OrganizationContentPage() {
                 />
 
                 <ContentQueueCard
-                    title="Свои версии"
+                    title="Материалы команды"
                     copy={describeOverridesQueue(counts)}
                     actionLabel="Разобрать очередь"
                     actionHref={`${workspace}/content/overrides`}

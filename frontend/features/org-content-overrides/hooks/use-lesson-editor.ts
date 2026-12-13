@@ -184,6 +184,8 @@ export function usePublishLessonVersion(lessonId: string) {
         onSuccess: () => {
             void queryClient.invalidateQueries({ queryKey: buildLessonVersionsQueryKey(lessonId) });
             void queryClient.invalidateQueries({ queryKey: buildLessonAccuracyQueryKey(lessonId) });
+            void queryClient.invalidateQueries({ queryKey: ["org", "assignment-sources", "lesson-versions", lessonId] });
+            void queryClient.invalidateQueries({ queryKey: ["org", "assignment-sources", "lessons"] });
         },
     });
 }

@@ -73,14 +73,6 @@ export function VersionItemsDialog({
                                         {item.lessonTitle ?? UNKNOWN_LESSON_TITLE}
                                     </span>
                                 </span>
-                                <span
-                                    className="text-ink-3 tnum"
-                                    style={{ fontFamily: "var(--font-mono)" }}
-                                >
-                                    {item.lessonVersionNumber === null
-                                        ? "—"
-                                        : `v${item.lessonVersionNumber}`}
-                                </span>
                             </li>
                         ))}
                     </ol>

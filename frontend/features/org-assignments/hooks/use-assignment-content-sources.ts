@@ -14,6 +14,7 @@ export interface LessonChoice {
     topicTitle: string;
     title: string;
     orderInTopic: number;
+    assignmentReference: string | null;
 }
 
 export interface LessonVersionChoice {
@@ -69,11 +70,11 @@ export function useAssignableLessons() {
  * lesson id — a lesson id silently re-points at whatever the lesson has since become, which is the
  * defect 40.15 froze versions to remove.
  */
-export function useLessonVersions(lessonId: string | null) {
+export function useLessonVersions(lessonId: string, enabled: boolean) {
     return useQuery<LessonVersionChoice[]>({
         queryKey: ["org", "assignment-sources", "lesson-versions", lessonId],
+        enabled,
         queryFn: () => apiClient.get<LessonVersionChoice[]>(`/admin/lessons/${lessonId}/versions`),
-        enabled: !!lessonId,
         staleTime: CONTENT_SOURCE_STALE_TIME_MILLISECONDS,
     });
 }

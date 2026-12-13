@@ -117,7 +117,7 @@ export function StartAdaptationDialog({
             <div className="flex flex-col gap-4">
                 <Select
                     label="Этап"
-                    hint="В пакет попадут все упражнения этапа: ваши версии там, где вы их сделали, и библиотечные там, где нет."
+                    hint="В пакет попадут все упражнения этапа с учётом правок вашей команды."
                     value={resolvedStageKey}
                     disabled={areStagesLoading}
                     onChange={(changeEvent) => setSelectedStageKey(changeEvent.target.value)}

@@ -8,7 +8,7 @@ afterEach(() => vi.restoreAllMocks());
 
 it.each([
     ["ru-RU", "Обучение by Sellevate", "Начать первый урок"],
-    ["en-US", "Training by Sellevate", "Start the first lesson"],
+    ["en-US", "Обучение by Sellevate", "Начать первый урок"],
 ])("opens lesson one only after acknowledgment and skips the introduction on a new device (%s)", async (locale, title, action) => {
     vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
     let required = true;

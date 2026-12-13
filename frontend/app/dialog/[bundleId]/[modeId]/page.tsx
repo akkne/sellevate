@@ -1,6 +1,5 @@
 "use client";
 
-import { usePracticeLanguage } from "@/features/dialog/hooks/use-practice-language";
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
@@ -36,7 +35,6 @@ function formatTime(seconds: number): string {
 }
 
 export default function ChatPage() {
-    const english = usePracticeLanguage() === "en";
     const params = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -481,7 +479,7 @@ export default function ChatPage() {
                                 style={{ background: "var(--heart-soft)", color: "var(--heart)", flex: "none", borderColor: "transparent" }}
                             >
                                 <Icon name="close" size="sm" />
-                                {english ? "End conversation" : "Завершить"}
+                                Завершить
                             </button>
                         )}
                     </div>
