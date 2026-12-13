@@ -168,11 +168,12 @@ internal sealed class TeamSkillGapService(
     public async Task<ContentGenerationJobDto> StartContentAsync(
         string stageKey,
         Guid? actorId,
+        int windowDays,
         CancellationToken cancellationToken = default)
     {
         var normalizedStageKey = RequireUsableStageKey(stageKey);
 
-        var (gaps, candidates) = await ComputeAsync(0, cancellationToken);
+        var (gaps, candidates) = await ComputeAsync(windowDays, cancellationToken);
 
         var liveRunId = gaps.Suppressed
             .FirstOrDefault(suppressed =>
@@ -231,6 +232,7 @@ internal sealed class TeamSkillGapService(
         string stageKey,
         DismissTeamSkillGapRequestDto requestDto,
         Guid? actorId,
+        int windowDays,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(requestDto);
@@ -239,7 +241,7 @@ internal sealed class TeamSkillGapService(
         var organizationId = tenantContext.OrganizationId
             ?? throw new TeamSkillGapStateException("A dismissal belongs to exactly one organization.");
 
-        var (gaps, candidates) = await ComputeAsync(0, cancellationToken);
+        var (gaps, candidates) = await ComputeAsync(windowDays, cancellationToken);
 
         var gap = FindGap(candidates, gaps.WindowStart, normalizedStageKey)
                   ?? throw new TeamSkillGapStateException(
@@ -285,7 +287,7 @@ internal sealed class TeamSkillGapService(
             "Skill gap dismissed StageKey={StageKey} AccuracyPercent={AccuracyPercent} ExpiresAt={ExpiresAt} ActorId={ActorId}",
             normalizedStageKey, gap.AccuracyPercent, dismissal.ExpiresAt, actorId);
 
-        return (await ComputeAsync(0, cancellationToken)).Gaps;
+        return (await ComputeAsync(windowDays, cancellationToken)).Gaps;
     }
 
     public async Task<bool> RestoreAsync(string stageKey, CancellationToken cancellationToken = default)

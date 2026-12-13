@@ -56,8 +56,9 @@ export interface ContentGenerationJob {
     status: string;
 }
 
+const skillGapsQueryKey = ["org", "team", "skill-gaps"] as const;
 const buildSkillGapsQueryKey = (windowDays: number) =>
-    ["org", "team", "skill-gaps", windowDays] as const;
+    [...skillGapsQueryKey, windowDays] as const;
 
 /// What the dashboard proposes doing next, over the same window the heat map was drawn over.
 export function useTeamSkillGaps(windowDays: number) {
@@ -73,13 +74,17 @@ export function useTeamSkillGaps(windowDays: number) {
 ///
 /// Asking twice for a stage that already has a live run returns that same run, so a double click
 /// costs nothing and lands in the same place.
-export function useStartGapContentGeneration() {
+export function useStartGapContentGeneration(windowDays: number) {
+    const queryClient = useQueryClient();
     return useMutation<ContentGenerationJob, Error, string>({
         mutationFn: (stageKey: string) =>
             apiClient.post<ContentGenerationJob>(
-                `/admin/team/skill-gaps/${encodeURIComponent(stageKey)}/content`,
+                `/admin/team/skill-gaps/${encodeURIComponent(stageKey)}/content?days=${windowDays}`,
                 {}
             ),
+        onSuccess: () => {
+            void queryClient.invalidateQueries({ queryKey: skillGapsQueryKey });
+        },
     });
 }
 
@@ -96,17 +101,18 @@ export function useDismissTeamSkillGap(windowDays: number) {
     return useMutation<TeamSkillGaps, Error, DismissTeamSkillGapVariables>({
         mutationFn: ({ stageKey, note }) =>
             apiClient.post<TeamSkillGaps>(
-                `/admin/team/skill-gaps/${encodeURIComponent(stageKey)}/dismiss`,
+                `/admin/team/skill-gaps/${encodeURIComponent(stageKey)}/dismiss?days=${windowDays}`,
                 { note: note ?? null }
             ),
         onSuccess: (recomputedGaps) => {
+            void queryClient.invalidateQueries({ queryKey: skillGapsQueryKey, refetchType: "none" });
             queryClient.setQueryData(buildSkillGapsQueryKey(windowDays), recomputedGaps);
         },
     });
 }
 
 /// Takes a refusal back before it expires. Answers 204, so the panel has to re-read.
-export function useRestoreTeamSkillGap(windowDays: number) {
+export function useRestoreTeamSkillGap() {
     const queryClient = useQueryClient();
 
     return useMutation<void, Error, string>({
@@ -115,7 +121,7 @@ export function useRestoreTeamSkillGap(windowDays: number) {
                 `/admin/team/skill-gaps/${encodeURIComponent(stageKey)}/dismiss`
             ),
         onSuccess: () => {
-            void queryClient.invalidateQueries({ queryKey: buildSkillGapsQueryKey(windowDays) });
+            void queryClient.invalidateQueries({ queryKey: skillGapsQueryKey });
         },
     });
 }

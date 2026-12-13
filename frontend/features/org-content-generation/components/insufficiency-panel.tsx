@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Button } from "@/shared/components/button";
 import { Card } from "@/shared/components/card";
 import { Icon } from "@/shared/components/icon";
+import { MaterialFileInput } from "./material-file-input";
 import { Textarea } from "@/shared/components/input";
 import {
     MATERIAL_MAXIMUM_LENGTH,
@@ -44,6 +45,7 @@ export function InsufficiencyPanel({
     isSupplementPending,
     supplementErrorMessage,
 }: InsufficiencyPanelProps) {
+    const [isReading, setReading] = useState(false);
     const [supplementText, setSupplementText] = useState("");
     const [validationMessage, setValidationMessage] = useState<string | null>(null);
 
@@ -55,7 +57,6 @@ export function InsufficiencyPanel({
         if (failure) return;
 
         onSupplementMaterial(supplementText);
-        setSupplementText("");
     };
 
     return (
@@ -92,7 +93,12 @@ export function InsufficiencyPanel({
                     придётся.
                 </p>
 
-                <div className="mt-3">
+                <div className="mt-3 space-y-3">
+                    <MaterialFileInput disabled={isReading || isSupplementPending} onReading={setReading}
+                        onImport={text => {
+                            setSupplementText(previous => previous.trim() ? previous + "\n\n" + text : text);
+                            setValidationMessage(null);
+                        }} />
                     <Textarea
                         rows={6}
                         value={supplementText}
@@ -109,6 +115,7 @@ export function InsufficiencyPanel({
                         variant="outline"
                         size="md"
                         loading={isSupplementPending}
+                        disabled={isReading}
                         onClick={handleSupplement}
                     >
                         Добавить

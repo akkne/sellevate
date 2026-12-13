@@ -26,6 +26,7 @@ public interface ITeamSkillGapService
     Task<ContentGenerationJobDto> StartContentAsync(
         string stageKey,
         Guid? actorId,
+        int windowDays,
         CancellationToken cancellationToken = default);
 
     /// <summary>«Не сейчас». Records the refusal against the number that provoked it.</summary>
@@ -33,6 +34,7 @@ public interface ITeamSkillGapService
         string stageKey,
         DismissTeamSkillGapRequestDto requestDto,
         Guid? actorId,
+        int windowDays,
         CancellationToken cancellationToken = default);
 
     /// <summary>Takes a refusal back before it expires. Returns false when there was nothing to take back.</summary>

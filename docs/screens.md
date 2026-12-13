@@ -83,7 +83,7 @@
 | `/team/manage/content` | Приложение | [Страница](../frontend/app/%28main%29/team/manage/content/page.tsx) |
 | `/team/manage/dialogs/[sessionId]` | Приложение | [Страница](../frontend/app/%28main%29/team/manage/dialogs/%5BsessionId%5D/page.tsx) |
 | `/team/manage/dialogs` | Приложение | [Страница](../frontend/app/%28main%29/team/manage/dialogs/page.tsx) |
-| `/team/manage` | Приложение | [Страница](../frontend/app/%28main%29/team/manage/page.tsx) |
+| `/team/manage` | Приложение | [Результаты команды за выбранный период](../frontend/app/%28main%29/team/manage/page.tsx). Кнопка «Назад к моей команде» открывает обзор. Из списка «Все задания», открытого здесь, можно вернуться к выбранному периоду результатов. |
 | `/team/manage/people` | Приложение | [Страница](../frontend/app/%28main%29/team/manage/people/page.tsx) |
 | `/team/manage/profile` | Приложение | [Страница](../frontend/app/%28main%29/team/manage/profile/page.tsx) |
 | `/team/manage/program` | Приложение | [Страница](../frontend/app/%28main%29/team/manage/program/page.tsx) |

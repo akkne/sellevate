@@ -27,6 +27,8 @@ export default function OrganizationContentPage() {
         <>
             <PageHeader
                 title="Контент"
+                backHref={workspace === "/team/manage" ? workspace : undefined}
+                backLabel="К результатам команды"
                 subtitle="Создавайте уроки, адаптируйте упражнения и редактируйте материалы команды."
             />
 

@@ -1,8 +1,9 @@
 "use client";
 
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
-import { useCallback, useMemo, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { generationFromResultsHref, readTeamWindow, teamResultsHref } from "@/features/org-team/constants/team-window";
+import { Suspense, useCallback, useMemo, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/shared/components/button";
 import { Card } from "@/shared/components/card";
 import { Chip } from "@/shared/components/chip";
@@ -85,11 +86,21 @@ function handOverStructureToProfile(job: ContentGenerationJob): void {
  * would refuse the resulting state in the database anyway. The refusal is arguable — add material,
  * or type the structure — and never waivable.
  */
-export default function ContentGenerationRunPage() {
+function GenerationRun() {
     const workspace = useOrganizationWorkspace();
     const routeParameters = useParams<{ jobId: string }>();
     const jobId = routeParameters.jobId ?? "";
     const router = useRouter();
+    const search = useSearchParams();
+    const fromResults = search.get("from") === "results";
+    const days = readTeamWindow(search.get("days"));
+    const listHref = search.get("from") === "results-list" || fromResults
+        ? generationFromResultsHref(workspace, days)
+        : `${workspace}/content/generation`;
+    const backHref = fromResults
+        ? teamResultsHref(workspace, days)
+        : listHref;
+    const backLabel = fromResults ? "К результатам команды" : "К прогонам";
 
     const { data: job, isLoading, isError, error, refetch } = useContentGenerationJob(jobId);
 
@@ -121,7 +132,7 @@ export default function ContentGenerationRunPage() {
     if (isLoading) {
         return (
             <>
-                <PageHeader title="Прогон генерации" backHref={`${workspace}/content/generation`} backLabel="Прогоны" />
+                <PageHeader title="Прогон генерации" backHref={backHref} backLabel={backLabel} />
                 <div className="flex flex-col gap-4">
                     <Skeleton height={72} rounded={16} />
                     <Skeleton height={260} rounded={16} />
@@ -133,13 +144,13 @@ export default function ContentGenerationRunPage() {
     if (isError && isNotFoundFailure(error)) {
         return (
             <>
-                <PageHeader title="Прогон генерации" backHref={`${workspace}/content/generation`} backLabel="Прогоны" />
+                <PageHeader title="Прогон генерации" backHref={backHref} backLabel={backLabel} />
                 <EmptyState
                     icon="layers"
                     title="Прогон не найден"
                     description="Возможно, ссылка устарела или прогон удалили."
                     action={
-                        <Button variant="outline" size="md" onClick={() => router.push(`${workspace}/content/generation`)}>
+                        <Button variant="outline" size="md" onClick={() => router.push(listHref)}>
                             Ко всем прогонам
                         </Button>
                     }
@@ -151,7 +162,7 @@ export default function ContentGenerationRunPage() {
     if (isError || !job) {
         return (
             <>
-                <PageHeader title="Прогон генерации" backHref={`${workspace}/content/generation`} backLabel="Прогоны" />
+                <PageHeader title="Прогон генерации" backHref={backHref} backLabel={backLabel} />
                 <ErrorState
                     title="Не удалось загрузить прогон"
                     message="Проверьте подключение и попробуйте снова."
@@ -173,8 +184,8 @@ export default function ContentGenerationRunPage() {
             <PageHeader
                 title={job.title}
                 subtitle={`${describeRunOrigin(job.gapSourceRef)} · создан ${formatRunTimestamp(job.createdAt)}`}
-                backHref={`${workspace}/content/generation`}
-                backLabel="Прогоны"
+                backHref={backHref}
+                backLabel={backLabel}
                 action={
                     <Chip tone={jobStatusTone(job.status)} size="md">
                         {describeJobStatus(job.status)}
@@ -201,6 +212,7 @@ export default function ContentGenerationRunPage() {
 
                 {layout === "insufficient" && insufficiency && (
                     <InsufficiencyPanel
+                        key={job.sourceMaterial.length}
                         insufficiency={insufficiency}
                         canOpenStructure={canOpenStructureFromRefusal(job) && !isRefusedStructureOpen}
                         onOpenStructure={() => setIsRefusedStructureOpen(true)}
@@ -289,4 +301,8 @@ export default function ContentGenerationRunPage() {
             </div>
         </>
     );
+}
+
+export default function ContentGenerationRunPage() {
+    return <Suspense><GenerationRun /></Suspense>;
 }

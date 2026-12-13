@@ -2,19 +2,22 @@
 
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Button } from "@/shared/components/button";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useMemo, useState } from "react";
+import { TeamLink } from "@/features/team/components/team-section";
 import { CardSkeleton } from "@/shared/components/card";
 import { EmptyState } from "@/shared/components/empty-state";
 import { ErrorState } from "@/shared/components/error-state";
 import { PageHeader } from "@/shared/components/page-header";
-import { Skeleton, SkeletonList } from "@/shared/components/skeleton";
+import { SkeletonList } from "@/shared/components/skeleton";
 import { useTeamSkillMap } from "@/features/org-shell/hooks/use-team-directory";
 import { SkillGapPanel } from "@/features/org-team/components/skill-gap-panel";
 import { SkillHeatMap } from "@/features/org-team/components/skill-heat-map";
 import { TeamWindowSelector } from "@/features/org-team/components/team-window-selector";
 import {
-    DEFAULT_TEAM_WINDOW_DAYS,
+    generationFromResultsHref,
+    readTeamWindow,
+    teamResultsHref,
     type TeamWindowDays,
 } from "@/features/org-team/constants/team-window";
 import { useOrganizationRoster } from "@/features/org-team/hooks/use-organization-roster";
@@ -31,19 +34,13 @@ import {
 
 const HEAT_MAP_SKELETON_ROW_COUNT = 8;
 
-/**
- * O1 «Команда» — the screen the РОП opens weekly (docs/product/team.md, O1).
- *
- * It answers two questions in one scroll: where the team sags, and what to do about it right now.
- * The suggestion panel sits above the heat map deliberately — roadmap 40.31 asks for the red cell
- * and the button that acts on it to be in one field of view.
- *
- * One window selector drives both reads. A map drawn over ninety days beside advice computed over
- * thirty would be a contradiction with nothing on screen able to explain it.
- */
-export default function OrganizationTeamPage() {
+function TeamResults() {
     const workspace = useOrganizationWorkspace();
-    const [windowDays, setWindowDays] = useState<TeamWindowDays>(DEFAULT_TEAM_WINDOW_DAYS);
+    const search = useSearchParams();
+    const windowDays = readTeamWindow(search.get("days"));
+    const setWindowDays = (days: TeamWindowDays) => {
+        window.history.replaceState(null, "", teamResultsHref(workspace, days));
+    };
     const [heatMapAxis, setHeatMapAxis] = useState<HeatMapAxis>("stages");
 
     const skillMapQuery = useTeamSkillMap(windowDays);
@@ -76,11 +73,28 @@ export default function OrganizationTeamPage() {
         void rosterQuery.refetch();
     };
 
+    const header = (
+        <>
+            <PageHeader
+                title={workspace === "/team/manage" ? "Результаты команды" : "Команда"}
+                subtitle={subtitle}
+                action={<TeamWindowSelector value={windowDays} onChange={setWindowDays} />}
+            />
+            {workspace === "/team/manage" && (
+                <nav aria-label="Управление командой" className="mb-6 grid gap-x-4 sm:grid-cols-2 xl:grid-cols-4">
+                    <TeamLink href={`${workspace}/assignments?from=results&days=${windowDays}`} icon="book">Все задания</TeamLink>
+                    <TeamLink href={`${workspace}/dialogs`} icon="message">Разговоры команды</TeamLink>
+                    <TeamLink href={generationFromResultsHref(workspace, windowDays)} icon="layers">Все прогоны</TeamLink>
+                    <TeamLink href={`${workspace}/content`} icon="folder">Контент</TeamLink>
+                </nav>
+            )}
+        </>
+    );
+
     if (isLoading) {
         return (
             <>
-                <PageHeader title="Команда" />
-                <Skeleton height={28} width={280} />
+                {header}
                 <div className="mt-6 flex flex-col gap-3">
                     <CardSkeleton lines={3} showHeader={false} />
                     <CardSkeleton lines={2} showHeader={false} />
@@ -95,9 +109,9 @@ export default function OrganizationTeamPage() {
     if (hasFailed || !skillMap || !skillGapsQuery.data || !mergedRoster) {
         return (
             <>
-                <PageHeader title="Команда" />
+                {header}
                 <ErrorState
-                    message="Не удалось прочитать данные команды. Карта и предложения считаются по одному окну, поэтому загружаются вместе."
+                    message="Не удалось загрузить результаты команды за выбранный период."
                     onRetry={retry}
                 />
             </>
@@ -108,11 +122,7 @@ export default function OrganizationTeamPage() {
 
     return (
         <>
-            <PageHeader
-                title="Команда"
-                subtitle={subtitle}
-                action={<TeamWindowSelector value={windowDays} onChange={setWindowDays} />}
-            />
+            {header}
 
             {hasAnyPractice ? (
                 <>
@@ -128,19 +138,23 @@ export default function OrganizationTeamPage() {
             ) : (
                 <EmptyState
                     icon="target"
-                    title="Пока никто из команды не решал упражнения"
+                    title="За выбранный период нет попыток"
                     description={
                         mergedRoster.rows.length > 0
-                            ? `Тепловая карта появится после первых попыток — обычно это первая неделя после выдачи задания. В компании ${formatCountWithNoun(mergedRoster.rows.length, PERSON_PLURAL_FORMS)}, и ни у кого пока нет ни одной попытки.`
-                            : "Тепловая карта появится после первых попыток — обычно это первая неделя после выдачи задания."
+                            ? `В команде ${formatCountWithNoun(mergedRoster.rows.length, PERSON_PLURAL_FORMS)}. Выберите другой период или создайте задание.`
+                            : "Результаты появятся после первых попыток команды."
                     }
                     action={
-                        <Link href={`${workspace}/assignments/new`}>
-                            <Button variant="primary">Создать задание</Button>
+                        <Link href={`${workspace}/assignments/new`} className="inline-flex min-h-10 items-center rounded-lg bg-primary px-4 font-bold text-on-primary">
+                            Создать задание
                         </Link>
                     }
                 />
             )}
         </>
     );
+}
+
+export default function OrganizationTeamPage() {
+    return <Suspense><TeamResults /></Suspense>;
 }

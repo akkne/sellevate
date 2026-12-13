@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
+import { readTeamWindow, teamResultsHref } from "@/features/org-team/constants/team-window";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/shared/components/button";
@@ -32,6 +34,13 @@ function GenerationRunsContent() {
     const workspace = useOrganizationWorkspace();
     const router = useRouter();
     const searchParameters = useSearchParams();
+
+    const fromResults = searchParameters.get("from") === "results";
+    const days = readTeamWindow(searchParameters.get("days"));
+    const runHref = (jobId: string) => {
+        const query = fromResults ? `?from=results-list&days=${days}` : "";
+        return `${workspace}/content/generation/${jobId}${query}`;
+    };
 
     const [statusFilter, setStatusFilter] = useState<string | null>(null);
     /**
@@ -68,7 +77,9 @@ function GenerationRunsContent() {
 
                 return (
                     <div className="min-w-0">
-                        <p className="font-medium text-ink">{run.title}</p>
+                        <Link href={runHref(run.id)} onClick={event => event.stopPropagation()} className="font-medium text-primary-ink underline underline-offset-2">
+                            {run.title}
+                        </Link>
                         {refusalHeadline && (
                             <p className="mt-0.5 text-xs text-ink-3">{refusalHeadline}</p>
                         )}
@@ -119,7 +130,7 @@ function GenerationRunsContent() {
         startGeneration.mutate(request, {
             onSuccess: (job) => {
                 setIsStartModalOpen(false);
-                router.push(`${workspace}/content/generation/${job.id}`);
+                router.push(runHref(job.id));
             },
         });
     };
@@ -129,8 +140,8 @@ function GenerationRunsContent() {
             <PageHeader
                 title="Прогоны генерации"
                 subtitle="Материал → структура, которую вы подтверждаете → упражнения. Ничего не генерируется, пока вы не сказали «всё верно»."
-                backHref={`${workspace}/content`}
-                backLabel="Контент"
+                backHref={fromResults ? teamResultsHref(workspace, days) : `${workspace}/content`}
+                backLabel={fromResults ? "К результатам команды" : "Контент"}
                 action={
                     <Button
                         variant="primary"
@@ -177,7 +188,7 @@ function GenerationRunsContent() {
                     rows={runs ?? []}
                     rowKey={(run) => run.id}
                     isLoading={isLoading}
-                    onRowClick={(run) => router.push(`${workspace}/content/generation/${run.id}`)}
+                    onRowClick={(run) => router.push(runHref(run.id))}
                     empty={
                         <EmptyState
                             icon="layers"

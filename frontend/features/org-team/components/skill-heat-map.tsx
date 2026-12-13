@@ -296,9 +296,7 @@ export function SkillHeatMap({
                     <li>{DEPARTED_MEMBER_MARK} уже не работает в компании</li>
                 )}
                 <li>
-                    «{UNMEASURED_CELL_TEXT}» —{" "}
-                    {describeUnmeasuredCell(skillMap.minimumAttemptsForAccuracy)}, процент не
-                    считаем
+                    После {skillMap.minimumAttemptsForAccuracy}-й попытки за выбранный период вместо прочерка появится процент.
                 </li>
                 {skillMap.unattributedAttemptCount > 0 && (
                     <li>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
+import { MaterialFileInput } from "./material-file-input";
 import { Modal } from "@/shared/components/modal";
 import { TextInput, Textarea } from "@/shared/components/input";
 import { MATERIAL_MAXIMUM_LENGTH } from "@/features/org-content-generation/constants/generation-dictionary";
@@ -25,9 +26,6 @@ interface StartGenerationModalProps {
  * bring, and refusing it here would replace an answerable refusal with a red field and teach
  * nobody anything (docs/product/generation.md §4a).
  *
- * Pasted text, not a file: parsing uploads and the call recordings that would make it worth
- * building are roadmap 40.30, and there is no upload route to call.
- *
  * Mounted by the caller only while it is open, so «отмена» throws the draft away by unmounting
  * rather than by a reset nobody would remember to keep in step with the fields.
  */
@@ -37,6 +35,7 @@ export function StartGenerationModal({
     isPending,
     startErrorMessage,
 }: StartGenerationModalProps) {
+    const [isReading, setReading] = useState(false);
     const [title, setTitle] = useState("");
     const [material, setMaterial] = useState("");
     const [titleError, setTitleError] = useState<string | null>(null);
@@ -63,7 +62,7 @@ export function StartGenerationModal({
                     <Button variant="ghost" size="md" onClick={onClose} disabled={isPending}>
                         Отмена
                     </Button>
-                    <Button variant="primary" size="md" loading={isPending} onClick={handleStart}>
+                    <Button variant="primary" size="md" loading={isPending} disabled={isReading} onClick={handleStart}>
                         Разобрать материал
                     </Button>
                 </>
@@ -77,6 +76,7 @@ export function StartGenerationModal({
             <div className="mt-4 flex flex-col gap-4">
                 <TextInput
                     label="Название"
+                    aria-label="Название"
                     required
                     value={title}
                     error={titleError ?? undefined}
@@ -85,8 +85,16 @@ export function StartGenerationModal({
                     onChange={(changeEvent) => setTitle(changeEvent.target.value)}
                 />
 
+                <MaterialFileInput disabled={isPending || isReading} onReading={setReading}
+                    onImport={(text, fileName) => {
+                        setMaterial(previous => previous.trim() ? previous + "\n\n" + text : text);
+                        setTitle(previous => previous.trim() ? previous : fileName.replace(/\.(pptx|pdf)$/i, "").slice(0, 200));
+                        setTitleError(null);
+                        setMaterialError(null);
+                    }} />
                 <Textarea
                     label="Материал"
+                    aria-label="Материал"
                     required
                     rows={12}
                     value={material}

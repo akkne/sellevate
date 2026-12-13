@@ -1,6 +1,7 @@
 "use client";
 
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
+import { generationFromResultsHref, type TeamWindowDays } from "@/features/org-team/constants/team-window";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/shared/components/button";
@@ -39,7 +40,7 @@ function describeMutationFailure(error: unknown, fallbackMessage: string): strin
 
 interface SkillGapPanelProps {
     skillGaps: TeamSkillGaps;
-    windowDays: number;
+    windowDays: TeamWindowDays;
 }
 
 /// «Что сделать дальше» — the half of O1 that turns a measurement into a press.
@@ -54,14 +55,14 @@ export function SkillGapPanel({ skillGaps, windowDays }: SkillGapPanelProps) {
     const [gapPendingDismissal, setGapPendingDismissal] = useState<TeamSkillGap | null>(null);
     const [dismissalNote, setDismissalNote] = useState("");
 
-    const startGeneration = useStartGapContentGeneration();
+    const startGeneration = useStartGapContentGeneration(windowDays);
     const dismissGap = useDismissTeamSkillGap(windowDays);
-    const restoreGap = useRestoreTeamSkillGap(windowDays);
+    const restoreGap = useRestoreTeamSkillGap();
 
     const handleGenerate = (stageKey: string) => {
         setActiveStageKey(stageKey);
         startGeneration.mutate(stageKey, {
-            onSuccess: (job) => router.push(`${workspace}/content/generation/${job.id}`),
+            onSuccess: (job) => router.push(generationFromResultsHref(workspace, windowDays, job.id)),
         });
     };
 
@@ -140,6 +141,7 @@ export function SkillGapPanel({ skillGaps, windowDays }: SkillGapPanelProps) {
                         <SuppressedGapCard
                             key={suppressedGap.stageKey}
                             suppressedGap={suppressedGap}
+                            windowDays={windowDays}
                             onRestore={handleRestore}
                             isRestoring={
                                 restoreGap.isPending && activeStageKey === suppressedGap.stageKey

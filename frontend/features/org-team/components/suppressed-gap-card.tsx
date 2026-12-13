@@ -1,6 +1,7 @@
 "use client";
 
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
+import { generationFromResultsHref, type TeamWindowDays } from "@/features/org-team/constants/team-window";
 import Link from "next/link";
 import { Button } from "@/shared/components/button";
 import { Card } from "@/shared/components/card";
@@ -13,6 +14,7 @@ import type { SuppressedTeamSkillGap } from "@/features/org-team/hooks/use-team-
 
 interface SuppressedGapCardProps {
     suppressedGap: SuppressedTeamSkillGap;
+    windowDays: TeamWindowDays;
     onRestore: (stageKey: string) => void;
     isRestoring: boolean;
     restoreErrorMessage: string | null;
@@ -32,6 +34,7 @@ function describeReturnDate(suppressedUntil: string | null): string | null {
 /// be told apart from a panel that is broken.
 export function SuppressedGapCard({
     suppressedGap,
+    windowDays,
     onRestore,
     isRestoring,
     restoreErrorMessage,
@@ -43,7 +46,7 @@ export function SuppressedGapCard({
     const runLink =
         suppressedGap.reason === GAP_SUPPRESSION_REASONS.runInProgress &&
         suppressedGap.contentGenerationJobId
-            ? `${workspace}/content/generation/${suppressedGap.contentGenerationJobId}`
+            ? generationFromResultsHref(workspace, windowDays, suppressedGap.contentGenerationJobId)
             : null;
 
     return (
@@ -61,17 +64,14 @@ export function SuppressedGapCard({
                     <p className="mt-1 text-xs text-ink-3">
                         {describeGapSuppressionReason(suppressedGap.reason)}
                         {returnDate ? ` ${returnDate}` : ""}
-                        {runLink && (
-                            <>
-                                {" · "}
-                                <Link href={runLink} className="text-primary-ink underline">
-                                    открыть прогон
-                                </Link>
-                            </>
-                        )}
                     </p>
                 </div>
 
+                {runLink && (
+                    <Link href={runLink} className="inline-flex min-h-10 items-center rounded-lg bg-primary-soft px-3 text-sm font-bold text-primary-ink hover:underline">
+                        Открыть прогон
+                    </Link>
+                )}
                 {isDismissedByAdministrator && (
                     <Button
                         variant="ghost"

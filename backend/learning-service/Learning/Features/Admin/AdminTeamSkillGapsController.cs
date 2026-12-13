@@ -70,13 +70,14 @@ public sealed class AdminTeamSkillGapsController(ITeamSkillGapService teamSkillG
     [HttpPost("admin/team/skill-gaps/{stageKey}/content")]
     public async Task<ActionResult<ContentGenerationJobDto>> StartContent(
         string stageKey,
+        [FromQuery] int days = 0,
         CancellationToken cancellationToken = default)
     {
         User.TryResolveUserId(out var actorId);
 
         try
         {
-            return Ok(await teamSkillGapService.StartContentAsync(stageKey, actorId, cancellationToken));
+            return Ok(await teamSkillGapService.StartContentAsync(stageKey, actorId, days, cancellationToken));
         }
         catch (TeamSkillGapStateException stateException)
         {
@@ -93,13 +94,14 @@ public sealed class AdminTeamSkillGapsController(ITeamSkillGapService teamSkillG
     public async Task<ActionResult<TeamSkillGapsDto>> Dismiss(
         string stageKey,
         [FromBody] DismissTeamSkillGapRequestDto requestDto,
+        [FromQuery] int days = 0,
         CancellationToken cancellationToken = default)
     {
         User.TryResolveUserId(out var actorId);
 
         try
         {
-            return Ok(await teamSkillGapService.DismissAsync(stageKey, requestDto, actorId, cancellationToken));
+            return Ok(await teamSkillGapService.DismissAsync(stageKey, requestDto, actorId, days, cancellationToken));
         }
         catch (TeamSkillGapStateException stateException)
         {

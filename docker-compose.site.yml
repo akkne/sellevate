@@ -12,7 +12,10 @@ services:
   gamification: *restart
   identity: *restart
   learning: *restart
-  notification: *restart
+  notification:
+    <<: *restart
+    environment:
+      NotificationStorage__ChatInboxEnabled: ${NOTIFICATION_CHAT_INBOX_ENABLED:-false}
   organization: *restart
   social: *restart
   postgres: *restart
