@@ -1,5 +1,6 @@
 using MongoDB.Bson;
 using MongoDB.Driver;
+using Sellevate.Ai.Features.Dialog.Coaching;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
 using Sellevate.Ai.Infrastructure.Mongo;
@@ -76,7 +77,7 @@ internal sealed class DialogSessionRepository : IDialogSessionRepository
         CancellationToken cancellationToken = default)
         => await _sessions.Find(SessionOfUserForReadFilter(sessionId, userId)).FirstOrDefaultAsync(cancellationToken);
 
-    public async Task<List<DialogSession>> ListForUserAsync(
+    public async Task<List<DialogHistoryEntry>> ListForUserAsync(
         Guid userId,
         CancellationToken cancellationToken = default)
     {
@@ -85,7 +86,14 @@ internal sealed class DialogSessionRepository : IDialogSessionRepository
             Builders<DialogSession>.Filter.Eq(session => session.UserId, userId));
         var sort = Builders<DialogSession>.Sort.Descending(session => session.CreatedAt);
 
-        return await _sessions.Find(filter).Sort(sort).ToListAsync(cancellationToken);
+        return await _sessions.Find(filter).Sort(sort)
+            .Project(session => new DialogHistoryEntry(
+                session.Id, session.BundleId, session.ModeId, session.Status,
+                (session.Messages ?? new List<DialogMessage>()).Count, session.XpEarned,
+                session.CreatedAt, session.CompletedAt,
+                session.BuyerProfile!.Scenario!.Title, session.BuyerProfile.Scenario.Industry,
+                (session.Feedback!.TrainingPlan ?? Array.Empty<TrainingPlanStep>()).FirstOrDefault()!.Title))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task AppendMessagesAsync(
@@ -125,12 +133,12 @@ internal sealed class DialogSessionRepository : IDialogSessionRepository
             Builders<DialogSession>.Filter.Eq(session => session.UserId, userId),
             Builders<DialogSession>.Filter.Eq(session => session.Status, DialogSessionStatus.Completed),
             Builders<DialogSession>.Filter.Exists("feedback.trainingPlan.0.skill"));
-        var plans = await _sessions.Find(filter)
+        var skills = await _sessions.Find(filter)
             .SortByDescending(session => session.CreatedAt)
             .Limit(5)
-            .Project(session => session.Feedback!.TrainingPlan)
+            .Project(session => session.Feedback!.TrainingPlan.First().Skill)
             .ToListAsync(cancellationToken);
-        return plans.Where(plan => plan is { Length: > 0 }).Select(plan => plan[0].Skill).ToArray();
+        return skills.Where(skill => !string.IsNullOrWhiteSpace(skill)).ToArray();
     }
 
     public async Task<bool> TryCompleteAsync(

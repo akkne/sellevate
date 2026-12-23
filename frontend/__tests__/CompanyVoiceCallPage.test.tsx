@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mockPush = vi.fn();
@@ -44,13 +45,21 @@ const startVoiceMock = vi.fn(async () => {
 });
 const stopVoiceMock = vi.fn();
 const endSessionMock = vi.fn();
+let canInterrupt = false;
+let turnMode = "manual";
+const interruptPlayback = vi.fn(() => {
+    canInterrupt = false;
+    return true;
+});
 vi.mock("@/features/voice/hooks/use-voice", () => ({
     useVoice: (options: Record<string, unknown>) => {
         capturedVoiceOptions = options;
         return {
-            state: "idle",
+            state: canInterrupt ? "playing" : "idle",
+            canInterrupt,
+            interruptPlayback,
             currentTranscript: "",
-            turnMode: "manual",
+            turnMode,
             changeTurnMode: vi.fn(),
             sendTurn: vi.fn(),
             pauseSeconds: 3,
@@ -99,6 +108,9 @@ describe("CompanyVoiceCallPage", () => {
         startVoiceMock.mockClear();
         stopVoiceMock.mockClear();
         endSessionMock.mockClear();
+        interruptPlayback.mockClear();
+        canInterrupt = false;
+        turnMode = "manual";
         capturedVoiceOptions = null;
         nextSessionId = "sess-1";
         mockSearchParamsGoal = null;
@@ -106,6 +118,53 @@ describe("CompanyVoiceCallPage", () => {
 
         useCompany.mockReturnValue({ data: COMPANY, isLoading: false, error: null });
         useCompanyCallMode.mockReturnValue({ data: CALL_MODE, isLoading: false, error: null });
+    });
+
+    it.each(["ru-RU", "en-US"])("interrupts playback in pause mode without ending the call (%s)", async (locale) => {
+        const language = vi.spyOn(window.navigator, "language", "get").mockReturnValue(locale);
+        try {
+            const user = userEvent.setup();
+            turnMode = "pause";
+            renderPage();
+            expect(screen.queryByRole("button", { name: "Перебить" })).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: "Позвонить" }));
+            await screen.findByRole("button", { name: "Завершить звонок" });
+            const transcript = capturedVoiceOptions?.onTranscript as (text: string) => void;
+            const respond = capturedVoiceOptions?.onAiText as (text: string) => void;
+            const finish = capturedVoiceOptions?.onAiResponse as (text: string, stop: boolean, id: string) => void;
+            act(() => {
+                transcript("У вас есть вопросы?");
+                respond("Сравню предложения.");
+            });
+            expect(screen.queryByRole("button", { name: "Перебить" })).toBeNull();
+            act(() => {
+                canInterrupt = true;
+                respond("Вернусь завтра.");
+                finish("Сравню предложения. Вернусь завтра.", false, String(capturedVoiceOptions?.sessionId));
+            });
+            const interrupt = screen.getByRole("button", { name: "Перебить" });
+            expect(screen.getByText("Нажмите «Перебить», чтобы включить микрофон")).toBeInTheDocument();
+            expect(screen.getByRole("button", { name: "По паузе" })).toHaveAttribute("aria-pressed", "true");
+            interrupt.focus();
+            await user.keyboard("{Enter}");
+            expect(interruptPlayback).toHaveBeenCalled();
+            expect(screen.queryByRole("button", { name: "Перебить" })).toBeNull();
+            expect(screen.getByText("Пауза 3 с")).toBeInTheDocument();
+            const bubble = screen.getByText("Сравню предложения. Вернусь завтра.").closest(".tr-bubble");
+            expect(bubble).toHaveTextContent("озвучка прервана");
+            expect(screen.getByText("У вас есть вопросы?").closest(".tr-bubble")).not.toHaveClass("interrupted");
+            act(() => {
+                transcript("Можно уточнить?");
+                respond("Да.");
+            });
+            expect(screen.getByText("Да.").closest(".tr-bubble")).not.toHaveClass("interrupted");
+            expect(screen.getAllByText(/озвучка прервана/)).toHaveLength(1);
+            expect(completeDialogSession).not.toHaveBeenCalled();
+            expect(stopVoiceMock).not.toHaveBeenCalled();
+            expect(endSessionMock).not.toHaveBeenCalled();
+        } finally {
+            language.mockRestore();
+        }
     });
 
     it("reads the goal from sessionStorage over the query param and builds companyContext for useVoice", () => {

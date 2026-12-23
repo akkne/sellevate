@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
+import Link from "next/link";
+import { Modal } from "@/shared/components/modal";
 import { DialogFeedback } from "@/features/dialog/hooks/use-dialog";
 import { Icon } from "@/shared/components/icon";
 import { FeedbackHtml } from "@/shared/components/feedback-html";
@@ -19,114 +21,129 @@ interface FeedbackModalProps {
     sessionId?: string | null;
 }
 
-function scoreColor(score: number): { soft: string; ink: string; label: string } {
-    if (score <= 2) return { soft: "var(--bad-soft)", ink: "var(--bad)", label: "Провал" };
-    if (score <= 4) return { soft: "var(--bad-soft)", ink: "var(--bad)", label: "Слабо" };
-    if (score <= 6) return { soft: "var(--warn-soft)", ink: "var(--warn)", label: "Нормально" };
-    if (score <= 8) return { soft: "var(--success-soft)", ink: "var(--success)", label: "Хорошо" };
-    return { soft: "var(--success-soft)", ink: "var(--success)", label: "Отлично" };
+function scoreLabel(score: number) {
+    if (score <= 2) return "Нужна практика";
+    if (score <= 4) return "Есть над чем поработать";
+    if (score <= 6) return "Базовый результат";
+    if (score <= 8) return "Хорошо";
+    return "Отлично";
+}
+
+function exerciseDate(when: string, days: number) {
+    const date = new Date(when);
+    if (!Number.isFinite(date.getTime())) return days ? `Через ${days} дн.` : "Сразу после разговора";
+    date.setDate(date.getDate() + days);
+    return date.toLocaleDateString("ru-RU", { day: "numeric", month: "long" });
+}
+
+function TrainingPlan({ feedback }: { feedback: DialogFeedback }) {
+    if (!feedback.trainingPlan?.length) return null;
+    return (
+        <section aria-label="Персональный план" className="mt-6 border-t border-line pt-5">
+            <h3 className="text-lg font-bold tracking-tight text-ink">Ваш план тренировок</h3>
+            {feedback.trainingPlan.some(step => step.repeated) && (
+                <p className="mt-1 text-[13px] text-ink-2">Этот навык уже встречался в ваших разборах. Проверьте его на новом клиенте.</p>
+            )}
+            <ol className="mt-4 space-y-5">
+                {feedback.trainingPlan.map((step, index) => (
+                    <li key={`${step.skill}-${step.afterDays}`} className="flex items-start gap-3">
+                        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-primary-soft font-bold text-primary-ink" aria-hidden>{index + 1}</span>
+                        <div className="min-w-0 flex-1 leading-relaxed">
+                            <p className="text-xs font-semibold text-ink-3">{exerciseDate(feedback.generatedAt, step.afterDays)}</p>
+                            <h4 className="mt-1 font-bold text-ink">{step.title}</h4>
+                            <p className="mt-1">{step.exercise}</p>
+                            <p className="my-2 rounded-xl bg-bg-2 px-3 py-2 text-ink"><span className="block text-xs font-semibold text-ink-2">Пример фразы</span>{step.example}</p>
+                            <p><span className="font-semibold text-ink">Как проверить себя</span> · {step.check}</p>
+                            {step.practiceScenario && (
+                                <Link
+                                    className="mt-3 flex items-center gap-3 rounded-xl border border-line p-3 hover:bg-bg-2"
+                                    href={`/dialog?scenario=${encodeURIComponent(step.practiceScenario.scenarioId)}`}
+                                    prefetch={false}
+                                >
+                                    <span className="min-w-0 grow">
+                                        <span className="block text-xs font-medium text-ink-3">Отработать с другим клиентом</span>{" "}
+                                        <span className="block font-bold text-ink">{step.practiceScenario.title}</span>
+                                    </span>
+                                    <Icon name="arrow-right" size="md" aria-hidden />
+                                </Link>
+                            )}
+                        </div>
+                    </li>
+                ))}
+            </ol>
+        </section>
+    );
+}
+
+function Analysis({ feedback }: { feedback: DialogFeedback }) {
+    const [expanded, setExpanded] = useState(false);
+    if (!feedback.evidence?.length) {
+        return (
+            <div className="leading-relaxed [&_p]:my-2 [&_strong]:font-semibold [&_ul]:my-2 [&_ul]:pl-5">
+                <FeedbackHtml html={feedback.summary} />
+                {expanded && <FeedbackHtml html={feedback.content} />}
+                {feedback.content !== feedback.summary && (
+                    <button className="more-btn" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+                        {expanded ? "Свернуть" : "Ещё"} <Icon name={expanded ? "chevron-up" : "chevron-down"} size="sm" />
+                    </button>
+                )}
+            </div>
+        );
+    }
+
+    return (
+        <section aria-label="Разбор реплик" className="space-y-5">
+            {feedback.evidence.map((point, index) => (
+                <article key={`${point.skill}-${point.messageIndex}`} className="leading-relaxed">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                        <h3 className="font-bold text-ink">{point.title}</h3>
+                        <span className={point.isStrength ? "text-xs font-semibold text-success" : "text-xs font-semibold text-ink-3"}>
+                            {point.isStrength ? "Что получилось" : "Что улучшить"}
+                        </span>
+                    </div>
+                    <figure className="my-2 border-l-[3px] border-primary pl-3">
+                        <figcaption className="text-xs text-ink-3">Ваша реплика №{point.messageIndex + 1}</figcaption>
+                        <blockquote className="mt-1 whitespace-pre-wrap wrap-anywhere text-ink">«{point.quote}»</blockquote>
+                    </figure>
+                    {point.replyQuote && point.replyIndex != null && (
+                        <figure className="my-2 border-l-[3px] border-line-strong pl-3">
+                            <figcaption className="text-xs text-ink-3">Ответ клиента №{point.replyIndex + 1}</figcaption>
+                            <blockquote className="mt-1 whitespace-pre-wrap wrap-anywhere text-ink-2">«{point.replyQuote}»</blockquote>
+                        </figure>
+                    )}
+                    <p>{point.finding}</p>
+                    {index === 0 && feedback.scoreConfirmed !== false && feedback.scoreNote && (
+                        <p className="mt-2 text-[13px] text-ink-2">{feedback.scoreNote}</p>
+                    )}
+                </article>
+            ))}
+        </section>
+    );
 }
 
 export function FeedbackModal({ feedback, onClose, sessionId }: FeedbackModalProps) {
-    const [isExpanded, setIsExpanded] = useState(false);
-
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === "Escape") {
-                onClose();
-            }
-        };
-
-        document.addEventListener("keydown", handleKeyDown);
-        return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [onClose]);
-
+    const graded = feedback.scoreConfirmed !== false && typeof feedback.score === "number";
     return (
-        <div className="modal-overlay" onClick={onClose}>
-            <div className="modal fade-up" onClick={(event) => event.stopPropagation()}>
-                <div className="modal-head">
-                    <div className="row gap-3">
-                        <span className="itile primary" style={{ width: 40, height: 40 }}>
-                            <Icon name="book" size="md" />
-                        </span>
-                        <h2 className="h3">Обратная связь</h2>
+        <Modal open onClose={onClose} title="Обратная связь" size="md"
+            footer={<button className="btn btn-primary grow" onClick={onClose}>Готово</button>}
+        >
+            {graded ? (
+                <div className="mb-5 flex items-center gap-3 border-b border-line pb-4">
+                    <div className="flex size-14 items-baseline justify-center rounded-2xl bg-primary-soft pt-3 font-bold text-primary-ink">
+                        <span className="text-2xl">{feedback.score}</span><span className="text-xs">/10</span>
                     </div>
-                    <button className="icon-btn" onClick={onClose} aria-label="Закрыть">
-                        <Icon name="close" size="md" />
-                    </button>
+                    <div>
+                        <p className="font-bold text-ink">{scoreLabel(feedback.score)}</p>
+                        <p className="text-[13px] text-ink-3">Оценка за диалог</p>
+                    </div>
                 </div>
-
-                <div className="modal-body">
-                    {typeof feedback.score === "number" && (
-                        <div
-                            className="row gap-3"
-                            style={{ alignItems: "center", marginBottom: 16 }}
-                        >
-                            <span
-                                className="itile"
-                                style={{
-                                    width: 56,
-                                    height: 56,
-                                    background: scoreColor(feedback.score).soft,
-                                    color: scoreColor(feedback.score).ink,
-                                    fontWeight: 700,
-                                    fontSize: 18,
-                                    borderRadius: 14,
-                                }}
-                            >
-                                {feedback.score}<span style={{ fontSize: 12, opacity: 0.7 }}>/10</span>
-                            </span>
-                            <div className="col" style={{ gap: 2 }}>
-                                <span style={{ fontWeight: 600, fontSize: 15 }}>
-                                    {scoreColor(feedback.score).label}
-                                </span>
-                                <span style={{ fontSize: 13, color: "var(--ink-3)" }}>
-                                    Оценка за диалог
-                                </span>
-                            </div>
-                        </div>
-                    )}
-
-                    {/* No XP for a call: the analysis is the reward. `xpEarned` is still on the
-                        contract (the backend scores the session) but is never shown. */}
-
-                    <FeedbackHtml
-                        html={feedback.summary}
-                        className="body [&_strong]:font-semibold [&_p]:my-2 [&_ul]:my-2 [&_ul]:pl-5"
-                        style={{ fontSize: 14, lineHeight: 1.65 }}
-                    />
-
-                    {!isExpanded && feedback.content !== feedback.summary && (
-                        <button className="more-btn" onClick={() => setIsExpanded(true)}>
-                            Ещё <Icon name="chevron-down" size={18} />
-                        </button>
-                    )}
-
-                    {isExpanded && (
-                        <>
-                            <div className="hr" style={{ margin: "16px 0" }} />
-                            <FeedbackHtml
-                                html={feedback.content}
-                                className="body [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:mt-4 [&_h3]:mb-2 [&_h3:first-child]:mt-0 [&_strong]:font-semibold [&_em]:italic [&_p]:my-2 [&_ul]:my-2 [&_ul]:pl-5"
-                                style={{ fontSize: 14, lineHeight: 1.65 }}
-                            />
-                            <button className="more-btn" style={{ color: "var(--ink-3)" }} onClick={() => setIsExpanded(false)}>
-                                Свернуть <Icon name="chevron-up" size={18} />
-                            </button>
-                        </>
-                    )}
-                </div>
-
-                {sessionId && <DisputeSection sessionId={sessionId} />}
-
-                <div className="modal-foot">
-                    <button className="btn btn-primary btn-block" onClick={onClose}>
-                        <Icon name="plus" size="sm" />
-                        Новый диалог
-                    </button>
-                </div>
-            </div>
-        </div>
+            ) : (
+                <p className="mb-4 rounded-xl bg-bg-2 p-3" role="status">Не удалось подтвердить оценку. Разбор и упражнения доступны без балла.</p>
+            )}
+            <Analysis feedback={feedback} />
+            <TrainingPlan feedback={feedback} />
+            {graded && sessionId && <div className="mt-5"><DisputeSection sessionId={sessionId} /></div>}
+        </Modal>
     );
 }
 
@@ -145,7 +162,7 @@ function DisputeSection({ sessionId }: { sessionId: string }) {
 
     if (dispute.isSuccess) {
         return (
-            <div style={{ padding: "0 20px 4px", fontSize: 13, color: "var(--ink-3)" }}>
+            <div className="text-[13px] text-ink-3">
                 Оценка отправлена руководителю на рассмотрение. Ответ придёт в уведомлениях.
             </div>
         );
@@ -153,7 +170,7 @@ function DisputeSection({ sessionId }: { sessionId: string }) {
 
     if (!isOpen) {
         return (
-            <div style={{ padding: "0 20px 4px" }}>
+            <div>
                 <button
                     className="more-btn"
                     style={{ color: "var(--ink-3)" }}
@@ -166,10 +183,11 @@ function DisputeSection({ sessionId }: { sessionId: string }) {
     }
 
     return (
-        <div className="col" style={{ gap: 8, padding: "0 20px 4px" }}>
+        <div className="flex flex-col gap-2">
             <textarea
                 className="field"
                 rows={3}
+                aria-label="Комментарий к оспариванию оценки"
                 placeholder="Что именно оценено неверно и почему"
                 value={comment}
                 onChange={(event) => setComment(event.target.value)}

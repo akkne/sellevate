@@ -38,6 +38,7 @@ internal static class DialogCoaching
         {
             Score = Math.Clamp(grade?.Score ?? 0, DialogScoreScale.Minimum, scoreLimit),
             ScoreConfirmed = grade is not null,
+            MaximumAwardedXp = failed || shortCall ? xpLimit : null,
             XpReward = Math.Clamp(grade?.Xp ?? 0, 0, Math.Min(weights.Total, xpLimit))
         };
         Describe(result, points, note);
@@ -61,6 +62,7 @@ internal static class DialogCoaching
         var affected = violations.Select(point => point.MessageIndex).ToHashSet();
         var remaining = result.Evidence.Where(point => !affected.Contains(point.MessageIndex)).Take(2);
         result.Score = Math.Min(4, result.Score);
+        result.MaximumAwardedXp = Math.Min(20, result.MaximumAwardedXp ?? 20);
         result.XpReward = messages.Count(message => message.Role == DialogMessageRoles.User && !string.IsNullOrWhiteSpace(message.Content))
             == affected.Count ? 0 : Math.Min(20, result.XpReward);
         Describe(result, [violations[0], .. remaining], result.ScoreConfirmed == false ? Unconfirmed : "");
@@ -81,7 +83,8 @@ internal static class DialogCoaching
     }
 
     /// <summary>History contains only one focus code per recent session, newest first. Prior quotes never cross sessions.</summary>
-    internal static TrainingPlanStep[] BuildTrainingPlan(FeedbackResult current, IReadOnlyList<string> recentSkills)
+    internal static TrainingPlanStep[] BuildTrainingPlan(FeedbackResult current, IReadOnlyList<string> recentSkills,
+        BuyerProfile? profile = null)
     {
         var priority = current.Evidence
             .OrderByDescending(point => point.Skill == CoachingCatalog.Claims.Code)
@@ -90,7 +93,7 @@ internal static class DialogCoaching
             .ThenByDescending(point => recentSkills.Count(skill => skill == point.Skill))
             .Select(point => CoachingCatalog.Find(point.Skill))
             .FirstOrDefault(task => task != null);
-        return priority?.Plan(recentSkills.Contains(priority.Code)) ?? [];
+        return priority?.Plan(recentSkills.Count(skill => skill == priority.Code), profile) ?? [];
     }
 
     private static CoachingPoint[] SelectEvidence(IReadOnlyList<CoachingEvidence.Turn> turns, CoachingGrade? grade)

@@ -100,3 +100,5 @@ tests/**/obj/
 !frontend/.env.production
 scripts/contracts/bin/
 scripts/contracts/obj/
+scripts/buyer-demo/bin/
+scripts/buyer-demo/obj/

@@ -52,13 +52,15 @@ internal sealed class BuyerProbe : IAsyncDisposable
     internal DialogSession Session { get; private set; } = null!;
     internal ProbeTransport Transport { get; }
     internal int Syntheses { get; private set; }
+    internal string? LastSpoken { get; private set; }
+    internal IDialogScoringWeightsProvider Weights { get; } = Substitute.For<IDialogScoringWeightsProvider>();
     internal DialogService Service => _service;
     internal IDialogSessionRepository Sessions => _sessions;
     internal IScenarioValidationService Validation { get; } = Substitute.For<IScenarioValidationService>();
     internal IDialogEventPublisher Events { get; } = Substitute.For<IDialogEventPublisher>();
     internal IAssignmentPracticeContextClient Assignments { get; } = Substitute.For<IAssignmentPracticeContextClient>();
 
-    internal BuyerProbe(bool localModel = false, bool withOrganization = false)
+    internal BuyerProbe(bool localModel = false, bool withOrganization = false, ITtsRouter? speech = null)
     {
         Transport = new ProbeTransport(localModel);
         var factory = Substitute.For<IHttpClientFactory>();
@@ -77,22 +79,22 @@ internal sealed class BuyerProbe : IAsyncDisposable
         _sessions.TryCompleteAsync(Arg.Any<string>(), UserId, Arg.Any<DialogFeedback>(), Arg.Any<int>(), Arg.Any<int>(),
             Arg.Any<CancellationToken>()).Returns(true);
         _sessions.RecentSkillsAsync(UserId, Arg.Any<CancellationToken>()).Returns(Array.Empty<string>());
-        var weights = Substitute.For<IDialogScoringWeightsProvider>();
-        weights.Current.Returns(DialogScoringWeights.Default);
+        Weights.Current.Returns(DialogScoringWeights.Default);
         Validation.ValidateAsync(UserId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ScenarioValidationResult.Valid("female"));
         var profile = new StubOrganizationProfileProvider(withOrganization
             ? OrganizationProfileSnapshot.Empty with { Product = "Склад-7", BannedClaims = ["окупится за час"] }
             : null);
-        _service = new DialogService(_database, _sessions, chat, weights, Events,
+        _service = new DialogService(_database, _sessions, chat, Weights, Events,
             Validation, profile, Assignments, NullLogger<DialogService>.Instance);
         var tts = Substitute.For<ITtsRouter>();
         var wav = new byte[96044];
-        tts.SynthesizeSpeechAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(_ =>
+        tts.SynthesizeSpeechAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(call =>
         {
+            LastSpoken = call.ArgAt<string>(0);
             Syntheses++;
             return new MemoryStream(wav);
         });
-        _voice = new VoiceDialogService(_database, _sessions, chat, tts, profile, NullLogger<VoiceDialogService>.Instance);
+        _voice = new VoiceDialogService(_database, _sessions, chat, speech ?? tts, profile, NullLogger<VoiceDialogService>.Instance);
     }
 
     internal Task StartAsync(string brief = Brief)
@@ -172,7 +174,7 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
     internal int Calls { get; private set; }
     internal string Answer { get; set; } = RawReply;
     internal bool AlternateSpeech { get; set; }
-    private static readonly string AlternateReply = RawReply.Replace(Reply, "Да, есть время. А как работает ваша схема?", StringComparison.Ordinal);
+    internal static readonly string AlternateReply = RawReply.Replace(Reply, "Да, есть время. А как работает ваша схема?", StringComparison.Ordinal);
     internal string SystemPrompt { get; private set; } = "";
     internal int PromptLength { get; private set; }
     internal int InputTokens { get; private set; }
@@ -191,6 +193,15 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
         {
             payload["seed"] = Seed;
             payload["cache_prompt"] = false;
+            if (payload["stream"]?.GetValue<bool>() == true)
+            {
+                using var forward = new HttpRequestMessage(HttpMethod.Post, "/v1/chat/completions")
+                {
+                    Content = JsonContent.Create(payload)
+                };
+                return await _local.SendAsync(forward, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            }
+
             var response = await CompleteLocallyAsync(payload, cancellationToken);
             Raw = response["choices"]![0]!["message"]!["content"]!.GetValue<string>();
             InputTokens = response["usage"]!["prompt_tokens"]!.GetValue<int>();
@@ -206,7 +217,7 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
             };
         }
 
-        var spoken = AlternateSpeech && Calls % 2 == 0 ? AlternateReply : RawReply;
+        var spoken = AlternateSpeech && Calls % 2 == 0 ? AlternateReply : Answer;
         var stream = string.Concat(spoken.Chunk(18).Select(part => "data: " + JsonSerializer.Serialize(
             new { choices = new[] { new { delta = new { content = new string(part) } } } }) + "\n\n")) + "data: [DONE]\n\n";
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(stream, Encoding.UTF8, "text/event-stream") };

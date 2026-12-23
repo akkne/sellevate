@@ -89,6 +89,20 @@ internal static class BuyerCatalog
 
     public static BuyerPersona GetPersona(BuyerScenario scenario) => Personalities[scenario.Id];
 
+    /// <summary>Start near the current case, then rotate through suitable alternatives as the skill recurs.</summary>
+    internal static BuyerScenario? Recommend(BuyerDriver challenge, BuyerProfile current, int recentAttempts)
+    {
+        var library = BuyerScenarios.All;
+        var start = library.TakeWhile(item => current.Scenario is { } scenario
+            ? item.Id != scenario.Id
+            : GetPersona(item).Id != current.Persona.Id).Count();
+        return library.Skip(start).Concat(library.Take(start))
+            .Where(item => item.Driver == challenge && item.Industry != current.Scenario?.Industry
+                && GetPersona(item).Id != current.Persona.Id)
+            .Skip(recentAttempts)
+            .FirstOrDefault();
+    }
+
     private static Dictionary<string, BuyerPersona> MatchPersonas()
     {
         var matches = new Dictionary<string, BuyerPersona>(StringComparer.Ordinal);

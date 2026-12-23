@@ -1,0 +1,54 @@
+@gateway = http://localhost:5001
+@accessToken = replace-with-local-access-token
+@bundleId = a1000000-0000-0000-0000-000000000002
+@modeId = a2000000-0000-0000-0000-000000000002
+@sessionId = replace-with-session-id
+
+### Список и разрешённые каналы, без генерации
+GET {{gateway}}/dialog/buyer-scenarios
+Authorization: Bearer {{accessToken}}
+
+### Старт. Используйте идентификаторы из ответа библиотеки
+POST {{gateway}}/dialog/sessions
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "bundleId": "{{bundleId}}",
+  "modeId": "{{modeId}}",
+  "scenarioId": "crm-archive",
+  "difficulty": "advanced"
+}
+
+### Неизвестный сценарий, ожидается 400
+POST {{gateway}}/dialog/sessions
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "bundleId": "{{bundleId}}",
+  "modeId": "{{modeId}}",
+  "scenarioId": "missing-case"
+}
+
+### Чтение истории
+GET {{gateway}}/dialog/sessions
+Authorization: Bearer {{accessToken}}
+
+### Получение разговора по выданному сервером идентификатору
+GET {{gateway}}/dialog/sessions/{{sessionId}}
+Authorization: Bearer {{accessToken}}
+
+### Следующие две операции используют настроенную модель и могут расходовать квоту
+POST {{gateway}}/dialog/sessions/{{sessionId}}/messages
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{"content": "Ирина, что для вас самое важное при переносе?"}
+
+### Разбор с цитатами и планом
+POST {{gateway}}/dialog/sessions/{{sessionId}}/complete
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{}

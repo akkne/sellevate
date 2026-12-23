@@ -19,6 +19,10 @@ export type { UseVoiceOptions } from "@/features/voice/types/use-voice-options";
 const turnModeStorageKey = "sellevate.voice.turnMode";
 const callPauseMs = 3000;
 
+interface ReplyPlayback {
+    sessionId: string;
+}
+
 export function useVoice(options: UseVoiceOptions) {
     const { sessionId, modeVoiceEnabled, enableTurnControls = false, bundleId, modeId, companyContext, onSessionReady, onCallEnded, onTranscript, onAiText, onAiResponse, onError } = options;
 
@@ -54,21 +58,19 @@ export function useVoice(options: UseVoiceOptions) {
     };
 
     const sendTurn = () => {
-        if (turnModeRef.current === "manual" && !isProcessingRef.current) endpointerRef.current?.commit();
+        if (turnModeRef.current === "manual" && !streamAbortRef.current && !playbackRef.current) {
+            endpointerRef.current?.commit();
+        }
     };
 
     const currentSessionIdRef = useRef<string | null>(sessionId);
-    const isProcessingRef = useRef(false);
-    const stateRef = useRef<VoicePipelineState>("idle");
     const streamAbortRef = useRef<AbortController | null>(null);
+    const playbackRef = useRef<ReplyPlayback | null>(null);
+    const [confirmedPlayback, setConfirmedPlayback] = useState<ReplyPlayback | null>(null);
 
     useEffect(() => {
         currentSessionIdRef.current = sessionId;
     }, [sessionId]);
-
-    useEffect(() => {
-        stateRef.current = state;
-    }, [state]);
 
     const { data: voiceConfig } = useVoiceConfig();
     const silenceMs = Math.max(enableTurnControls ? callPauseMs : 0, voiceConfig?.vadSilenceMs ?? 1200);
@@ -82,15 +84,27 @@ export function useVoice(options: UseVoiceOptions) {
         onErrorRef.current = onError;
     }, [onError]);
 
+    const clearPlayback = useCallback(() => {
+        playbackRef.current = null;
+        setConfirmedPlayback(null);
+    }, []);
+
+    const finishPlayback = useCallback(() => {
+        clearPlayback();
+        setState(speechClientRef.current ? "listening" : "idle");
+        speechClientRef.current?.resume();
+    }, [clearPlayback]);
+
     useEffect(() => {
         audioPlayerRef.current = new CallAudioPlayer({
             onStateChange: (playerState: AudioPlayerState) => {
+                if (!playbackRef.current) return;
                 if (playerState === "playing") {
                     setState("playing");
                 } else if (playerState === "ended") {
-                    setState(speechClientRef.current ? "listening" : "idle");
-                    speechClientRef.current?.resume();
+                    finishPlayback();
                 } else if (playerState === "error") {
+                    clearPlayback();
                     setState("error");
                 }
             },
@@ -100,12 +114,34 @@ export function useVoice(options: UseVoiceOptions) {
         });
 
         return () => {
+            playbackRef.current = null;
             audioPlayerRef.current?.destroy();
         };
-    }, []);
+    }, [clearPlayback, finishPlayback]);
 
     const connectionRef = useRef<CallConnection | null>(null);
     const startAttempt = useRef(0);
+
+    // The final frame confirms that the server saved this reply and is not hanging up.
+    // Object identity keeps an old button from interrupting the next reply in the same call.
+    const canInterrupt = state === "playing" && confirmedPlayback !== null &&
+        (!sessionId || confirmedPlayback.sessionId === sessionId);
+    const interruptPlayback = useCallback(() => {
+        if (!canInterrupt || !confirmedPlayback || playbackRef.current !== confirmedPlayback ||
+            confirmedPlayback.sessionId !== currentSessionIdRef.current || !connectionRef.current ||
+            !speechClientRef.current || !audioPlayerRef.current) return false;
+
+        audioPlayerRef.current.stop();
+        finishPlayback();
+        return true;
+    }, [canInterrupt, confirmedPlayback, finishPlayback]);
+
+    const stopTurn = useCallback(() => {
+        streamAbortRef.current?.abort();
+        streamAbortRef.current = null;
+        clearPlayback();
+        audioPlayerRef.current?.stop();
+    }, [clearPlayback]);
 
     const closeConnection = useCallback(() => {
         startAttempt.current++;
@@ -136,11 +172,12 @@ export function useVoice(options: UseVoiceOptions) {
     const endSession = useCallback(() => {
         closeConnection();
         releaseMicrophone();
+        setConfirmedPlayback(null);
         currentSessionIdRef.current = null;
     }, [closeConnection, releaseMicrophone]);
 
     const processSpeech = useCallback(async (transcript: string) => {
-        if (isProcessingRef.current) return;
+        if (streamAbortRef.current || playbackRef.current) return;
 
         const activeSessionId = currentSessionIdRef.current;
         if (!transcript.trim() || !activeSessionId || !connectionRef.current) {
@@ -148,7 +185,8 @@ export function useVoice(options: UseVoiceOptions) {
             return;
         }
 
-        isProcessingRef.current = true;
+        const controller = new AbortController();
+        streamAbortRef.current = controller;
         setState("processing");
         onTranscript?.(transcript);
 
@@ -157,9 +195,6 @@ export function useVoice(options: UseVoiceOptions) {
         // pipeline returns to listening/speaking.
         endpointerRef.current?.reset();
         setCurrentTranscript("");
-
-        const controller = new AbortController();
-        streamAbortRef.current = controller;
 
         try {
             speechClientRef.current?.pause();
@@ -174,6 +209,7 @@ export function useVoice(options: UseVoiceOptions) {
                 signal: controller.signal,
             });
 
+            if (controller.signal.aborted) return;
             if (response.status === 429) {
                 const body = await response.json().catch(() => ({} as Record<string, unknown>));
                 const period = (body.period as string) ?? "daily";
@@ -193,12 +229,15 @@ export function useVoice(options: UseVoiceOptions) {
                 throw new Error(`Ошибка голосового запроса: ${response.status}`);
             }
 
+            const playback = { sessionId: activeSessionId };
+            playbackRef.current = playback;
             audioPlayerRef.current?.beginQueue();
             const aggregatedText: string[] = [];
             let stopSignal = false;
 
             let receivedAnyFrame = false;
             let receivedAudio = false;
+            let receivedFinal = false;
             const streamReader = new VoiceStreamReader(response);
             for await (const frame of streamReader.read(controller.signal)) {
                 if (controller.signal.aborted) break;
@@ -210,45 +249,49 @@ export function useVoice(options: UseVoiceOptions) {
                 if (frame.isStopSignal) stopSignal = true;
                 if (frame.audio.byteLength > 0) {
                     receivedAudio = true;
-                    // Recognition stays paused for the whole AI turn (paused above before the
-                    // request, resumed only on AudioPlayer "ended"). We intentionally do NOT
-                    // resume the mic while the persona is still speaking: barge-in was firing on
-                    // the slightest noise and cutting the AI off mid-sentence. Let the persona
-                    // finish, then listen.
                     audioPlayerRef.current?.enqueue(frame.audio);
                 }
-                if (frame.isFinal) break;
+                if (frame.isFinal) {
+                    receivedFinal = true;
+                    break;
+                }
             }
 
             if (!controller.signal.aborted) {
-                if (stopSignal) endSession();
-                audioPlayerRef.current?.markQueueComplete();
-
                 // An empty stream is a failed turn, not an answer. Saying nothing at all looks
                 // exactly like a broken microphone from the user's side, so name it.
                 if (!receivedAnyFrame) {
                     throw new Error("Собеседник не ответил. Попробуйте сказать ещё раз");
                 }
 
+                if (stopSignal) endSession();
+                audioPlayerRef.current?.markQueueComplete();
                 if (aggregatedText.length && !receivedAudio) {
-
                     onError?.(new Error("Ответ пришёл без озвучки"));
                 }
                 onAiResponse?.(aggregatedText.join(" "), stopSignal, activeSessionId);
+                if (receivedFinal && receivedAudio && !stopSignal &&
+                    currentSessionIdRef.current === activeSessionId && playbackRef.current === playback) {
+                    setConfirmedPlayback(playback);
+                }
             }
         } catch (error) {
-            if ((error as Error).name !== "AbortError" && !controller.signal.aborted) {
+            if (controller.signal.aborted) return;
+            if (playbackRef.current) {
+                clearPlayback();
+                audioPlayerRef.current?.stop();
+            }
+            if ((error as Error).name !== "AbortError") {
                 onError?.(error instanceof Error ? error : new Error("Не удалось обработать голос"));
                 setState("error");
             }
             speechClientRef.current?.resume();
         } finally {
-            isProcessingRef.current = false;
             if (streamAbortRef.current === controller) {
                 streamAbortRef.current = null;
             }
         }
-    }, [endSession, onTranscript, onAiText, onAiResponse, onError]);
+    }, [clearPlayback, endSession, onTranscript, onAiText, onAiResponse, onError]);
 
     const preparePlayback = useCallback(async () => {
         try {
@@ -263,6 +306,7 @@ export function useVoice(options: UseVoiceOptions) {
 
     const startVoice = useCallback(async () => {
         if (!isVoiceAvailable || connectionRef.current) return false;
+        if (playbackRef.current) stopTurn();
         const attempt = ++startAttempt.current;
         setStartingAllowanceSeconds(null);
 
@@ -299,8 +343,7 @@ export function useVoice(options: UseVoiceOptions) {
             const connected = !!connectionRef.current;
             closeConnection();
             releaseMicrophone();
-            streamAbortRef.current?.abort();
-            audioPlayerRef.current?.stop();
+            stopTurn();
             setState("error");
             onErrorRef.current?.(error);
             if (connected && onCallEnded) {
@@ -318,38 +361,36 @@ export function useVoice(options: UseVoiceOptions) {
                 },
             });
 
+            // Trailing recognition events, including noise, cannot take the floor.
+            const canListen = () => attempt === startAttempt.current && !streamAbortRef.current && !playbackRef.current;
             speechClientRef.current = new WebSpeechClient({
                 language: "ru-RU",
                 continuous: true,
                 interimResults: true,
-                onRecognitionRestart: () => endpointerRef.current?.finishRecognitionSegment(),
+                onRecognitionRestart: () => {
+                    if (canListen()) endpointerRef.current?.finishRecognitionSegment();
+                },
                 onResult: (transcript: string, isFinal: boolean) => {
-                    // The utterance was already committed from an interim result;
-                    // drop trailing recognition so it does not duplicate the phrase.
-                    if (isProcessingRef.current) return;
+                    if (!canListen()) return;
 
                     endpointerRef.current?.handleResult(transcript, isFinal);
                     setCurrentTranscript(endpointerRef.current?.currentText ?? "");
                 },
                 onError: stopWithError,
                 onStateChange: (speechState: WebSpeechState) => {
+                    if (!canListen()) return;
                     if (speechState === "listening") setState("listening");
                     else if (speechState === "error") setState("error");
                 },
                 onSpeechStart: () => {
-                    // No barge-in: the mic is paused for the whole AI turn and only resumes once
-                    // playback ends, so the persona always finishes speaking first. If a
-                    // stop()/onend race still delivers an onset while we are playing or mid-request,
-                    // ignore it rather than cutting the persona off.
-                    if (stateRef.current === "playing" || stateRef.current === "processing") return;
+                    if (!canListen()) return;
                     if (enableTurnControls) endpointerRef.current?.clearTimer();
                     setState("speaking");
                 },
                 onSpeechEnd: () => {
-                    if (stateRef.current !== "processing" && stateRef.current !== "playing") {
-                        if (enableTurnControls) endpointerRef.current?.scheduleCommit();
-                        setState("listening");
-                    }
+                    if (!canListen()) return;
+                    if (enableTurnControls) endpointerRef.current?.scheduleCommit();
+                    setState("listening");
                 },
             });
 
@@ -371,19 +412,14 @@ export function useVoice(options: UseVoiceOptions) {
             }
             return false;
         }
-    }, [onCallEnded, closeConnection, releaseMicrophone, isVoiceAvailable, preparePlayback, bundleId, modeId, companyContext, enableTurnControls, silenceMs, onSessionReady, onError, processSpeech]);
+    }, [onCallEnded, closeConnection, releaseMicrophone, stopTurn, isVoiceAvailable, preparePlayback, bundleId, modeId, companyContext, enableTurnControls, silenceMs, onSessionReady, onError, processSpeech]);
 
     const stopVoice = useCallback(() => {
         closeConnection();
         releaseMicrophone();
-
-        streamAbortRef.current?.abort();
-        streamAbortRef.current = null;
-
-        audioPlayerRef.current?.stop();
-
+        stopTurn();
         setState("idle");
-    }, [closeConnection, releaseMicrophone]);
+    }, [closeConnection, releaseMicrophone, stopTurn]);
 
     useEffect(() => {
         return () => {
@@ -398,6 +434,8 @@ export function useVoice(options: UseVoiceOptions) {
         turnMode,
         changeTurnMode,
         sendTurn,
+        canInterrupt,
+        interruptPlayback,
         pauseSeconds: silenceMs / 1000,
         state,
         currentTranscript,

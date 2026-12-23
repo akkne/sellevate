@@ -196,6 +196,68 @@ public sealed class DialogCoachingTests
     }
 
     [Test]
+    public void UnresolvedConditionIsLinkedToBothSpeakersAndNotCountedAsAnAgreement()
+    {
+        DialogMessage[] messages =
+        [
+            Manager("Удобно поговорить?"), Client("Да."),
+            Manager("Предлагаю встречу завтра в 12, подойдёт?"), Client("Да, но сначала уточните срок возврата.")
+        ];
+        var result = DialogCoaching.Evaluate(messages, Grade, DialogXpWeights.Default);
+        var point = result.Evidence.First();
+        point.MessageIndex.Should().Be(2);
+        point.Quote.Should().Be(messages[2].Content);
+        point.ReplyIndex.Should().Be(3);
+        point.ReplyQuote.Should().Be(messages[3].Content);
+        result.TrainingPlan[0].Skill.Should().Be("condition");
+        result.Content.Should().NotContain(messages[3].Content);
+        var continued = DialogCoaching.Evaluate([.. messages, Manager("Я уточню."), Client("Хорошо.")], Grade, DialogXpWeights.Default);
+        continued.Evidence.Should().NotContain(observation => observation.Skill == "condition");
+    }
+
+    [TestCase("Удобно, но нужно уточнить, можно ли отменить решение без потерь.", "condition")]
+    [TestCase("Удобно, но хочется уточнить, можно ли отменить решение без потерь.", "condition")]
+    [TestCase("Нет, спасибо. До свидания.", "choice")]
+    public void ScheduledTrialChecksTheActualResponseBeforeCreditingTheNextStep(string response, string skill)
+    {
+        const string proposal = "Предлагаю во вторник в 12 пробный перенос одной закрытой сделки. Сверим скидки и вложения. Удобно?";
+        var result = DialogCoaching.Evaluate([Manager(proposal), Client(response)], Grade, DialogXpWeights.Default);
+        var point = result.Evidence.Single();
+        point.ReplyQuote.Should().Be(response);
+        point.Skill.Should().Be(skill);
+        point.IsStrength.Should().BeFalse();
+    }
+
+    [TestCase("Предлагаю завтра в 12 проверить на одной сделке сохранность данных. Удобно?")]
+    [TestCase("Удобно оформить покупку?")]
+    public void ClosingQuestionDoesNotMakeAConditionalReplyAnOpening(string proposed)
+    {
+        const string reply = "Удобно, но нужно уточнить, как будет проверяться сохранность данных.";
+        List<DialogMessage> messages = [Manager("Какие данные для вас особенно важно сохранить?"),
+            Client("Важно сохранить историю."), Manager(proposed), Client(reply)];
+
+        var result = DialogCoaching.Evaluate(messages, Grade, DialogXpWeights.Default);
+        var point = result.Evidence.First();
+        point.MessageIndex.Should().Be(2);
+        point.Quote.Should().Be(proposed);
+        point.ReplyIndex.Should().Be(3);
+        point.ReplyQuote.Should().Be(reply);
+        result.TrainingPlan[0].Skill.Should().Be("condition");
+
+        var agreed = DialogCoaching.Evaluate([Manager(proposed), Client("Хорошо.")], Grade, DialogXpWeights.Default);
+        agreed.Evidence.Single().Skill.Should().NotBe("permission");
+    }
+
+    [Test]
+    public void CostAdviceCanReferenceAnObservedRefusalWithoutAccessingHiddenBudget()
+    {
+        var result = DialogCoaching.Evaluate([Manager("Цена 80 тысяч."), Client("Это выходит за мой бюджет.")],
+            Grade, DialogXpWeights.Default);
+        result.Evidence.Single().ReplyQuote.Should().Be("Это выходит за мой бюджет.");
+        result.Evidence.Single().Skill.Should().Be("budget");
+    }
+
+    [Test]
     public void OnlyManagerTurnsCanStartAPlan()
     {
         var result = DialogCoaching.Evaluate([Client("Здравствуйте."), Manager("  ")], Grade, DialogXpWeights.Default);

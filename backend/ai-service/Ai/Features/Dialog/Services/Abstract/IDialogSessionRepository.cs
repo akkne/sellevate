@@ -28,7 +28,7 @@ public interface IDialogSessionRepository
 
     Task<DialogSession?> FindForUserAsync(string sessionId, Guid userId, CancellationToken cancellationToken = default);
 
-    Task<List<DialogSession>> ListForUserAsync(Guid userId, CancellationToken cancellationToken = default);
+    Task<List<DialogHistoryEntry>> ListForUserAsync(Guid userId, CancellationToken cancellationToken = default);
 
     Task AppendMessagesAsync(
         string sessionId,

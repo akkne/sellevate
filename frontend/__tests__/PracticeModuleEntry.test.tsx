@@ -4,7 +4,11 @@ import { afterEach, expect, it, vi } from "vitest";
 import DialogPage from "@/app/(main)/dialog/page";
 import BundleModesPage from "@/app/(main)/dialog/[bundleId]/page";
 
-vi.mock("next/navigation", () => ({ useParams: () => ({ bundleId: "sales" }) }));
+vi.mock("next/navigation", () => ({
+    useParams: () => ({ bundleId: "sales" }),
+    useRouter: () => ({ replace: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+}));
 afterEach(() => vi.restoreAllMocks());
 
 it.each([

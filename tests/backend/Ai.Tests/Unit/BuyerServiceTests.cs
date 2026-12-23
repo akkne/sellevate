@@ -4,6 +4,7 @@ using NSubstitute;
 using NUnit.Framework;
 using Sellevate.Ai.Eventing;
 using Sellevate.Ai.Features.Dialog.Buyer;
+using Sellevate.Ai.Features.Dialog.Coaching;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Tests.Research;
 
@@ -35,9 +36,102 @@ internal sealed class BuyerServiceTests
         visible.Difficulty.Should().Be("standard");
         var wire = JsonSerializer.Serialize(visible, BuyerProbe.Json);
         wire.Should().NotContain("budgetRubles").And.NotContain("buyerProfile").And.NotContain("buyerState");
-        var summary = DialogSessionSummaryDto.FromEntity(probe.Session, "old", "old");
+        probe.Sessions.ListForUserAsync(BuyerProbe.UserId, Arg.Any<CancellationToken>()).Returns(
+            new List<DialogHistoryEntry>
+            {
+                new(visible.Id, visible.BundleId, visible.ModeId, DialogSessionStatus.Active, visible.Messages.Count, 0,
+                    visible.CreatedAt, null, scenario.Title, scenario.Industry, null)
+            });
+        var summary = (await probe.Service.GetUserSessionsAsync(BuyerProbe.UserId)).Single();
         summary.ModeTitle.Should().Be(scenario.Title);
         summary.BundleTitle.Should().Be(scenario.Industry);
+    }
+
+    [Test]
+    public async Task EveryCatalogOpeningAndDiscoveryPromptMatchesAcrossChatAndSpeech()
+    {
+        const string opening = "Добрый день! Удобно сейчас обсудить наше предложение?";
+        const string question = "Что для вас особенно важно при выборе?";
+        var greetings = new HashSet<string>();
+        var discoveries = new HashSet<string>();
+        foreach (var scenario in BuyerScenarios.All)
+        {
+            await using var probe = new BuyerProbe();
+            await probe.StartCaseAsync(scenario.Id, "standard");
+            probe.Session.PartnerVoice.Should().Be(scenario.Voice);
+            await probe.SayAsync(opening);
+            var first = probe.Transport.SystemPrompt;
+            first.Should().Contain(scenario.Brief).And.NotContain(scenario.Goal)
+                .And.NotContain(scenario.HiddenNeed).And.NotContain(scenario.BadExperience).And.NotContain(scenario.Alternative);
+            greetings.Add(first).Should().BeTrue(scenario.Id);
+
+            probe.Transport.Answer = ProbeTransport.AlternateReply;
+            await probe.SayAsync(question);
+            var next = probe.Transport.SystemPrompt;
+            next.Should().Contain(scenario.HiddenNeed).And.NotContain(scenario.BadExperience).And.NotContain(scenario.Alternative);
+            discoveries.Add(next).Should().BeTrue(scenario.Id);
+            var state = probe.Session.Messages[^2].BuyerState;
+
+            probe.Session.Messages.Clear();
+            probe.Transport.Answer = ProbeTransport.RawReply;
+            await probe.SpeakAsync(opening);
+            probe.Transport.SystemPrompt.Should().Be(first);
+            probe.Transport.Answer = ProbeTransport.AlternateReply;
+            await probe.SpeakAsync(question);
+            probe.Transport.SystemPrompt.Should().Be(next);
+            probe.Session.Messages[^2].BuyerState.Should().Be(state);
+            probe.Transport.Calls.Should().Be(4);
+            probe.Syntheses.Should().Be(2);
+        }
+    }
+
+    [Test]
+    public void PlanRecommendsAPublicBriefInAnotherIndustryAndChangesTheCaseForRepeatedSkills()
+    {
+        var reachable = new HashSet<string>();
+        foreach (var scenario in BuyerScenarios.All)
+        {
+            var profile = new BuyerProfile(BuyerCatalog.GetPersona(scenario), scenario, BuyerLevel.Standard, scenario.BudgetRubles, false);
+            foreach (var challenge in Enum.GetValues<BuyerDriver>())
+            {
+                var suggestions = new HashSet<string>();
+                for (var attempts = 0; attempts <= 5; attempts++)
+                {
+                    var next = BuyerCatalog.Recommend(challenge, profile, attempts)!;
+                    next.Driver.Should().Be(challenge);
+                    next.Industry.Should().NotBe(scenario.Industry);
+                    BuyerCatalog.GetPersona(next).Id.Should().NotBe(profile.Persona.Id);
+                    suggestions.Add(next.Id).Should().BeTrue();
+                    if (attempts == 0)
+                    {
+                        reachable.Add(next.Id);
+                    }
+                }
+            }
+        }
+
+        reachable.Should().BeEquivalentTo(BuyerScenarios.All.Select(scenario => scenario.Id));
+    }
+
+    [Test]
+    public async Task CompletionRecommendsAReachableCaseWithoutExposingHiddenFacts()
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("crm-archive");
+        await probe.SayAsync("Какой у вас бюджет?");
+        probe.Transport.Answer = """{"score":7,"confidence":20,"structure":18,"objection":15,"goal":22,"evidence":[0]}""";
+        var report = (await probe.GradeAsync())!;
+        var plan = DialogCompletionDto.FromResult(report).TrainingPlan;
+        plan[0].PracticeScenario.Should().BeNull();
+        var recommendation = plan[1].PracticeScenario!;
+        plan[1].Skill.Should().Be(CoachingCatalog.Budget.Code);
+        var next = BuyerCatalog.Find(recommendation.ScenarioId);
+        next.Driver.Should().Be(BuyerDriver.Cost);
+        next.Title.Should().Be(recommendation.Title);
+        var wire = JsonSerializer.SerializeToElement(recommendation, BuyerProbe.Json);
+        wire.EnumerateObject().Select(property => property.Name).Should().BeEquivalentTo("scenarioId", "title");
+        var library = (await probe.Service.GetBuyerLibraryAsync())!;
+        library.Scenarios.Should().Contain(entry => entry.Id == recommendation.ScenarioId);
     }
 
     [TestCase("missing", null, "")]
@@ -167,6 +261,21 @@ internal sealed class BuyerServiceTests
     }
 
     [Test]
+    public async Task SelectedVoiceAndTranscriptUseTheSameFirstPersonAgreement()
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("crm-archive");
+        probe.Transport.Answer = """{"reply":"Я не готов подписать договор. Я не уверен в сроках.","endCall":false,"endCallReason":null}""";
+        const string line = "Когда решите по договору?";
+        var text = await probe.SayAsync(line);
+        text.Content.Should().Be("Я не готова подписать договор. Я не уверена в сроках.");
+        probe.Session.Messages.Clear();
+        await probe.SpeakAsync(line);
+        probe.Session.Messages[^1].Content.Should().Be(text.Content);
+        probe.LastSpoken.Should().Be(text.Content);
+    }
+
+    [Test]
     public async Task ForbiddenPromiseIsFlaggedOnlyWhenSaidByTheManager()
     {
         await using var probe = new BuyerProbe(withOrganization: true);
@@ -176,6 +285,34 @@ internal sealed class BuyerServiceTests
         var feedback = (await probe.GradeAsync())!.Feedback;
         feedback.TrainingPlan[0].Skill.Should().Be("claims");
         feedback.Evidence[0].Quote.Should().Contain("окупится за час");
+    }
+
+    [Test]
+    public async Task AnOrganizationBonusCannotRewardAnEarlyHangupBeyondItsLimit()
+    {
+        await using var probe = new BuyerProbe();
+        probe.Weights.Current.Returns(DialogScoringWeights.Default with { Multiplier = 3 });
+        await probe.StartAsync();
+        await probe.SayAsync("Удобно говорить?");
+        await probe.SayAsync("Что для вас важно?");
+        (await probe.SayAsync("Вы идиот!")).IsStopSignal.Should().BeTrue();
+        probe.Transport.Answer = """{"score":9,"confidence":20,"structure":20,"objection":20,"goal":20,"evidence":[0]}""";
+        var result = (await probe.GradeAsync())!;
+        result.Feedback.Score.Should().Be(2);
+        result.XpEarned.Should().Be(10);
+    }
+
+    [TestCase("--list", null, 0, "crm-archive")]
+    [TestCase("missing", null, 2, "Сценарий не найден")]
+    [TestCase("crm-archive", "invalid", 2, "Выберите уровень")]
+    [TestCase("crm-archive", "professional", 0, "Разговор не начат")]
+    public async Task OfflinePracticeDoesNotCallAnyModelToListChooseOrLeave(string first, string? second, int exitCode, string expected)
+    {
+        using var output = new StringWriter();
+        using var input = new StringReader("");
+        var code = await BuyerPractice.RunAsync(second == null ? [first] : [first, second], input, output);
+        code.Should().Be(exitCode);
+        output.ToString().Should().Contain(expected).And.NotContain("390000").And.NotContain("истории согласования скидок");
     }
 
     [Test]

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const mockPush = vi.fn();
@@ -12,7 +13,8 @@ vi.mock("next/navigation", () => ({
 
 let mockBundles: { id: string; title: string }[] | undefined;
 const completeDialogSession = vi.fn(async () => null);
-const fetchDialogSession = vi.fn(async () => ({ id: "sess-7", status: "active" }));
+const storedSession = { id: "sess-7", bundleId: "bundle-1", modeId: "mode-1", status: "active" };
+const fetchDialogSession = vi.fn(async () => storedSession);
 vi.mock("@/features/dialog/hooks/use-dialog", () => ({
     useDialogBundles: () => ({ data: mockBundles }),
     useDialogModes: () => ({
@@ -34,11 +36,18 @@ const startVoiceMock = vi.fn(async () => {
 });
 const stopVoiceMock = vi.fn();
 const endSessionMock = vi.fn();
+let canInterrupt = false;
+const interruptPlayback = vi.fn(() => {
+    canInterrupt = false;
+    return true;
+});
 vi.mock("@/features/voice/hooks/use-voice", () => ({
     useVoice: (options: Record<string, unknown>) => {
         capturedVoiceOptions = options;
         return {
-            state: "idle",
+            state: canInterrupt ? "playing" : "idle",
+            canInterrupt,
+            interruptPlayback,
             currentTranscript: "",
             turnMode: "manual",
             changeTurnMode: vi.fn(),
@@ -70,13 +79,66 @@ describe("VoiceCallPage — pre-started sessions", () => {
         completeDialogSession.mockReset();
         completeDialogSession.mockResolvedValue(null);
         fetchDialogSession.mockReset();
-        fetchDialogSession.mockResolvedValue({ id: "sess-7", status: "active" });
+        fetchDialogSession.mockResolvedValue(storedSession);
         startVoiceMock.mockClear();
         stopVoiceMock.mockClear();
         endSessionMock.mockClear();
+        interruptPlayback.mockClear();
+        canInterrupt = false;
         capturedVoiceOptions = null;
         mockSessionParam = null;
         mockBundles = [{ id: "bundle-1", title: "Холодные звонки" }];
+    });
+
+    it.each(["ru-RU", "en-US"])("interrupts playback in manual mode without ending the call (%s)", async (locale) => {
+        const language = vi.spyOn(window.navigator, "language", "get").mockReturnValue(locale);
+        try {
+            const user = userEvent.setup();
+            mockSessionParam = "sess-7";
+            renderPage();
+            expect(screen.getByText("Нажмите «Позвонить», чтобы связаться с собеседником")).toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: "Перебить" })).toBeNull();
+            fireEvent.click(screen.getByRole("button", { name: "Позвонить" }));
+            await screen.findByRole("button", { name: "Завершить звонок" });
+            const transcript = capturedVoiceOptions?.onTranscript as (text: string) => void;
+            const respond = capturedVoiceOptions?.onAiText as (text: string) => void;
+            const finish = capturedVoiceOptions?.onAiResponse as (text: string, stop: boolean, id: string) => void;
+            act(() => {
+                transcript("У вас есть вопросы?");
+                respond("Сравню предложения.");
+            });
+            expect(screen.queryByRole("button", { name: "Перебить" })).toBeNull();
+            act(() => {
+                canInterrupt = true;
+                respond("Вернусь завтра.");
+                finish("Сравню предложения. Вернусь завтра.", false, String(capturedVoiceOptions?.sessionId));
+            });
+            const interrupt = screen.getByRole("button", { name: "Перебить" });
+            expect(screen.getByText("Нажмите «Перебить», чтобы включить микрофон")).toBeInTheDocument();
+            expect(screen.getByRole("button", { name: "По кнопке" })).toHaveAttribute("aria-pressed", "true");
+            interruptPlayback.mockReturnValueOnce(false);
+            fireEvent.click(interrupt);
+            expect(screen.queryByText(/озвучка прервана/)).toBeNull();
+            interrupt.focus();
+            await user.keyboard("{Enter}");
+            expect(interruptPlayback).toHaveBeenCalled();
+            expect(screen.queryByRole("button", { name: "Перебить" })).toBeNull();
+            expect(screen.getByRole("button", { name: "Отправить реплику" })).toBeDisabled();
+            const bubble = screen.getByText("Сравню предложения. Вернусь завтра.").closest(".tr-bubble");
+            expect(bubble).toHaveTextContent("озвучка прервана");
+            expect(screen.getByText("У вас есть вопросы?").closest(".tr-bubble")).not.toHaveClass("interrupted");
+            act(() => {
+                transcript("Можно уточнить?");
+                respond("Да.");
+            });
+            expect(screen.getByText("Да.").closest(".tr-bubble")).not.toHaveClass("interrupted");
+            expect(screen.getAllByText(/озвучка прервана/)).toHaveLength(1);
+            expect(completeDialogSession).not.toHaveBeenCalled();
+            expect(stopVoiceMock).not.toHaveBeenCalled();
+            expect(endSessionMock).not.toHaveBeenCalled();
+        } finally {
+            language.mockRestore();
+        }
     });
 
     it("hands a ?session= id straight to the voice pipeline", () => {
@@ -92,6 +154,25 @@ describe("VoiceCallPage — pre-started sessions", () => {
         renderPage();
 
         expect(capturedVoiceOptions?.sessionId).toBeNull();
+    });
+
+    it.each(["id", "bundleId", "modeId"])("refuses a session with a mismatched %s", async field => {
+        mockSessionParam = "sess-7";
+        fetchDialogSession.mockResolvedValue({ ...storedSession, [field]: "other" });
+        renderPage();
+        fireEvent.click(screen.getByRole("button", { name: "Позвонить" }));
+        expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось открыть разговор");
+        expect(startVoiceMock).not.toHaveBeenCalled();
+    });
+
+    it("starts a single conversation when the call button is tapped twice", async () => {
+        mockSessionParam = "sess-7";
+        renderPage();
+        const button = screen.getByRole("button", { name: "Позвонить" });
+        fireEvent.click(button);
+        fireEvent.click(button);
+        await screen.findByText("00:00");
+        expect(startVoiceMock).toHaveBeenCalledTimes(1);
     });
 
     it("connects the call when the pre-started session is reused", async () => {
@@ -138,7 +219,7 @@ describe("VoiceCallPage — pre-started sessions", () => {
         // Regression: calling on a finished session produced a persona that never said a word —
         // the backend refuses the turn and the stream comes back empty.
         mockSessionParam = "sess-7";
-        fetchDialogSession.mockResolvedValue({ id: "sess-7", status: "completed" });
+        fetchDialogSession.mockResolvedValue({ ...storedSession, status: "completed" });
         renderPage();
 
         fireEvent.click(screen.getByRole("button", { name: "Позвонить" }));

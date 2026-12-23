@@ -9,7 +9,6 @@ using NUnit.Framework;
 using Sellevate.Ai.Features.Dialog;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
-using Sellevate.Ai.Infrastructure.Data;
 using Sellevate.Ai.Infrastructure.Learning;
 
 namespace Sellevate.Ai.Tests.Unit;
@@ -23,7 +22,6 @@ namespace Sellevate.Ai.Tests.Unit;
 public class DialogControllerProviderFailureTests
 {
     private IDialogService _dialogService = null!;
-    private AiDbContext _databaseContext = null!;
     private DialogController _controller = null!;
 
     [SetUp]
@@ -32,12 +30,9 @@ public class DialogControllerProviderFailureTests
         _dialogService = Substitute.For<IDialogService>();
         _dialogService.IsOpenAiConfigured.Returns(true);
 
-        _databaseContext = AiDbContextFactory.CreateInMemory("dialog-provider-failure-" + Guid.NewGuid());
-
         _controller = new DialogController(
             _dialogService,
             Substitute.For<IScenarioValidationService>(),
-            _databaseContext,
             Substitute.For<ISkillLookupClient>(),
             NullLogger<DialogController>.Instance)
         {
@@ -51,9 +46,6 @@ public class DialogControllerProviderFailureTests
             }
         };
     }
-
-    [TearDown]
-    public void TearDown() => _databaseContext.Dispose();
 
     private void FailSendMessageWith(Exception exception) =>
         _dialogService

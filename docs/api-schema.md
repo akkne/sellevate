@@ -21,6 +21,20 @@
 | Организации и заявки на демо | [organization](contracts/http/organization.md) | [OpenAPI](contracts/http/organization.json) |
 | Сообщения, друзья и обсуждения | [social](contracts/http/social.md) | [OpenAPI](contracts/http/social.json) |
 
+## Библиотека переговоров и разбор
+
+Авторизованный `GET /dialog/buyer-scenarios` возвращает `bundleId`, `modeId`, `voiceEnabled` и массив `scenarios`. Каждый элемент содержит `id`, `industry`, `title`, `brief` и `goal`. Требуется доступный режим самостоятельной практики с активным модулем и настроенным AI. Недоступность даёт 503. Вызов читает локальный каталог.
+
+Чтобы начать разговор, передайте выданные `bundleId` и `modeId` в `POST /dialog/sessions` вместе с `scenarioId`. Для своего описания передайте `customScenario` вместо ключа. В обоих вариантах допускается `difficulty` со значением `novice`, `standard` (по умолчанию), `advanced`, `expert` или `professional`. Контекст назначения может изменить фактический уровень. Указание обоих вариантов, неизвестный сценарий, уровень или несовпадающий режим дают 400. Проверка свободного описания может вернуть 422 при отклонении темы, 503 при недоступности проверки. Идентификаторы и скрытые условия сценария сервер берёт из своего каталога. [Примеры HTTP](../backend/ai-service/Ai/BuyerScenarios.http).
+
+`GET /dialog/sessions` отдаёт сводки с необязательным `practiceFocus` (название навыка). `GET /dialog/sessions/{sessionId}` и ответ запуска содержат необязательные `scenario` и `difficulty`. В сообщениях доступны роль, текст, время и признак завершения. Служебные состояния отсутствуют.
+
+`POST /dialog/sessions/{sessionId}/complete` без содержательных реплик менеджера возвращает 204. При успехе ответ содержит `score`, `xpEarned`, `summary`, `content`, `generatedAt`, `scoreConfirmed`, `scoreNote`, `evidence` и `trainingPlan`. У сохранённой сессии эти поля разбора находятся в `feedback`, а опыт в `xpEarned` самой сессии. Повтор завершения возвращает сохранённый результат. Неактуальная версия разговора даёт 400, клиент может загрузить обновлённую историю.
+
+- `evidence[]` содержит `skill`, `title`, `messageIndex`, `quote`, `finding`, `isStrength` и при наличии связанной реакции `replyIndex` и `replyQuote`. Индексы от нуля по полному массиву `messages`. Первая цитата принадлежит менеджеру, вторая — клиенту. Это текст для безопасного отображения.
+- `trainingPlan[]` содержит `skill`, `title`, `exercise`, `example`, `check`, `afterDays` (0 или 3 относительно `generatedAt`) и `repeated`. Пример отделён от цитат. У задания на перенос навыка может быть `practiceScenario` с открытыми `scenarioId` и `title`. Новая сессия создаётся только по явной команде менеджера.
+- `scoreConfirmed=false` означает, что числовую оценку подтвердить не удалось. В интерфейсе скрываем технический ноль. Подтверждённый ноль показываем. У прежних сессий признак может отсутствовать, планы и цитаты могут быть пустыми.
+
 ## Управление командами
 
 `POST /organizations` создаёт команду с правами `SuperAdmin`. В Identity для этой же роли `GET /admin/platform/team-memberships` возвращает активный состав, а `GET /admin/users` предоставляет реестр пользователей. `PUT /admin/platform/users/{userId}/team` принимает `organizationId` и `role`. Для сотрудника передают `Manager`, для руководителя — `TenancyAdmin`. Перевод и повторное назначение сохраняют историю. `DELETE /admin/platform/users/{userId}/team` снимает назначение. Успешная запись возвращает 204, неизвестный аккаунт или команда — 404, приостановленная команда — 403, неподдерживаемая роль — 400.

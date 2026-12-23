@@ -1123,6 +1123,38 @@
         }
       }
     },
+    "/dialog/buyer-scenarios": {
+      "get": {
+        "tags": [
+          "Dialog"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.BuyerLibraryDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.BuyerLibraryDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.BuyerLibraryDto"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/dialog/scenario/validate": {
       "post": {
         "tags": [
@@ -1161,7 +1193,33 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogSessionSummaryDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogSessionSummaryDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogSessionSummaryDto"
+                  }
+                }
+              }
+            }
           }
         }
       },
@@ -1190,7 +1248,24 @@
         },
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogSessionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogSessionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogSessionDto"
+                }
+              }
+            }
           }
         }
       }
@@ -1212,7 +1287,24 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogSessionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogSessionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogSessionDto"
+                }
+              }
+            }
           }
         }
       },
@@ -1295,7 +1387,27 @@
         ],
         "responses": {
           "200": {
-            "description": "OK"
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogCompletionDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogCompletionDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogCompletionDto"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -2123,6 +2235,94 @@
         },
         "additionalProperties": false
       },
+      "Sellevate.Ai.Features.Dialog.Coaching.CoachingPoint": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "messageIndex": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quote": {
+            "type": "string",
+            "nullable": true
+          },
+          "finding": {
+            "type": "string",
+            "nullable": true
+          },
+          "isStrength": {
+            "type": "boolean"
+          },
+          "replyIndex": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          },
+          "replyQuote": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Ai.Features.Dialog.Coaching.PracticeScenario": {
+        "type": "object",
+        "properties": {
+          "scenarioId": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Ai.Features.Dialog.Coaching.TrainingPlanStep": {
+        "type": "object",
+        "properties": {
+          "skill": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "exercise": {
+            "type": "string",
+            "nullable": true
+          },
+          "example": {
+            "type": "string",
+            "nullable": true
+          },
+          "check": {
+            "type": "string",
+            "nullable": true
+          },
+          "afterDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "repeated": {
+            "type": "boolean"
+          },
+          "practiceScenario": {
+            "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Coaching.PracticeScenario"
+          }
+        },
+        "additionalProperties": false
+      },
       "Sellevate.Ai.Features.Dialog.InternalChatCompletionRequest": {
         "type": "object",
         "properties": {
@@ -2390,6 +2590,56 @@
         },
         "additionalProperties": false
       },
+      "Sellevate.Ai.Features.Dialog.Models.BuyerLibraryDto": {
+        "type": "object",
+        "properties": {
+          "bundleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "modeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "voiceEnabled": {
+            "type": "boolean"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.BuyerScenarioDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Ai.Features.Dialog.Models.BuyerScenarioDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "industry": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "brief": {
+            "type": "string",
+            "nullable": true
+          },
+          "goal": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Sellevate.Ai.Features.Dialog.Models.CompanyCallContextDto": {
         "required": [
           "companyDescription",
@@ -2540,6 +2790,54 @@
         },
         "additionalProperties": false
       },
+      "Sellevate.Ai.Features.Dialog.Models.DialogCompletionDto": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "nullable": true
+          },
+          "content": {
+            "type": "string",
+            "nullable": true
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "scoreConfirmed": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "scoreNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Coaching.CoachingPoint"
+            },
+            "nullable": true
+          },
+          "trainingPlan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Coaching.TrainingPlanStep"
+            },
+            "nullable": true
+          },
+          "xpEarned": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
       "Sellevate.Ai.Features.Dialog.Models.DialogExportDto": {
         "type": "object",
         "properties": {
@@ -2568,9 +2866,31 @@
             "type": "integer",
             "format": "int32"
           },
+          "scoreConfirmed": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "scoreNote": {
+            "type": "string",
+            "nullable": true
+          },
           "generatedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Coaching.CoachingPoint"
+            },
+            "nullable": true
+          },
+          "trainingPlan": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Coaching.TrainingPlanStep"
+            },
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -2600,6 +2920,27 @@
               "type": "string"
             },
             "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Ai.Features.Dialog.Models.DialogMessageDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "nullable": true
+          },
+          "content": {
+            "type": "string",
+            "nullable": true
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isStopSignal": {
+            "type": "boolean"
           }
         },
         "additionalProperties": false
@@ -2644,6 +2985,109 @@
         },
         "additionalProperties": false
       },
+      "Sellevate.Ai.Features.Dialog.Models.DialogSessionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "bundleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "modeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.BuyerScenarioDto"
+          },
+          "difficulty": {
+            "type": "string",
+            "nullable": true
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogMessageDto"
+            },
+            "nullable": true
+          },
+          "feedback": {
+            "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.DialogFeedbackDto"
+          },
+          "xpEarned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Ai.Features.Dialog.Models.DialogSessionSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "bundleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "modeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "modeTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "bundleTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "nullable": true
+          },
+          "practiceFocus": {
+            "type": "string",
+            "nullable": true
+          },
+          "messageCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "xpEarned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
       "Sellevate.Ai.Features.Dialog.Models.SendMessageRequestDto": {
         "required": [
           "content"
@@ -2673,6 +3117,14 @@
             "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.CompanyCallContextDto"
           },
           "customScenario": {
+            "type": "string",
+            "nullable": true
+          },
+          "scenarioId": {
+            "type": "string",
+            "nullable": true
+          },
+          "difficulty": {
             "type": "string",
             "nullable": true
           }

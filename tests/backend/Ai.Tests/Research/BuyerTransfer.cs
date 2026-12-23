@@ -45,13 +45,20 @@ public sealed class BuyerTransfer
                     var raw = generated ? ParseReply(probe.Transport.Raw) : null;
                     turns.Add(new
                     {
-                        manager, buyer = reply.Content, end = reply.IsStopSignal, generated,
+                        manager,
+                        buyer = reply.Content,
+                        end = reply.IsStopSignal,
+                        generated,
                         valid = generated ? raw is not null : (bool?)null,
                         originalIfRepaired = raw != reply.Content ? raw : null,
-                        ms, inputTokens = generated ? probe.Transport.InputTokens : 0,
+                        ms,
+                        inputTokens = generated ? probe.Transport.InputTokens : 0,
                         outputTokens = generated ? probe.Transport.OutputTokens : 0
                     });
-                    if (reply.IsStopSignal) break;
+                    if (reply.IsStopSignal)
+                    {
+                        break;
+                    }
                 }
 
                 conversations.Add(new { scenario.Name, style, turns });
@@ -62,7 +69,7 @@ public sealed class BuyerTransfer
         Assert.That(conversations, Has.Count.EqualTo(Cases.Length * 2));
     }
 
-    private static string? ParseReply(string raw)
+    internal static string? ParseReply(string raw)
     {
         try
         {
@@ -104,7 +111,12 @@ public sealed class BuyerTransfer
         }));
         var result = await probe.Transport.CompleteLocallyAsync(new
         {
-            model = "buyer-probe", messages, temperature = .4, seed = probe.Transport.Seed + 100, max_tokens = 90, cache_prompt = false
+            model = "buyer-probe",
+            messages,
+            temperature = .4,
+            seed = probe.Transport.Seed + 100,
+            max_tokens = 90,
+            cache_prompt = false
         });
         return result["choices"]![0]!["message"]!["content"]!.GetValue<string>().Trim();
     }

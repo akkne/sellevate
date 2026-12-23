@@ -46,6 +46,9 @@ internal sealed class BuyerPersistenceTests
                 BuyerLevel.Advanced, scenario.BudgetRubles, false);
             var session = new DialogSession { UserId = manager, BuyerProfile = profile };
             await own.InsertAsync(session);
+            var active = (await own.ListForUserAsync(manager)).Single();
+            active.MessageCount.Should().Be(0);
+            active.PracticeFocus.Should().BeNull();
             (await other.FindForUserAsync(session.Id, manager)).Should().BeNull();
             (await own.FindForUserAsync(session.Id, colleague)).Should().BeNull();
 
@@ -72,7 +75,8 @@ internal sealed class BuyerPersistenceTests
                 Score = 4,
                 ScoreConfirmed = true,
                 Evidence = [new CoachingPoint("risk", "Риск", 0, line, "Уточните последствия.", false)],
-                TrainingPlan = [new TrainingPlanStep("risk", "Риск", "Спросите", "Что помешало?", "Назван риск", 0, false)]
+                TrainingPlan = [new TrainingPlanStep("risk", "Риск", "Спросите", "Что помешало?", "Назван риск", 3, false,
+                    new PracticeScenario("bakery-route", "Хлеб к открытию"))]
             };
             (await other.TryCompleteAsync(session.Id, manager, feedback, 5, 2)).Should().BeFalse();
             (await own.TryCompleteAsync(session.Id, colleague, feedback, 5, 2)).Should().BeFalse();
@@ -87,6 +91,13 @@ internal sealed class BuyerPersistenceTests
             saved.Feedback!.Evidence.Should().Equal(feedback.Evidence);
             saved.Feedback.TrainingPlan.Should().Equal(feedback.TrainingPlan);
             (await own.RecentSkillsAsync(manager)).Should().Equal("risk");
+            var summary = (await own.ListForUserAsync(manager)).Single();
+            summary.Id.Should().Be(session.Id);
+            summary.ModeId.Should().Be(session.ModeId);
+            summary.ScenarioTitle.Should().Be(scenario.Title);
+            summary.Industry.Should().Be(scenario.Industry);
+            summary.PracticeFocus.Should().Be("Риск");
+            summary.MessageCount.Should().Be(2);
             (await other.RecentSkillsAsync(manager)).Should().BeEmpty();
             (await own.RecentSkillsAsync(colleague)).Should().BeEmpty();
 
@@ -101,7 +112,11 @@ internal sealed class BuyerPersistenceTests
             (await own.ListGradedForOrganizationAsync(manager, null, null, 10)).Should().HaveCount(2);
             for (var index = 0; index < 6; index++)
             {
-                feedback.TrainingPlan = [feedback.TrainingPlan[0] with { Skill = $"skill-{index}" }];
+                feedback.TrainingPlan =
+                [
+                    feedback.TrainingPlan[0] with { Skill = $"skill-{index}" },
+                    feedback.TrainingPlan[0] with { Skill = "other", AfterDays = 3 }
+                ];
                 await own.InsertAsync(new DialogSession
                 {
                     UserId = manager,
@@ -119,6 +134,9 @@ internal sealed class BuyerPersistenceTests
                 CreatedAt = session.CreatedAt.AddHours(1)
             });
             (await own.RecentSkillsAsync(manager)).Should().Equal("skill-5", "skill-4", "skill-3", "skill-2", "skill-1");
+            var history = await own.ListForUserAsync(manager);
+            history.First().PracticeFocus.Should().BeNull();
+            history.First().ScenarioTitle.Should().BeNull();
         }
         finally
         {

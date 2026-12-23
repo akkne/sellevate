@@ -43,6 +43,7 @@
 | POST | `/ai/tts` | Межсервисный ключ |
 | GET | `/dialog/bundles` | JWT, Контекст организации |
 | GET | `/dialog/bundles/{bundleId}/modes` | JWT, Контекст организации |
+| GET | `/dialog/buyer-scenarios` | JWT, Контекст организации |
 | GET | `/dialog/company-call-mode` | JWT, Контекст организации |
 | GET | `/dialog/custom-scenario-mode` | JWT, Контекст организации |
 | POST | `/dialog/scenario/validate` | JWT, Контекст организации |

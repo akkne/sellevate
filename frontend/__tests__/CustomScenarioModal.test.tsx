@@ -13,8 +13,11 @@ vi.mock("@/features/dialog/hooks/use-custom-scenario", async (importOriginal) =>
 });
 
 const startDialogSession = vi.fn();
+const canCall = vi.fn(() => true);
+vi.mock("@/features/dialog/hooks/use-buyer-call", () => ({ useBuyerCall: () => canCall() }));
 vi.mock("@/features/dialog/hooks/use-dialog", () => ({
     startDialogSession: (...args: unknown[]) => startDialogSession(...args),
+    useDialogModes: () => ({ data: [{ id: "mode-1", voiceEnabled: true }] }),
 }));
 
 import { CustomScenarioModal } from "@/features/dialog/components/custom-scenario-modal";
@@ -41,6 +44,18 @@ describe("CustomScenarioModal", () => {
         push.mockReset();
         validateScenario.mockReset();
         startDialogSession.mockReset();
+        canCall.mockReturnValue(true);
+    });
+
+    it("keeps chat available without voice and localizes connection errors", async () => {
+        canCall.mockReturnValue(false);
+        validateScenario.mockRejectedValue(new Error("Failed to fetch"));
+        const modal = renderModal();
+        expect(screen.queryByRole("button", { name: "Позвонить" })).toBeNull();
+        fireEvent.change(modal.textarea(), { target: { value: VALID_SCENARIO } });
+        fireEvent.click(modal.submit());
+        expect(await screen.findByRole("alert")).toHaveTextContent("Не удалось начать разговор");
+        expect(startDialogSession).not.toHaveBeenCalled();
     });
 
     it("keeps both actions disabled until the scenario is long enough", () => {

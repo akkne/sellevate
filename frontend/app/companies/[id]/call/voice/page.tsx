@@ -176,8 +176,6 @@ export default function CompanyVoiceCallPage() {
     const previousCallStatusRef = useRef<CallStatus>("idle");
     const callEndedRef = useRef(false);
     const isCompletingRef = useRef(false);
-    const previousVoiceStateRef = useRef<VoicePipelineState>("idle");
-    const assistantReplyOpenRef = useRef<boolean>(false);
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
 
     const isCompanyNotFound = companyError instanceof ApiError && companyError.status === 404;
@@ -251,26 +249,23 @@ export default function CompanyVoiceCallPage() {
     }, [queryClient, goal]);
 
     const handleTranscript = useCallback((transcript: string) => {
-        assistantReplyOpenRef.current = false;
         setSubtitles((previous) => [...previous, { role: "user", text: transcript }]);
     }, []);
 
     const handleAiText = useCallback((textChunk: string) => {
         setSubtitles((previous) => {
             const last = previous[previous.length - 1];
-            if (assistantReplyOpenRef.current && last?.role === "assistant") {
+            if (last?.role === "assistant" && !last.interrupted) {
                 return [
                     ...previous.slice(0, -1),
                     { role: "assistant" as const, text: `${last.text} ${textChunk}`.trim() },
                 ];
             }
-            assistantReplyOpenRef.current = true;
             return [...previous, { role: "assistant", text: textChunk }];
         });
     }, []);
 
     const handleAiResponse = useCallback((_content: string, isStopSignal: boolean, replySessionId: string) => {
-        assistantReplyOpenRef.current = false;
         if (!isStopSignal || callEndedRef.current) return;
 
         callEndedRef.current = true;
@@ -303,6 +298,7 @@ export default function CompanyVoiceCallPage() {
         startingAllowanceSeconds,
         state: voiceState,
         turnMode, changeTurnMode, sendTurn, pauseSeconds,
+        canInterrupt, interruptPlayback,
         currentTranscript,
         isVoiceAvailable,
         startVoice,
@@ -328,19 +324,14 @@ export default function CompanyVoiceCallPage() {
         onError: handleVoiceError,
     });
 
-    useEffect(() => {
-        const previous = previousVoiceStateRef.current;
-        previousVoiceStateRef.current = voiceState;
-
-        if (previous === "playing" && voiceState === "speaking") {
-            assistantReplyOpenRef.current = false;
-            setSubtitles((entries) => {
-                const last = entries[entries.length - 1];
-                if (last?.role !== "assistant" || last.interrupted) return entries;
-                return [...entries.slice(0, -1), { ...last, interrupted: true }];
-            });
-        }
-    }, [voiceState]);
+    const handleInterrupt = () => {
+        if (callEndedRef.current || !interruptPlayback()) return;
+        setSubtitles((entries) => {
+            const last = entries[entries.length - 1];
+            if (last?.role !== "assistant" || last.interrupted) return entries;
+            return [...entries.slice(0, -1), { ...last, interrupted: true }];
+        });
+    };
 
     useEffect(() => {
         const container = subtitleScrollRef.current;
@@ -360,7 +351,6 @@ export default function CompanyVoiceCallPage() {
         setSessionTimer(0);
         setFeedback(null);
         setSubtitles([]);
-        assistantReplyOpenRef.current = false;
         // Without this the previous call's "the call is over" latch would swallow the new
         // session and the call would hang on "dialing" forever.
         callEndedRef.current = false;
@@ -529,6 +519,7 @@ export default function CompanyVoiceCallPage() {
                 <ConversationCover variant="voice" title={company?.name ?? ("Компания")} description={goal} compact={isCallActive} />
                 {callStatus !== "ended" && (
                     <VoiceTurnControls mode={turnMode} onChange={changeTurnMode} onSend={sendTurn}
+                        onInterrupt={canInterrupt ? handleInterrupt : undefined}
                         pauseSeconds={pauseSeconds} active={callStatus === "connected"}
                         canSend={!!currentTranscript.trim() && (voiceState === "speaking" || voiceState === "listening")} />
                 )}
@@ -546,7 +537,7 @@ export default function CompanyVoiceCallPage() {
                                 <span className="tr-role">
                                     {entry.role === "user" ? "Вы" : (company?.name ?? "Собеседник")}
                                     {entry.interrupted && (
-                                        <span style={{ color: "var(--amber)", marginLeft: 6 }}>· прервано</span>
+                                        <span className="ml-1.5 text-ink-2">· озвучка прервана</span>
                                     )}
                                 </span>
                                 <p>{entry.text}</p>
@@ -596,7 +587,11 @@ export default function CompanyVoiceCallPage() {
                         />
                         {info.label}
                     </div>
-                    <p className="voice-hint">{info.hint}</p>
+                    <p className="voice-hint">
+                        {callStatus === "connected" && canInterrupt
+                            ? "Нажмите «Перебить», чтобы включить микрофон"
+                            : info.hint}
+                    </p>
                 </div>
                 {canRetryAnalysis && (
                     <button className="btn btn-dark btn-lg voice-cta" onClick={handleRetryAnalysis}>

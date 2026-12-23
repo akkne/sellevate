@@ -221,6 +221,15 @@ internal class BuyerDynamicsTests
         legacy.BuyerProfile.Should().BeNull();
     }
 
+    [TestCase("Не готов решать под давлением.", "female", "Не готова решать под давлением.")]
+    [TestCase("Да, но не уверен, что это сработает.", "female", "Да, но не уверена, что это сработает.")]
+    [TestCase("Я не согласна, я ещё не решила.", "male", "Я не согласен, я ещё не решил.")]
+    [TestCase("Я понял. Но директор не готов.", "female", "Я поняла. Но директор не готов.")]
+    [TestCase("Игорь ответил «Я согласен». А я пока не готов.", "female", "Игорь ответил «Я согласен». А я пока не готова.")]
+    [TestCase("Я понял.", "custom", "Я понял.")]
+    public void FirstPersonAgreementDoesNotChangeOtherSpeakers(string text, string voice, string expected)
+        => BuyerSpeech.Agree(text, voice).Should().Be(expected);
+
     [TestCase("Вам удобно поговорить", ManagerAction.Permission)]
     [TestCase("Что для вас важно", ManagerAction.Discovery)]
     [TestCase("Что не устраивает в учёте?", ManagerAction.Discovery)]

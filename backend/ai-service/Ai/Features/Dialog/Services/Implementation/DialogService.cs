@@ -326,10 +326,36 @@ internal sealed class DialogService : IDialogService
         CancellationToken cancellationToken = default)
         => await _sessionRepository.FindForUserAsync(sessionId, userId, cancellationToken);
 
-    public async Task<List<DialogSession>> GetUserSessionsAsync(
+    public async Task<List<DialogSessionSummaryDto>> GetUserSessionsAsync(
         Guid userId,
         CancellationToken cancellationToken = default)
-        => await _sessionRepository.ListForUserAsync(userId, cancellationToken);
+    {
+        var sessions = await _sessionRepository.ListForUserAsync(userId, cancellationToken);
+        if (sessions.Count == 0)
+        {
+            return [];
+        }
+
+        await using var tenantScope = await AiTenantTransactionScope.BeginReadAsync(_databaseContext, cancellationToken);
+        var bundleIds = sessions.Select(session => session.BundleId).Distinct().ToList();
+        var modeIds = sessions.Select(session => session.ModeId).Distinct().ToList();
+
+        var bundles = await _databaseContext.DialogBundles
+            .Where(bundle => bundleIds.Contains(bundle.Id))
+            .ToDictionaryAsync(bundle => bundle.Id, bundle => bundle.Title, cancellationToken);
+
+        var modes = await _databaseContext.DialogModes
+            .Where(mode => modeIds.Contains(mode.Id))
+            .ToDictionaryAsync(mode => mode.Id, mode => mode.Title, cancellationToken);
+
+        return sessions.Select(session =>
+            DialogSessionSummaryDto.FromEntry(
+                session,
+                bundles.GetValueOrDefault(session.BundleId, ""),
+                modes.GetValueOrDefault(session.ModeId, "")
+            )
+        ).ToList();
+    }
 
     public async Task<DialogMessage> SendMessageAsync(
         string sessionId,
@@ -377,7 +403,9 @@ internal sealed class DialogService : IDialogService
         var aiMessage = new DialogMessage
         {
             Role = DialogMessageRoles.Assistant,
-            Content = chatResult.Content,
+            Content = session.BuyerProfile == null
+                ? chatResult.Content
+                : BuyerSpeech.Agree(chatResult.Content, session.PartnerVoice ?? mode.VoiceId),
             Timestamp = DateTime.UtcNow,
             IsStopSignal = chatResult.IsStopSignal
         };
@@ -454,10 +482,8 @@ internal sealed class DialogService : IDialogService
 
         DialogCoaching.ApplyOrganizationRules(feedbackResult, session.Messages, organizationProfile?.BannedClaims);
         var earnedXp = (int)Math.Round(feedbackResult.XpReward * scoringWeights.Multiplier);
-        if (managerTurns <= 2)
-        {
-            earnedXp = Math.Min(20, earnedXp);
-        }
+        var maximumAward = feedbackResult.MaximumAwardedXp ?? (managerTurns <= 2 ? 20 : int.MaxValue);
+        earnedXp = Math.Clamp(earnedXp, 0, maximumAward);
 
         var recentSkills = await _sessionRepository.RecentSkillsAsync(userId, cancellationToken);
         var feedback = new DialogFeedback
@@ -469,7 +495,7 @@ internal sealed class DialogService : IDialogService
             ScoreConfirmed = feedbackResult.ScoreConfirmed,
             ScoreNote = feedbackResult.ScoreNote,
             Evidence = feedbackResult.Evidence,
-            TrainingPlan = DialogCoaching.BuildTrainingPlan(feedbackResult, recentSkills),
+            TrainingPlan = DialogCoaching.BuildTrainingPlan(feedbackResult, recentSkills, session.BuyerProfile),
             GeneratedAt = DateTime.UtcNow
         };
 

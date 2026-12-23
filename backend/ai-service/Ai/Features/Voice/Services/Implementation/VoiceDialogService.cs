@@ -114,6 +114,9 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         var sentenceChunker = new SentenceChunker();
         var firstSentence = true;
         var holdPossibleEcho = false;
+        var agreementVoice = session.BuyerProfile == null ? null : voiceId;
+        var spoken = new System.Text.StringBuilder();
+        var changed = false;
 
         await foreach (var delta in StreamReplyAsync(turn, session.Messages, cancellationToken))
         {
@@ -140,7 +143,10 @@ internal sealed class VoiceDialogService : IVoiceDialogService
                 }
 
                 firstSentence = false;
-                yield return new VoiceStreamChunk(cleanedSentence, Array.Empty<byte>(), IsStopSignal: false, IsFinal: false);
+                var fragment = BuyerSpeech.Agree(cleanedSentence, agreementVoice);
+                changed |= fragment != cleanedSentence;
+                spoken.Append(fragment).Append(' ');
+                yield return new VoiceStreamChunk(fragment, Array.Empty<byte>(), IsStopSignal: false, IsFinal: false);
             }
         }
 
@@ -165,7 +171,15 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         var cleanedTail = sentenceChunker.DrainRemaining().Trim();
         if (!string.IsNullOrWhiteSpace(cleanedTail))
         {
-            yield return new VoiceStreamChunk(cleanedTail, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: false);
+            var tail = BuyerSpeech.Agree(cleanedTail, agreementVoice);
+            changed |= tail != cleanedTail;
+            spoken.Append(tail);
+            yield return new VoiceStreamChunk(tail, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: false);
+        }
+
+        if (changed && spoken.Length > 0)
+        {
+            parseResult = parseResult with { Reply = spoken.ToString().Trim() };
         }
 
         if (!string.IsNullOrWhiteSpace(parseResult.Reply))

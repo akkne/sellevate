@@ -1,11 +1,12 @@
 "use client";
 
 import { useDialogBundles, useDialogSessions } from "@/features/dialog/hooks/use-dialog";
-import type { DialogBundle, DialogSessionSummary } from "@/features/dialog/hooks/use-dialog";
+import { BuyerLibrary } from "@/features/dialog/components/buyer-library";
 import { Icon } from "@/shared/components/icon";
 import { Skeleton, ErrorState } from "@/shared/components";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { createPortal } from "react-dom";
 import { useCustomScenarioMode } from "@/features/dialog/hooks/use-custom-scenario";
 import { CustomScenarioModal } from "@/features/dialog/components/custom-scenario-modal";
 
@@ -40,20 +41,6 @@ function initials(title: string): string {
         .join("");
 }
 
-// ── Difficulty inference (no backend field — derived from bundle sort order) ─
-type Difficulty = "easy" | "medium" | "hard";
-function inferDifficulty(bundle: DialogBundle, index: number): Difficulty {
-    // Use sortOrder or position as a proxy; cycle through easy/medium/hard
-    const n = (bundle.sortOrder > 0 ? bundle.sortOrder - 1 : index) % 3;
-    return (["easy", "medium", "hard"] as Difficulty[])[n];
-}
-
-function DifficultyBadge({ level }: { level: Difficulty }) {
-    return <span className={`badge-${level}`}>{
-        level === "easy" ? "Легко" : level === "medium" ? "Средне" : "Сложно"
-    }</span>;
-}
-
 // ── Relative timestamp ────────────────────────────────────────────────────────
 function relativeTime(iso: string): string {
     const diff = Date.now() - new Date(iso).getTime();
@@ -65,16 +52,6 @@ function relativeTime(iso: string): string {
     const days = Math.floor(hrs / 24);
     return `${days} дн назад`;
 }
-
-function sessionKind(session: DialogSessionSummary): string {
-    // voiceEnabled is on the mode, not summary — infer from modeTitle heuristic
-    const t = session.modeId.toLowerCase();
-    return t.includes("voice") || t.includes("голос") || t.includes("call")
-        ? "Голосовой звонок"
-        : "Текстовый чат";
-}
-
-// ─────────────────────────────────────────────────────────────────────────────
 
 export default function DialogPage() {
     const { data: bundles, isLoading: bundlesLoading, error: bundlesError, refetch } = useDialogBundles();
@@ -133,7 +110,7 @@ export default function DialogPage() {
     }
 
     // ── Empty / unconfigured ──────────────────────────────────────────────────
-    if (!bundles || bundles.length === 0) {
+    if (!bundles?.length && !customScenarioMode && !customScenarioFetching && !sessions?.length) {
         return (
             <div className="page container">
                 <div className="empty" style={{ paddingTop: 120 }}>
@@ -149,6 +126,7 @@ export default function DialogPage() {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
     const recentSessions = sessions?.slice(0, 5) ?? [];
+    const latestPlan = sessions?.find(session => session.status === "completed" && session.practiceFocus);
 
     // ── Render ────────────────────────────────────────────────────────────────
     return (
@@ -159,7 +137,7 @@ export default function DialogPage() {
                     <div>
                         <h1 className="practice-title">Практика</h1>
                         <p className="practice-subtitle">
-                            Интерактивные сценарии отработки техник продаж с ИИ-клиентом
+                            Потренируйтесь с ИИ-клиентом и получите разбор своих реплик.
                         </p>
                     </div>
                     {/* A-10: /dialog-reviews had no in-app entry point — only reachable by direct URL. */}
@@ -171,13 +149,28 @@ export default function DialogPage() {
                     </Link>
                 </div>
 
-                {/* ── Custom scenario ── */}
-                <div className="scenario-banner">
-                    <span className="scenario-banner-mark" aria-hidden="true">
+                {latestPlan && (
+                    <Link
+                        className="mb-4 flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-ink transition-colors hover:border-line-strong"
+                        href={`/dialog/${latestPlan.bundleId}/${latestPlan.modeId}?session=${latestPlan.id}&plan=1`}
+                    >
+                        <Icon name="target" size="lg" aria-hidden />
+                        <div className="min-w-0 flex-1">
+                            <p className="text-xs font-semibold text-ink-3">Ваш план тренировок</p>
+                            <p className="mt-0.5 text-sm font-bold">{latestPlan.practiceFocus}</p>
+                        </div>
+                        <span className="text-sm font-bold">Открыть</span>
+                        <Icon name="arrow-right" size="sm" aria-hidden />
+                    </Link>
+                )}
+                <Suspense fallback={null}><BuyerLibrary /></Suspense>
+
+                <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-4 sm:px-5">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-bg-2 text-ink" aria-hidden="true">
                         <Icon name="edit" size={20} />
                     </span>
                     <div className="scenario-banner-body">
-                        <p className="scenario-banner-title">Кастомный сценарий</p>
+                        <p className="scenario-banner-title">Свой сценарий переговоров</p>
                         <p className="scenario-banner-text">
                             Опишите свою ситуацию — клиента, продукт, возражение — и отработайте
                             именно её.
@@ -189,7 +182,7 @@ export default function DialogPage() {
                         )}
                     </div>
                     <button
-                        className="btn btn-primary scenario-banner-btn"
+                        className="btn btn-outline scenario-banner-btn"
                         onClick={openScenarioModal}
                         disabled={customScenarioFetching}
                     >
@@ -201,25 +194,24 @@ export default function DialogPage() {
                     </button>
                 </div>
 
-                {isScenarioModalOpen && customScenarioMode && (
+                {isScenarioModalOpen && customScenarioMode && createPortal(
                     <CustomScenarioModal
                         bundleId={customScenarioMode.bundleId}
                         modeId={customScenarioMode.modeId}
                         onClose={() => setIsScenarioModalOpen(false)}
-                    />
+                    />,
+                    document.body,
                 )}
 
                 {/* ── Dialog bundles ── */}
-                <p className="practice-section-label">Диалоговые модули</p>
-                <div className="bundle-grid" role="list">
-                    {bundles.map((bundle, idx) => {
+                {!!bundles?.length && <p className="practice-section-label">Диалоговые модули</p>}
+                {!!bundles?.length && <div className="bundle-grid" role="list">
+                    {bundles.map((bundle) => {
                         const { from, to } = ava(bundle.id);
                         const abbr = initials(bundle.title);
-                        const difficulty = inferDifficulty(bundle, idx);
 
                         return (
                             <article key={bundle.id} className="bundle-card" role="listitem">
-                                {/* top: icon + difficulty badge */}
                                 <div className="bundle-card-top">
                                     <div
                                         className="bundle-icon-sq"
@@ -228,7 +220,6 @@ export default function DialogPage() {
                                     >
                                         {abbr}
                                     </div>
-                                    <DifficultyBadge level={difficulty} />
                                 </div>
 
                                 {/* title + description */}
@@ -247,7 +238,7 @@ export default function DialogPage() {
                             </article>
                         );
                     })}
-                </div>
+                </div>}
 
                 {/* ── Recent sessions (only if data exists) ── */}
                 {recentSessions.length > 0 && (
@@ -257,7 +248,6 @@ export default function DialogPage() {
                             {recentSessions.map((session) => {
                                 const { from, to } = ava(session.bundleId);
                                 const abbr = initials(session.bundleTitle);
-                                const kind = sessionKind(session);
                                 const ts = relativeTime(session.createdAt);
                                 const msgCount = session.messageCount;
 
@@ -275,7 +265,7 @@ export default function DialogPage() {
                                             <p className="session-meta">
                                                 {session.bundleTitle}
                                                 {msgCount > 0 && ` · ${msgCount} ${msgCount === 1 ? "сообщение" : "сообщений"}`}
-                                                {` · ${kind}`}
+                                                {session.status === "completed" ? " · Завершён" : session.status === "active" ? " · В процессе" : ""}
                                             </p>
                                         </div>
                                         <span className="session-ts">{ts}</span>

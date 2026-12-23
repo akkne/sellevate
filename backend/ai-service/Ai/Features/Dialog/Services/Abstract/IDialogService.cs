@@ -51,7 +51,7 @@ public interface IDialogService
         Guid userId,
         CancellationToken cancellationToken = default);
 
-    Task<List<DialogSession>> GetUserSessionsAsync(
+    Task<List<DialogSessionSummaryDto>> GetUserSessionsAsync(
         Guid userId,
         CancellationToken cancellationToken = default);
 

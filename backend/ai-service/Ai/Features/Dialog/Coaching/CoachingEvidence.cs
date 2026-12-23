@@ -32,11 +32,47 @@ internal static partial class CoachingEvidence
 
             var quote = Excerpt(message.Content);
             var repeated = quote.Length >= 12 && quote.Contains('?') && !asked.Add(ManagerSignals.Normalize(quote));
-            turns.Add(Inspect(index, quote, previousClient, repeated, message.Content.Length));
+            var turn = Inspect(index, quote, previousClient, repeated, message.Content.Length);
+            if (!turn.Priority && index + 1 < messages.Count &&
+                messages[index + 1] is { Role: DialogMessageRoles.Assistant } response &&
+                !string.IsNullOrWhiteSpace(response.Content))
+            {
+                turn = WithBuyerReaction(turn, Excerpt(response.Content), index + 2 == messages.Count);
+            }
+
+            turns.Add(turn);
             previousClient = "";
         }
 
         return turns;
+    }
+
+    private static Turn WithBuyerReaction(Turn turn, string reply, bool last)
+    {
+        Turn Note(CoachingExercise task, string finding)
+        {
+            var point = turn.Point;
+            return new Turn(new CoachingPoint(task.Code, task.Title, point.MessageIndex, point.Quote, finding,
+                false, point.MessageIndex + 1, reply), turn.Actions);
+        }
+
+        if (turn.Actions.HasFlag(ManagerAction.Price) && PriceRefusal().IsMatch(reply))
+        {
+            return Note(Budget, "Покупатель возразил против цены. Спросите, какую часть предложения важно сохранить при пересмотре суммы.");
+        }
+
+        var proposal = (turn.Actions & (ManagerAction.NextStep | ManagerAction.Pilot | ManagerAction.Close)) != 0;
+        if (last && proposal && ClientRefusal().IsMatch(reply))
+        {
+            return Note(Choice, "Клиент отказался от следующего шага. Примите отказ и завершите разговор без давления.");
+        }
+
+        if (last && proposal && ConditionalAnswer().IsMatch(reply))
+        {
+            return Note(Condition, "В ответе осталось условие или сомнение. Уточните его, прежде чем считать следующий шаг согласованным.");
+        }
+
+        return turn;
     }
 
     private static Turn Inspect(int index, string quote, string previousClient, bool repeated, int length)
@@ -143,7 +179,7 @@ internal static partial class CoachingEvidence
             return Note(Timeline, "Вы уточняете время. Проверьте, почему этот срок важен.", true);
         }
 
-        if (Has(ManagerAction.Permission) && asks)
+        if (Has(ManagerAction.Permission) && asks && !Has(ManagerAction.Pilot | ManagerAction.Close))
         {
             return Note(Permission, "Вы оставили место для ответа о том, удобно ли продолжать разговор.", true);
         }
@@ -252,6 +288,12 @@ internal static partial class CoachingEvidence
 
     [GeneratedRegex(@"\b(?:опаса|боюсь|беспокоит|сомнева|риск|простой|простоя|сорвал|потеря|срыв|сбо[йя]|подвели|обжег|обжёг)", RegexOptions.IgnoreCase)]
     private static partial Regex ClientRisk();
+
+    [GeneratedRegex(@"\b(?:слишком дорого|выходит за (?:мой |наш )?бюджет|не потяну|не укладываюсь|не по карману|дороже лимита)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex PriceRefusal();
+
+    [GeneratedRegex(@"\b(?:но (?:сначала|нужно|только|не |я не |хоч|хотел|есть (?:условие|вопрос)|важно|надо)|при условии|только если|сомневаюсь|сначала уточн|не уверен|пока не готов)", RegexOptions.IgnoreCase)]
+    private static partial Regex ConditionalAnswer();
 
     [GeneratedRegex(@"\b(?:созвон|свяж|позвон|перезвон|встреч|пришл|отправ|верн[её]мся)", RegexOptions.IgnoreCase)]
     private static partial Regex VagueFollowUp();

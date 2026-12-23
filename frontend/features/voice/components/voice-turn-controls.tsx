@@ -6,14 +6,16 @@ interface VoiceTurnControlsProps {
     mode: VoiceTurnMode;
     onChange: (mode: VoiceTurnMode) => void;
     onSend: () => void;
+    onInterrupt?: () => void;
     active: boolean;
     canSend: boolean;
     pauseSeconds: number;
 }
 
-export function VoiceTurnControls({ mode, onChange, onSend, active, canSend, pauseSeconds }: VoiceTurnControlsProps) {
+export function VoiceTurnControls({ mode, onChange, onSend, onInterrupt, active, canSend, pauseSeconds }: VoiceTurnControlsProps) {
     const label = "Отправка реплик";
     const manual = mode === "manual";
+    const interrupt = active ? onInterrupt : undefined;
     const choices = { manual: "По кнопке", pause: "По паузе" };
     const delay = pauseSeconds.toLocaleString("ru");
     return (
@@ -29,13 +31,13 @@ export function VoiceTurnControls({ mode, onChange, onSend, active, canSend, pau
                     ))}
                 </div>
             </div>
-            {manual && active && (
-                <button type="button" onClick={onSend} disabled={!canSend}
+            {active && (manual || interrupt) && (
+                <button type="button" onClick={interrupt ?? onSend} disabled={!interrupt && !canSend}
                     className="min-h-11 rounded-xl bg-ink px-5 font-semibold text-surface disabled:bg-surface-3 disabled:text-ink-3 focus-visible:outline-2 focus-visible:outline-offset-2">
-                    Отправить реплику
+                    {interrupt ? "Перебить" : "Отправить реплику"}
                 </button>
             )}
-            {!manual && <span className="text-sm text-ink-2">{`Пауза ${delay} с`}</span>}
+            {!manual && !interrupt && <span className="text-sm text-ink-2">{`Пауза ${delay} с`}</span>}
         </div>
     );
 }
