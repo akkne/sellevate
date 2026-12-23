@@ -11,6 +11,8 @@ import { Icon } from "@/shared/components/icon";
 import { startDialogSession } from "@/features/dialog/hooks/use-dialog";
 import type { BuyerLevel, BuyerPersona } from "@/features/dialog/hooks/use-dialog";
 import { BuyerLevelSelect } from "./buyer-level";
+import { BuyerPortrait, ScenarioPhoto } from "./buyer-portrait";
+import { mixGroups } from "./buyer-catalog-data";
 import { useBuyerCall } from "@/features/dialog/hooks/use-buyer-call";
 
 export function BuyerLibrary() {
@@ -52,7 +54,8 @@ interface LibraryDialogProps {
     close: () => void;
 }
 
-function PersonaPicker({ personas, current, auto, disabled, change }: {
+function PersonaPicker({ personas, current, auto, disabled, illustrated, change }: {
+    illustrated: boolean;
     personas: BuyerPersona[];
     current: string;
     auto?: BuyerPersona;
@@ -63,16 +66,19 @@ function PersonaPicker({ personas, current, auto, disabled, change }: {
     return (
         <div>
             <label htmlFor="buyer-persona" className="block text-sm font-bold text-ink">Психотип клиента</label>
-            <select id="buyer-persona" aria-describedby="buyer-persona-hint" className="field mt-1.5 w-full cursor-pointer"
-                value={current} disabled={disabled} onChange={event => change(event.target.value)}>
-                <option value="">{auto ? `По сценарию · ${auto.title}` : "По сценарию"}</option>
-                {[...new Set(personas.map(item => item.focus))].map(focus => (
-                    <optgroup key={focus} label={focus}>
-                        {personas.filter(item => item.focus === focus).map(item =>
-                            <option key={item.id} value={item.id}>{item.title}</option>)}
-                    </optgroup>
-                ))}
-            </select>
+            <div className="mt-1.5 flex items-center gap-2.5">
+                {illustrated && selected && <BuyerPortrait id={selected.id} className="size-11 rounded-full" />}
+                <select id="buyer-persona" aria-describedby="buyer-persona-hint" className="field min-w-0 flex-1 cursor-pointer"
+                    value={current} disabled={disabled} onChange={event => change(event.target.value)}>
+                    <option value="">{auto ? `По сценарию · ${auto.title}` : "По сценарию"}</option>
+                    {[...new Set(personas.map(item => item.focus))].map(focus => (
+                        <optgroup key={focus} label={focus}>
+                            {personas.filter(item => item.focus === focus).map(item =>
+                                <option key={item.id} value={item.id}>{item.title}</option>)}
+                        </optgroup>
+                    ))}
+                </select>
+            </div>
             <p id="buyer-persona-hint" className="mt-2 text-[13px] leading-5 text-ink-2" aria-live="polite">
                 {selected?.description ?? "Для этой ситуации клиент будет выбран автоматически."}
             </p>
@@ -93,6 +99,8 @@ export function LibraryDialog({ recommended = "", scenarioId = "", personaId = "
     const cache = useQueryClient();
     const { data, isLoading, isError, refetch } = useBuyerLibrary();
     const canCall = useBuyerCall(data?.voiceEnabled);
+    const fromCatalog = Boolean(scenarioId);
+    const [showPicker, setShowPicker] = useState(!fromCatalog);
     const [industry, setIndustry] = useState("");
     const [search, setSearch] = useState("");
     const [selectedId, setSelectedId] = useState(scenarioId || recommended);
@@ -105,9 +113,10 @@ export function LibraryDialog({ recommended = "", scenarioId = "", personaId = "
     const chosen = personas.find(item => item.id === chosenId);
     const suggestion = catalog.find(item => item.id === recommended);
     const priority = new Set([scenarioId, recommended, ...(chosen?.scenarioIds ?? [])].filter(Boolean));
+    const remaining = catalog.filter(item => !priority.has(item.id));
     const scenarios = [
         ...Array.from(priority).flatMap(id => catalog.find(item => item.id === id) ?? []),
-        ...catalog.filter(item => !priority.has(item.id)),
+        ...(fromCatalog ? mixGroups(remaining, item => item.industry) : remaining),
     ];
     const industries = [...new Set(catalog.map(item => item.industry))].sort((a, b) => a.localeCompare(b, "ru"));
     const matches = scenarios.filter(item => matchesScenario(item, search, industry));
@@ -132,8 +141,36 @@ export function LibraryDialog({ recommended = "", scenarioId = "", personaId = "
         }
     }
 
+    function togglePicker() {
+        if (showPicker) {
+            if (selected) setSelectedId(selected.id);
+            setSearch("");
+            setIndustry("");
+        }
+        setShowPicker(!showPicker);
+    }
+
+    const actions = selected && !data?.previewOnly ? (
+        <div className={fromCatalog ? "w-full md:flex md:items-center md:justify-between md:gap-6" : "mt-auto"}>
+            {error ? <p role="alert" className="mb-3 text-sm text-bad">{error}</p> : fromCatalog && (
+                <p className="hidden text-[13px] text-ink-3 md:block">Для одного сценария можно пробовать разные психотипы.</p>
+            )}
+            <div className={fromCatalog ? "flex flex-wrap gap-2 md:w-[46%] md:shrink-0" : "flex flex-wrap gap-2"} aria-busy={!!starting}>
+                <button className="btn btn-primary grow" onClick={() => begin("chat")} disabled={!!starting}>
+                    <Icon name="message" size="sm" /> {starting === "chat" ? "Открываем чат…" : "Начать чат"}
+                </button>
+                {canCall && (
+                    <button className="btn btn-soft grow" onClick={() => begin("voice")} disabled={!!starting}>
+                        <Icon name="phone" size="sm" /> {starting === "voice" ? "Готовим звонок…" : "Позвонить"}
+                    </button>
+                )}
+            </div>
+        </div>
+    ) : null;
+
     return (
-        <Modal open onClose={() => { if (!starting) close(); }} title="Библиотека переговоров" size="xl">
+        <Modal open onClose={() => { if (!starting) close(); }} title={fromCatalog ? "Настройка разговора" : "Библиотека переговоров"}
+            size="xl" footer={fromCatalog && actions}>
             {isLoading ? (
                 <p className="py-12 text-center" role="status">Загружаем сценарии…</p>
             ) : !scenarios.length ? (
@@ -150,7 +187,17 @@ export function LibraryDialog({ recommended = "", scenarioId = "", personaId = "
                         </p>
                     )}
                     <div className="grid gap-4 md:grid-cols-[minmax(0,0.93fr)_minmax(0,1.07fr)] md:gap-6">
-                        <fieldset disabled={!!starting} className="min-w-0 md:border-r md:border-line md:pr-6">
+                        {fromCatalog && (
+                            <button type="button" className="flex min-h-11 items-center gap-2 rounded-full bg-bg-2 px-4 font-bold text-ink md:hidden"
+                                aria-expanded={showPicker} aria-controls="buyer-scenarios" disabled={!!starting}
+                                onClick={togglePicker}>
+                                <Icon name="search" size="sm" />
+                                {showPicker ? "Скрыть поиск" : "Сменить сценарий"}
+                                <Icon name="chevron-down" className={`ml-auto ${showPicker ? "rotate-180" : ""}`} size="sm" />
+                            </button>
+                        )}
+                        <fieldset id="buyer-scenarios" disabled={!!starting}
+                            className={`min-w-0 md:border-r md:border-line md:pr-6 ${showPicker ? "" : "max-md:hidden"}`}>
                             <legend className="sr-only">Выберите ситуацию</legend>
                             {recommended && !suggestion && (
                                 <p role="alert" className="mb-3 text-ink-2">Сценарий из плана больше недоступен. Выберите другой.</p>
@@ -178,7 +225,7 @@ export function LibraryDialog({ recommended = "", scenarioId = "", personaId = "
                                         <select className="field w-full" value={selected.id} onChange={event => { setSelectedId(event.target.value); setError(""); }}>
                                             {matches.map(item => (
                                                 <option key={item.id} value={item.id}>
-                                                    {item.title}{chosen?.scenarioIds.includes(item.id) && " · Подходит психотипу"}
+                                                    {item.title}{!fromCatalog && chosen?.scenarioIds.includes(item.id) && " · Подходит психотипу"}
                                                 </option>
                                             ))}
                                         </select>
@@ -191,7 +238,8 @@ export function LibraryDialog({ recommended = "", scenarioId = "", personaId = "
                                                     checked={item.id === selected?.id}
                                                     onChange={() => { setSelectedId(item.id); setError(""); }}
                                                 />
-                                                <span>
+                                                {fromCatalog && !industry && <ScenarioPhoto industry={item.industry} thumbnail />}
+                                                <span className="min-w-0 flex-1">
                                                     <span className="block text-xs text-ink-2">
                                                         {chosen?.scenarioIds.includes(item.id) && "Подходит психотипу · "}{item.industry}
                                                     </span>
@@ -214,36 +262,24 @@ export function LibraryDialog({ recommended = "", scenarioId = "", personaId = "
                                     </p>
                                     <h3 id="buyer-title" className="mt-1 text-xl font-bold leading-tight tracking-tight text-ink md:text-[23px]">{selected.title}</h3>
                                     <p className="mt-2.5 leading-relaxed">{selected.brief}</p>
-                                    <div className="mt-4 flex gap-2.5 rounded-xl bg-bg-2 p-3.5 text-ink">
+                                    <div className={`mt-4 flex gap-2.5 rounded-xl p-3.5 text-ink ${fromCatalog ? "bg-library-mint" : "bg-bg-2"}`}>
                                         <Icon name="target" size="lg" className="shrink-0" aria-hidden />
                                         <div><h4 className="font-bold">Ваша цель</h4><p className="mt-1 leading-relaxed">{selected.goal}</p></div>
                                     </div>
                                 </div>
                                 {personas.length > 0 && (
-                                    <PersonaPicker personas={personas} current={chosen?.id ?? ""} auto={automatic}
+                                    <PersonaPicker illustrated={fromCatalog} personas={personas} current={chosen?.id ?? ""} auto={automatic}
                                         disabled={!!starting} change={id => { setSelectedId(selected.id); setChosenId(id); setError(""); }} />
                                 )}
                                 <BuyerLevelSelect level={level} onChange={setLevel} disabled={!!starting} />
-                                <div className="mt-auto">
-                                    {error && <p role="alert" className="mb-3 text-bad">{error}</p>}
-                                    {data?.previewOnly ? (
-                                        <div className="rounded-xl border border-line p-3">
-                                            <p className="text-sm font-bold text-ink">Предпросмотр тренировки</p>
-                                            <p className="mt-1 text-[13px] leading-5 text-ink-2">
-                                                Здесь можно менять условия. Чат и звонок доступны в подключённом приложении.
-                                            </p>
-                                        </div>
-                                    ) : <div className="flex flex-wrap gap-2" aria-busy={!!starting}>
-                                        <button className="btn btn-primary grow" onClick={() => begin("chat")} disabled={!!starting}>
-                                            <Icon name="message" size="sm" /> {starting === "chat" ? "Открываем чат…" : "Начать чат"}
-                                        </button>
-                                        {canCall && (
-                                            <button className="btn btn-soft grow" onClick={() => begin("voice")} disabled={!!starting}>
-                                                <Icon name="phone" size="sm" /> {starting === "voice" ? "Готовим звонок…" : "Позвонить"}
-                                            </button>
-                                        )}
-                                    </div>}
-                                </div>
+                                {data?.previewOnly ? (
+                                    <div className="mt-auto rounded-xl border border-line p-3">
+                                        <p className="text-sm font-bold text-ink">Предпросмотр тренировки</p>
+                                        <p className="mt-1 text-[13px] leading-5 text-ink-2">
+                                            Здесь можно менять условия. Чат и звонок доступны в подключённом приложении.
+                                        </p>
+                                    </div>
+                                ) : !fromCatalog && actions}
                             </section>
                         ) : (
                             <div className="self-center text-center"><h3 className="font-bold text-ink">Ничего не нашли</h3><p className="mt-1">Попробуйте другие слова или выберите другую отрасль.</p></div>
