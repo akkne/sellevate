@@ -150,6 +150,7 @@ function VoiceCall({ bundleId, modeId, preStartedSessionId }: {
 
     const [sessionId, setSessionId] = useState<string | null>(preStartedSessionId);
     const [scenario, setScenario] = useState<BuyerScenario | null>(null);
+    const [personaTitle, setPersonaTitle] = useState<string>();
     const checkingSession = useRef(false);
     useEffect(() => {
         if (!preStartedSessionId) return;
@@ -157,6 +158,7 @@ function VoiceCall({ bundleId, modeId, preStartedSessionId }: {
         void fetchDialogSession(preStartedSessionId).then(saved => {
             if (!cancelled && saved.id === preStartedSessionId && saved.bundleId === bundleId && saved.modeId === modeId) {
                 setScenario(saved.scenario ?? null);
+                setPersonaTitle(saved.persona?.title);
             }
         }).catch(() => { /* The call button verifies the session again, including its current status. */ });
         return () => {
@@ -478,7 +480,9 @@ function VoiceCall({ bundleId, modeId, preStartedSessionId }: {
             {/* Call stage */}
             <main className="voice-stage">
                 <ConversationCover variant="voice" title={scenario?.title ?? currentMode?.title ?? "Собеседник"}
-                    description={scenario ? `${scenario.brief} ${scenario.goal}` : currentMode?.description} compact={isCallActive} />
+                    description={scenario
+                        ? [personaTitle && `Психотип · ${personaTitle}.`, scenario.brief, scenario.goal].filter(Boolean).join(" ")
+                        : currentMode?.description} compact={isCallActive} />
                 {callStatus !== "ended" && (
                     <VoiceTurnControls mode={turnMode} onChange={changeTurnMode} onSend={sendTurn}
                         onInterrupt={canInterrupt ? handleInterrupt : undefined}

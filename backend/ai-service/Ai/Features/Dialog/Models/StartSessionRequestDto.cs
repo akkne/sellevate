@@ -13,6 +13,9 @@ public sealed class StartSessionRequestDto
     /// <summary>A server-owned case, mutually exclusive with a free-form scenario.</summary>
     public string? ScenarioId { get; init; }
 
+    /// <summary>Optional catalog character. Only valid for a library scenario.</summary>
+    public string? PersonaId { get; init; }
+
     /// <summary>Requested level for individual practice. An assignment can override it.</summary>
     public string? Difficulty { get; init; }
 }

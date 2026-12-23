@@ -22,6 +22,10 @@ public sealed class CustomScenarioContext
     [BsonIgnore]
     public string? ScenarioId { get; init; }
 
+    /// <summary>Optional catalog character. Only valid for a library scenario.</summary>
+    [BsonIgnore]
+    public string? PersonaId { get; init; }
+
     /// <summary>Requested level for individual practice. An assignment can override it.</summary>
     [BsonIgnore]
     public string? Difficulty { get; init; }

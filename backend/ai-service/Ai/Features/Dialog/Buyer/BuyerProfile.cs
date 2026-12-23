@@ -41,9 +41,10 @@ internal sealed record BuyerProfile(
             || !string.IsNullOrWhiteSpace(assignment?.PersonaPersonality)
             || !string.IsNullOrWhiteSpace(company?.PersonaName)
             || !string.IsNullOrWhiteSpace(company?.PersonaPersonality);
+        var selected = custom?.PersonaId is { } id ? BuyerCatalog.FindPersona(id) : null;
         var persona = scenario == null
             ? SelectPersona(assignment?.PersonaPersonality ?? company?.PersonaPersonality ?? custom?.Scenario ?? mode.Key)
-            : BuyerCatalog.GetPersona(scenario);
+            : selected != null && !explicitPersona ? selected : BuyerCatalog.GetPersona(scenario);
         var limit = scenario?.BudgetRubles ?? ManagerSignals.ReadLimit(custom?.Scenario ?? company?.CompanyDescription ?? "");
         return new BuyerProfile(persona, scenario, level, limit, explicitPersona);
     }
@@ -76,7 +77,12 @@ internal static class BuyerCatalog
     private static readonly IReadOnlyDictionary<string, BuyerScenario> ById =
         BuyerScenarios.All.ToDictionary(scenario => scenario.Id, StringComparer.Ordinal);
 
+    private static readonly IReadOnlyDictionary<string, BuyerPersona> ByPersonaId =
+        BuyerPersonas.All.ToDictionary(persona => persona.Id, StringComparer.Ordinal);
+
     private static readonly IReadOnlyDictionary<string, BuyerPersona> Personalities = MatchPersonas();
+
+    public static IReadOnlyList<BuyerPersonaDto> PublicPersonas { get; } = BuildPublicPersonas();
 
     public static IReadOnlyList<BuyerScenarioDto> PublicCases { get; } =
         BuyerScenarios.All.Select(scenario => new BuyerScenarioDto(
@@ -88,6 +94,37 @@ internal static class BuyerCatalog
             : throw new InvalidOperationException("Такого сценария нет в библиотеке. Выберите другой.");
 
     public static BuyerPersona GetPersona(BuyerScenario scenario) => Personalities[scenario.Id];
+
+    public static BuyerPersona FindPersona(string id)
+        => ByPersonaId.TryGetValue(id, out var persona)
+            ? persona
+            : throw new InvalidOperationException("Такого психотипа нет в библиотеке. Выберите другой.");
+
+    private static IReadOnlyList<BuyerPersonaDto> BuildPublicPersonas()
+    {
+        var cases = BuyerScenarios.All.ToLookup(scenario => GetPersona(scenario).Id, scenario => scenario.Id);
+        return BuyerPersonaCards.All.Select(card =>
+        {
+            var persona = FindPersona(card.Id);
+            return new BuyerPersonaDto(persona.Id, persona.Title, Focus(persona.Driver), card.Description,
+                [card.Example, card.FollowUp], cases[card.Id].ToArray());
+        }).ToArray();
+    }
+
+    private static string Focus(BuyerDriver driver) => driver switch
+    {
+        BuyerDriver.Risk => "Риски",
+        BuyerDriver.Cost => "Деньги",
+        BuyerDriver.Time => "Время",
+        BuyerDriver.Autonomy => "Самостоятельность",
+        BuyerDriver.Evidence => "Доказательства",
+        BuyerDriver.Continuity => "Привычный порядок",
+        BuyerDriver.Support => "Поддержка",
+        BuyerDriver.Precision => "Точность условий",
+        BuyerDriver.Consensus => "Мнение команды",
+        BuyerDriver.Experiment => "Проба на практике",
+        _ => throw new ArgumentOutOfRangeException(nameof(driver))
+    };
 
     /// <summary>Start near the current case, then rotate through suitable alternatives as the skill recurs.</summary>
     internal static BuyerScenario? Recommend(BuyerDriver challenge, BuyerProfile current, int recentAttempts)

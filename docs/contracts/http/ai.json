@@ -2610,6 +2610,63 @@
               "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.BuyerScenarioDto"
             },
             "nullable": true
+          },
+          "personas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.BuyerPersonaDto"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Ai.Features.Dialog.Models.BuyerPersonaDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "focus": {
+            "type": "string",
+            "nullable": true
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "examples": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "scenarioIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "Sellevate.Ai.Features.Dialog.Models.BuyerPersonaSelectionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
           }
         },
         "additionalProperties": false
@@ -3007,6 +3064,9 @@
           "scenario": {
             "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.BuyerScenarioDto"
           },
+          "persona": {
+            "$ref": "#/components/schemas/Sellevate.Ai.Features.Dialog.Models.BuyerPersonaSelectionDto"
+          },
           "difficulty": {
             "type": "string",
             "nullable": true
@@ -3121,6 +3181,10 @@
             "nullable": true
           },
           "scenarioId": {
+            "type": "string",
+            "nullable": true
+          },
+          "personaId": {
             "type": "string",
             "nullable": true
           },

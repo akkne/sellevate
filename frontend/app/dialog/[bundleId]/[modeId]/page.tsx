@@ -57,6 +57,7 @@ export default function ChatPage() {
 
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [scenario, setScenario] = useState<BuyerScenario | null>(null);
+    const [personaTitle, setPersonaTitle] = useState<string>();
     const [difficulty, setDifficulty] = useState<BuyerLevel | null>(null);
     const selection = useRef(0);
     const needsBrief = !!scenario || currentMode?.key === "custom-scenario" || currentMode?.key === "company-call"
@@ -126,6 +127,7 @@ export default function ChatPage() {
     const initializeNewSession = () => {
         selection.current++;
         setScenario(null);
+        setPersonaTitle(undefined);
         setDifficulty(null);
         setError(null);
         setFeedback(null);
@@ -270,6 +272,7 @@ export default function ChatPage() {
         const request = ++selection.current;
         setSessionId(null);
         setScenario(null);
+        setPersonaTitle(undefined);
         setDifficulty(null);
         setMessages([]);
         setIsLoading(true);
@@ -289,6 +292,7 @@ export default function ChatPage() {
 
             setSessionId(session.id);
             setScenario(session.scenario ?? null);
+            setPersonaTitle(session.persona?.title);
             setDifficulty(session.difficulty ?? null);
             setMessages(session.messages);
 
@@ -568,6 +572,7 @@ export default function ChatPage() {
                         {scenario && (
                             <details open={messages.length === 0} className="rounded-2xl border border-line bg-surface p-4 text-sm leading-relaxed text-ink-2">
                                 <summary className="cursor-pointer font-bold text-ink">Ситуация и цель разговора</summary>
+                                {personaTitle && <p className="mt-2 font-semibold">Психотип · {personaTitle}</p>}
                                 <p className="mt-2">{scenario.brief}</p>
                                 <p className="mt-2 font-semibold">{scenario.goal}</p>
                             </details>

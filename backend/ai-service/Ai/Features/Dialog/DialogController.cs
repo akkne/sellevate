@@ -120,7 +120,7 @@ public sealed class DialogController : ControllerBase
         });
     }
 
-    /// <summary>Возвращает условия переговоров без внутренней роли и ограничений покупателя.</summary>
+    /// <summary>Возвращает сценарии и публичные карточки психотипов без скрытых параметров покупателя.</summary>
     [HttpGet("buyer-scenarios")]
     [ProducesResponseType<BuyerLibraryDto>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
@@ -217,12 +217,13 @@ public sealed class DialogController : ControllerBase
             }
 
             var customScenarioContext = string.IsNullOrWhiteSpace(request.CustomScenario)
-                && request.ScenarioId == null && request.Difficulty == null
+                && request.ScenarioId == null && request.PersonaId == null && request.Difficulty == null
                 ? null
                 : new CustomScenarioContext
                 {
                     Scenario = request.CustomScenario ?? "",
                     ScenarioId = request.ScenarioId,
+                    PersonaId = request.PersonaId,
                     Difficulty = request.Difficulty
                 };
 

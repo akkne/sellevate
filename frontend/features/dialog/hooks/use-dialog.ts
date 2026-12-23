@@ -41,11 +41,22 @@ export interface BuyerScenario {
     goal: string;
 }
 
+export interface BuyerPersona {
+    id: string;
+    title: string;
+    focus: string;
+    description: string;
+    examples: string[];
+    scenarioIds: string[];
+}
+
 export interface BuyerLibrary {
     bundleId: string;
     modeId: string;
     voiceEnabled: boolean;
     scenarios: BuyerScenario[];
+    personas: BuyerPersona[];
+    previewOnly?: boolean;
 }
 
 export interface CoachingPoint {
@@ -84,6 +95,7 @@ export interface DialogFeedback {
 
 export interface DialogSession {
     scenario?: BuyerScenario | null;
+    persona?: Pick<BuyerPersona, "id" | "title"> | null;
     difficulty?: BuyerLevel | null;
     id: string;
     bundleId: string;
@@ -160,7 +172,7 @@ export async function startDialogSession(
     modeId: string,
     companyContext?: DialogSessionCompanyContext,
     customScenario?: string,
-    practice?: { scenarioId?: string; difficulty: BuyerLevel },
+    practice?: { scenarioId?: string; personaId?: string; difficulty: BuyerLevel },
 ): Promise<DialogSession> {
     return apiClient.post<DialogSession>("/dialog/sessions", {
         bundleId,

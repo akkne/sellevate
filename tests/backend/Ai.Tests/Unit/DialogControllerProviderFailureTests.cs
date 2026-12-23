@@ -97,6 +97,21 @@ public class DialogControllerProviderFailureTests
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(502);
     }
 
+    [TestCase("crm-archive")]
+    [TestCase(null)]
+    public async Task StartSession_PreservesThePersonaChoiceForServiceValidation(string? scenarioId)
+    {
+        _dialogService.StartSessionAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), null,
+            Arg.Any<CustomScenarioContext>(), Arg.Any<CancellationToken>())
+            .Returns(new DialogSession { Id = "practice" });
+
+        var result = await _controller.StartSession(new StartSessionRequestDto { PersonaId = "whole-bill", ScenarioId = scenarioId });
+        result.Should().BeOfType<OkObjectResult>();
+        await _dialogService.Received().StartSessionAsync(Arg.Any<Guid>(), Arg.Any<Guid>(), Arg.Any<Guid>(), null,
+            Arg.Is<CustomScenarioContext?>(item => item != null && item.ScenarioId == scenarioId && item.PersonaId == "whole-bill"),
+            Arg.Any<CancellationToken>());
+    }
+
     [Test]
     public async Task StartSession_ReturnsBadGateway_WhenProviderRejectsTheRequest()
     {

@@ -7,6 +7,7 @@ public sealed class DialogSessionDto
     public Guid ModeId { get; set; }
     public string Status { get; set; } = null!;
     public BuyerScenarioDto? Scenario { get; set; }
+    public BuyerPersonaSelectionDto? Persona { get; set; }
     public string? Difficulty { get; set; }
     public List<DialogMessageDto> Messages { get; set; } = [];
     public DialogFeedbackDto? Feedback { get; set; }
@@ -22,6 +23,9 @@ public sealed class DialogSessionDto
         Status = session.Status.ToString().ToLowerInvariant(),
         Scenario = session.BuyerProfile?.Scenario is { } scenario
             ? new BuyerScenarioDto(scenario.Id, scenario.Industry, scenario.Title, scenario.Brief, scenario.Goal)
+            : null,
+        Persona = session.BuyerProfile is { Scenario: not null, HasExplicitPersona: false } profile
+            ? new BuyerPersonaSelectionDto(profile.Persona.Id, profile.Persona.Title)
             : null,
         Difficulty = session.BuyerProfile?.Level.ToString().ToLowerInvariant(),
         Messages = session.Messages.Select(DialogMessageDto.FromEntity).ToList(),

@@ -17,6 +17,7 @@ Content-Type: application/json
   "bundleId": "{{bundleId}}",
   "modeId": "{{modeId}}",
   "scenarioId": "crm-archive",
+  "personaId": "whole-bill",
   "difficulty": "advanced"
 }
 
@@ -29,6 +30,17 @@ Content-Type: application/json
   "bundleId": "{{bundleId}}",
   "modeId": "{{modeId}}",
   "scenarioId": "missing-case"
+}
+
+### Психотип без библиотечного сценария, ожидается 400
+POST {{gateway}}/dialog/sessions
+Authorization: Bearer {{accessToken}}
+Content-Type: application/json
+
+{
+  "bundleId": "{{bundleId}}",
+  "modeId": "{{modeId}}",
+  "personaId": "whole-bill"
 }
 
 ### Чтение истории

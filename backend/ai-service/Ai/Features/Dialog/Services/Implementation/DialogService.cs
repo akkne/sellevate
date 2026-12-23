@@ -181,7 +181,7 @@ internal sealed class DialogService : IDialogService
 
         var mode = await GetCustomScenarioModeAsync(cancellationToken);
         return mode is { IsActive: true, Bundle.IsActive: true }
-            ? new BuyerLibraryDto(mode.BundleId, mode.Id, mode.VoiceEnabled, BuyerCatalog.PublicCases)
+            ? new BuyerLibraryDto(mode.BundleId, mode.Id, mode.VoiceEnabled, BuyerCatalog.PublicCases, BuyerCatalog.PublicPersonas)
             : null;
     }
 
@@ -217,6 +217,11 @@ internal sealed class DialogService : IDialogService
         }
 
         BuyerProfile.ParseLevel(customScenarioContext?.Difficulty);
+        if (customScenarioContext is { PersonaId: not null, ScenarioId: null })
+        {
+            throw new InvalidOperationException("Для выбора психотипа укажите сценарий из библиотеки.");
+        }
+
         BuyerScenario? scenario = null;
         string? scenarioVoice = null;
         if (customScenarioContext?.ScenarioId is { } scenarioId)

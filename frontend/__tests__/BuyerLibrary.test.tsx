@@ -159,6 +159,7 @@ describe("Библиотека переговоров", () => {
         cache.setQueryData(["dialog", "custom-scenario-mode"], { bundleId: "practice", modeId: "custom" });
         render(<QueryClientProvider client={cache}><DialogPage /></QueryClientProvider>);
         expect(screen.getByRole("button", { name: "Выбрать сценарий" })).toBeVisible();
+        expect(screen.getByRole("link", { name: "Психотипы и сценарии" })).toHaveAttribute("href", "/dialog/library");
         expect(screen.queryByText("Диалоговые модули")).toBeNull();
     });
 });
