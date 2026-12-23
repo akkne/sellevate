@@ -10,21 +10,35 @@ namespace Sellevate.Ai.Tests.Research;
 [NonParallelizable]
 public sealed class BuyerPersonaStudy
 {
-    internal const string Brief = "Елена, руководитель отдела продаж в торговой компании. Присматриваешься к сервису для обработки заявок.";
-    internal const string Opening = "Елена, добрый день! Вы были на нашем вебинаре. Удобно обсудить сервис для заявок?";
-    internal const string FirstReply = "Пара минут есть. Что вы предлагаете?";
-    internal const string Offer = "Все обращения из почты и чатов соберутся у вас в одном окне. Какие у вас вопросы?";
+    private sealed record Situation(string Brief, string Opening, string FirstReply, string Offer, int Seed);
+
+    private static readonly Situation Requests = new(
+        "Елена, руководитель отдела продаж в торговой компании. Присматриваешься к сервису для обработки заявок.",
+        "Елена, добрый день! Вы были на нашем вебинаре. Удобно обсудить сервис для заявок?",
+        "Пара минут есть. Что вы предлагаете?",
+        "Все обращения из почты и чатов соберутся у вас в одном окне. Какие у вас вопросы?", 5411);
+
+    private static readonly Situation Workshop = new(
+        "Светлана, директор небольшого завода. Рассматриваешь обслуживание станков по договору.",
+        "Добрый день, Светлана! Звоню насчёт обслуживания станков. Удобно говорить?",
+        "Да, у меня есть несколько минут.",
+        "Мы выезжаем к вам на завод и привозим с собой запасные части. О чём мне ещё рассказать?", 7921);
 
     [Test, Explicit("Uses the fixed loopback model, one buyer response per persona.")]
-    public async Task Run()
+    public Task Run() => GenerateAsync(Requests);
+
+    [Test, Explicit("Uses the fixed loopback model to check persona transfer to a second industry.")]
+    public Task RunWorkshop() => GenerateAsync(Workshop);
+
+    private static async Task GenerateAsync(Situation situation)
     {
         var samples = new List<object>();
         foreach (var persona in BuyerPersonas.All)
         {
             await using var probe = new BuyerProbe(localModel: true);
-            await PrepareAsync(probe, persona);
-            probe.Transport.Seed = 5411;
-            var message = await probe.SayAsync(Offer);
+            await PrepareAsync(probe, persona, situation);
+            probe.Transport.Seed = situation.Seed;
+            var message = await probe.SayAsync(situation.Offer);
             var prompt = probe.Transport.SystemPrompt;
             var raw = BuyerTransfer.ParseReply(probe.Transport.Raw);
             samples.Add(new
@@ -43,28 +57,30 @@ public sealed class BuyerPersonaStudy
         }
     }
 
-    internal static async Task PrepareAsync(BuyerProbe probe, BuyerPersona persona)
+    private static async Task PrepareAsync(BuyerProbe probe, BuyerPersona persona, Situation situation)
     {
-        await probe.StartAsync(Brief);
+        await probe.StartAsync(situation.Brief);
         var session = probe.Session;
         var profile = session.BuyerProfile! with { Persona = persona };
         session.BuyerProfile = profile;
-        var opening = BuyerDynamics.Advance(profile, session.Messages, Opening);
-        session.Messages.Add(new DialogMessage { Role = DialogMessageRoles.User, Content = Opening, BuyerState = opening.State });
-        session.Messages.Add(new DialogMessage { Role = DialogMessageRoles.Assistant, Content = FirstReply });
-        var turn = BuyerDynamics.Advance(profile, session.Messages, Offer);
+        var opening = BuyerDynamics.Advance(profile, session.Messages, situation.Opening);
+        session.Messages.Add(new DialogMessage { Role = DialogMessageRoles.User, Content = situation.Opening, BuyerState = opening.State });
+        session.Messages.Add(new DialogMessage { Role = DialogMessageRoles.Assistant, Content = situation.FirstReply });
+        var turn = BuyerDynamics.Advance(profile, session.Messages, situation.Offer);
         Assert.That(turn.Reaction, Is.EqualTo(BuyerReaction.Challenge), persona.Id);
     }
 
-    [Test]
-    public async Task EveryProfileReachesTheSameDecisionWithTheCompletePortrait()
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task EveryProfileReachesTheSameDecisionWithTheCompletePortrait(bool workshop)
     {
+        var situation = workshop ? Workshop : Requests;
         var prompts = new HashSet<string>();
         foreach (var persona in BuyerPersonas.All)
         {
             await using var probe = new BuyerProbe();
-            await PrepareAsync(probe, persona);
-            await probe.SayAsync(Offer);
+            await PrepareAsync(probe, persona, situation);
+            await probe.SayAsync(situation.Offer);
             var prompt = probe.Transport.SystemPrompt;
             Assert.That(probe.Transport.Calls, Is.EqualTo(1));
             Assert.That(prompt, Does.Contain(persona.Speech).And.Contain(persona.Temperament)
