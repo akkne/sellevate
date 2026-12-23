@@ -1,56 +1,78 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Icon } from "@/shared/components/icon";
-import { useSession } from "../session";
+import { useCheckpoint, useSession } from "../session";
 import { passingScore, skills, type Period } from "../domain";
 import { analytics, percent, type Summary } from "../metrics";
-import { shortDate } from "../time";
+import { Portrait } from "./portrait";
 import { Heading, PeriodPicker, PersonLabel, Score, Search, normalized } from "./common";
 import { Trend } from "./trend";
 import { Report } from "./report";
 
-export function SkillBars({ values }: { values: (number | null)[] }) {
-    return <div className="space-y-4">{skills.map((skill, i) => {
-        const value = values[i];
-        return <div key={skill}>
-            <div className="mb-1.5 flex justify-between gap-2 text-sm"><span>{skill}</span>
-                <strong className="tabular-nums">{percent(value)}</strong></div>
-            {value !== null ? <progress aria-label={skill} max={100} value={value}
-                className={`demo-track block ${value >= 80 ? "[--bar:var(--success)]" : value >= 65 ? "[--bar:var(--team-ink)]" : "[--bar:var(--amber)]"}`} />
-                : <div className="h-2 rounded-full bg-bg-2" />}
-        </div>;
-    })}</div>;
-}
-
-function SkillsPanel({ data }: { data: Summary }) {
-    const { setupTask } = useSession();
-    const weak = data.weak;
-    const target = weak === null ? undefined : [...data.people]
-        .sort((a, b) => (a.skills[weak] ?? 101) - (b.skills[weak] ?? 101))[0];
-    return <section className="team-panel flex flex-col gap-5">
-        <h2 className="demo-title">Навыки команды</h2>
-        <SkillBars values={data.skills}/>
-        {weak !== null && <div className="mt-auto border-t border-line pt-3">
-            <p className="demo-note">{data.skills[weak]! < passingScore ? "Стоит отработать" : "Для закрепления"} «{skills[weak]}»</p>
-            <button className="demo-link text-ink!" onClick={() => setupTask({ kind: "call", index: weak }, target?.person)}>
-                Назначить тренировку <Icon name="arrow-right" size={16}/>
-            </button>
-        </div>}
+export function SkillChart({ values, heading, action, label }: {
+    values: (number | null)[]; heading: string; label: string; action?: (index: number) => void;
+}) {
+    const id = useId();
+    const [chosen, select] = useState<number | null>(null);
+    const weakest = values.findIndex(v => v === Math.min(...values.map(n => n ?? 101)));
+    const current = chosen ?? Math.max(0, weakest);
+    return <section className="demo-panel skill-card">
+        <div className="flex items-center justify-between gap-2">
+            <h2 className="demo-title">{heading}</h2>
+            {action && <button type="button" className="circle-action" aria-label={`${label}, ${skills[current]}`}
+                title={label} onClick={() => action(current)}><Icon name="arrow-up" size={18}/></button>}
+        </div>
+        <div className="arc-stage">
+            <svg viewBox="0 0 310 160" aria-hidden="true">
+                <defs><pattern id={id} width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+                    <path d="M1 0V4" stroke="var(--ink-secondary)" strokeWidth="1" opacity=".34" />
+                </pattern></defs>
+                {values.map((value, i) => {
+                    const r = 141 - i * 19;
+                    const path = `M${155 - r} 149A${r} ${r} 0 0 1 ${155 + r} 149`;
+                    return <g key={i} style={{ opacity: chosen !== null && chosen !== i ? .34 : 1 }}>
+                        <path d={path} fill="none" stroke={`url(#${id})`} strokeWidth="12" strokeLinecap="round"/>
+                        {!!value && <path d={path} pathLength={100} fill="none" stroke={`var(--skill-${"abcd"[i]})`}
+                            strokeDasharray={`${value} 100`} strokeWidth="12" strokeLinecap="round"/>}
+                    </g>;
+                })}
+            </svg>
+            <div className="arc-detail">
+                <b>{percent(values[current])}</b>
+                <span>{skills[current]}</span>
+            </div>
+        </div>
+        <div className="skill-labels">
+            {skills.map((item, index) => <button key={item} type="button" aria-pressed={chosen === index}
+                onClick={() => select(chosen === index ? null : index)}>
+                <i style={{ backgroundColor: `var(--skill-${"abcd"[index]})` }}/>
+                <span>{item}</span><b>{percent(values[index])}</b>
+            </button>)}
+        </div>
+        {action && <button className="skill-next" onClick={() => action(current)}>{label} <Icon name="arrow-right" size={16}/></button>}
     </section>;
 }
 
 export function Metrics({ data }: { data: Summary }) {
-    const items = [
-        ["Практиковались", `${data.trained} из ${data.people.length}`],
-        ["Тренировок", data.calls.length],
-        ["Попыток в уроках", data.lessons.length],
-        ["Успешных попыток на экзамене", data.exams.length ? `${data.exams.filter(a => a.score >= passingScore).length} из ${data.exams.length}` : "—"],
+    const passed = data.exams.filter(a => a.score >= passingScore);
+    const groups = [
+        { label: "Практиковались", amount: `${data.trained} из ${data.people.length}`, items: data.calls },
+        { label: "Тренировок", amount: data.calls.length, items: data.calls },
+        { label: "Попыток в уроках", amount: data.lessons.length, items: data.lessons },
+        { label: "Экзамены сданы", amount: data.exams.length ? `${passed.length} из ${data.exams.length}` : "—", items: passed },
     ];
-    return <dl className="grid grid-cols-2 gap-y-4 rounded-[18px] border border-line bg-surface py-4 sm:grid-cols-4 print:py-2">
-        {items.map(([label, amount]) => <div key={label} className="min-w-0 border-line px-4 even:border-l sm:border-l sm:px-5 sm:first:border-0">
-            <dt className="demo-note">{label}</dt>
-            <dd className="mt-1 text-2xl leading-tight font-extrabold tracking-tight tabular-nums">{amount}</dd>
-        </div>)}
-    </dl>;
+    return <dl className="metric-list">{groups.map(({ label, amount, items }, index) => {
+        const counts = Array.from({ length: 10 }, (_, n) =>
+            items.filter(a => Math.min(9, Math.floor(10 * (a.at - data.from) / (data.now - data.from || 1))) === n).length);
+        const max = Math.max(1, ...counts);
+        return <div key={label} className="metric-tile">
+            <dt>{label}</dt>
+            <dd>{amount}</dd>
+            {index === 0 ? <div className="metric-people" aria-hidden="true">{data.people.filter(item => item.calls.length)
+                .slice(0, 4).map(row => <Portrait key={row.person.id} person={row.person} size={30}/>)}</div>
+            : <div className="metric-spark" aria-hidden="true">{counts.map((n, i) =>
+                <i key={i} style={{ height: `${Math.max(7, n / max * 100)}%` }}/>)}</div>}
+        </div>;
+    })}</dl>;
 }
 
 function Heatmap({ data }: { data: Summary }) {
@@ -60,7 +82,7 @@ function Heatmap({ data }: { data: Summary }) {
     const rows = data.people.filter(row => normalized(row.person.name).includes(normalized(query)))
         .sort((a, b) => order === "name" ? a.person.name.localeCompare(b.person.name, "ru")
             : order === "high" ? (b.score ?? -1) - (a.score ?? -1) : (a.score ?? 101) - (b.score ?? 101));
-    return <section className="team-panel space-y-4">
+    return <section className="team-panel heatmap space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="demo-title">Карта навыков</h2>
             <div className="flex max-w-full flex-wrap gap-2">
@@ -98,13 +120,13 @@ function Heatmap({ data }: { data: Summary }) {
 }
 
 export function Dashboard() {
-    const { workspace, now, go, route } = useSession();
-    const [period, setPeriod] = useState<Period>("quarter");
-    const [squad, setSquad] = useState<number | null>(null);
+    const { workspace, now, go, route, setupTask } = useSession();
+    const [period, setPeriod] = useCheckpoint<Period>("period", "quarter");
+    const [squad, setSquad] = useCheckpoint<number | null>("squad", null);
     const data = analytics(workspace, period, squad, now);
     if (route.report) return <Report data={data} team={squad === null ? "Отдел продаж" : workspace.company.groups[squad][0]}/>;
     return <>
-        <Heading title="Аналитика команды" note={`${shortDate(data.from)} – ${shortDate(now)} · В отчёте — ${data.people.length} ${data.people.length === 23 ? "продавца" : "продавцов"}`}>
+        <Heading title="Аналитика команды">
             <PeriodPicker value={period} change={setPeriod}/>
             <select className="demo-input w-auto! max-w-48" aria-label="Группа продаж" value={squad ?? ""}
                 onChange={event => setSquad(event.target.value === "" ? null : Number(event.target.value))}>
@@ -113,10 +135,13 @@ export function Dashboard() {
             </select>
             <button className="demo-primary" onClick={() => go({ page: "overview", report: true })}><Icon name="folder" size={17}/>Отчёт</button>
         </Heading>
-        <div className="grid min-w-0 gap-4 md:grid-cols-[minmax(0,1.8fr)_minmax(16rem,1fr)]">
-            <Trend data={data} key={`${period}-${squad}`}/><SkillsPanel data={data}/>
-        </div>
         <Metrics data={data}/>
+        <div className="analytics-layout">
+            <Trend data={data} key={`${period}-${squad}`}/>
+            <SkillChart values={data.skills} heading="Навыки команды" label="Назначить тренировку"
+                action={index => setupTask({ kind: "call", index }, [...data.people]
+                    .sort((a, b) => (a.skills[index] ?? 101) - (b.skills[index] ?? 101))[0]?.person)}/>
+        </div>
         <Heatmap data={data}/>
     </>;
 }

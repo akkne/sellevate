@@ -1,6 +1,6 @@
 import { type ReactNode } from "react";
 import { Icon, type IconName } from "@/shared/components/icon";
-import { GeoAvatar } from "@/shared/components/geo-avatar";
+import { Portrait } from "./portrait";
 import type { Company, Person } from "../domain";
 import { resolveHeatMapTone } from "@/features/org-team/utils/heat-map-scale";
 import { percent } from "../metrics";
@@ -35,7 +35,7 @@ export function BrandArt({ company }: { company: Company }) {
 
 export function PersonLabel({ person, hint, size = 36 }: { person: Person; hint?: string; size?: number }) {
     return <span className="flex min-w-0 items-center gap-2.5 text-left">
-        <GeoAvatar seed={person.id} size={size} circle />
+        <Portrait person={person} size={size} />
         <span className="min-w-0">
             <span className="block text-sm leading-tight font-bold text-ink">{person.name}</span>
             {hint && <span className="mt-1 block text-xs leading-tight text-ink-secondary">{hint}</span>}
@@ -84,9 +84,9 @@ export function Search({ label, value, onChange }: { label: string; value: strin
 }
 
 export function PeriodPicker({ value, change }: { value: Period; change: (period: Period) => void }) {
-    return <div className="inline-flex max-w-full gap-0.5 rounded-xl border border-line bg-surface-3 p-1" role="group" aria-label="Период отчёта">
+    return <div className="period-picker" role="group" aria-label="Период отчёта">
         {periods.map(p => <button key={p.value} aria-pressed={p.value === value} onClick={() => change(p.value)}
-            className="min-h-8 rounded-lg px-3 text-[.83rem] font-semibold whitespace-nowrap text-ink-secondary hover:text-ink aria-pressed:bg-surface aria-pressed:text-ink aria-pressed:shadow-xs">
+            className="whitespace-nowrap">
             {p.label}
         </button>)}
     </div>;

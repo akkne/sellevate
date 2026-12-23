@@ -1,27 +1,22 @@
-import type { Exchange, Scenario } from "./domain";
-import { passingScore } from "./domain";
+import type { Review, Scenario } from "./domain";
 
-export function scoreDialog(dialog: Exchange[]): number {
-    const checks = dialog.flatMap(turn => turn.passed);
-    return checks.length ? Math.round(100 * checks.filter(Boolean).length / checks.length) : 0;
+export function scoreOf(review: Review) {
+    return Math.round(100 * review.criteria.filter(c => c.met).length / review.criteria.length);
 }
 
-export function nextLine(scenario: Scenario, dialog: Exchange[]): string {
-    const step = scenario.turns[dialog.length];
-    if (!step) return scoreDialog(dialog) >= passingScore ? scenario.success : scenario.failure;
-    const previous = dialog[dialog.length - 1];
-    return previous && previous.passed.includes(false) && step.objection ? step.objection : step.client;
-}
-
-export function respond(scenario: Scenario, dialog: Exchange[], text: string): Exchange[] {
-    const reply = text.trim();
-    const step = scenario.turns[dialog.length];
-    if (!step || !reply) return dialog;
-    const passed = step.checks.map(([, test]) => test.test(reply));
-    return [...dialog, { client: nextLine(scenario, dialog), reply, passed }];
-}
-
-export function sampleDialog(scenario: Scenario, success: boolean) {
-    return scenario.turns.reduce<Exchange[]>((dialog, turn) =>
-        respond(scenario, dialog, success ? turn.example : turn.mistake), []);
+// Editorial examples for the course and pre-existing history only. Active
+// conversations and their assessments always come from the server.
+export function teachingExample(scenario: Scenario, good: boolean) {
+    const review: Review = {
+        summary: good ? "Клиент подтвердил следующий шаг." : "Клиент завершил переговоры без договорённости.",
+        next: good ? scenario.goal : scenario.turns[0].advice,
+        criteria: scenario.turns.flatMap((step, i) => step.checks.map(() => ({
+            met: good, turn: i + 1, reason: good ? step.example : step.advice,
+        }))),
+    };
+    return {
+        dialog: scenario.turns.map(step => ({ client: step.client, reply: good ? step.example : step.mistake })),
+        lastLine: good ? scenario.success : scenario.failure,
+        review, score: scoreOf(review),
+    };
 }

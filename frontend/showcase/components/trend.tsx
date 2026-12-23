@@ -1,5 +1,5 @@
-import { useId, useState, type CSSProperties } from "react";
-import { CoverArtwork } from "@/features/skills/components/skill-cover";
+import { useId, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { Icon } from "@/shared/components/icon";
 import { percent, type Summary } from "../metrics";
 import { shortDate } from "../time";
 
@@ -9,65 +9,102 @@ function range(bucket: Summary["trend"][number]) {
     return first === last ? first : `${first} – ${last}`;
 }
 
+function shape(trend: Summary["trend"]) {
+    const filled = trend.flatMap((item, index) => item.score === null ? [] : [{ ...item, index, score: item.score }]);
+    const floor = Math.min(60, Math.floor(Math.min(...filled.map(item => item.score)) / 20) * 20);
+    const y = (score: number) => 100 * (100 - score) / (100 - floor);
+    const ticks = Array.from({ length: (100 - floor) / 20 + 1 }, (_, i) => ({ value: 100 - 20 * i, y: y(100 - 20 * i) }));
+    const first = filled.at(0)?.index ?? 0;
+    const last = filled.at(-1)?.index ?? trend.length - 1;
+    const x = (index: number) => last === first ? 50 : 100 * (index - first) / (last - first);
+    const points = filled.map(item => ({ ...item, x: x(item.index), y: y(item.score), date: range(item) }));
+    // Horizontal tangents through recorded observations. No extrapolation or
+    // overshoot, and the cursor only displays measured values.
+    const path = points.map((p, index) => {
+        if (!index) return `M${p.x},${p.y}`;
+        const prev = points[index - 1];
+        const radius = (p.x - prev.x) * .33;
+        return `C${prev.x + radius},${prev.y} ${p.x - radius},${p.y} ${p.x},${p.y}`;
+    }).join("");
+    const dates = Array.from({ length: 5 }, (_, i) => {
+        const bucket = trend[Math.round(first + (last - first) * i / 4)];
+        return shortDate(i === 4 ? bucket.end : bucket.start);
+    });
+    return { points, ticks, path, dates, total: points.reduce((sum, p) => sum + p.count, 0) };
+}
+
 export function Trend({ data }: { data: Pick<Summary, "trend" | "average"> }) {
     const id = useId();
     const [active, setActive] = useState<number | null>(null);
-    const { trend } = data;
-    const selected = active === null ? null : trend[active];
-    const valid = trend.flatMap(point => point.score === null ? [] : [point.score]);
-    const floor = Math.min(50, Math.floor(Math.min(...valid) / 20) * 20);
-    const y = (score: number) => 100 * (100 - score) / (100 - floor);
-    const x = (index: number) => 100 * index / (trend.length - 1);
-    const points = trend.flatMap((item, index) => item.score === null ? [] :
-        [{ x: x(index), y: y(item.score), index, item }]);
-    const first = points[0];
-    const last = points[points.length - 1];
-    const description = first && last && first !== last
-        ? `В начале — ${percent(first.item.score)} · В конце — ${percent(last.item.score)}`
-        : "Среднее по всем попыткам";
-    const line = points.map(p => `${p.x},${p.y}`).join(" ");
-    const ticks = [100, 80, 60, 40, 20, 0].filter(value => value >= floor);
-
-    return <section aria-label="Динамика оценок" className="relative isolate flex min-w-0 flex-col overflow-hidden rounded-[22px] bg-chart p-5 text-white sm:px-6">
-        <CoverArtwork blockNumber={1} className="top-0! h-36 w-[45%] opacity-20 [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-        <div className="flex items-start justify-between gap-2">
-            <div>
-                <h2 className="text-sm font-bold text-white/85">Средняя оценка тренировок</h2>
-                <p className="mt-1 text-[3.4rem] leading-none font-extrabold tracking-[-.055em] tabular-nums">{percent(data.average)}</p>
+    const { points, ticks, path, dates, total } = useMemo(() => shape(data.trend), [data.trend]);
+    const end = points.length - 1;
+    const index = active === null ? end : Math.min(active, end);
+    const point = points[index];
+    const inspecting = active !== null && !!point;
+    const delta = points.length > 1 ? point.score - points[inspecting ? Math.max(0, index - 1) : 0].score : null;
+    const score = inspecting ? point.score : data.average;
+    function inspect(event: PointerEvent<HTMLDivElement>) {
+        const bounds = event.currentTarget.getBoundingClientRect();
+        const pos = (event.clientX - bounds.left) * 100 / bounds.width;
+        const nearest = points.findIndex((p, i) => !points[i + 1] || pos < (p.x + points[i + 1].x) / 2);
+        if (nearest >= 0 && nearest !== active) setActive(nearest);
+    }
+    function navigate(event: KeyboardEvent) {
+        const keys: Record<string, number | null> = {
+            ArrowLeft: index - 1, ArrowDown: index - 1, ArrowRight: index + 1,
+            ArrowUp: index + 1, Home: 0, End: end, Escape: null,
+        };
+        if (!Object.hasOwn(keys, event.key)) return;
+        event.preventDefault();
+        const step = keys[event.key];
+        setActive(step === null ? null : Math.max(0, Math.min(step, end)));
+    }
+    return <section aria-label="Динамика оценок" className="demo-panel trend-card">
+        <div className="trend-caption">
+            <h2 className="demo-title">Средняя оценка тренировок</h2>
+            <span className="target-legend"><i/>Цель 80%</span>
+        </div>
+        <div className="trend-metric">
+            <strong data-chart-score="">{percent(score)}</strong>
+            {delta !== null && delta !== 0 && <span className={`trend-delta ${delta < 0 ? "down" : ""}`}
+                title={inspecting ? "Изменение с предыдущей точки" : "Изменение между первой и последней точкой"}>
+                <Icon name="arrow-up" size={15}/><span className="sr-only">{delta > 0 ? "Рост на" : "Снижение на"} </span>{Math.abs(delta)} п. п.
+            </span>}
+            <span className="trend-sub">{inspecting ? point.date : `Тренировок за период — ${total}`}</span>
+        </div>
+        {!point ? <p className="m-auto text-center text-sm text-ink-secondary">За этот период тренировок нет</p> : <>
+            <div className="trend-plot" role="slider" aria-label="Оценка тренировок по датам" tabIndex={0}
+                aria-valuemin={1} aria-valuemax={points.length} aria-valuenow={index + 1}
+                aria-valuetext={`${point.date}, ${point.score}%, тренировок ${point.count}`}
+                onFocus={event => { if (event.currentTarget.matches(":focus-visible")) setActive(end); }}
+                onKeyDown={navigate} onBlur={() => setActive(null)}
+                onPointerDown={event => { event.currentTarget.setPointerCapture(event.pointerId); inspect(event); }}
+                onPointerMove={inspect} onPointerEnter={inspect}
+                onPointerLeave={event => { if (event.pointerType === "mouse") setActive(null); }}
+                onPointerCancel={() => setActive(null)}
+                style={{ "--cx": `${point.x}%`, "--cy": `${point.y}%` } as CSSProperties}>
+                {ticks.map(tick => <div key={tick.value} className={`trend-tick ${tick.value === 80 ? "goal" : ""}`}
+                    style={{ top: `${tick.y}%` }}><span>{tick.value}%</span></div>)}
+                <svg aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none" className="trace">
+                    <defs>
+                        <linearGradient id={id} x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop stopColor="var(--trace-fill, #a5edb1)" stopOpacity=".66"/>
+                            <stop offset="1" stopColor="var(--trace-fill, #a5edb1)" stopOpacity=".015"/>
+                        </linearGradient>
+                    </defs>
+                    {points.length > 1 && <path d={`${path}L100,100L0,100Z`} fill={`url(#${id})`}/>}
+                    <path d={path} fill="none" stroke="var(--trace)" strokeWidth="2.55" strokeLinecap="round" vectorEffect="non-scaling-stroke"/>
+                </svg>
+                {inspecting && <>
+                    <div className="trend-cross-y"/><div className="trend-cross-x"/>
+                    <div className={`trend-tooltip ${point.x > 50 ? "before" : ""}`} data-chart-tooltip="">
+                        <b>{point.score}%</b><span>Тренировок — {point.count}</span>
+                    </div>
+                </>}
+                <span className="trace-dot"/>
             </div>
-            <span className="flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap">
-                <span aria-hidden="true" className="w-4 border-t border-dashed border-white/75"/> Цель 80%
-            </span>
-        </div>
-        <div className="mt-2 mb-4 min-h-5 text-xs leading-snug text-white/80" aria-live="polite">
-            {selected ? `${range(selected)} · ${percent(selected.score)} · Тренировок — ${selected.count}`
-                : `${description}${valid.length < trend.length ? " · Пропуски отмечены пунктиром" : ""}`}
-        </div>
-        <div className="relative mr-2 ml-8 min-h-34 flex-1" onMouseLeave={() => setActive(null)}>
-            {ticks.map(tick => <div key={tick} style={{ "--tick": `${y(tick)}%` } as CSSProperties}
-                className={`pointer-events-none absolute inset-x-0 top-(--tick) border-t ${tick === 80 ? "border-dashed border-white/55" : "border-chart-grid"}`}>
-                <span className="absolute -left-9 -translate-y-1/2 text-[.7rem] text-white/70 tabular-nums">{tick}%</span>
-            </div>)}
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 size-full overflow-visible">
-                <defs><linearGradient id={id} x1="0%" y1="0%" x2="0%" y2="100%">
-                    <stop stopColor="var(--primary)" stopOpacity=".33"/><stop offset="1" stopColor="var(--primary)" stopOpacity=".01"/>
-                </linearGradient></defs>
-                {first && last && <polygon points={`${line} ${last.x},100 ${first.x},100`} fill={`url(#${id})`}/>}
-                {points.slice(1).map((p, i) => <line key={p.index} x1={points[i].x} x2={p.x} y1={points[i].y} y2={p.y}
-                    vectorEffect="non-scaling-stroke" strokeWidth="2.8" strokeLinecap="round" stroke="var(--primary)"
-                    strokeDasharray={p.index - points[i].index > 1 ? "4 6" : undefined}/>)}
-            </svg>
-            {points.map(point => <button key={point.index} style={{ "--dx": `${point.x}%`, "--dy": `${point.y}%` } as CSSProperties}
-                className="group absolute top-(--dy) left-(--dx) grid size-6 -translate-1/2 place-items-center rounded-full focus-visible:z-10"
-                aria-label={`${range(point.item)}, оценка ${point.item.score}%, тренировок ${point.item.count}`}
-                onFocus={() => setActive(point.index)} onBlur={() => setActive(null)}
-                onClick={() => setActive(point.index)} onMouseEnter={() => setActive(point.index)}>
-                <span className={`block rounded-full border-2 border-primary transition-all ${active === point.index || (active === null && point === last) ? "size-3 bg-primary ring-4 ring-primary/25" : "size-2 bg-chart"}`} />
-            </button>)}
-            {!points.length && <span className="absolute inset-0 grid place-items-center text-sm">За этот период тренировок нет</span>}
-        </div>
-        <div className="mt-4 ml-5 flex justify-between text-[.73rem] text-white/75">
-            {[0, 1, 2, 3].map(step => <span key={step}>{shortDate(step === 3 ? trend[trend.length - 1].end : trend[Math.round(step * (trend.length - 1) / 3)].start)}</span>)}
-        </div>
+            <div aria-hidden="true" className="trend-dates">{(points.length > 1 ? dates : [point.date]).map((date, i) =>
+                <span key={i}>{date}</span>)}</div>
+        </>}
     </section>;
 }

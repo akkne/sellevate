@@ -1,25 +1,12 @@
 @import "../app/globals.css";
+@import "./styles/shell.css";
+@import "./styles/analytics.css";
+@import "./styles/practice.css";
+@import "./styles/knowledge.css";
 @source ".";
 @source "../shared/components/modal.tsx";
 @source "../features/skills/components/skill-cover.tsx";
 
-:root {
-    --font-ui: "Hanken Grotesk Variable", "Hanken Grotesk", system-ui, sans-serif;
-    --font-display: var(--font-ui);
-    --demo-positive: #066747;
-    --demo-negative: #ad3425;
-    --demo-warning: #855500;
-    --demo-ocean: #123b70;
-    --demo-estate: #532b3e;
-    --demo-tech: #353080;
-    --demo-chart: #10291f;
-    --demo-chart-grid: #345445;
-}
-html[data-theme="dark"] {
-    --demo-positive: #65e9bb;
-    --demo-negative: #ff9185;
-    --demo-warning: #ffcf61;
-}
 [data-brand="freight"] { --company: var(--demo-ocean); --company-light: #74deff; }
 [data-brand="homes"] { --company: var(--demo-estate); --company-light: #f3c98d; }
 [data-brand="software"] { --company: var(--demo-tech); --company-light: #bfb9ff; }
@@ -30,22 +17,20 @@ html[data-theme="dark"] {
     --color-positive: var(--demo-positive);
     --color-negative: var(--demo-negative);
     --color-caution: var(--demo-warning);
-    --color-chart: var(--demo-chart);
-    --color-chart-grid: var(--demo-chart-grid);
     --color-skywash: var(--info-soft);
 }
 
 @utility demo-control {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-3 text-sm font-bold text-ink transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-bold text-ink transition-colors hover:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-45;
 }
 @utility demo-primary {
-    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-on-primary transition-colors hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-45;
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 text-sm font-bold text-on-primary transition-colors hover:bg-primary-strong disabled:cursor-not-allowed disabled:opacity-45;
 }
 @utility demo-input {
     @apply min-h-10 w-full min-w-0 rounded-xl border border-line-strong bg-surface px-3 py-2 text-sm font-medium text-ink placeholder:text-ink-3 focus:border-ink;
 }
 @utility demo-title {
-    @apply text-[1.13rem] leading-tight font-extrabold tracking-[-.025em] text-ink-heading;
+    @apply text-[1.16rem] leading-tight font-bold tracking-[-.035em] text-ink-heading;
 }
 @utility demo-link {
     @apply inline-flex min-h-9 items-center gap-1.5 rounded-lg text-sm font-bold text-ink-secondary hover:text-ink hover:underline;
@@ -62,7 +47,7 @@ html[data-theme="dark"] {
 .demo-track::-webkit-progress-bar { background: var(--bg-2); }
 .demo-track::-webkit-progress-value { background: var(--bar, var(--ink)); border-radius: 999px; }
 .demo-track::-moz-progress-bar { background: var(--bar, var(--ink)); border-radius: 999px; }
-#showcase { flex: 1; background: var(--surface-2); }
+#showcase { flex: 1; min-width: 0; }
 #showcase button:not(:disabled), #showcase select, #showcase summary { cursor: pointer; }
 #showcase :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 #showcase main:focus { outline: none; }
@@ -77,9 +62,19 @@ html[data-theme="dark"] {
         color-scheme: only light;
         background: white !important;
     }
-    #showcase .screen-scale { zoom: 1; }
+    html { scrollbar-gutter: auto; }
+    * { transition: none !important; }
+    #showcase .showcase-frame { zoom: 1; background: white; min-height: 0; }
+    #showcase :is(.demo-topbar, .demo-sidebar, .demo-tabs, .demo-footer) { display: none; }
+    #showcase .demo-main { margin: 0; }
+    #showcase .demo-content { max-width: none; padding: 0; }
+    #showcase .report-sheet .screen-title { font-size: 24px; }
+    #showcase .report-sheet .demo-note { font-size: 11px; }
     #showcase .report-sheet {
         color-scheme: light;
+        padding: 0;
+        border-radius: 0;
+        box-shadow: none;
         --surface: #fff;
         --line: #dedee3;
         --ink: #1c1c1e;
@@ -90,8 +85,8 @@ html[data-theme="dark"] {
         background: white;
         color: var(--ink);
     }
-    #showcase .report-sheet table { font-size: 11.5px; }
-    #showcase .report-sheet td { padding-block: 5px; }
+    #showcase .report-sheet table { font-size: 11px; }
+    #showcase .report-sheet td { padding: 4.5px 2px; }
     #showcase .report-sheet tr { break-inside: avoid; }
     #showcase .report-sheet * { print-color-adjust: exact; }
 }

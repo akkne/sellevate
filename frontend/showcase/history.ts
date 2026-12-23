@@ -1,4 +1,4 @@
-import { sampleDialog, scoreDialog } from "./conversation";
+import { teachingExample } from "./conversation";
 import { roster } from "./data/organizations";
 import type { Assignment, Attempt, Company, Person, Workspace } from "./domain";
 import { day, spanDays, startOfPeriod } from "./time";
@@ -66,11 +66,10 @@ export function createWorkspace(company: Company, now: number): Workspace {
     const attempts = people.flatMap((person, i) => history(company, person, i, now));
     company.scenarios.forEach((scenario, index) => {
         for (const good of [true, false]) {
-            const dialog = sampleDialog(scenario, good);
             const member = people[2 + index * 5 + (good ? 0 : 1)];
             attempts.push({
                 memberId: member.id, at: day(now, -2 - index, good ? 12 : 13, 35),
-                kind: "call", index, score: scoreDialog(dialog), dialog,
+                kind: "call", index, ...teachingExample(scenario, good),
             });
         }
     });

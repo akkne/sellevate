@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Modal } from "@/shared/components/modal";
-import { companies } from "./data/organizations";
-import { createWorkspace } from "./history";
+import { Meeting, locate, position } from "./meeting";
+import { useIdleReset } from "./idle";
 import { type Activity, type Assignment, type Attempt, type Company, type Person } from "./domain";
-import { SessionContext, canVisit, startPage, type Route, type Session } from "./session";
+import { SessionContext, canVisit, defaultActor, launchScreen, startPage, type Route, type Session } from "./session";
 import { Navigation } from "./components/navigation";
 import { Tour, stops } from "./components/tour";
 import { Dashboard } from "./components/dashboard";
@@ -12,33 +12,6 @@ import { Assignments, IssueTask } from "./components/assignments";
 import { Library } from "./components/library";
 import { Course } from "./components/course";
 import { Practice, Reviews } from "./components/practice";
-
-export const idleLimit = 30 * 60_000;
-
-function useIdleReset(reset: () => void) {
-    const [warn, setWarn] = useState(false);
-    const last = useRef(0);
-    useEffect(() => {
-        if (!last.current) last.current = Date.now();
-        function check(event?: Event) {
-            const idle = Date.now() - last.current;
-            if (idle >= idleLimit || (event instanceof PageTransitionEvent && event.persisted)) {
-                event?.stopImmediatePropagation();
-                reset();
-            } else if (!warn && event && ["pointerdown", "keydown", "input", "wheel"].includes(event.type)) {
-                last.current = Date.now();
-            } else if (idle >= idleLimit - 60_000) setWarn(true);
-        }
-        const events = ["pointerdown", "keydown", "input", "wheel", "pageshow", "focus", "visibilitychange"];
-        for (const name of events) window.addEventListener(name, check, true);
-        const timer = window.setInterval(check, 5_000);
-        return () => {
-            window.clearInterval(timer);
-            for (const name of events) window.removeEventListener(name, check, true);
-        };
-    }, [reset, warn]);
-    return { warn, stay: () => { last.current = Date.now(); setWarn(false); } };
-}
 
 function Screen({ route }: { route: Route }) {
     switch (route.page) {
@@ -56,17 +29,45 @@ function Screen({ route }: { route: Route }) {
 type TaskPreset = { activity?: Activity; person?: Person };
 type Visit = { actor: Person; route: Route };
 
-function DemoSession({ reset }: { reset: () => void }) {
+function DemoSession({ reset: restart }: { reset: () => void }) {
     const [now, setNow] = useState(() => Date.now());
-    const [workspaces, update] = useState(() => companies.map(company => createWorkspace(company, now)));
-    const [industry, choose] = useState(0);
+    const [meeting] = useState(() => Meeting.resume(now));
+    const [workspaces, update] = useState(meeting.workspaces);
+    const [initial] = useState(() => launchScreen(workspaces, location.search) ?? meeting.initial);
+    const [industry, choose] = useState(initial?.industry ?? 0);
     const workspace = workspaces[industry];
-    const [visit, setVisit] = useState<Visit>(() => ({ actor: workspace.people[0], route: { page: "overview" } }));
+    const [visit, setVisit] = useState<Visit>(() => initial ?? { actor: workspace.people[0], route: { page: "overview" } });
     const { actor, route } = visit;
+    const reset = useCallback(() => {
+        meeting.clear();
+        restart();
+    }, [meeting, restart]);
     const [preset, setPreset] = useState<TaskPreset | null>(null);
     const [tour, setTour] = useState<{ index: number; original: Visit } | null>(null);
-    const { warn, stay } = useIdleReset(reset);
+    const { warn, stay } = useIdleReset(meeting, reset);
     const main = useRef<HTMLElement>(null);
+
+    useLayoutEffect(() => {
+        const current = tour?.original ?? visit;
+        meeting.enter(current.actor.id, current.route, workspaces);
+        if (!tour) {
+            history.replaceState({ started: meeting.data.started, location: position(actor.id, route) }, "", location.pathname);
+        }
+    }, [meeting, workspaces, visit, actor, route, tour]);
+
+    useEffect(() => {
+        function back(event: PopStateEvent) {
+            const restored = event.state?.started === meeting.data.started && locate(workspaces, event.state.location);
+            setTour(null);
+            setPreset(null);
+            if (restored) {
+                choose(restored.industry);
+                setVisit(restored);
+            }
+        }
+        window.addEventListener("popstate", back);
+        return () => window.removeEventListener("popstate", back);
+    }, [meeting, workspaces]);
 
     useEffect(() => {
         window.scrollTo({ top: 0, left: 0, behavior: "instant" });
@@ -98,13 +99,15 @@ function DemoSession({ reset }: { reset: () => void }) {
     function as(person: Person, target: Route = { page: startPage(person.role) }) {
         if (!workspace.people.includes(person) || !canVisit(person.role, target)) return;
         setTour(null);
+        history.pushState({ started: meeting.data.started, location: position(person.id, target) }, "");
         setVisit({ actor: person, route: target });
     }
 
     function switchCompany(company: Company) {
         const selected = workspaces.findIndex(w => w.company === company);
         if (selected < 0 || selected === industry) return;
-        const person = workspaces[selected].people[actor.role === "director" ? 0 : actor.role === "coach" ? 1 : 3];
+        const person = defaultActor(workspaces[selected], actor.role);
+        history.pushState({ started: meeting.data.started, location: position(person.id, { page: startPage(person.role) }) }, "");
         choose(selected);
         setTour(null);
         setVisit({ actor: person, route: { page: startPage(person.role) } });
@@ -115,6 +118,7 @@ function DemoSession({ reset }: { reset: () => void }) {
         const attempt: Attempt = { ...result, at, memberId: actor.id, live: true };
         setNow(at);
         update(all => all.map(w => w.company === workspace.company ? { ...w, attempts: [attempt, ...w.attempts] } : w));
+        return attempt;
     };
 
     const assign: Session["assign"] = task => {
@@ -129,9 +133,9 @@ function DemoSession({ reset }: { reset: () => void }) {
     };
 
     const session: Session = {
-        actor, route, now, workspace, record, assign, as, switchCompany, go: target => as(actor, target),
+        meeting, actor, route, now, workspace, record, assign, as, switchCompany, go: target => as(actor, target),
         setupTask: (activity, person) => {
-            if (actor.role !== "rep") {
+            if (actor.role !== "rep" && (!person || (person.role === "rep" && workspace.people.includes(person)))) {
                 setTour(null);
                 setPreset({ activity, person });
             }
@@ -139,20 +143,21 @@ function DemoSession({ reset }: { reset: () => void }) {
     };
 
     return <SessionContext.Provider value={session}>
-        <div className="screen-scale relative min-h-(--screen-height) text-ink" data-brand={workspace.company.id}>
+        <div className="screen-scale showcase-frame relative min-h-(--screen-height) text-ink" data-brand={workspace.company.id}>
             <Navigation reset={reset} startTour={tour ? closeTour : () => jump(0)} touring={!!tour} />
-            <main tabIndex={-1} ref={main} className="min-w-0 lg:ml-54 print:ml-0">
-                <div className="mx-auto max-w-[76rem] space-y-5 px-3.5 pt-5 pb-26 sm:px-6 sm:pt-6 lg:pb-10 xl:px-8 print:max-w-none print:p-0">
+            <main tabIndex={-1} ref={main} className="demo-main min-w-0 print:ml-0">
+                <div className="demo-content mx-auto min-w-0 space-y-4 print:max-w-none print:p-0">
                     {tour && <Tour index={tour.index} close={closeTour} jump={jump}
                         tryIt={() => as(actor, { page: "practice", activity: { kind: "call", index: 0 } })}/>}
                     <Screen key={`${actor.id}-${route.page}-${route.activity?.kind}-${route.activity?.index}-${route.member}`} route={route} />
+                    <footer className="demo-footer print:hidden">Демонстрация Sellevate. Все компании, имена и показатели вымышлены.</footer>
                 </div>
             </main>
         </div>
         {preset && <IssueTask {...preset} close={() => setPreset(null)}/>}
         {warn && <Modal open onClose={stay} title="Демо скоро начнётся заново" size="sm"
             footer={<button className="demo-primary" onClick={stay}>Продолжить встречу</button>}>
-            После 30 минут бездействия удалятся ответы и задания этой встречи. До сброса осталось меньше минуты.
+            После 30 минут бездействия удалятся ответы и задания этой встречи. До сброса осталось не больше двух минут.
         </Modal>}
     </SessionContext.Provider>;
 }
@@ -160,6 +165,5 @@ function DemoSession({ reset }: { reset: () => void }) {
 export function Showcase() {
     const [session, next] = useState(0);
     const reset = useCallback(() => next(n => n + 1), []);
-    useEffect(() => { window.speechSynthesis?.getVoices(); }, []);
     return <DemoSession key={session} reset={reset}/>;
 }

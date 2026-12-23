@@ -2,7 +2,7 @@ import { passingScore, skills, type Company } from "./domain";
 import { percent, type Summary } from "./metrics";
 import { longDate } from "./time";
 
-export const reportHeaders = ["Сотрудник", ...skills, "Средняя", "Звонки", "Уроки¹", "Экзамены²"];
+export const reportHeaders = ["Сотрудник", ...skills, "Средняя", "Практика", "Уроки¹", "Экзамены²"];
 
 export function reportRows(data: Summary) {
     return data.people.map(row => [

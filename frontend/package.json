@@ -10,10 +10,10 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "demo:build": "vite build --config showcase/vite.config.mts",
-    "demo:narrate": "vite build --config showcase/vite.config.mts --mode narration",
     "demo:serve": "node ../backend/demo-preview/server.mjs",
     "demo": "npm run demo:build && npm run demo:serve",
-    "demo:browser": "npm run demo:build && node __tests__/showcase.browser.mjs"
+    "demo:browser": "npm run demo:build && node __tests__/showcase.browser.mjs",
+    "demo:verify": "npm run demo:build && vitest run __tests__/showcase-domain.test.ts && node --test ../tests/backend/demo-preview.test.mjs && node __tests__/showcase.browser.mjs"
   },
   "dependencies": {
     "@react-oauth/google": "^0.13.4",
@@ -32,7 +32,7 @@
     "zustand": "^5.0.12"
   },
   "devDependencies": {
-    "@fontsource-variable/hanken-grotesk": "5.3.1",
+    "@fontsource-variable/manrope": "5.3.2",
     "@tailwindcss/postcss": "^4",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^6.9.1",

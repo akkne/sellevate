@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { Icon, type IconName } from "@/shared/components/icon";
 import { Modal } from "@/shared/components/modal";
 import { Wordmark } from "@/shared/components/wordmark";
 import { companies } from "../data/organizations";
 import { type Role, type Person } from "../domain";
-import { type Section, useSession } from "../session";
+import { startPage, type Section, useSession } from "../session";
+import { Portrait } from "./portrait";
 import { CompanyMark, Empty, PersonLabel, Search, normalized } from "./common";
 
 const navigation: Record<Section, [string, IconName]> = {
     overview: ["Аналитика", "grid"], team: ["Моя команда", "users"], tasks: ["Задания", "target"],
-    course: ["Обучение", "book"], practice: ["Практика", "mic"], library: ["База знаний", "layers"],
-    reviews: ["Разборы", "message"], personal: ["Мой прогресс", "trophy"],
+    course: ["Обучение", "book"], practice: ["Практика", "phone"], library: ["База знаний", "layers"],
+    reviews: ["Разборы", "message"], personal: ["Мой прогресс", "grid"],
 };
 
 const byRole: Record<Role, Section[]> = {
@@ -19,7 +20,7 @@ const byRole: Record<Role, Section[]> = {
     rep: ["personal", "tasks", "practice", "course", "library", "reviews"],
 };
 
-type Dialog = "company" | "actor" | "people" | "menu" | "reset" | null;
+type Dialog = "company" | "actor" | "people" | "menu" | "settings" | "reset" | null;
 
 function ActorDialog({ all, close, expand }: { all: boolean; close: () => void; expand: () => void }) {
     const { workspace: { people, company }, actor, as } = useSession();
@@ -27,8 +28,8 @@ function ActorDialog({ all, close, expand }: { all: boolean; close: () => void; 
     const list = all ? people.filter(p => p.role === "rep" && normalized(p.name).includes(normalized(query)))
         : [people[0], people[1], actor.role === "rep" ? actor : people[3]];
     function caption(p: Person) {
-        if (all) return `${p.title} · ${company.groups[p.squad!][0]}`;
-        return p.role === "director" ? "Руководитель отдела продаж" : p.role === "coach" ? "Специалист по обучению" : "Сотрудник отдела продаж";
+        if (all) return `${p.title}, ${company.groups[p.squad!][0]}`;
+        return p.role === "director" ? "Руководитель отдела продаж" : p.role === "coach" ? "Специалист по обучению" : `Сотрудник отдела продаж, ${p.title.toLowerCase()}`;
     }
     return <Modal open onClose={close} title={all ? "Сотрудники отдела продаж" : "Выберите роль"}>
         <p className="demo-note mb-4">{company.name}. Все имена и показатели синтетические.</p>
@@ -65,95 +66,93 @@ export function Synthetic() {
     </span>;
 }
 
+
 export function Navigation({ reset, startTour, touring }: { reset: () => void; startTour: () => void; touring: boolean }) {
-    const { actor, workspace: { company }, route, go } = useSession();
+    const { actor, workspace: { company }, route, go, meeting } = useSession();
     const [dialog, setDialog] = useState<Dialog>(null);
-    const [dark, setDark] = useState(() => document.documentElement.dataset.theme === "dark");
+    const [dark, setDark] = useState(meeting.data.dark);
     const role = actor.role === "director" ? "Руководитель" : actor.role === "coach" ? "Специалист по обучению" : "Сотрудник";
     const close = () => setDialog(null);
     const items = byRole[actor.role];
+    useLayoutEffect(() => {
+        if (dark) document.documentElement.dataset.theme = "dark";
+        else document.documentElement.removeAttribute("data-theme");
+        meeting.theme(dark);
+    }, [dark, meeting]);
 
     function links(compact = false) {
         return (compact ? items.slice(0, 3) : items).map((page, index) => {
             const [label, icon] = navigation[page];
-            const active = page === route.page;
             return <div key={page} className={compact ? "min-w-0 flex-1" : ""}>
                 {!compact && index === 3 && <hr className="mx-3 my-4 border-line" />}
-                <button aria-current={active ? "page" : undefined} onClick={() => { go({ page }); close(); }}
-                    className={`flex w-full rounded-xl font-semibold text-ink-secondary hover:bg-surface-3 aria-[current=page]:bg-primary-soft aria-[current=page]:font-bold aria-[current=page]:text-primary-ink ${compact ? "flex-col items-center gap-1 py-2 text-[.7rem]" : "min-h-11 items-center gap-3 px-3 text-left text-sm"}`}>
-                    <Icon name={icon} size={compact ? 21 : 18}/>{label}
+                <button aria-current={page === route.page ? "page" : undefined} onClick={() => { go({ page }); close(); }}
+                    className={compact ? "mobile-section" : "nav-section"}>
+                    <span><Icon name={icon} size={compact ? 20 : 17}/></span>{label}
                 </button>
             </div>;
         });
     }
 
-    const controls = <div className="mt-auto space-y-0.5 border-t border-line pt-3">
-        <button className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-ink-secondary hover:bg-surface-3"
-            onClick={() => {
-                if (dark) document.documentElement.removeAttribute("data-theme");
-                else document.documentElement.dataset.theme = "dark";
-                setDark(!dark);
-            }}><Icon name={dark ? "sun" : "moon"} size={18} />{dark ? "Светлая тема" : "Тёмная тема"}</button>
-        <button className="flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-left text-sm text-ink-secondary hover:bg-surface-3"
-            onClick={() => setDialog("reset")}>
-            <svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="1.7"><path d="M3 11a9 9 0 1 1 2.4 7M3 4v7h7"/></svg>
-            Сбросить демо
+    const controls = <div className="mt-auto space-y-1">
+        <button className="nav-section" onClick={() => setDark(!dark)}>
+            <span><Icon name={dark ? "sun" : "moon"} size={17} /></span>{dark ? "Светлая тема" : "Тёмная тема"}
         </button>
-        <p className="px-3 pt-1.5 text-xs text-ink-secondary">Автосброс через 30 минут бездействия</p>
+        <button className="nav-section" aria-haspopup="dialog" onClick={() => setDialog("settings")}>
+            <span><Icon name="settings" size={17}/></span>Настройки демо
+        </button>
     </div>;
 
     return <>
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-surface px-3 py-3 lg:sticky lg:top-0 lg:z-40 lg:flex-nowrap lg:px-0 lg:py-0 print:hidden">
-            <div className="shrink-0 lg:flex lg:h-18 lg:w-54 lg:items-center lg:border-r lg:border-line lg:px-5">
-                <Wordmark size={26}/>
-            </div>
-            <div className="order-last flex w-full flex-wrap gap-2 lg:order-0 lg:w-auto lg:flex-1 lg:flex-nowrap">
-                <button className="flex min-w-0 flex-1 items-center gap-2 rounded-xl bg-surface-3 px-2 py-1.5 text-left hover:bg-bg-2 lg:flex-initial lg:bg-transparent lg:px-3"
-                    aria-label={`Сменить компанию, ${company.name}`} aria-haspopup="dialog" onClick={() => setDialog("company")}>
-                    <span className="max-[360px]:hidden"><CompanyMark company={company} size={32} /></span>
-                    <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[.9rem] leading-tight font-extrabold">{company.name}</span>
-                        <span className="mt-0.5 hidden text-xs leading-tight text-ink-secondary md:block lg:hidden xl:block">{company.sector}</span>
-                    </span>
-                    <Icon name="chevron-down" className="shrink-0" size={16}/>
+        <header className="demo-topbar print:hidden">
+            <button type="button" className="demo-home" aria-label="Sellevate, на главную" onClick={() => go({ page: startPage(actor.role) })}>
+                <Wordmark size={29}/>
+            </button>
+            <div className="topbar-inner">
+                <button className="switch-company" aria-label={`Сменить компанию, ${company.name}`}
+                    aria-haspopup="dialog" onClick={() => setDialog("company")}>
+                    <CompanyMark company={company} size={32} />
+                    <span>{company.name}</span>
+                    <Icon name="chevron-down" size={16}/>
                 </button>
-                <span className="hidden h-8 self-center border-l border-line lg:block" />
-                <button className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl bg-surface-3 px-2 py-1.5 text-left hover:bg-bg-2 lg:flex-initial lg:bg-transparent lg:px-3"
-                    aria-label={`Сменить роль, ${role}, ${actor.name}`} aria-haspopup="dialog" onClick={() => setDialog("actor")}>
-                    <span className="hidden md:block lg:hidden xl:block"><PersonLabel person={actor} hint={role} size={32}/></span>
-                    <span className="truncate text-[.85rem] font-bold md:hidden lg:block xl:hidden">{actor.role === "coach" ? "Методист" : role}</span>
-                    <Icon name="chevron-down" className="shrink-0" size={16}/>
+                <button className="demo-tour" onClick={startTour} aria-label={touring ? "Завершить экскурсию" : "Экскурсия"}>
+                    <Icon name="compass" size={18}/><span>{touring ? "Завершить" : "Экскурсия"}</span>
                 </button>
-            </div>
-            <div className="ml-auto flex items-center gap-3 lg:mr-5">
-                <span className="hidden sm:inline-flex"><Synthetic /></span>
-                <button className="demo-control" onClick={startTour}>
-                    <Icon name="compass" size={18}/>{touring ? "Завершить" : "Экскурсия"}
+                <button className="switch-person" aria-label={`Сменить роль, ${role}, ${actor.name}`}
+                    aria-haspopup="dialog" onClick={() => setDialog("actor")}>
+                    <Portrait person={actor} size={39}/>
+                    <span className="switch-name"><b>{actor.name}</b><span>{actor.role === "director" ? "Руководитель отдела" : actor.title}</span></span>
+                    <Icon name="chevron-down" size={16}/>
                 </button>
             </div>
-            <span className="order-last w-full sm:hidden"><Synthetic /></span>
         </header>
-        <aside className="absolute top-18 bottom-0 left-0 hidden w-54 border-r border-line bg-surface lg:block print:hidden!">
-            <div className="sticky top-18 flex h-[calc(var(--screen-height)-4.5rem)] flex-col gap-6 overflow-y-auto px-3 py-5">
-                <nav aria-label="Разделы" className="space-y-1">{links()}</nav>
-                {controls}
-            </div>
+        <aside className="demo-sidebar print:hidden!">
+            <nav aria-label="Разделы" className="space-y-1">{links()}</nav>
+            {controls}
         </aside>
-        <nav aria-label="Быстрый доступ" className="fixed inset-x-0 bottom-0 z-30 flex gap-1 border-t border-line bg-surface p-1.5 pb-[max(.35rem,env(safe-area-inset-bottom))] lg:hidden print:hidden">
-            {links(true)}
-            <button className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl py-2 text-[.7rem] font-bold text-ink-secondary hover:bg-surface-3"
-                onClick={() => setDialog("menu")}><Icon name="layers" size={21}/>Все разделы</button>
-        </nav>
+        {!(route.page === "practice" && route.activity && route.voice !== undefined) &&
+            <nav aria-label="Быстрый доступ" className="demo-tabs lg:hidden print:hidden">
+                {links(true)}
+                <button className="mobile-section min-w-0 flex-1" onClick={() => setDialog("menu")}><Icon name="layers" size={20}/>Все разделы</button>
+            </nav>}
         {dialog === "menu" && <Modal open title="Все разделы" onClose={close}>
             <nav aria-label="Разделы" className="mb-4 space-y-1">{links()}</nav>{controls}
         </Modal>}
         {dialog === "company" && <CompanyDialog close={close} />}
         {(dialog === "actor" || dialog === "people") && <ActorDialog all={dialog === "people"} close={close} expand={() => setDialog("people")} />}
-        {dialog === "reset" && <Modal open size="sm" title="Сбросить демоверсию?" onClose={close} footer={<>
+        {dialog === "settings" && <Modal open size="sm" title="Настройки демо" onClose={close}>
+            <div className="space-y-4 text-sm">
+                <Synthetic/>
+                <p>Компании, сотрудники и вся история до встречи вымышлены. Демо изолировано от рабочих аккаунтов.</p>
+                <p>После обновления страницы встреча продолжится. Через 30 минут бездействия демо вернётся в исходное состояние. За две минуты появится предупреждение.</p>
+                <p>Реплики собеседника и разборы готовит Codex Astra. Не вводите данные реальных клиентов.</p>
+                <button className="demo-control" onClick={() => setDialog("reset")}>Начать новую встречу</button>
+            </div>
+        </Modal>}
+        {dialog === "reset" && <Modal open size="sm" title="Начать новую встречу?" onClose={close} footer={<>
             <button className="demo-control" onClick={close}>Отмена</button>
-            <button className="demo-primary" onClick={reset}>Сбросить всё</button>
+            <button className="demo-primary" onClick={reset}>Начать заново</button>
         </>}>
-            Удалятся задания и ответы этой встречи во всех трёх компаниях. Вернутся исходные синтетические данные. Обновление страницы также начинает новый показ.
+            Демо удалит только задания, черновики и ответы этой встречи во всех трёх компаниях.
         </Modal>}
     </>;
 }

@@ -34,7 +34,7 @@ export const stops: { title: string; note: string; member: number; route: Route 
     },
     {
         title: "Попробуйте сами",
-        note: "Ответьте на три реплики голосом или текстом. Затем смените роль на руководителя и откройте «Разборы», чтобы увидеть свой диалог.",
+        note: "Выберите звонок или чат. Обсудите задачу с клиентом и завершите разговор, чтобы получить разбор. Его также увидит руководитель.",
         member: 3, route: { page: "practice" },
     },
 ];
@@ -43,7 +43,7 @@ export function Tour({ index, jump, close, tryIt }: {
     index: number; jump: (index: number) => void; close: () => void; tryIt: () => void;
 }) {
     const stop = stops[index];
-    return <section aria-label="Экскурсия по Sellevate" className="relative flex flex-wrap items-center gap-4 rounded-2xl bg-chart p-4 text-white sm:px-5 lg:flex-nowrap print:hidden">
+    return <section aria-label="Экскурсия по Sellevate" className="relative flex flex-wrap items-center gap-4 rounded-2xl bg-[#132b29] p-4 text-white sm:px-5 lg:flex-nowrap print:hidden">
         <div className="hidden shrink-0 items-center gap-1 sm:flex" aria-hidden="true">
             <Icon name="compass" size={32} className="text-primary"/>
         </div>

@@ -39,7 +39,7 @@ export function Report({ data, team }: { data: Summary; team: string }) {
             </div>
             <section className="space-y-2 border-y border-line py-4 text-sm text-ink-2 print:py-2 print:text-xs">
                 <h2 className="demo-title">Отчёт руководителя</h2>
-                <p>Практиковались {data.trained} из {data.people.length}. Тренировок — {data.calls.length}. Средняя оценка по всем попыткам — <strong>{percent(data.average)}</strong> при цели 80%. У каждого звонка одинаковый вес.</p>
+                <p>Практиковались {data.trained} из {data.people.length}. Тренировок — {data.calls.length}. Средняя оценка по всем попыткам — <strong>{percent(data.average)}</strong> при цели 80%. У каждого разговора одинаковый вес.</p>
                 {weak !== null && <p>Самая низкая оценка — «{skills[weak]}» ({percent(data.skills[weak])}). Ниже цели — {support.length} из {data.people.filter(row => row.skills[weak] !== null).length} с попытками.
                     {" "}Для практики подойдёт сценарий «{scenario.title}». {scenario.goal}</p>}
                 {weak !== null && support.length > 0 && <button className="demo-link print:hidden!" onClick={() => setupTask({ kind: "call", index: weak }, support[0]?.person)}>

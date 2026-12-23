@@ -14,16 +14,14 @@ export interface Person {
 export type Product = [name: string, rate: string, fit: string, scope: string, boundary: string];
 export type Guide = [title: string, summary: string, ...steps: string[]];
 export type Rule = [title: string, avoid: string, replace: string, reason: string];
-export type Example = [client: string, reply: string, signal: RegExp];
+export type Example = [client: string, reply: string];
 export type Question = [prompt: string, correct: string, other: string, wrong: string, explanation: string];
-export type Check = [label: string, signal: RegExp];
 
 export interface Turn {
     client: string;
-    objection?: string;
     example: string;
     mistake: string;
-    checks: [Check, Check];
+    checks: [string, string];
     advice: string;
 }
 
@@ -57,7 +55,12 @@ export interface Company {
 export interface Exchange {
     client: string;
     reply: string;
-    passed: boolean[];
+}
+
+export interface Review {
+    summary: string;
+    next: string;
+    criteria: { met: boolean; reason: string; turn: number }[];
 }
 
 export interface Attempt extends Activity {
@@ -65,7 +68,10 @@ export interface Attempt extends Activity {
     at: number;
     score: number;
     dialog?: Exchange[];
+    lastLine?: string;
+    review?: Review;
     live?: boolean;
+    channel?: "voice" | "chat";
 }
 
 export interface Assignment extends Activity {

@@ -1,4 +1,4 @@
-import { sameActivity, type Assignment, type Attempt, type Period, type Person, type Workspace } from "./domain";
+import { passingScore, sameActivity, type Activity, type Assignment, type Attempt, type Period, type Person, type Workspace } from "./domain";
 import { day, spanDays, startOfPeriod } from "./time";
 
 export function average(attempts: Attempt[]): number | null {
@@ -18,10 +18,10 @@ export function lowest(scores: (number | null)[]) {
     return result;
 }
 
-export function series(calls: Attempt[], now: number, period: Period) {
+export function series(calls: Attempt[], now: number, period: Period, byDay = false) {
     const from = startOfPeriod(now, period);
     const days = spanDays(from, now) + 1;
-    const steps = period === 7 ? 7 : period === 30 ? 10 : 13;
+    const steps = byDay ? days : period === 7 ? 7 : period === 30 ? 15 : 31;
     return Array.from({ length: steps }, (_, i) => {
         const start = day(from, Math.floor(i * days / steps));
         const until = day(from, Math.floor((i + 1) * days / steps));
@@ -44,6 +44,13 @@ export function assignmentStatus(task: Assignment, memberId: string, attempts: A
     const label = complete ? late ? "Сдано позже срока" : "Выполнено"
         : overdue ? "Просрочено" : best !== null ? "Повторить" : "К выполнению";
     return { complete, overdue, best, label };
+}
+
+export function trainingTarget(workspace: Workspace, item: Activity, memberId: string, at = Infinity) {
+    const previous = workspace.attempts.filter(attempt => attempt.at < at);
+    const targets = workspace.assignments.filter(task => task.created <= at && task.members.includes(memberId) &&
+        sameActivity(task, item) && !assignmentStatus(task, memberId, previous, at).complete);
+    return Math.max(passingScore, ...targets.map(task => task.threshold));
 }
 
 export function summarize(person: Person, attempts: Attempt[]) {

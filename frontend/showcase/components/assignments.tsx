@@ -7,6 +7,9 @@ import { assignmentStatus, percent } from "../metrics";
 import { destination, useSession } from "../session";
 import { day, longDate, shortDate } from "../time";
 import { Empty, Field, Heading, PersonLabel } from "./common";
+import { materialRoute, playbooks, relatedScript } from "../knowledge";
+import { Contact } from "./portrait";
+import { Channels } from "./reply";
 
 const kinds = ["call", "lesson", "exam"] as const;
 
@@ -105,22 +108,74 @@ function StaffTask({ task }: { task: Assignment }) {
 }
 
 export function MyTasks({ compact = false }: { compact?: boolean }) {
-    const { actor, workspace: { company, assignments, attempts }, now, go } = useSession();
+    const { actor, workspace: { company, assignments, attempts, people }, now, go } = useSession();
+    const [tab, select] = useState<"active" | "done" | "all">("active");
     const list = assignments.filter(a => a.members.includes(actor.id)).map(task =>
         ({ task, status: assignmentStatus(task, actor.id, attempts, now) }));
-    if (!list.length) return <Empty icon="target" text="Пока нет заданий. Можно выбрать тренировку в разделе «Практика»." />;
-    return <div className="space-y-3">{(compact ? list.slice(0, 1) : list).map(({ task, status }) =>
-        <article className={compact ? "space-y-2" : "team-panel flex flex-wrap items-center justify-between gap-4"} key={task.id}>
-            <div className="min-w-0 flex-1 basis-64">
-                <p className={`text-xs font-bold ${status.complete ? "text-positive" : status.overdue ? "text-negative" : "text-ink-secondary"}`}>
-                    {status.label} · до {shortDate(task.due)}</p>
-                <h3 className="demo-title my-2">{activityTitle(company, task)}</h3>
-                <p className="demo-note">{activityNames[task.kind]} · Порог {task.threshold}% · {status.best !== null ? `Лучший результат ${status.best}%` : "Попыток пока нет"}</p>
-            </div>
-            <button className={status.complete ? "demo-control" : "demo-primary"} onClick={() => go(destination({ kind: task.kind, index: task.index }))}>
-                {status.best === null ? "Начать" : "Пройти ещё раз"} <Icon name="arrow-right" size={16}/>
-            </button>
-        </article>)}</div>;
+    const current = list.filter(entry => !entry.status.complete);
+    const completed = list.filter(entry => entry.status.complete);
+    const shown = compact ? (current.length ? current : completed).slice(0, 1)
+        : tab === "all" ? list : tab === "done" ? completed : current;
+    if (!list.length) return <section className="demo-panel">
+        <p className="demo-note">Все задания выполнены. Выберите тренировку самостоятельно.</p>
+        <button className="demo-link" onClick={() => go({ page: "practice" })}>К практике <Icon name="arrow-right" size={16}/></button>
+    </section>;
+    const main = shown[0]?.task;
+    const script = relatedScript(company, main?.kind === "call" ? main.index : 0);
+    const book = playbooks[company.id][script];
+    return <>
+        {!compact && <div className="period-picker w-fit!" role="group" aria-label="Статус задания">
+            <button aria-pressed={tab === "active"} onClick={() => select("active")}>Активные · {current.length}</button>
+            <button aria-pressed={tab === "done"} onClick={() => select("done")}>Завершённые · {completed.length}</button>
+            <button aria-pressed={tab === "all"} onClick={() => select("all")}>Все · {list.length}</button>
+        </div>}
+        {!shown.length && <Empty icon="target" text={tab === "active" ? "Активных заданий нет. Можно выбрать тренировку в разделе «Практика»." : "Завершённых заданий пока нет."}/>}
+        <div className={compact ? "compact-task" : "assignment-strip tasks-layout"}>{shown.map(({ task, status }) => {
+            const scenario = task.kind === "call" ? company.scenarios[task.index] : null;
+            const author = people.find(p => p.id === task.author)!;
+            const count = attempts.filter(item => item.memberId === actor.id && item.index === task.index &&
+                item.kind === task.kind && item.at >= task.created).length;
+            return <article className={`assignment-card demo-assignment ${status.overdue ? "under-threshold" : ""}`} key={task.id}>
+                <header className="assignment-card-head">
+                    <span className="task-eyebrow">{status.complete ? status.label : status.best !== null ? "Повторить задание" : "Активное задание"}</span>
+                    <span className="task-date"><Icon name="clock" size={14}/>{status.overdue ? "Просрочено" : "До"} {shortDate(task.due)}</span>
+                </header>
+                <div className="task-intro">
+                    {scenario && <Contact company={company.id} index={task.index} size={compact ? 46 : 62}/>}
+                    <div className="min-w-0">
+                        <h2 className="assignment-card-title">{activityTitle(company, task)}</h2>
+                        <p>{scenario ? scenario.partner.replace(" · ", ", ") : activityNames[task.kind]}</p>
+                    </div>
+                </div>
+                {!compact && <>
+                    {scenario && <p className="assignment-card-goal">{scenario.goal}</p>}
+                    <p className="assignment-card-bar"><Icon name="target" size={16}/>Для зачёта нужна оценка от {task.threshold}%</p>
+                    {count > 0 && <p className="demo-note">Попыток — {count}. Лучший результат — {percent(status.best)}.</p>}
+                    <div className="task-author"><PersonLabel person={author} hint="Автор задания" size={32}/></div>
+                </>}
+                {scenario ? <Channels index={task.index} short={compact}/> :
+                    <button className="demo-primary" onClick={() => go(destination({ kind: task.kind, index: task.index }))}>
+                        {status.best === null ? "Начать" : "Пройти ещё раз"} <Icon name="arrow-right" size={16}/>
+                    </button>}
+            </article>;
+        })}
+            {shown.length === 1 && !compact && main.kind === "call" && book && <aside className="demo-panel task-prep">
+                <h2 className="demo-title">Перед тренировкой</h2>
+                <p className="mt-3 text-sm text-ink-secondary">{company.scenarios[main.index].situation}</p>
+                <div className="kb-links">
+                    <button className="kb-reference" onClick={() => go(materialRoute(2, script))}>
+                        <Icon name="message" size={18}/><span><small>Скрипт продаж</small>{book.title}</span><Icon name="arrow-right" size={16}/>
+                    </button>
+                    <button className="kb-reference" onClick={() => go(materialRoute(1, book.related[1]))}>
+                        <Icon name="book" size={18}/><span><small>Инструкция</small>{company.guides[book.related[1]][0]}</span><Icon name="arrow-right" size={16}/>
+                    </button>
+                    <button className="kb-reference" onClick={() => go(materialRoute(3, book.related[2]))}>
+                        <Icon name="compass" size={18}/><span><small>Правило общения</small>{company.rules[book.related[2]][0]}</span><Icon name="arrow-right" size={16}/>
+                    </button>
+                </div>
+            </aside>}
+        </div>
+    </>;
 }
 
 export function Assignments() {
@@ -128,7 +183,7 @@ export function Assignments() {
     const staff = actor.role !== "rep";
     return <>
         <Heading title={staff ? "Задания команды" : "Мои задания"}
-            note={staff ? "Откройте задание, чтобы увидеть результат каждого участника." : "Учитывается лучшая попытка после назначения."}>
+            note={staff ? "Откройте задание, чтобы увидеть результат каждого участника." : undefined}>
             {staff && <button className="demo-primary" onClick={() => setupTask()}><Icon name="plus" size={18}/>Новое задание</button>}
         </Heading>
         {staff ? workspace.assignments.map(task => <StaffTask key={task.id} task={task}/>) : <MyTasks />}

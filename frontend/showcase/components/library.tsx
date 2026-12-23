@@ -1,98 +1,174 @@
-import { useState } from "react";
-import { Icon } from "@/shared/components/icon";
-import { Modal } from "@/shared/components/modal";
-import type { Company, Scenario } from "../domain";
-import { destination, useSession } from "../session";
-import { BrandArt, CompanyMark, Empty, Heading, Search, normalized } from "./common";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Icon, type IconName } from "@/shared/components/icon";
+import { rates } from "../data/quotes";
+import { kindNames, library, materialRoute, playbooks, sections, download, workingCopy, type Material } from "../knowledge";
+import { useCheckpoint, useSession } from "../session";
+import { ask } from "../training";
+import { Back, BrandArt, CompanyMark, Empty, Heading, Search, normalized } from "./common";
+import { Article, Calculator } from "./materials";
+import { Channels } from "./reply";
 
-const tabs = ["Каталог", "Инструкции", "Скрипты продаж", "Правила общения"];
+const icons: IconName[] = ["briefcase", "book", "message", "compass", "edit"];
 
-function library(company: Company) {
-    return [
-        company.products.map(([title, rate, fit, scope, boundary]) => ({
-            title, excerpt: fit, more: [rate, scope, boundary], labels: ["Стоимость", "Что входит", "Что уточнить"],
-        })),
-        company.guides.map(([title, summary, ...steps]) => ({
-            title, excerpt: summary, more: steps, labels: steps.map((_, i) => `Шаг ${i + 1}`),
-        })),
-        company.scenarios.map(scenario => ({
-            title: scenario.title, excerpt: scenario.goal, labels: ["Начало разговора", "Уточнение", "Договорённость"],
-            more: scenario.turns.map(t => `«${t.client}» ${t.example}`),
-        })),
-        company.rules.map(([title, avoid, replace, reason]) => ({
-            title, excerpt: reason, more: [avoid, replace], labels: ["Рискованная фраза", "Как сказать точнее"],
-        })),
-    ].flatMap((resources, category) => resources.map((resource, index) => ({ ...resource, category, index })));
+function Links({ items }: { items: Material[] }) {
+    const { go } = useSession();
+    return <div className="kb-links">{items.map(item => <button key={item.key} className="kb-reference"
+        onClick={() => go(materialRoute(item.category, item.index))}>
+        <Icon name={icons[item.category]} size={18}/><span><small>{kindNames[item.category]}</small>{item.title}</span>
+        <Icon name="chevron-right" size={16}/>
+    </button>)}</div>;
 }
 
-function Script({ scenario }: { scenario: Scenario }) {
-    return <ol className="space-y-5">{scenario.turns.map((turn, index) => <li className="space-y-2" key={index}>
-        <p className="demo-note">{["Начало разговора", "Уточнение", "Договорённость"][index]}</p>
-        <p className="rounded-xl bg-surface-3 p-3">{turn.client}</p>
-        <p className="ml-5 rounded-xl bg-primary-soft p-3 font-semibold">{turn.example}</p>
-        <p className="demo-note">{turn.advice}</p>
-    </li>)}</ol>;
+interface Response {
+    answer: string;
+    sources: string[];
+}
+
+function AskLibrary({ items }: { items: Material[] }) {
+    const { workspace: { company } } = useSession();
+    const [query, edit] = useCheckpoint("question", "");
+    const [result, receive] = useCheckpoint<(Response & { query: string }) | null>("knowledge-answer", null);
+    const [pending, wait] = useState(false);
+    const [error, fail] = useState("");
+    const current = useRef<AbortController | null>(null);
+    useEffect(() => () => current.current?.abort(), []);
+    const example = {
+        freight: "Сколько стоят 3 м³ до склада в Москве, если масса 900 кг?",
+        homes: "Как проверить дорогу до школы без раскрытия адреса?",
+        software: "Сколько стоят 50 мест «Потока» на год и пилот?",
+    }[company.id];
+    async function send() {
+        if (pending || !query.trim()) return;
+        const request = new AbortController();
+        current.current = request;
+        wait(true);
+        fail("");
+        try {
+            const response = await ask<Response>("knowledge", { industry: company.id, text: query.trim() }, request.signal);
+            if (!request.signal.aborted) receive({ ...response, query });
+        } catch (reason) {
+            if (!request.signal.aborted) fail((reason as Error).message);
+        } finally {
+            if (!request.signal.aborted) wait(false);
+        }
+    }
+
+    return <section className="demo-panel kb-assistant">
+        <h2 className="demo-title"><Icon name="sparkle" size={21}/>Спросить Astra</h2>
+        <p className="demo-note">По материалам компании «{company.name}»</p>
+        <form onSubmit={event => { event.preventDefault(); void send(); }}>
+            <textarea className="demo-input" aria-label="Вопрос по базе знаний" value={query} disabled={pending}
+                placeholder="Задайте вопрос о продукте или ситуации…" maxLength={600} rows={3} onChange={event => edit(event.target.value)}/>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <button type="button" className="demo-link" disabled={pending} onClick={() => edit(example)}>Пример вопроса</button>
+                <button type="submit" className="demo-primary" disabled={pending || !query.trim()}>{pending ? "Ищем…" : "Спросить"}<Icon name="arrow-up" size={16}/></button>
+            </div>
+            <small>Пишите только о вымышленных ситуациях.</small>
+        </form>
+        {error && <p className="mt-3 text-sm text-negative" role="alert">{error}</p>}
+        {result && !pending && !error && <div className="kb-answer" aria-live="polite">
+            <b>{result.query}</b>
+            <p>{result.answer}</p>
+            {result.sources.length > 0 && <>
+                <h3>Источники</h3>
+                <Links items={result.sources.flatMap(key => items.filter(item => item.key === key))}/>
+            </>}
+        </div>}
+    </section>;
+}
+
+function Reader({ item, items, searching }: { item: Material; items: Material[]; searching: boolean }) {
+    const { workspace: { company }, go } = useSession();
+    const { category, index } = item;
+    const script = category === 2 ? index : category === 0 ? rates[company.id][index].links[0]
+        : playbooks[company.id].findIndex(book => (category === 4 ? rates[company.id][book.related[0]].links[2] :
+            book.related[category === 1 ? 1 : 2]) === index);
+    const book = playbooks[company.id][script] ?? playbooks[company.id][0];
+    const [product, guide, rule, training] = book.related;
+    const [, productGuide, form] = rates[company.id][category === 0 ? index : product].links;
+    const keys = [`4-${form}`, `2-${script}`, `1-${category === 0 ? productGuide : guide}`, `3-${rule}`, `0-${product}`];
+    const related = keys.filter(key => key !== item.key).flatMap(key => items.filter(r => r.key === key));
+    return <>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+            <Back onClick={() => go({ page: "library", category })}>{searching ? "К результатам поиска" : ["Назад в каталог", "К инструкциям", "К скриптам продаж", "К правилам общения", "К шаблонам"][category]}</Back>
+            {category !== 4 && <button className="demo-control" onClick={() =>
+                download(item.title, workingCopy(company, item.title, [item.excerpt, ...item.paragraphs]))}>
+                <Icon name="arrow-up" className="rotate-180" size={16}/>Скачать материал
+            </button>}
+        </div>
+        <div className="kb-layout">
+            <article className="demo-panel kb-article">
+                <div className="kb-breadcrumb"><CompanyMark company={company} size={26}/>{company.name}<Icon name="chevron-right" size={14}/>{sections[category]}</div>
+                <h1 className="screen-title">{item.title}</h1>
+                <p className="kb-intro">{item.excerpt}</p>
+                <Article item={item}/>
+            </article>
+            <aside className="kb-side">
+                {category === 0 && <Calculator index={index}/>}
+                <section className="demo-panel">
+                    <h2 className="demo-title">По этой теме</h2><Links items={related}/>
+                </section>
+                <section className="demo-panel kb-training">
+                    <p className="demo-note">Отработать с клиентом</p>
+                    <h2 className="demo-title">{company.scenarios[training].title}</h2>
+                    <Channels index={training} short/>
+                </section>
+            </aside>
+        </div>
+    </>;
 }
 
 export function Library() {
-    const { workspace: { company }, go } = useSession();
-    const [active, select] = useState(0);
-    const [query, change] = useState("");
-    const [selected, setSelected] = useState<ReturnType<typeof library>[number] | null>(null);
-    const search = normalized(query);
-    const resources = library(company).filter(resource => search ?
-        normalized([resource.title, resource.excerpt, ...resource.more].join(" ")).includes(search)
-        : resource.category === active);
+    const { workspace: { company }, route, go } = useSession();
+    const [query, edit] = useCheckpoint("library-query", "");
+    const items = useMemo(() => library(company), [company]);
+    const category = route.category ?? 0;
+    const item = items.find(row => row.key === route.material);
+    const find = normalized(query);
+    if (item) return <Reader key={item.key} item={item} items={items} searching={!!find}/>;
+
+    const results = items.filter(row => find
+        ? normalized([row.title, row.excerpt, ...row.paragraphs].join(" ")).includes(find)
+        : row.category === category);
     return <>
-        <Heading title="База знаний" note="Материалы вымышленной компании для учебных переговоров." />
-        <header className="relative isolate overflow-hidden rounded-[22px] bg-company p-5 text-white sm:p-7">
-            <BrandArt company={company} />
-            <div className="relative sm:max-w-[65%]">
-                <div className="flex items-center gap-2 text-sm font-bold text-company-light">
-                    <CompanyMark company={company} size={34} />{company.sector}
+        <Heading title="База знаний">
+            <Search label="Поиск по материалам" value={query} onChange={edit}/>
+        </Heading>
+        <div className="kb-layout">
+            <section className="demo-panel kb-index">
+                <div className="kb-filter" role="group" aria-label="Разделы базы знаний">
+                    {sections.map((tab, i) => <button key={tab} aria-pressed={!find && category === i}
+                        onClick={() => { edit(""); go({ page: "library", category: i }); }}>
+                        {tab} <small>{items.filter(entry => entry.category === i).length}</small>
+                    </button>)}
                 </div>
-                <h2 className="my-3 text-4xl leading-none font-extrabold tracking-[-.045em] sm:text-5xl">{company.name}</h2>
-                <p className="max-w-[56ch] text-sm leading-relaxed text-white/90">{company.description}</p>
-            </div>
-        </header>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-            <div role="group" aria-label="Разделы базы знаний" className="flex flex-wrap gap-1">
-                {tabs.map((tab, i) => <button key={tab} onClick={() => { select(i); change(""); }}
-                    className="min-h-10 rounded-xl px-3 text-sm font-bold text-ink-secondary hover:bg-bg-2 aria-pressed:bg-ink aria-pressed:text-surface"
-                    aria-pressed={!search && i === active}>{tab}</button>)}
-            </div>
-            <Search label="Поиск по всей базе" value={query} onChange={change}/>
-        </div>
-        {search && <p role="status" className="demo-note">Совпадений во всех разделах — {resources.length}</p>}
-        <div className="divide-y divide-line rounded-[20px] border border-line bg-surface">
-            {resources.map(resource => <button className="flex w-full items-center gap-3 px-4 py-4 text-left first:rounded-t-[20px] last:rounded-b-[20px] hover:bg-surface-3 sm:gap-5 sm:px-6 sm:py-5"
-                key={`${resource.category}-${resource.index}`} onClick={() => setSelected(resource)} aria-haspopup="dialog">
-                <span className="hidden size-11 shrink-0 place-items-center rounded-xl bg-surface-3 text-ink-2 sm:grid">
-                    <Icon name={([ "briefcase", "book", "message", "compass" ] as const)[resource.category]} size={20} />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                    <span className="min-w-0 flex-1 basis-65">
-                        {search && <span className="demo-note">{tabs[resource.category]}</span>}
-                        <strong className="block leading-tight">{resource.title}</strong>
-                        <span className="demo-note mt-1.5 block max-w-[68ch]">{resource.excerpt}</span>
+                {find && <div className="mb-2 flex items-center justify-between text-sm">
+                    <span>Найдено материалов — {results.length}</span>
+                    <button className="demo-link" onClick={() => edit("")}>Очистить поиск</button>
+                </div>}
+                {results.map(entry => <button className="kb-row" key={entry.key} onClick={() => go(materialRoute(entry.category, entry.index))}>
+                    <span className={`kb-symbol doc-${entry.category}`}><Icon name={icons[entry.category]} size={20}/></span>
+                    <span className="kb-text">
+                        {find && <small>{kindNames[entry.category]}</small>}
+                        <b>{entry.title}</b><span>{entry.excerpt}</span>
+                        {entry.category === 0 && <strong>{company.products[entry.index][1]}</strong>}
+                        {entry.category === 2 && <strong>Вариантов ответа — {playbooks[company.id][entry.index].branches.length}</strong>}
                     </span>
-                    {resource.category === 0 && <span className="text-sm font-bold">{resource.more[0]}</span>}
-                </span>
-                <Icon name="chevron-right" className="shrink-0" size={18} />
-            </button>)}
-            {!resources.length && <Empty text="Ничего не найдено. Проверьте написание или сократите запрос."/>}
+                    <Icon name="chevron-right" size={18}/>
+                </button>)}
+                {results.length === 0 && <Empty text="По запросу ничего не нашлось. Уточните слово или спросите Astra."/>}
+            </section>
+            <aside className="kb-side">
+                <section className="kb-banner">
+                    <BrandArt company={company}/><CompanyMark company={company} size={44}/>
+                    <h2>{company.name}</h2><p>{company.sector}</p>
+                </section>
+                <AskLibrary items={items}/>
+                <section className="demo-panel">
+                    <h2 className="demo-title">Рабочие шаблоны</h2>
+                    <Links items={items.filter(entry => entry.category === 4)}/>
+                </section>
+            </aside>
         </div>
-        {selected && <Modal open onClose={() => setSelected(null)} title={selected.title} size="lg" footer={<>
-            <button className="demo-control" onClick={() => setSelected(null)}>К материалам</button>
-            {selected.category === 2 && <button className="demo-primary" onClick={() => go(destination({ kind: "call", index: selected.index }))}>Тренироваться</button>}
-        </>}>
-            <p className="demo-note mb-3">{company.name} · Синтетические данные</p>
-            <p className="mb-5 text-base font-semibold">{selected.excerpt}</p>
-            {selected.category === 2 ? <Script scenario={company.scenarios[selected.index]}/> : <dl className="space-y-4">
-                {selected.more.map((line, i) => <div key={i}>
-                    <dt className="mb-1 font-extrabold">{selected.labels[i]}</dt><dd className="leading-relaxed">{line}</dd>
-                </div>)}
-            </dl>}
-        </Modal>}
     </>;
 }
