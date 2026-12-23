@@ -1,0 +1,3 @@
+*.pdf binary
+*.xlsx binary
+*.html text eol=lf

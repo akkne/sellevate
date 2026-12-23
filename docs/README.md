@@ -16,3 +16,4 @@
 - [Компании и тренировочные звонки](product/companies.md), [командные назначения](product/team.md), [учётная запись и уведомления](product/accounts.md).
 - [Изоляция организаций](operations/tenancy.md), [фоновые задачи](operations/jobs.md), [процедура раскатки](../infra/tenancy/README.md).
 - [Тестирование и приёмка](testing/README.md), [проверка на двух организациях](testing/tenancy.md).
+- [Корпоративные продажи](sales/README.md), CRM, коммерческие предложения, протокол пилота и расчёт выгоды.
