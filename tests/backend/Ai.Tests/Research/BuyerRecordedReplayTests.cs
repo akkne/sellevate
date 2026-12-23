@@ -44,6 +44,11 @@ public sealed class BuyerRecordedReplayTests
 
                 Assert.That(chat.Transport.Calls - calls, Is.EqualTo(turn.Generated ? 1 : 0), point);
                 Assert.That(voice.Transport.Calls, Is.EqualTo(chat.Transport.Calls), point);
+                if (turn.Generated)
+                {
+                    Assert.That(voice.Transport.SystemPrompt, Is.EqualTo(chat.Transport.SystemPrompt), point);
+                }
+
                 Assert.That(voice.Syntheses, Is.EqualTo(position), point);
                 Assert.That(state?.Turn, Is.EqualTo(position), point);
                 Assert.That(voice.Session.Messages[^2].BuyerState, Is.EqualTo(state), point);
