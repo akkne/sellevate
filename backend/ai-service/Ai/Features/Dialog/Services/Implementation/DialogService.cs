@@ -395,9 +395,10 @@ internal sealed class DialogService : IDialogService
         var chatResult = turn.DirectReply
             ?? await _openAiChatService.SendChatMessageAsync(turn.Prompt, session.Messages, cancellationToken);
 
-        if (turn.DirectReply == null && BuyerReplyGuard.RepairEcho(session.Messages, chatResult.Content) is { } repair)
+        if (session.BuyerProfile != null && turn.DirectReply == null)
         {
-            chatResult = new ChatMessageResult { Content = repair };
+            (chatResult.Content, chatResult.IsStopSignal) = BuyerReplyGuard.Validate(session.Messages,
+                chatResult.Content, chatResult.IsStopSignal, turn.DisclosedLimit, checkEcho: true);
         }
 
         var aiMessage = new DialogMessage

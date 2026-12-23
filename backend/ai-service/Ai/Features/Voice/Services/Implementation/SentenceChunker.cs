@@ -42,7 +42,7 @@ internal sealed class SentenceChunker
         return remaining;
     }
 
-    public bool TryExtractSentence(out string sentence)
+    public bool TryExtractSentence(out string sentence, Func<string, bool>? canSplitBefore = null)
     {
         var minimumLength = _firstChunkEmitted ? SubsequentChunkMinimumLength : FirstChunkMinimumLength;
         var text = _buffer.ToString();
@@ -62,7 +62,8 @@ internal sealed class SentenceChunker
             }
 
             if (!_firstChunkEmitted && IsClauseDelimiter(text[index])
-                && index + 1 < text.Length && char.IsWhiteSpace(text[index + 1]))
+                && index + 1 < text.Length && char.IsWhiteSpace(text[index + 1])
+                && (canSplitBefore == null || canSplitBefore(text[(index + 1)..])))
             {
                 splitIndex = index;
                 break;

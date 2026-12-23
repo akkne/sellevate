@@ -1,5 +1,6 @@
 using FluentAssertions;
 using NUnit.Framework;
+using Sellevate.Ai.Features.Dialog.Buyer;
 using Sellevate.Ai.Features.Voice.Services.Implementation;
 
 namespace Sellevate.Ai.Tests.Unit;
@@ -24,6 +25,28 @@ public class SentenceChunkerTests
         chunker.Append("Да.");
 
         chunker.TryExtractSentence(out _).Should().BeFalse();
+    }
+
+    [TestCase(" ")]
+    [TestCase(" endCa")]
+    [TestCase(" \"endCallReason\"")]
+    [TestCase(" endCall: false")]
+    public void WaitsForUnambiguousWordsBeforeReleasingAClause(string tail)
+    {
+        var chunker = new SentenceChunker();
+        chunker.Append("Хочу разобраться," + tail);
+        chunker.TryExtractSentence(out _, BuyerReplyGuard.CanFollowClause).Should().BeFalse();
+    }
+
+    [Test]
+    public void RussianSpeechStreamsBeforeTheFullSentence()
+    {
+        var chunker = new SentenceChunker();
+        chunker.Append("Хочу разобраться, ");
+        chunker.TryExtractSentence(out _, BuyerReplyGuard.CanFollowClause).Should().BeFalse();
+        chunker.Append("насколько");
+        chunker.TryExtractSentence(out var clause, BuyerReplyGuard.CanFollowClause).Should().BeTrue();
+        clause.Should().Be("Хочу разобраться,");
     }
 
     [Test]

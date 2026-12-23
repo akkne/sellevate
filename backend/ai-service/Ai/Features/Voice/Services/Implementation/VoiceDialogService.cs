@@ -113,7 +113,9 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         var replyParser = new StreamingChatReplyParser();
         var sentenceChunker = new SentenceChunker();
         var firstSentence = true;
-        var holdPossibleEcho = false;
+        var validate = session.BuyerProfile != null && turn.DirectReply == null;
+        var holdReply = turn.DisclosedLimit != null;
+        var controlSeen = false;
         var agreementVoice = session.BuyerProfile == null ? null : voiceId;
         var spoken = new System.Text.StringBuilder();
         var changed = false;
@@ -121,14 +123,14 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         await foreach (var delta in StreamReplyAsync(turn, session.Messages, cancellationToken))
         {
             var replyText = replyParser.Push(delta);
-            if (replyText.Length == 0)
+            if (replyText.Length == 0 || holdReply || controlSeen)
             {
                 continue;
             }
 
             sentenceChunker.Append(replyText);
 
-            while (!holdPossibleEcho && sentenceChunker.TryExtractSentence(out var sentence))
+            while (sentenceChunker.TryExtractSentence(out var sentence, validate ? BuyerReplyGuard.CanFollowClause : null))
             {
                 var cleanedSentence = sentence.Trim();
                 if (string.IsNullOrWhiteSpace(cleanedSentence))
@@ -136,10 +138,21 @@ internal sealed class VoiceDialogService : IVoiceDialogService
                     continue;
                 }
 
-                if (firstSentence && turn.DirectReply == null && BuyerReplyGuard.MayEcho(session.Messages, cleanedSentence))
+                if (validate)
                 {
-                    holdPossibleEcho = true;
-                    break;
+                    var prefix = BuyerReplyGuard.BeforeControlField(cleanedSentence);
+                    if (prefix != cleanedSentence)
+                    {
+                        controlSeen = true;
+                        sentenceChunker.Replace(prefix);
+                        break;
+                    }
+
+                    if (firstSentence && BuyerReplyGuard.MayEcho(session.Messages, cleanedSentence))
+                    {
+                        holdReply = true;
+                        break;
+                    }
                 }
 
                 firstSentence = false;
@@ -151,24 +164,31 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         }
 
         var parseResult = replyParser.Complete();
-        if (firstSentence && turn.DirectReply == null && BuyerReplyGuard.RepairEcho(session.Messages, parseResult.Reply) is { } repair)
-        {
-            parseResult = new ChatReplyParseResult(repair, false, false);
-            sentenceChunker.Replace(repair);
-        }
-        else if (holdPossibleEcho)
-        {
-            sentenceChunker.Replace(parseResult.Reply);
-        }
-        else if (parseResult.UsedFallback)
+        if (parseResult.UsedFallback)
         {
             _logger.LogWarning(
                 "Chat model ignored the JSON reply contract for session {SessionId}; recovered plain-text reply ({Length} chars)",
                 sessionId, parseResult.Reply.Length);
+        }
+
+        if (validate)
+        {
+            var (content, ended) = BuyerReplyGuard.Validate(session.Messages, parseResult.Reply,
+                parseResult.EndCall, turn.DisclosedLimit, checkEcho: firstSentence);
+            parseResult = parseResult with { Reply = content, EndCall = ended, EndCallReason = ended ? parseResult.EndCallReason : null };
+        }
+
+        if (firstSentence)
+        {
             sentenceChunker.Replace(parseResult.Reply);
         }
 
         var cleanedTail = sentenceChunker.DrainRemaining().Trim();
+        if (validate && !firstSentence)
+        {
+            cleanedTail = BuyerReplyGuard.BeforeControlField(cleanedTail);
+        }
+
         if (!string.IsNullOrWhiteSpace(cleanedTail))
         {
             var tail = BuyerSpeech.Agree(cleanedTail, agreementVoice);

@@ -238,7 +238,7 @@ internal sealed class BuyerServiceTests
         probe.Session.Messages[^1].Content.Should().Be(text.Content);
         probe.Syntheses.Should().Be(1);
         probe.Session.Messages.Clear();
-        await probe.SpeakAsync("Да, сейчас могу. А какой у вас бюджет?");
+        await probe.SpeakAsync("Да, сейчас могу. А какая у вас задача?");
         probe.Session.Messages[^1].Content.Should().Be(ProbeTransport.Reply);
     }
 
@@ -258,6 +258,66 @@ internal sealed class BuyerServiceTests
         await probe.SayAsync("Какой у вас бюджет?");
         probe.Transport.SystemPrompt.Should().Contain("90 000");
         probe.Session.CustomScenarioContext!.Scenario.Should().Be(BuyerProbe.Brief);
+    }
+
+    [TestCase("Мне нужно обдумать. endCall:true,", true, "Мне нужно обдумать.")]
+    [TestCase("Нужно учесть расходы, endCall: false. Технический хвост.", false, "Нужно учесть расходы")]
+    [TestCase("Нужно обсудить выбор. Дополнительно нужно время. ENDcallReason: «отказ»", false,
+        "Нужно обсудить выбор. Дополнительно нужно время.")]
+    [TestCase("endCall:true, я не знаю.", false, "Простите, можете уточнить?")]
+    [TestCase("endCallReason: «договорились»", true, "Спасибо, до свидания.")]
+    [TestCase("Прежде чем решать, уточню комплектацию. buyerState: 46.", false,
+        "Прежде чем решать, уточню комплектацию.")]
+    public async Task NoControlFieldReachesChatCaptionsOrSynthesis(string raw, bool ended, string expected)
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("office-lunch");
+        probe.Transport.Answer = JsonSerializer.Serialize(new { reply = raw, endCall = ended, endCallReason = (string?)null }, BuyerProbe.Json);
+        const string question = "Какие у вас соображения?";
+        var chat = await probe.SayAsync(question);
+        chat.Content.Should().Be(expected);
+        chat.IsStopSignal.Should().Be(ended);
+        probe.Session.Messages.Clear();
+        var subtitles = await probe.CaptureSubtitlesAsync(question);
+        subtitles.Should().Be(expected);
+        probe.Session.Messages[^1].Content.Should().Be(expected);
+        probe.Session.Messages[^1].IsStopSignal.Should().Be(ended);
+        probe.LastSpoken.Should().Be(expected);
+        probe.Syntheses.Should().Be(1);
+    }
+
+    [TestCase("Максимум 240 тысяч. Всё остальное дороже моего бюджета.", false)]
+    [TestCase("Могу назвать только диапазон.", false)]
+    [TestCase("Сначала 226 000 рублей, но могу и 245 000.", false)]
+    [TestCase("Потолок — 226 тысяч. Что в эту сумму входит?", true)]
+    [TestCase("Максимум 226 000 рублей.", true)]
+    public async Task ExactLimitIsCheckedBeforeAnyCaptionAndCorrectWordingSurvives(string raw, bool unchanged)
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("office-lunch", "novice");
+        probe.Transport.Answer = JsonSerializer.Serialize(new { reply = raw, endCall = false, endCallReason = (string?)null }, BuyerProbe.Json);
+        const string question = "На какой бюджет вы ориентируетесь?";
+        var chat = await probe.SayAsync(question);
+        chat.Content.Should().Be(unchanged ? raw : "Мой предел — 226 000 рублей. Что можно предложить в этих рамках?");
+        probe.Session.Messages.Clear();
+        var subtitles = await probe.CaptureSubtitlesAsync(question);
+        subtitles.Should().Be(chat.Content);
+        probe.LastSpoken.Should().Be(chat.Content);
+        probe.Session.Messages[^1].Content.Should().Be(chat.Content);
+        probe.Transport.Calls.Should().Be(2);
+    }
+
+    [Test]
+    public async Task EarlyBudgetCheckDoesNotDiscloseAnUnearnedLimit()
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("office-lunch", "professional");
+        const string answer = "Сначала поясните, что входит в стоимость.";
+        probe.Transport.Answer = JsonSerializer.Serialize(new { reply = answer, endCall = false }, BuyerProbe.Json);
+        var subtitles = await probe.CaptureSubtitlesAsync("Какой у вас бюджет?");
+        subtitles.Should().Be(answer);
+        probe.Transport.SystemPrompt.Should().NotContain("226");
+        probe.LastSpoken.Should().Be(answer);
     }
 
     [Test]

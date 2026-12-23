@@ -115,6 +115,20 @@ internal sealed class BuyerProbe : IAsyncDisposable
     internal Task<DialogMessage> SayAsync(string line) => _service.SendMessageAsync(Session.Id, UserId, line);
     internal Task<DialogFeedbackResult?> GradeAsync() => _service.CompleteSessionAsync(Session.Id, UserId);
 
+    internal async Task<string> CaptureSubtitlesAsync(string line)
+    {
+        var captions = new List<string>();
+        await foreach (var frame in _voice.StreamVoiceMessageAsync(Session.Id, UserId, line))
+        {
+            if (frame.Text.Length > 0)
+            {
+                captions.Add(frame.Text);
+            }
+        }
+
+        return string.Join(" ", captions);
+    }
+
     internal async Task<VoiceSample> SpeakAsync(string line)
     {
         var before = GC.GetTotalAllocatedBytes(precise: true);

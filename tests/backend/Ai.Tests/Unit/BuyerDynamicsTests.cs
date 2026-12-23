@@ -286,6 +286,21 @@ internal class BuyerDynamicsTests
         ManagerSignals.ReadLimit("Поставщик предлагает за 40 тыс.").Should().BeNull();
     }
 
+    [Test]
+    public void CorrectsInventedCapsForEveryCatalogBudgetAndKeepsAccurateSpokenFigures()
+    {
+        foreach (var scenario in BuyerScenarios.All)
+        {
+            var limit = scenario.BudgetRubles;
+            var wrong = $"Я ориентируюсь на {limit + 500} рублей.";
+            var fixedReply = BuyerReplyGuard.Validate([], wrong, true, limit, checkEcho: true);
+            ManagerSignals.StatesLimit(fixedReply.Content, limit).Should().BeTrue();
+            fixedReply.Ended.Should().BeFalse();
+            var accurate = $"Если с доставкой, то до {limit} рублей.";
+            BuyerReplyGuard.Validate([], accurate, false, limit, checkEcho: true).Content.Should().Be(accurate);
+        }
+    }
+
     private static BuyerProfile Profile(BuyerLevel level, BuyerScenario? scenario = null)
     {
         scenario ??= BuyerScenarios.All.First();

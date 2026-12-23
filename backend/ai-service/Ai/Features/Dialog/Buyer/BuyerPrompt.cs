@@ -7,7 +7,7 @@ using Sellevate.BuildingBlocks.ContentTemplating;
 
 namespace Sellevate.Ai.Features.Dialog.Buyer;
 
-internal sealed record PreparedReply(string Prompt, ChatMessageResult? DirectReply);
+internal sealed record PreparedReply(string Prompt, ChatMessageResult? DirectReply, int? DisclosedLimit = null);
 
 /// <summary>Same character, organization, policy and ordering for typed and spoken practice.</summary>
 internal static class BuyerPrompt
@@ -63,7 +63,8 @@ internal static class BuyerPrompt
             prompt += Direction(profile, turn);
         }
 
-        return new PreparedReply(prompt + OrganizationProfilePromptBuilder.BuildPersonaBannedClaimsBlock(organization), null);
+        var disclosedLimit = turn?.Detail == BuyerDisclosure.Budget ? session.BuyerProfile?.LimitRubles : null;
+        return new PreparedReply(prompt + OrganizationProfilePromptBuilder.BuildPersonaBannedClaimsBlock(organization), null, disclosedLimit);
     }
 
     internal static string Render(string? template, OrganizationProfileSnapshot organization, ILogger logger)

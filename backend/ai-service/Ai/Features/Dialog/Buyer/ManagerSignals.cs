@@ -203,6 +203,16 @@ internal static partial class ManagerSignals
         return match.Success ? ReadAmount(match.Value) : null;
     }
 
+    /// <summary>A disclosed limit must be unambiguous. Never accept a second, conflicting amount.</summary>
+    internal static bool StatesLimit(string text, int limit)
+    {
+        var lowered = text.ToLowerInvariant();
+        var amount = Money().Match(lowered);
+        return amount.Success && ReadAmount(amount.Value) == limit
+            && !lowered.AsSpan(0, amount.Index).ContainsAnyInRange('0', '9')
+            && !lowered.AsSpan(amount.Index + amount.Length).ContainsAnyInRange('0', '9');
+    }
+
     internal static int? ReadOffer(string text)
     {
         var lowered = text.ToLowerInvariant().Replace('ё', 'е');
