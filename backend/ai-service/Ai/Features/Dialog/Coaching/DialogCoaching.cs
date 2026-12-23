@@ -19,12 +19,12 @@ internal static class DialogCoaching
         }
 
         var grade = CoachingGrade.Read(providerResponse, turns, weights);
-        var points = SelectEvidence(turns, grade);
         var shortCall = turns.Count <= 2;
         var last = turns[^1];
         var failed = messages[^1] is { Role: DialogMessageRoles.Assistant, IsStopSignal: true } &&
             (last.Actions & (ManagerAction.Pressure | ManagerAction.Insult)) != 0;
 
+        var points = SelectEvidence(turns, grade, failed ? last : null);
         var scoreLimit = failed ? 2 : shortCall ? 4 : DialogScoreScale.Maximum;
         var xpLimit = failed ? 10 : shortCall ? 20 : weights.Total;
         var note = grade is null
@@ -96,12 +96,14 @@ internal static class DialogCoaching
         return priority?.Plan(recentSkills.Count(skill => skill == priority.Code), profile) ?? [];
     }
 
-    private static CoachingPoint[] SelectEvidence(IReadOnlyList<CoachingEvidence.Turn> turns, CoachingGrade? grade)
+    private static CoachingPoint[] SelectEvidence(IReadOnlyList<CoachingEvidence.Turn> turns, CoachingGrade? grade,
+        CoachingEvidence.Turn? failedTurn)
     {
         var hasSpecific = turns.Any(turn => turn.Point.Skill != CoachingCatalog.Discovery.Code);
         var ordered = turns
             .Where(turn => turn.Priority || !hasSpecific || turn.Point.Skill != CoachingCatalog.Discovery.Code)
-            .OrderByDescending(turn => turn.Priority)
+            .OrderByDescending(turn => turn == failedTurn)
+            .ThenByDescending(turn => turn.Priority)
             .ThenBy(turn => grade?.Rank(turn.Point.MessageIndex))
             .ThenByDescending(turn => turn.Point.MessageIndex)
             .Select(turn => turn.Point)

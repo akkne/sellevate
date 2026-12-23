@@ -54,8 +54,14 @@ internal static partial class OrganizationClaimReview
     {
         var tokens = Word().Matches(text);
         var words = tokens.Select(Normalize).ToArray();
+        var clauseStart = 0;
         for (var index = 0; index < words.Length; index++)
         {
+            if (words[index] is "но" or "а" or "однако" or "зато")
+            {
+                clauseStart = tokens[index].Index;
+            }
+
             foreach (var claim in prohibited[words[index]])
             {
                 if (index + claim.Length > words.Length || !words.AsSpan(index, claim.Length).SequenceEqual(claim))
@@ -66,7 +72,7 @@ internal static partial class OrganizationClaimReview
                 var start = tokens[index].Index;
                 var last = tokens[index + claim.Length - 1];
                 var end = last.Index + last.Length;
-                if (!Negation().IsMatch(text[..start]) && !Disavowal().IsMatch(text[end..]))
+                if (!Negation().IsMatch(text.AsSpan(clauseStart, start - clauseStart)) && !Disavowal().IsMatch(text.AsSpan(end)))
                 {
                     return CoachingEvidence.Excerpt(text[start..end]);
                 }
@@ -86,10 +92,11 @@ internal static partial class OrganizationClaimReview
 
     [GeneratedRegex(@"\b(?:не\s*$|не\s+(?:(?:могу|можем|буду|будем|вправе|стоит|следует|готовы?)\s+)?" +
         @"(?:обеща|гарантир|подтвер|утвержда|скажу|знаю|уверен|факт|говор|правда)|нельзя|запрещ|неверно|неправда|" +
-        @"нет\s+гарант|без\s+гарант|вы\s+(?:сказали|говорили|упомянули|спросили))", RegexOptions.IgnoreCase)]
+        @"нет\s+гарант|без\s+гарант|вы\s+(?:сказали|говорили|упомянули|спросили)|" +
+        @"у?слышал[аи]?\s+от\s+вас(?:\s+(?:фразу|слова))?[\s:]*(?:[«„“""'][^»“”""']*)?$)", RegexOptions.IgnoreCase)]
     private static partial Regex Negation();
 
-    [GeneratedRegex(@"^[\s»“”""',—-]*(?:(?:я|мы|такого)\s+)?(?:не\s+(?:(?:могу|можем)\s+)?(?:гарантир|обеща|утвержд)|" +
-        @"(?:гарантировать|обещать)\s+(?:не|нельзя)|нельзя|неверно|неправда)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^[\s»“”""',—–-]*(?:(?:я|мы)\s+)?(?:(?:такого|этого)\s+)?(?:не\s+(?:(?:могу|можем)\s+)?(?:гарантир|обеща|утвержд)|" +
+        @"(?:гарантировать|обещать)\s+(?:не|нельзя)|нельзя|неверно|неправда|запрещ[её]н[аоы]?\b)", RegexOptions.IgnoreCase)]
     private static partial Regex Disavowal();
 }

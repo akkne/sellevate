@@ -11,6 +11,9 @@ internal static partial class CoachingEvidence
 {
     internal sealed record Turn(CoachingPoint Point, ManagerAction Actions, bool Priority = false);
 
+    private static readonly ManagerAction[] CueOrder =
+        [ManagerAction.Insult, ManagerAction.Pressure, ManagerAction.Meta, ManagerAction.Guarantee];
+
     internal static List<Turn> Read(IReadOnlyList<DialogMessage> messages)
     {
         var turns = new List<Turn>();
@@ -219,10 +222,13 @@ internal static partial class CoachingEvidence
         var text = sections.MaxBy(part => part.Length);
         if (content.Length > excerptLimit || sections.Length > 1)
         {
-            var sensitive = ManagerSignals.Detect(content) & (ManagerAction.Insult | ManagerAction.Pressure | ManagerAction.Guarantee | ManagerAction.Meta);
-            if (sensitive != ManagerAction.None && FindCue(sections, sensitive, excerptLimit) is { } cue)
+            var actions = ManagerSignals.Detect(content);
+            foreach (var action in CueOrder)
             {
-                return cue;
+                if (actions.HasFlag(action) && FindCue(sections, action, excerptLimit) is { } cue)
+                {
+                    return cue;
+                }
             }
         }
 
@@ -251,7 +257,7 @@ internal static partial class CoachingEvidence
     }
 
     /// <summary>A late threat or high-pressure close must be visible in the selected span, even after a long pitch.</summary>
-    private static string? FindCue(string[] sections, ManagerAction actions, int limit)
+    private static string? FindCue(string[] sections, ManagerAction action, int limit)
     {
         foreach (var section in sections)
         {
@@ -265,7 +271,7 @@ internal static partial class CoachingEvidence
                 }
 
                 var candidate = section[from..to].Trim();
-                if ((ManagerSignals.Detect(candidate) & actions) != 0)
+                if (ManagerSignals.Detect(candidate).HasFlag(action))
                 {
                     return candidate;
                 }

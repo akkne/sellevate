@@ -391,13 +391,13 @@ internal sealed class DialogService : IDialogService
         var organizationProfile = await _organizationProfileProvider.GetCurrentAsync(cancellationToken);
         var turn = BuyerPrompt.Prepare(mode, session, userMessage, organizationProfile, _logger);
         var expectedCount = session.Messages.Count;
-        session.Messages.Add(userMessage);
+        List<DialogMessage> history = [.. session.Messages, userMessage];
         var chatResult = turn.DirectReply
-            ?? await _openAiChatService.SendChatMessageAsync(turn.Prompt, session.Messages, cancellationToken);
+            ?? await _openAiChatService.SendChatMessageAsync(turn.Prompt, history, cancellationToken);
 
         if (session.BuyerProfile != null && turn.DirectReply == null)
         {
-            (chatResult.Content, chatResult.IsStopSignal) = BuyerReplyGuard.Validate(session.Messages,
+            (chatResult.Content, chatResult.IsStopSignal) = BuyerReplyGuard.Validate(history,
                 chatResult.Content, chatResult.IsStopSignal, turn.DisclosedLimit, checkEcho: true);
         }
 
@@ -411,10 +411,9 @@ internal sealed class DialogService : IDialogService
             IsStopSignal = chatResult.IsStopSignal
         };
 
-        session.Messages.Add(aiMessage);
-
         await _sessionRepository.AppendMessagesAsync(
             sessionId, userId, [userMessage, aiMessage], expectedCount, cancellationToken);
+        session.Messages.AddRange([userMessage, aiMessage]);
 
         _logger.LogInformation("Added message to session {SessionId}, total messages: {Count}", sessionId, session.Messages.Count);
 

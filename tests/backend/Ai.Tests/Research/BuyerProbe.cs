@@ -187,6 +187,7 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
 
     internal int Calls { get; private set; }
     internal string Answer { get; set; } = RawReply;
+    internal bool FailRequest { get; set; }
     internal bool AlternateSpeech { get; set; }
     internal static readonly string AlternateReply = RawReply.Replace(Reply, "Да, есть время. А как работает ваша схема?", StringComparison.Ordinal);
     internal string SystemPrompt { get; private set; } = "";
@@ -203,6 +204,11 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
         SystemPrompt = messages[0]!["content"]!.GetValue<string>();
         PromptLength = messages.Sum(message => message!["content"]!.GetValue<string>().Length);
         Calls++;
+        if (FailRequest)
+        {
+            throw new HttpRequestException("Model unavailable in the test");
+        }
+
         if (localModel)
         {
             payload["seed"] = Seed;

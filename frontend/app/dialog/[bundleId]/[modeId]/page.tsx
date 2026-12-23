@@ -3,7 +3,8 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { withoutUnconfirmedTurn } from "@/features/voice/services/unconfirmed-turn";
+import { useFinishDialog } from "@/features/dialog/hooks/use-finish-dialog";
 import {
     useDialogBundles,
     useDialogModes,
@@ -15,7 +16,6 @@ import {
     DialogFeedback,
     startDialogSession,
     sendDialogMessage,
-    completeDialogSession,
     deleteDialogSession,
 } from "@/features/dialog/hooks/use-dialog";
 import { useVoice } from "@/features/voice/hooks/use-voice";
@@ -41,7 +41,7 @@ export default function ChatPage() {
     const params = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const queryClient = useQueryClient();
+    const finishDialog = useFinishDialog();
     const bundleId = params.bundleId as string;
     const modeId = params.modeId as string;
     const chatMode = searchParams.get("mode") || "text";
@@ -221,12 +221,13 @@ export default function ChatPage() {
         setIsCompleting(true);
         setError(null);
         try {
-            const sessionFeedback = await completeDialogSession(sid);
-            refetchSessions();
-            queryClient.invalidateQueries({ queryKey: ["profile"] });
+            const sessionFeedback = await finishDialog(sid);
             if (request !== selection.current) return;
-            if (!sessionFeedback && needsBrief) {
-                router.push("/dialog");
+            if (!sessionFeedback) {
+                setSessionId(null);
+                setMessages([]);
+                setIsEnded(false);
+                if (needsBrief) router.push("/dialog");
                 return;
             }
             setFeedback(sessionFeedback);
@@ -345,6 +346,10 @@ export default function ChatPage() {
         }
     };
 
+    const handleTurnFailed = useCallback((text: string) => {
+        setMessages(entries => withoutUnconfirmedTurn(entries, text));
+    }, []);
+
     const handleVoiceTranscript = useCallback((transcript: string) => {
         const userMessage: DialogMessage = {
             role: "user",
@@ -399,6 +404,7 @@ export default function ChatPage() {
         modeId,
         onSessionReady: handleVoiceSessionReady,
         onTranscript: handleVoiceTranscript,
+        onTurnFailed: handleTurnFailed,
         onAiResponse: handleVoiceAiResponse,
         onError: handleVoiceError,
     });

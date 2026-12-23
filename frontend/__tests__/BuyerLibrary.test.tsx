@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BuyerLibrary } from "@/features/dialog/components/buyer-library";
+import { useFinishDialog } from "@/features/dialog/hooks/use-finish-dialog";
 import { FeedbackModal } from "@/features/dialog/components/feedback-modal";
 import { apiClient } from "@/shared/api/api-client";
 import DialogPage from "@/app/(main)/dialog/page";
@@ -121,8 +122,10 @@ describe("Библиотека переговоров", () => {
         cache.setQueryData(["dialog", "sessions"], [
             { ...common, id: "in-progress", status: "active" },
             { ...common, id: "ungraded" },
-            { ...common, id: "last", practiceFocus: "Исследовать риски" },
-            { ...common, id: "first", practiceFocus: "Обсудить следующий шаг" },
+            { ...common, id: "first", practiceFocus: "Обсудить следующий шаг",
+                createdAt: "2026-12-01T10:00:00Z", completedAt: "2026-12-01T10:04:00Z" },
+            { ...common, id: "last", practiceFocus: "Исследовать риски",
+                createdAt: "2026-12-01T09:00:00Z", completedAt: "2026-12-01T10:05:00Z" },
         ]);
         render(<QueryClientProvider client={cache}><DialogPage /></QueryClientProvider>);
         expect(screen.getByRole("link", { name: /Ваш план тренировок Исследовать риски/ }))
@@ -174,6 +177,30 @@ describe("Подтверждённый разбор", () => {
             practiceScenario: { scenarioId: "bakery", title: "Хлеб к открытию" },
         }],
     };
+    it.each([true, false])("обновляет свежую историю даже после закрытия звонка с разбором %s", async hasPlan => {
+        const cache = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+        const history = ["dialog", "sessions"];
+        const detail = [...history, "short-call"];
+        const profile = ["profile"];
+        for (const key of [history, detail, profile]) cache.setQueryData(key, {});
+        let respond!: () => void;
+        vi.spyOn(apiClient, "post").mockImplementation(() => new Promise(resolve => {
+            respond = () => resolve(hasPlan ? feedback : undefined);
+        }));
+        const { result, unmount } = renderHook(useFinishDialog, {
+            wrapper: ({ children }) => <QueryClientProvider client={cache}>{children}</QueryClientProvider>,
+        });
+        const completion = result.current("short-call");
+        unmount();
+        expect(cache.getQueryState(history)?.isInvalidated).toBe(false);
+        respond();
+        await completion;
+        expect(cache.getQueryState(history)?.isInvalidated).toBe(true);
+        expect(cache.getQueryState(detail)?.isInvalidated).toBe(true);
+        expect(cache.getQueryState(profile)?.isInvalidated).toBe(hasPlan);
+        cache.clear();
+    });
+
     it.each(["ru-RU", "en-US"])("различает цитату, упражнение и пример, не выполняет HTML (%s)", locale => {
         vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
         const { container } = render(<FeedbackModal feedback={feedback} onClose={vi.fn()} />);
@@ -213,6 +240,24 @@ describe("Подтверждённый разбор", () => {
         }
         expect(get).toHaveBeenCalledWith("/dialog/sessions/last");
         expect(post).not.toHaveBeenCalled();
+    });
+
+    it("завершает пустую старую сессию обычного модуля без повторной попытки получить разбор", async () => {
+        query = "session=last";
+        const cache = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+        cache.setQueryData(["dialog", "bundles"], [{ id: "practice", title: "Звонки" }]);
+        cache.setQueryData(["dialog", "bundles", "practice", "modes"], [{ id: "custom", key: "public", title: "Контакт" }]);
+        cache.setQueryData(["dialog", "sessions"], []);
+        vi.spyOn(apiClient, "get").mockImplementation(async path => path === "/dialog/sessions" ? [] : ({
+            id: "last", bundleId: "practice", modeId: "custom", status: "active", messages: [],
+        }));
+        const post = vi.spyOn(apiClient, "post").mockResolvedValue(undefined);
+        render(<QueryClientProvider client={cache}><ChatPage /></QueryClientProvider>);
+        fireEvent.click(await screen.findByRole("button", { name: "Завершить" }));
+        await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
+        await waitFor(() => expect(screen.getByRole("textbox")).toBeEnabled());
+        expect(screen.queryByRole("button", { name: "Получить разбор" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Завершить" })).toBeNull();
     });
 
     it("при неопределённом балле оставляет персональный план и скрывает оценку", () => {

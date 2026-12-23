@@ -49,6 +49,32 @@ public class SentenceChunkerTests
         clause.Should().Be("Хочу разобраться,");
     }
 
+    [TestCase("?", "!»")]
+    [TestCase(".", "..")]
+    [TestCase("?", "»")]
+    public void WaitsForTheRestOfThePunctuation(string first, string rest)
+    {
+        var chunker = new SentenceChunker();
+        var prefix = "Он спросил «А гарантия" + first;
+        chunker.Append(prefix);
+        chunker.TryExtractSentence(out _).Should().BeFalse();
+        chunker.Append(rest);
+        chunker.TryExtractSentence(out _).Should().BeFalse();
+        chunker.Append(" и замолчал.");
+        chunker.TryExtractSentence(out var text).Should().BeTrue();
+        text.Should().Be(prefix + rest);
+    }
+
+    [Test]
+    public void ReleasesTheLastCaptionOnceTheReplyIsClosed()
+    {
+        var chunker = new SentenceChunker();
+        chunker.Append("Стоимость 1.5 миллиона.");
+        chunker.TryExtractSentence(out _).Should().BeFalse();
+        chunker.TryExtractSentence(out var text, replyCompleted: true).Should().BeTrue();
+        text.Should().Be("Стоимость 1.5 миллиона.");
+    }
+
     [Test]
     public void DrainRemaining_ReturnsBufferedTail_AndClears()
     {

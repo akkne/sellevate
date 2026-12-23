@@ -320,6 +320,67 @@ internal sealed class BuyerServiceTests
         probe.LastSpoken.Should().Be(answer);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task FailedGenerationCanBeRetriedWithoutAFalseRepetitionPenalty(bool voice)
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("crm-archive");
+        const string question = "Удобно сейчас говорить?";
+        probe.Transport.FailRequest = true;
+        async Task<string> Ask() => voice
+            ? await probe.CaptureSubtitlesAsync(question)
+            : (await probe.SayAsync(question)).Content;
+        Func<Task> first = Ask;
+        await first.Should().ThrowAsync<HttpRequestException>();
+        await probe.Sessions.DidNotReceiveWithAnyArgs().AppendMessagesAsync(default!, default, default!, default, default);
+        probe.Session.Messages.Should().BeEmpty();
+
+        probe.Transport.FailRequest = false;
+        (await Ask()).Should().Be(ProbeTransport.Reply);
+        probe.Session.Messages.Should().HaveCount(2);
+        probe.Session.Messages[0].BuyerState!.Repeats.Should().Be(0);
+        probe.Session.Messages[0].BuyerState!.Turn.Should().Be(1);
+        await probe.Sessions.Received(1).AppendMessagesAsync(probe.Session.Id, BuyerProbe.UserId,
+            Arg.Is<IReadOnlyCollection<DialogMessage>>(pair => pair.Count == 2), 0, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task LosingAConcurrentVoiceWriteDoesNotSynthesizeOrPersistUnconfirmedSpeech()
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("crm-archive");
+        probe.Sessions.AppendMessagesAsync(probe.Session.Id, BuyerProbe.UserId,
+            Arg.Any<IReadOnlyCollection<DialogMessage>>(), 0, Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new InvalidOperationException("История уже изменилась.")));
+        var attempt = () => probe.CaptureSubtitlesAsync("Удобно сейчас говорить?");
+        await attempt.Should().ThrowAsync<InvalidOperationException>().WithMessage("История уже изменилась.");
+        probe.Syntheses.Should().Be(0);
+        probe.Session.Messages.Should().BeEmpty();
+    }
+
+    [TestCase("Он объяснил: «Я не уверен, я не готов покупать».", "Он объяснил: «Я не уверен, я не готов покупать».")]
+    [TestCase("Он объяснил: „Я не уверен, я не готов покупать“.", "Он объяснил: „Я не уверен, я не готов покупать“.")]
+    [TestCase("Мой руководитель не готов, не уверен в сроках.", "Мой руководитель не готов, не уверен в сроках.")]
+    [TestCase("Я не готов платить 1.5 млн. Мне нужна смета.", "Я не готова платить 1.5 млн. Мне нужна смета.")]
+    [TestCase("Вы правда это обещаете?! Мне нужен расчёт.", "Вы правда это обещаете?! Мне нужен расчёт.")]
+    [TestCase("Нужно подумать... А что со сроками?", "Нужно подумать... А что со сроками?")]
+    [TestCase("Мне сказали «Вы уверены?» и положили трубку.", "Мне сказали «Вы уверены?» и положили трубку.")]
+    [TestCase("А адрес пример.рф верный?", "А адрес пример.рф верный?")]
+    [TestCase("Думаю, я не готов, пока не сравню цены.", "Думаю, я не готова, пока не сравню цены.")]
+    public async Task VoiceAgreementKeepsQuotedSpeechAndPricesAcrossFragments(string raw, string expected)
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("crm-archive");
+        probe.Transport.Answer = JsonSerializer.Serialize(new { reply = raw, endCall = false }, BuyerProbe.Json);
+        const string question = "Уточните, пожалуйста, условия.";
+        (await probe.SayAsync(question)).Content.Should().Be(expected);
+        probe.Session.Messages.Clear();
+        (await probe.CaptureSubtitlesAsync(question)).Should().Be(expected);
+        probe.LastSpoken.Should().Be(expected);
+        probe.Session.Messages[^1].Content.Should().Be(expected);
+    }
+
     [Test]
     public async Task SelectedVoiceAndTranscriptUseTheSameFirstPersonAgreement()
     {

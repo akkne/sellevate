@@ -107,58 +107,47 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         var voiceId = session.PartnerVoice ?? mode.VoiceId;
         var organization = await _organization.GetCurrentAsync(cancellationToken);
         var turn = BuyerPrompt.Prepare(mode, session, userMessage, organization, _logger);
-        await _sessionRepository.AppendMessagesAsync(sessionId, userId, [userMessage], session.Messages.Count, cancellationToken);
-        session.Messages.Add(userMessage);
+        var expectedCount = session.Messages.Count;
+        List<DialogMessage> history = [.. session.Messages, userMessage];
 
         var replyParser = new StreamingChatReplyParser();
         var sentenceChunker = new SentenceChunker();
-        var firstSentence = true;
         var validate = session.BuyerProfile != null && turn.DirectReply == null;
         var holdReply = turn.DisclosedLimit != null;
-        var controlSeen = false;
         var agreementVoice = session.BuyerProfile == null ? null : voiceId;
-        var spoken = new System.Text.StringBuilder();
-        var changed = false;
+        var prefix = new System.Text.StringBuilder();
+        var displayed = 0;
 
-        await foreach (var delta in StreamReplyAsync(turn, session.Messages, cancellationToken))
+        await foreach (var delta in StreamReplyAsync(turn, history, cancellationToken))
         {
+            var alreadyComplete = replyParser.ReplyCompleted;
             var replyText = replyParser.Push(delta);
-            if (replyText.Length == 0 || holdReply || controlSeen)
+            if (holdReply || alreadyComplete || (replyText.Length == 0 && !replyParser.ReplyCompleted))
             {
                 continue;
             }
 
             sentenceChunker.Append(replyText);
 
-            while (sentenceChunker.TryExtractSentence(out var sentence, validate ? BuyerReplyGuard.CanFollowClause : null))
+            while (sentenceChunker.TryExtractSentence(out var sentence,
+                validate ? BuyerReplyGuard.CanFollowClause : null, replyParser.ReplyCompleted))
             {
-                var cleanedSentence = sentence.Trim();
-                if (string.IsNullOrWhiteSpace(cleanedSentence))
+                if (string.IsNullOrWhiteSpace(sentence))
                 {
                     continue;
                 }
 
-                if (validate)
+                if (validate && (BuyerReplyGuard.BeforeControlField(sentence) != sentence ||
+                    (displayed == 0 && BuyerReplyGuard.MayEcho(history, sentence.Trim()))))
                 {
-                    var prefix = BuyerReplyGuard.BeforeControlField(cleanedSentence);
-                    if (prefix != cleanedSentence)
-                    {
-                        controlSeen = true;
-                        sentenceChunker.Replace(prefix);
-                        break;
-                    }
-
-                    if (firstSentence && BuyerReplyGuard.MayEcho(session.Messages, cleanedSentence))
-                    {
-                        holdReply = true;
-                        break;
-                    }
+                    holdReply = true;
+                    break;
                 }
 
-                firstSentence = false;
-                var fragment = BuyerSpeech.Agree(cleanedSentence, agreementVoice);
-                changed |= fragment != cleanedSentence;
-                spoken.Append(fragment).Append(' ');
+                prefix.Append(sentence);
+                var caption = BuyerSpeech.Agree(prefix.ToString().Trim(), agreementVoice);
+                var fragment = caption[displayed..].Trim();
+                displayed = caption.Length;
                 yield return new VoiceStreamChunk(fragment, Array.Empty<byte>(), IsStopSignal: false, IsFinal: false);
             }
         }
@@ -173,57 +162,41 @@ internal sealed class VoiceDialogService : IVoiceDialogService
 
         if (validate)
         {
-            var (content, ended) = BuyerReplyGuard.Validate(session.Messages, parseResult.Reply,
-                parseResult.EndCall, turn.DisclosedLimit, checkEcho: firstSentence);
+            var (content, ended) = BuyerReplyGuard.Validate(history, parseResult.Reply,
+                parseResult.EndCall, turn.DisclosedLimit, checkEcho: displayed == 0);
             parseResult = parseResult with { Reply = content, EndCall = ended, EndCallReason = ended ? parseResult.EndCallReason : null };
         }
 
-        if (firstSentence)
+        var answer = BuyerSpeech.Agree(parseResult.Reply, agreementVoice);
+        var assistantMessage = new DialogMessage
         {
-            sentenceChunker.Replace(parseResult.Reply);
-        }
+            Role = DialogMessageRoles.Assistant,
+            Content = answer,
+            Timestamp = DateTime.UtcNow,
+            IsStopSignal = parseResult.EndCall
+        };
+        await _sessionRepository.AppendMessagesAsync(sessionId, userId,
+            [userMessage, assistantMessage], expectedCount, cancellationToken);
+        session.Messages.AddRange([userMessage, assistantMessage]);
 
-        var cleanedTail = sentenceChunker.DrainRemaining().Trim();
-        if (validate && !firstSentence)
+        var tail = answer[Math.Min(displayed, answer.Length)..].Trim();
+        if (tail.Length > 0)
         {
-            cleanedTail = BuyerReplyGuard.BeforeControlField(cleanedTail);
-        }
-
-        if (!string.IsNullOrWhiteSpace(cleanedTail))
-        {
-            var tail = BuyerSpeech.Agree(cleanedTail, agreementVoice);
-            changed |= tail != cleanedTail;
-            spoken.Append(tail);
             yield return new VoiceStreamChunk(tail, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: false);
         }
 
-        if (changed && spoken.Length > 0)
+        if (!string.IsNullOrWhiteSpace(answer))
         {
-            parseResult = parseResult with { Reply = spoken.ToString().Trim() };
-        }
-
-        if (!string.IsNullOrWhiteSpace(parseResult.Reply))
-        {
-            var audio = await TrySynthesizeAsync(parseResult.Reply.Trim(), voiceId, sessionId, cancellationToken);
+            var audio = await TrySynthesizeAsync(answer.Trim(), voiceId, sessionId, cancellationToken);
             if (audio is { Length: > 0 })
             {
                 yield return new VoiceStreamChunk(string.Empty, audio, IsStopSignal: false, IsFinal: false);
             }
         }
 
-        var assistantMessage = new DialogMessage
-        {
-            Role = DialogMessageRoles.Assistant,
-            Content = parseResult.Reply,
-            Timestamp = DateTime.UtcNow,
-            IsStopSignal = parseResult.EndCall
-        };
-        await _sessionRepository.AppendMessagesAsync(sessionId, userId, [assistantMessage], session.Messages.Count, cancellationToken);
-        session.Messages.Add(assistantMessage);
-
         _logger.LogInformation(
             "Streamed voice message for session {SessionId}: user {UserLen} chars, AI {AiLen} chars, endCall={EndCall}, endCallReason={EndCallReason}",
-            sessionId, transcript.Length, parseResult.Reply.Length, parseResult.EndCall, parseResult.EndCallReason ?? "unspecified");
+            sessionId, transcript.Length, answer.Length, parseResult.EndCall, parseResult.EndCallReason ?? "unspecified");
 
         yield return new VoiceStreamChunk(string.Empty, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: true);
     }

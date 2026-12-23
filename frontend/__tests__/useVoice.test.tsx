@@ -1,3 +1,4 @@
+import { withoutUnconfirmedTurn } from "@/features/voice/services/unconfirmed-turn";
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
 import type { WebSpeechClientOptions } from "@/features/voice/services/web-speech-client";
 import { renderHook, act, cleanup } from "@testing-library/react";
@@ -213,6 +214,30 @@ describe("useVoice — session lifecycle", () => {
         );
     });
 
+    it("убирает только последнюю неподтверждённую пару из чата или субтитров", () => {
+        const previous = [{ role: "user", text: "Разговор начат" }, { role: "assistant", text: "Слушаю" }];
+        const partial = [...previous, { role: "user", text: "Как поступим?" }, { role: "assistant", text: "Я…" }];
+        expect(withoutUnconfirmedTurn(partial, "Как поступим?")).toEqual(previous);
+        expect(withoutUnconfirmedTurn(partial, "Другой разговор")).toBe(partial);
+        expect(withoutUnconfirmedTurn([{ role: "user", content: "Здравствуйте" }], "Здравствуйте")).toEqual([]);
+    });
+
+    it("не завершает звонок по обрывку ответа без подтверждения записи", async () => {
+        const onError = vi.fn();
+        const onTurnFailed = vi.fn();
+        const onAiResponse = vi.fn();
+        vi.stubGlobal("fetch", vi.fn(async () => reply(frame("До свидания.", 0, false, true))));
+        const { result } = renderHook(() => useVoice({
+            sessionId: "session", modeVoiceEnabled: true, enableTurnControls: true, onError, onAiResponse, onTurnFailed,
+        }));
+        await act(async () => { await result.current.startVoice(); });
+        await say(result, "До свидания");
+        expect(onAiResponse).not.toHaveBeenCalled();
+        expect(onTurnFailed).toHaveBeenCalledExactlyOnceWith("До свидания");
+        expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining("Связь прервалась") }));
+        expect(result.current.canInterrupt).toBe(false);
+    });
+
     it("explains a turn refused because the call is already over (409)", async () => {
         const onError = vi.fn();
         vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 409 })));
@@ -332,10 +357,11 @@ describe("useVoice — session lifecycle", () => {
 
     it("does not offer an interruption if the stream ended before confirmation", async () => {
         vi.stubGlobal("fetch", vi.fn(async () => reply(frame("Вернусь с ответом.", 8))));
-        const { result } = await startCall();
+        const { result, onAiResponse } = await startCall();
         await say(result);
         act(() => { audio.dispatchEvent(new Event("playing")); });
-        expect(result.current.state).toBe("playing");
+        expect(result.current.state).toBe("error");
+        expect(onAiResponse).not.toHaveBeenCalled();
         expect(result.current.canInterrupt).toBe(false);
         expect(result.current.interruptPlayback()).toBe(false);
         act(() => { audio.dispatchEvent(new Event("ended")); });

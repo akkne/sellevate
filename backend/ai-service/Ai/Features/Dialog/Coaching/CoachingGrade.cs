@@ -44,36 +44,41 @@ internal sealed partial record CoachingGrade(int Score, int Xp, int[] Selected)
 
     private static CoachingGrade? ReadJson(JsonElement root, List<CoachingEvidence.Turn> turns, DialogXpWeights weights)
     {
-        var numbers = new Dictionary<string, int>();
-        var selected = new List<int>();
+        var fields = new Dictionary<string, JsonElement>();
         foreach (var field in root.EnumerateObject())
         {
-            if (field.NameEquals("evidence") && field.Value.ValueKind == JsonValueKind.Array)
-            {
-                foreach (var index in field.Value.EnumerateArray())
-                {
-                    if (index.ValueKind == JsonValueKind.Number && index.TryGetInt32(out var value))
-                    {
-                        selected.Add(value);
-                    }
-                }
-            }
-            else if (field.Value.ValueKind == JsonValueKind.Number && field.Value.TryGetInt32(out var number)
-                && !numbers.TryAdd(field.Name, number))
+            var name = field.Name;
+            if (name is ("score" or "confidence" or "structure" or "objection" or "goal" or "evidence")
+                && !fields.TryAdd(name, field.Value))
             {
                 return null;
             }
         }
 
-        if (!numbers.TryGetValue("score", out var score))
+        int? Number(string name) => fields.GetValueOrDefault(name) is { ValueKind: JsonValueKind.Number } field
+            && field.TryGetInt32(out var value) ? value : null;
+
+        if (Number("score") is not { } score)
         {
             return null;
         }
 
-        var xp = Math.Clamp(numbers.GetValueOrDefault("confidence"), 0, weights.Confidence) +
-            Math.Clamp(numbers.GetValueOrDefault("structure"), 0, weights.Structure) +
-            Math.Clamp(numbers.GetValueOrDefault("objection"), 0, weights.Objection) +
-            Math.Clamp(numbers.GetValueOrDefault("goal"), 0, weights.Goal);
+        var selected = new List<int>();
+        if (fields.GetValueOrDefault("evidence") is { ValueKind: JsonValueKind.Array } evidence)
+        {
+            foreach (var index in evidence.EnumerateArray())
+            {
+                if (index.ValueKind == JsonValueKind.Number && index.TryGetInt32(out var value))
+                {
+                    selected.Add(value);
+                }
+            }
+        }
+
+        var xp = Math.Clamp(Number("confidence") ?? 0, 0, weights.Confidence) +
+            Math.Clamp(Number("structure") ?? 0, 0, weights.Structure) +
+            Math.Clamp(Number("objection") ?? 0, 0, weights.Objection) +
+            Math.Clamp(Number("goal") ?? 0, 0, weights.Goal);
         var managerTurns = turns.Select(turn => turn.Point.MessageIndex).ToHashSet();
         return new CoachingGrade(score, xp, selected.Where(managerTurns.Contains).Distinct().Take(3).ToArray());
     }

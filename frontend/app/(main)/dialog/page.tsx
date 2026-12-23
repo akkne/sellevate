@@ -126,7 +126,8 @@ export default function DialogPage() {
 
     // ── Helpers ───────────────────────────────────────────────────────────────
     const recentSessions = sessions?.slice(0, 5) ?? [];
-    const latestPlan = sessions?.find(session => session.status === "completed" && session.practiceFocus);
+    const latestPlan = sessions?.filter(session => session.status === "completed" && session.practiceFocus)
+        .sort((a, b) => Date.parse(b.completedAt ?? b.createdAt) - Date.parse(a.completedAt ?? a.createdAt))[0];
 
     // ── Render ────────────────────────────────────────────────────────────────
     return (

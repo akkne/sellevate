@@ -3,11 +3,11 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { withoutUnconfirmedTurn } from "@/features/voice/services/unconfirmed-turn";
+import { useFinishDialog } from "@/features/dialog/hooks/use-finish-dialog";
 import {
     useDialogBundles,
     useDialogModes,
-    completeDialogSession,
     fetchDialogSession,
     type BuyerScenario,
     DialogFeedback,
@@ -135,7 +135,7 @@ function VoiceCall({ bundleId, modeId, preStartedSessionId }: {
     preStartedSessionId: string | null;
 }) {
     const router = useRouter();
-    const queryClient = useQueryClient();
+    const finishDialog = useFinishDialog();
 
     const { data: bundles } = useDialogBundles();
     const { data: modes } = useDialogModes(bundleId);
@@ -225,10 +225,9 @@ function VoiceCall({ bundleId, modeId, preStartedSessionId }: {
         setIsCompleting(true);
         setAnalysisError(null);
         try {
-            const sessionFeedback = await completeDialogSession(sessionToComplete);
+            const sessionFeedback = await finishDialog(sessionToComplete);
             if (sessionFeedback) {
                 setFeedback(sessionFeedback);
-                queryClient.invalidateQueries({ queryKey: ["profile"] });
             } else {
                 setSessionId(null);
             }
@@ -238,7 +237,11 @@ function VoiceCall({ bundleId, modeId, preStartedSessionId }: {
             isCompletingRef.current = false;
             setIsCompleting(false);
         }
-    }, [queryClient]);
+    }, [finishDialog]);
+
+    const handleTurnFailed = useCallback((text: string) => {
+        setSubtitles(entries => withoutUnconfirmedTurn(entries, text));
+    }, []);
 
     const handleTranscript = useCallback((transcript: string) => {
         setSubtitles((previous) => [...previous, { role: "user", text: transcript }]);
@@ -291,6 +294,7 @@ function VoiceCall({ bundleId, modeId, preStartedSessionId }: {
             void completeSession(id);
         },
         onTranscript: handleTranscript,
+        onTurnFailed: handleTurnFailed,
         onAiText: handleAiText,
         onAiResponse: handleAiResponse,
         onError: handleVoiceError,
@@ -382,10 +386,10 @@ function VoiceCall({ bundleId, modeId, preStartedSessionId }: {
         stopVoice();
         endSession();
         if ((callStatus === "connected" || callStatus === "dialing") && sessionId) {
-            completeDialogSession(sessionId).catch(() => {});
+            finishDialog(sessionId).catch(() => {});
         }
         router.push(backHref);
-    }, [stopVoice, endSession, callStatus, sessionId, router, backHref]);
+    }, [stopVoice, endSession, callStatus, sessionId, finishDialog, router, backHref]);
 
     const handleCloseFeedback = useCallback(() => {
         // A pre-started session carries context this page cannot recreate, so "call again" would

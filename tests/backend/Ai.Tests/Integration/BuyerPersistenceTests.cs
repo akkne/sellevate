@@ -122,7 +122,8 @@ internal sealed class BuyerPersistenceTests
                     UserId = manager,
                     Status = DialogSessionStatus.Completed,
                     Feedback = feedback,
-                    CreatedAt = session.CreatedAt.AddMinutes(index + 1)
+                    CreatedAt = session.CreatedAt.AddMinutes(index + 1),
+                    CompletedAt = session.CreatedAt.AddHours(1).AddMinutes(6 - index)
                 });
             }
 
@@ -133,7 +134,7 @@ internal sealed class BuyerPersistenceTests
                 Feedback = new DialogFeedback(),
                 CreatedAt = session.CreatedAt.AddHours(1)
             });
-            (await own.RecentSkillsAsync(manager)).Should().Equal("skill-5", "skill-4", "skill-3", "skill-2", "skill-1");
+            (await own.RecentSkillsAsync(manager)).Should().Equal("skill-0", "skill-1", "skill-2", "skill-3", "skill-4");
             var history = await own.ListForUserAsync(manager);
             history.First().PracticeFocus.Should().BeNull();
             history.First().ScenarioTitle.Should().BeNull();

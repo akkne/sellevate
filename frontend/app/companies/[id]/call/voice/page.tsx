@@ -4,11 +4,12 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { withoutUnconfirmedTurn } from "@/features/voice/services/unconfirmed-turn";
+import { useFinishDialog } from "@/features/dialog/hooks/use-finish-dialog";
 import { useCompany } from "@/features/companies/hooks/use-companies";
 import { useCompanyCallMode } from "@/features/companies/hooks/use-company-call-mode";
 import { useCreatePracticeCall } from "@/features/companies/hooks/use-practice-calls";
-import { completeDialogSession, DialogFeedback } from "@/features/dialog/hooks/use-dialog";
+import { DialogFeedback } from "@/features/dialog/hooks/use-dialog";
 import { VoiceTurnControls } from "@/features/voice/components/voice-turn-controls";
 import { useVoice, VoicePipelineState } from "@/features/voice/hooks/use-voice";
 import { useVoiceUsage } from "@/features/voice/hooks/use-voice-usage";
@@ -151,7 +152,7 @@ export default function CompanyVoiceCallPage() {
     const params = useParams<{ id: string }>();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const queryClient = useQueryClient();
+    const finishDialog = useFinishDialog();
     const companyId = params.id;
 
     const { data: company, isLoading: isCompanyLoading, error: companyError } = useCompany(companyId);
@@ -231,11 +232,10 @@ export default function CompanyVoiceCallPage() {
         setIsCompleting(true);
         setAnalysisError(null);
         try {
-            const sessionFeedback = await completeDialogSession(sessionToComplete);
+            const sessionFeedback = await finishDialog(sessionToComplete);
             if (sessionFeedback) {
                 setFeedback(sessionFeedback);
                 createPracticeCall.mutate({ dialogSessionId: sessionToComplete, goal });
-                queryClient.invalidateQueries({ queryKey: ["profile"] });
             } else {
                 setSessionId(null);
             }
@@ -246,7 +246,11 @@ export default function CompanyVoiceCallPage() {
             setIsCompleting(false);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [queryClient, goal]);
+    }, [finishDialog, goal]);
+
+    const handleTurnFailed = useCallback((text: string) => {
+        setSubtitles(entries => withoutUnconfirmedTurn(entries, text));
+    }, []);
 
     const handleTranscript = useCallback((transcript: string) => {
         setSubtitles((previous) => [...previous, { role: "user", text: transcript }]);
@@ -319,6 +323,7 @@ export default function CompanyVoiceCallPage() {
             void completeSession(id);
         },
         onTranscript: handleTranscript,
+        onTurnFailed: handleTurnFailed,
         onAiText: handleAiText,
         onAiResponse: handleAiResponse,
         onError: handleVoiceError,
@@ -386,10 +391,10 @@ export default function CompanyVoiceCallPage() {
         stopVoice();
         endSession();
         if ((callStatus === "connected" || callStatus === "dialing") && sessionId) {
-            completeDialogSession(sessionId).catch(() => {});
+            finishDialog(sessionId).catch(() => {});
         }
         router.push(`/companies/${companyId}`);
-    }, [stopVoice, endSession, callStatus, sessionId, router, companyId]);
+    }, [stopVoice, endSession, callStatus, sessionId, finishDialog, router, companyId]);
 
     const handleCloseFeedback = useCallback(() => {
         setFeedback(null);

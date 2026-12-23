@@ -134,7 +134,8 @@ internal sealed class DialogSessionRepository : IDialogSessionRepository
             Builders<DialogSession>.Filter.Eq(session => session.Status, DialogSessionStatus.Completed),
             Builders<DialogSession>.Filter.Exists("feedback.trainingPlan.0.skill"));
         var skills = await _sessions.Find(filter)
-            .SortByDescending(session => session.CreatedAt)
+            .SortByDescending(session => session.CompletedAt)
+            .ThenByDescending(session => session.CreatedAt)
             .Limit(5)
             .Project(session => session.Feedback!.TrainingPlan.First().Skill)
             .ToListAsync(cancellationToken);

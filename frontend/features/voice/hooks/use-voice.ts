@@ -24,7 +24,7 @@ interface ReplyPlayback {
 }
 
 export function useVoice(options: UseVoiceOptions) {
-    const { sessionId, modeVoiceEnabled, enableTurnControls = false, bundleId, modeId, companyContext, onSessionReady, onCallEnded, onTranscript, onAiText, onAiResponse, onError } = options;
+    const { sessionId, modeVoiceEnabled, enableTurnControls = false, bundleId, modeId, companyContext, onSessionReady, onCallEnded, onTranscript, onTurnFailed, onAiText, onAiResponse, onError } = options;
 
     const [state, setState] = useState<VoicePipelineState>("idle");
     const [startingAllowanceSeconds, setStartingAllowanceSeconds] = useState<number | null>(null);
@@ -264,19 +264,23 @@ export function useVoice(options: UseVoiceOptions) {
                     throw new Error("Собеседник не ответил. Попробуйте сказать ещё раз");
                 }
 
+                if (!receivedFinal) {
+                    throw new Error("Связь прервалась до подтверждения ответа. Проверьте историю разговора.");
+                }
                 if (stopSignal) endSession();
                 audioPlayerRef.current?.markQueueComplete();
                 if (aggregatedText.length && !receivedAudio) {
                     onError?.(new Error("Ответ пришёл без озвучки"));
                 }
                 onAiResponse?.(aggregatedText.join(" "), stopSignal, activeSessionId);
-                if (receivedFinal && receivedAudio && !stopSignal &&
+                if (receivedAudio && !stopSignal &&
                     currentSessionIdRef.current === activeSessionId && playbackRef.current === playback) {
                     setConfirmedPlayback(playback);
                 }
             }
         } catch (error) {
             if (controller.signal.aborted) return;
+            onTurnFailed?.(transcript);
             if (playbackRef.current) {
                 clearPlayback();
                 audioPlayerRef.current?.stop();
@@ -291,7 +295,7 @@ export function useVoice(options: UseVoiceOptions) {
                 streamAbortRef.current = null;
             }
         }
-    }, [clearPlayback, endSession, onTranscript, onAiText, onAiResponse, onError]);
+    }, [clearPlayback, endSession, onTranscript, onTurnFailed, onAiText, onAiResponse, onError]);
 
     const preparePlayback = useCallback(async () => {
         try {
