@@ -3,7 +3,7 @@ using Sellevate.Ai.Features.Dialog.Buyer;
 
 namespace Sellevate.Ai.Tests.Research;
 
-/// <summary>Hold the brief, seller, offers and seed constant. Distinguish the controller's intent from what was actually said.</summary>
+/// <summary>Verify the decisions and private state for each of the 60 recorded negotiation turns.</summary>
 [TestFixture]
 [NonParallelizable]
 public sealed class BuyerLevelStudy
@@ -24,64 +24,39 @@ public sealed class BuyerLevelStudy
         "Спасибо за разговор. До свидания."
     ];
 
-    [Test, Explicit("Exercise the same longer script at all levels on the loopback model.")]
-    public async Task Run()
-    {
-        var samples = new List<object>();
-        foreach (var difficulty in new[] { "novice", "standard", "advanced", "expert", "professional" })
-        {
-            await using var probe = new BuyerProbe(localModel: true);
-            await probe.StartCaseAsync("returns-hub", difficulty);
-            var profile = probe.Session.BuyerProfile!;
-            var turns = new List<object>();
-            foreach (var line in Script)
-            {
-                var decision = BuyerDynamics.Advance(profile, probe.Session.Messages, line);
-                probe.Transport.Seed = 4200 + turns.Count;
-                var before = probe.Transport.Calls;
-                var message = await probe.SayAsync(line);
-                var state = probe.Session.Messages[^2].BuyerState!;
-                Assert.That(state, Is.EqualTo(decision.State));
-                var generated = probe.Transport.Calls != before;
-                var raw = generated ? BuyerTransfer.ParseReply(probe.Transport.Raw) : null;
-                turns.Add(new
-                {
-                    manager = line,
-                    buyer = message.Content,
-                    end = message.IsStopSignal,
-                    generated,
-                    valid = generated ? raw is not null : (bool?)null,
-                    originalIfRepaired = raw != message.Content ? raw : null,
-                    direction = decision.Reaction.ToString(),
-                    detail = decision.Detail.ToString(),
-                    state.Trust,
-                    state.Irritation,
-                    state.Patience,
-                    state.Readiness,
-                    state.BudgetRubles,
-                    state.OfferRubles,
-                    inputTokens = generated ? probe.Transport.InputTokens : 0,
-                    outputTokens = generated ? probe.Transport.OutputTokens : 0
-                });
-                if (message.IsStopSignal)
-                {
-                    break;
-                }
-            }
+    private sealed record Recording(string Id, string Difficulty, Turn[] Turns);
+    private sealed record Turn(string Manager, string Buyer, string Direction, string Detail, int Trust,
+        int Irritation, int Patience, int Readiness, int? BudgetRubles, int? OfferRubles);
 
-            probe.Transport.Seed = 4300;
-            var grade = (await probe.GradeAsync())!.Feedback;
-            samples.Add(new
-            {
-                id = profile.Scenario!.Id,
-                difficulty,
-                turns,
-                grade.Score,
-                grade.ScoreConfirmed,
-                grade.Evidence,
-                grade.TrainingPlan
-            });
-            BuyerProbe.Save("levels", samples);
+    [TestCase("novice")]
+    [TestCase("standard")]
+    [TestCase("advanced")]
+    [TestCase("expert")]
+    [TestCase("professional")]
+    public async Task DecisionsMatchTheRecordedLevel(string difficulty)
+    {
+        var recording = BuyerRecordedReplayTests.Read<Recording[]>("checked-levels").Single(item => item.Difficulty == difficulty);
+        Assert.That(recording.Id, Is.EqualTo("returns-hub"));
+        Assert.That(recording.Turns.Select(turn => turn.Manager), Is.EqualTo(Script));
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync(recording.Id, difficulty);
+        var profile = probe.Session.BuyerProfile!;
+        foreach (var turn in recording.Turns)
+        {
+            var decision = BuyerDynamics.Advance(profile, probe.Session.Messages, turn.Manager);
+            var state = decision.State;
+            var point = $"{difficulty} #{state.Turn}";
+            Assert.That(decision.Reaction.ToString(), Is.EqualTo(turn.Direction), point);
+            Assert.That(decision.Detail.ToString(), Is.EqualTo(turn.Detail), point);
+            Assert.That(state.Trust, Is.EqualTo(turn.Trust), point);
+            Assert.That(state.Irritation, Is.EqualTo(turn.Irritation), point);
+            Assert.That(state.Patience, Is.EqualTo(turn.Patience), point);
+            Assert.That(state.Readiness, Is.EqualTo(turn.Readiness), point);
+            Assert.That(state.BudgetRubles, Is.EqualTo(turn.BudgetRubles), point);
+            Assert.That(state.OfferRubles, Is.EqualTo(turn.OfferRubles), point);
+            probe.Transport.Answer = ProbeTransport.ResponseFor(turn.Buyer);
+            await probe.SayAsync(turn.Manager);
+            Assert.That(probe.Session.Messages[^2].BuyerState, Is.EqualTo(state), point);
         }
     }
 }

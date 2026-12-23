@@ -16,7 +16,7 @@ public sealed class BuyerRecordedReplayTests
     [TestCase("checked-levels", 5, 60)]
     public async Task ReplaysTheSameConversationInChatSubtitlesAndSpeech(string study, int samples, int turns)
     {
-        var recordings = JsonSerializer.Deserialize<Recording[]>(File.ReadAllText(RecordingPath(study)), BuyerProbe.Json)!;
+        var recordings = Read<Recording[]>(study);
         Assert.That(recordings, Has.Length.EqualTo(samples));
         Assert.That(recordings.Sum(recording => recording.Turns.Length), Is.EqualTo(turns));
         foreach (var recording in recordings)
@@ -30,13 +30,7 @@ public sealed class BuyerRecordedReplayTests
             {
                 position++;
                 var point = $"{study} {recording.Id ?? recording.Name} {recording.Difficulty} #{position}";
-                var response = JsonSerializer.Serialize(new
-                {
-                    reply = turn.OriginalIfRepaired ?? turn.Buyer,
-                    endCall = turn.End,
-                    endCallReason = (string?)null
-                }, BuyerProbe.Json);
-                chat.Transport.Answer = voice.Transport.Answer = response;
+                chat.Transport.Answer = voice.Transport.Answer = ProbeTransport.ResponseFor(turn.OriginalIfRepaired ?? turn.Buyer, turn.End);
                 var calls = chat.Transport.Calls;
                 var answer = await chat.SayAsync(turn.Manager);
                 var subtitles = await voice.CaptureSubtitlesAsync(turn.Manager);
@@ -82,14 +76,15 @@ public sealed class BuyerRecordedReplayTests
                 _ => throw new InvalidDataException("Missing scenario")
             });
 
-    private static string RecordingPath(string study)
+    internal static T Read<T>(string study)
     {
         for (var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); folder != null; folder = folder.Parent)
         {
             var path = Path.Combine(folder.FullName, "docs", "research", "buyer", "after", study + ".json");
             if (File.Exists(path))
             {
-                return path;
+                return JsonSerializer.Deserialize<T>(File.ReadAllText(path), BuyerProbe.Json)
+                    ?? throw new InvalidDataException($"Empty buyer recordings for {study}");
             }
         }
 

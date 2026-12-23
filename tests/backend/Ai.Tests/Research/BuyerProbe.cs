@@ -8,7 +8,6 @@ using System.Text.Json.Nodes;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
-using NUnit.Framework;
 using Sellevate.Ai.Eventing;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Seeders;
@@ -60,16 +59,16 @@ internal sealed class BuyerProbe : IAsyncDisposable
     internal IDialogEventPublisher Events { get; } = Substitute.For<IDialogEventPublisher>();
     internal IAssignmentPracticeContextClient Assignments { get; } = Substitute.For<IAssignmentPracticeContextClient>();
 
-    internal BuyerProbe(bool localModel = false, bool withOrganization = false, ITtsRouter? speech = null)
+    internal BuyerProbe(bool withOrganization = false)
     {
-        Transport = new ProbeTransport(localModel);
+        Transport = new ProbeTransport();
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient("OpenAI").Returns(_ => new HttpClient(Transport, disposeHandler: false));
         var settings = Options.Create(new OpenAiConfiguration
         {
             Provider = OpenAiProvider.OpenAi,
-            BaseUrl = ProbeTransport.Loopback,
-            ApiKey = "local-probe",
+            BaseUrl = ProbeTransport.Endpoint,
+            ApiKey = "test-fixture",
             DialogModel = "buyer-probe",
             OpenQuestionModel = "buyer-probe",
             DialogTemperature = 0.4,
@@ -94,7 +93,7 @@ internal sealed class BuyerProbe : IAsyncDisposable
             Syntheses++;
             return new MemoryStream(wav);
         });
-        _voice = new VoiceDialogService(_database, _sessions, chat, speech ?? tts, profile, NullLogger<VoiceDialogService>.Instance);
+        _voice = new VoiceDialogService(_database, _sessions, chat, tts, profile, NullLogger<VoiceDialogService>.Instance);
     }
 
     internal Task StartAsync(string brief = Brief)
@@ -103,9 +102,11 @@ internal sealed class BuyerProbe : IAsyncDisposable
     internal Task StartCaseAsync(string id, string? difficulty = null)
         => StartWithAsync(new CustomScenarioContext { ScenarioId = id, Difficulty = difficulty });
 
+    internal Task SeedLibraryAsync() => CustomScenarioModeSeeder.SeedAsync(_database);
+
     internal async Task StartWithAsync(CustomScenarioContext context)
     {
-        await CustomScenarioModeSeeder.SeedAsync(_database);
+        await SeedLibraryAsync();
         Session = await _service.StartSessionAsync(UserId, CustomScenarioModeSeeder.CustomScenarioBundleId,
             CustomScenarioModeSeeder.CustomScenarioModeId, null, context);
         Session.Id = "65b3af35d112290100000011";
@@ -173,17 +174,12 @@ internal sealed class BuyerProbe : IAsyncDisposable
 
 internal sealed record VoiceSample(double Text, double Audio, double End, long Allocated, int Frames, int Bytes, int PromptLength);
 
-/// <summary>Replays SSE locally. Only an explicit test can opt into the fixed loopback model.</summary>
-internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
+/// <summary>Returns fixture text as a JSON response or as SSE frames. All requests stay in memory.</summary>
+internal sealed class ProbeTransport : HttpMessageHandler
 {
-    internal const string Loopback = "http://127.0.0.1:49387";
+    internal const string Endpoint = "https://buyer-probe.invalid";
     internal const string Reply = "Да, сейчас могу. А о каких поставках речь?";
-    internal static readonly string RawReply = JsonSerializer.Serialize(new { reply = Reply, endCall = false, endCallReason = (string?)null }, BuyerProbe.Json);
-    private readonly HttpClient _local = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
-    {
-        BaseAddress = new Uri(Loopback),
-        Timeout = TimeSpan.FromMinutes(2)
-    };
+    internal static readonly string RawReply = ResponseFor(Reply);
 
     internal int Calls { get; private set; }
     internal string Answer { get; set; } = RawReply;
@@ -192,10 +188,9 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
     internal static readonly string AlternateReply = RawReply.Replace(Reply, "Да, есть время. А как работает ваша схема?", StringComparison.Ordinal);
     internal string SystemPrompt { get; private set; } = "";
     internal int PromptLength { get; private set; }
-    internal int InputTokens { get; private set; }
-    internal int OutputTokens { get; private set; }
-    internal int Seed { get; set; } = 719;
-    internal string Raw { get; private set; } = "";
+
+    internal static string ResponseFor(string text, bool end = false)
+        => JsonSerializer.Serialize(new { reply = text, endCall = end, endCallReason = (string?)null }, BuyerProbe.Json);
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
@@ -207,26 +202,6 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
         if (FailRequest)
         {
             throw new HttpRequestException("Model unavailable in the test");
-        }
-
-        if (localModel)
-        {
-            payload["seed"] = Seed;
-            payload["cache_prompt"] = false;
-            if (payload["stream"]?.GetValue<bool>() == true)
-            {
-                using var forward = new HttpRequestMessage(HttpMethod.Post, "/v1/chat/completions")
-                {
-                    Content = JsonContent.Create(payload)
-                };
-                return await _local.SendAsync(forward, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            }
-
-            var response = await CompleteLocallyAsync(payload, cancellationToken);
-            Raw = response["choices"]![0]!["message"]!["content"]!.GetValue<string>();
-            InputTokens = response["usage"]!["prompt_tokens"]!.GetValue<int>();
-            OutputTokens = response["usage"]!["completion_tokens"]!.GetValue<int>();
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(response) };
         }
 
         if (payload["stream"]?.GetValue<bool>() != true)
@@ -241,27 +216,5 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
         var stream = string.Concat(spoken.Chunk(18).Select(part => "data: " + JsonSerializer.Serialize(
             new { choices = new[] { new { delta = new { content = new string(part) } } } }) + "\n\n")) + "data: [DONE]\n\n";
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(stream, Encoding.UTF8, "text/event-stream") };
-    }
-
-    internal async Task<JsonObject> CompleteLocallyAsync(object request, CancellationToken cancellationToken = default)
-    {
-        if (!localModel)
-        {
-            throw new InvalidOperationException("Local model disabled");
-        }
-
-        using var result = await _local.PostAsJsonAsync("/v1/chat/completions", request, cancellationToken);
-        result.EnsureSuccessStatusCode();
-        return (await result.Content.ReadFromJsonAsync<JsonObject>(cancellationToken))!;
-    }
-
-    protected override void Dispose(bool disposing)
-    {
-        if (disposing)
-        {
-            _local.Dispose();
-        }
-
-        base.Dispose(disposing);
     }
 }

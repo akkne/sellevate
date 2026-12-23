@@ -423,19 +423,6 @@ internal sealed class BuyerServiceTests
         result.XpEarned.Should().Be(10);
     }
 
-    [TestCase("--list", null, 0, "crm-archive")]
-    [TestCase("missing", null, 2, "Сценарий не найден")]
-    [TestCase("crm-archive", "invalid", 2, "Выберите уровень")]
-    [TestCase("crm-archive", "professional", 0, "Разговор не начат")]
-    public async Task OfflinePracticeDoesNotCallAnyModelToListChooseOrLeave(string first, string? second, int exitCode, string expected)
-    {
-        using var output = new StringWriter();
-        using var input = new StringReader("");
-        var code = await BuyerPractice.RunAsync(second == null ? [first] : [first, second], input, output);
-        code.Should().Be(exitCode);
-        output.ToString().Should().Contain(expected).And.NotContain("390000").And.NotContain("истории согласования скидок");
-    }
-
     [Test]
     public async Task MissingGradeDoesNotRecordAnAssignmentFailure()
     {

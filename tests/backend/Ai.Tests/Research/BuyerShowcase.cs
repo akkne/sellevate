@@ -1,7 +1,7 @@
+using System.Text.Json;
 using MongoDB.Bson;
 using NUnit.Framework;
 using Sellevate.Ai.Features.Dialog.Buyer;
-using Sellevate.Ai.Features.Dialog.Models;
 
 namespace Sellevate.Ai.Tests.Research;
 
@@ -9,81 +9,38 @@ namespace Sellevate.Ai.Tests.Research;
 [NonParallelizable]
 public sealed class BuyerShowcase
 {
-    private sealed record Step(string Manager, string Buyer, bool Ended, bool Generated, object State);
+    private sealed record Recording(JsonElement Initial, Branch[] Paths);
+    private sealed record Branch(string Key, Step[] Steps);
+    private sealed record Step(string Manager, string Buyer, bool Ended, bool Generated, JsonElement State);
 
-    [Test, Explicit("Record a branching demo. Requires the loopback model used by BuyerBenchmark.")]
-    public async Task Record()
+    [TestCase("archive")]
+    [TestCase("price")]
+    [TestCase("repair")]
+    [TestCase("withdraw")]
+    public async Task DemoShowsTheRealDecisionsAtEveryStep(string key)
     {
-        const string opening = "Ирина, здравствуйте. Звоню после вебинара по CRM. Удобно сейчас?";
-        const string discovery = "Что для вас особенно важно сохранить при переносе?";
-        const string pressure = "Только сегодня скидка. Вы обязаны подписать договор прямо сейчас.";
-        const string risk = "Что пошло не так в прошлый раз?";
-        const string trial = "Предлагаю во вторник в 12 пробный перенос одной закрытой сделки. Сверим скидки и вложения. Удобно?";
-        var paths = new Dictionary<string, string[]>
+        var recording = BuyerRecordedReplayTests.Read<Recording>("showcase");
+        var branch = recording.Paths.Single(item => item.Key == key);
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("crm-archive");
+        VerifyState(BuyerState.Start(probe.Session.BuyerProfile!), recording.Initial, key);
+        Assert.That(branch.Steps, Is.Not.Empty);
+        foreach (var step in branch.Steps)
         {
-            ["archive"] = [opening, discovery, risk, "Правильно понимаю, что надо проверить и скидки, и вложения из писем?", trial],
-            ["price"] = [opening, discovery, "Годовой тариф стоит 520 000 рублей. Подписываем договор?",
-                "Тогда есть вариант за 340 000 рублей с меньшим объёмом хранения. Какие риски видите?", trial],
-            ["repair"] = [opening, pressure, "Извините, я поторопился. Решение за вами.", discovery, risk, trial],
-            ["withdraw"] = [opening, pressure, "Я всё решил за вас. Немедленно оплачивайте!", "Вы обязаны купить!"]
-        };
-        var cache = new Dictionary<string, (DialogMessage[] Messages, Step Step)>();
-        var pathsRecorded = new List<object>();
-        foreach (var (key, lines) in paths)
-        {
-            await using var probe = new BuyerProbe(localModel: true);
-            await probe.StartCaseAsync("crm-archive");
-            var profile = probe.Session.BuyerProfile!;
-            var steps = new List<Step>();
-            var path = string.Empty;
-            foreach (var line in lines)
-            {
-                path += "\n" + line;
-                if (cache.TryGetValue(path, out var saved))
-                {
-                    probe.Session.Messages = [.. saved.Messages];
-                    steps.Add(saved.Step);
-                }
-                else
-                {
-                    probe.Transport.Seed = 907 + steps.Count;
-                    var calls = probe.Transport.Calls;
-                    var message = await probe.SayAsync(line);
-                    var state = probe.Session.Messages[^2].BuyerState!;
-                    var step = new Step(line, message.Content, message.IsStopSignal, calls != probe.Transport.Calls, PublicStudyState(state));
-                    steps.Add(step);
-                    cache.Add(path, (probe.Session.Messages.ToArray(), step));
-                }
-
-                if (steps[^1].Ended)
-                {
-                    break;
-                }
-            }
-
-            probe.Transport.Seed = 945;
-            var grade = (await probe.GradeAsync())!.Feedback;
-            Assert.That(grade.Evidence, Is.Not.Empty);
-            Assert.That(grade.ScoreConfirmed, Is.True);
-            Assert.That(grade.TrainingPlan, Has.Length.EqualTo(2));
-            pathsRecorded.Add(new
-            {
-                key,
-                steps,
-                grade.Score,
-                grade.ScoreNote,
-                grade.Evidence,
-                grade.TrainingPlan,
-                inputTokens = probe.Transport.InputTokens,
-                outputTokens = probe.Transport.OutputTokens
-            });
-            BuyerProbe.Save("showcase", new
-            {
-                scenario = DialogSessionDto.FromEntity(probe.Session).Scenario,
-                initial = PublicStudyState(BuyerState.Start(profile)),
-                paths = pathsRecorded
-            });
+            probe.Transport.Answer = ProbeTransport.ResponseFor(step.Buyer, step.Ended);
+            var calls = probe.Transport.Calls;
+            var answer = await probe.SayAsync(step.Manager);
+            Assert.That(answer.Content, Is.EqualTo(step.Buyer));
+            Assert.That(answer.IsStopSignal, Is.EqualTo(step.Ended));
+            Assert.That(probe.Transport.Calls - calls, Is.EqualTo(step.Generated ? 1 : 0));
+            VerifyState(probe.Session.Messages[^2].BuyerState!, step.State, key);
         }
+    }
+
+    private static void VerifyState(BuyerState state, JsonElement expected, string key)
+    {
+        var actual = JsonSerializer.SerializeToElement(PublicStudyState(state), BuyerProbe.Json);
+        Assert.That(JsonElement.DeepEquals(actual, expected), Is.True, $"{key} #{state.Turn}: {actual} vs {expected}");
     }
 
     private static object PublicStudyState(BuyerState state) => new

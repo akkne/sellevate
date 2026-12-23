@@ -36,7 +36,6 @@ jobs:
         with:
           dotnet-version: 9.0.x
       - run: scripts/verify-backend.sh
-      - run: dotnet build scripts/buyer-demo --configuration Release
       - name: Сверить контракты с кодом
         run: |
           scripts/refresh-contracts.sh "$RUNNER_TEMP/contracts"

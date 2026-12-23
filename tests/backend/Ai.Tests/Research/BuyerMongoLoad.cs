@@ -131,14 +131,14 @@ public sealed class BuyerMongoLoad
     {
         await using var database = Unit.AiDbContextFactory.CreateInMemory();
         await CustomScenarioModeSeeder.SeedAsync(database);
-        using var transport = new ProbeTransport(false);
+        using var transport = new ProbeTransport();
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient("OpenAI").Returns(_ => new HttpClient(transport, disposeHandler: false));
         var settings = Options.Create(new OpenAiConfiguration
         {
             Provider = OpenAiProvider.OpenAi,
-            BaseUrl = ProbeTransport.Loopback,
-            ApiKey = "local-probe",
+            BaseUrl = ProbeTransport.Endpoint,
+            ApiKey = "test-fixture",
             DialogModel = "buyer-probe",
             OpenQuestionModel = "buyer-probe",
             DialogTemperature = .4,
