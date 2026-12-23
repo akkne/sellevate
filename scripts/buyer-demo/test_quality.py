@@ -91,3 +91,32 @@ class QualityTests(unittest.TestCase):
         ]:
             with self.subTest(changes=changes):
                 self.assertEqual(CHECK["selects_revision"](control, {**control, **changes}), decision)
+
+    def test_initiative_requires_a_gain_without_another_regression(self):
+        control = dict(bothCorrect=17, bothRoleChange=1, bothOffTopic=2, valid=48, ended=0)
+        candidate = dict(control, bothCorrect=20, distinct=40, exactCopies=25, singleCallReplies=50)
+        self.assertTrue(CHECK["selects_initiative"](control, candidate))
+        for key, value in [("bothCorrect", 19), ("bothRoleChange", 2), ("bothOffTopic", 3), ("valid", 47),
+                           ("ended", 1), ("distinct", 39), ("exactCopies", 26), ("singleCallReplies", 49)]:
+            with self.subTest(key=key):
+                self.assertFalse(CHECK["selects_initiative"](control, {**candidate, key: value}))
+
+    def test_reviewers_only_receive_original_portraits_and_generated_replies(self):
+        folder = ARCHIVE / "initiative/candidate"
+        portraits = {" ".join(persona[3:]) for persona in CHECK["persona_rows"]()}
+        for reader in ("A", "B"):
+            packet, _ = CHECK["blind_packet"](CHECK["character_pairs"](folder), reader)
+            self.assertEqual({text for pair in packet for text in pair["portraits"]}, portraits)
+            self.assertTrue(all(set(pair) == {"pair", "portraits", "replies"} for pair in packet))
+
+    def test_exact_copies_ignore_outer_spaces_only(self):
+        rows = CHECK["read"](ARCHIVE / "initiative/candidate/after/personas.json")
+        for index, row in enumerate(rows):
+            row["buyer"] = ("  " + row["example"] + " ") if index == 0 else row["example"] + " Ещё?"
+        report = self.fresh("personas.json", rows)["personas"]
+        self.assertEqual(report["exactCopies"], 1)
+        self.assertEqual(report["singleCallReplies"], 50)
+        self.assertNotIn("bothCorrect", report)
+        rows[1]["example"] = rows[0]["example"]
+        with self.assertRaisesRegex(ValueError, "distinct questions"):
+            self.fresh("personas.json", rows)

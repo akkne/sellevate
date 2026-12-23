@@ -79,11 +79,28 @@ def catalog():
     return briefs, "\n".join(index) + "\n", expected
 
 
+def character_demo():
+    """One industry, two versions of the same exchange. Do not copy private instructions from the trial."""
+    portraits = {row[0]: (row[1], row[3]) for row in persona_rows()}
+    control = {row["id"]: row["buyer"] for row in read(OUT / "initiative/control/after/personas.json")}
+    pairs = character_pairs(OUT / "initiative/candidate")
+    random = Random(501)
+    cards = []
+    for pair in pairs:
+        random.shuffle(pair)
+        replies = []
+        for _, row in pair:
+            title, speech = portraits[row["id"]]
+            replies.append(dict(title=title, speech=speech, control=control[row["id"]], candidate=row["buyer"]))
+        cards.append(dict(target=random.randrange(2), replies=replies))
+    return cards
+
+
 def demo_file(showcase, library):
     previews = {case["id"]: [dict(manager=t["manager"], buyer=t["buyer"], ended=t["end"],
                                     generated=t["generated"], repaired=bool(t["originalIfRepaired"]))
                              for t in case["turns"]] for case in read(OUT / "after/catalog.json")}
-    data = {"showcase": showcase, "library": library, "previews": previews}
+    data = {"showcase": showcase, "library": library, "previews": previews, "characters": character_demo()}
     logo = (ROOT / "frontend/public/logo.svg").read_text()
     data["logo"] = re.search(r'data:img/png;base64,([^"]+)', logo).group(1).replace("\n", "").strip()
     reviews = {(r["version"], r["name"], r["style"]): [v["note"] for v in r["reviews"]]
@@ -424,7 +441,7 @@ def blind_packet(pairs, reader):
     return questions, [(index, answer) for _, _, index, answer in ordered]
 
 
-def persona_study(folder=OUT, *, with_reviews=True):
+def persona_study(folder=OUT, *, with_reviews=True, topicality=False):
     pairs = character_pairs(folder)
     samples = [row for pair in pairs for _, row in pair]
     report = dict(roles=len(samples), distinct=len({r["buyer"] for r in samples}),
@@ -432,10 +449,18 @@ def persona_study(folder=OUT, *, with_reviews=True):
                   repaired=sum(r["originalIfRepaired"] is not None for r in samples),
                   identicalPairs=sum(a[1]["buyer"] == b[1]["buyer"] for a, b in pairs),
                   inputTokens=sum(r["inputTokens"] for r in samples), outputTokens=sum(r["outputTokens"] for r in samples))
+    if any("example" in row for row in samples):
+        require(all(isinstance(row.get("example"), str) for row in samples), "Incomplete character examples")
+        examples = {row["example"].strip() for row in samples}
+        require(len(examples) == 50 and "" not in examples, "Expected 50 distinct questions")
+        report["exactCopies"] = sum(row["buyer"].strip() == row["example"].strip() for row in samples)
+    if topicality or "exactCopies" in report:
+        report["singleCallReplies"] = sum(row["calls"] == 1 for row in samples)
     if not with_reviews:
         return report
     results = {}
     reversals = {}
+    off_topic = {}
     reviews = read(folder / "persona-review.json")
     for reader in ("A", "B"):
         _, keys = blind_packet(pairs, reader)
@@ -446,6 +471,9 @@ def persona_study(folder=OUT, *, with_reviews=True):
             require(mark["choice"] in ("12", "21", "?") and mark["marker"].strip()
                     and isinstance(mark["roleChange"], bool), "Invalid persona review")
             outcomes[index] = None if mark["choice"] == "?" else mark["choice"] == expected
+        if topicality:
+            require(all(isinstance(mark.get("offTopic"), bool) for mark in marks), "Missing topicality judgement")
+            off_topic[reader] = {index for (index, _), mark in zip(keys, marks) if mark["offTopic"]}
         results[reader] = outcomes
         reversals[reader] = {index for (index, _), mark in zip(keys, marks) if mark["roleChange"]}
         report[reader] = dict(correct=sum(v is True for v in outcomes.values()),
@@ -457,6 +485,9 @@ def persona_study(folder=OUT, *, with_reviews=True):
                   differentDriverCorrect=sum(i >= 20 for i in correct),
                   bothRoleChange=len(reversals["A"] & reversals["B"]),
                   singleRoleChange=len(reversals["A"] ^ reversals["B"]))
+    if topicality:
+        report.update(bothOffTopic=len(off_topic["A"] & off_topic["B"]),
+                      singleOffTopic=len(off_topic["A"] ^ off_topic["B"]))
     return report
 
 
@@ -471,6 +502,24 @@ def workshop_study():
     control = persona_study(OUT / "workshop/control")
     candidate = persona_study(OUT / "workshop/candidate")
     return dict(control=control, candidate=candidate, selectsRevision=selects_revision(control, candidate))
+
+
+def selects_initiative(control, candidate):
+    return (candidate["bothCorrect"] >= control["bothCorrect"] + 3
+            and candidate["bothRoleChange"] <= control["bothRoleChange"]
+            and candidate["bothOffTopic"] <= control["bothOffTopic"]
+            and candidate["valid"] >= control["valid"] and candidate["ended"] <= control["ended"]
+            and candidate["distinct"] >= 40 and candidate["exactCopies"] <= 25
+            and candidate["singleCallReplies"] == 50)
+
+
+def initiative_study():
+    folder = OUT / "initiative"
+    control = persona_study(folder / "control", topicality=True)
+    candidate = persona_study(folder / "candidate", topicality=True)
+    require("exactCopies" in candidate and "exactCopies" not in control, "Unexpected initiative study conditions")
+    require(control["singleCallReplies"] == 50, "Unexpected number of model calls in control")
+    return dict(control=control, candidate=candidate, selectsRevision=selects_initiative(control, candidate))
 
 
 def fresh_results(folder, expected, titles):
@@ -532,12 +581,12 @@ def main():
                   speech={key: speech(key) for key in ("before", "after")}, mongo=persistence(),
                   earlierSpeech={key: earlier_speech(key) for key in ("before", "after")},
                   catalog=catalog_study(expected), personas=persona_study(), workshop=workshop_study(),
-                  levelsFirst=levels_study(titles, checked=False),
+                  initiative=initiative_study(), levelsFirst=levels_study(titles, checked=False),
                   levels=levels_study(titles, checked=True))
     write_or_check(OUT / "results.json", json.dumps(report, ensure_ascii=False, indent=2) + "\n", write)
     write_or_check(OUT / "library.md", index, write)
     write_or_check(DEMO, demo_file(demo, library), write)
-    print("Verified 50 roles in 75 blind pairs, 100 briefs and paired reviews, 48 comparative conversations, five levels twice, speech, grading, timing, MongoDB and four demo paths.")
+    print("Verified 50 roles in 125 blind pairs, 100 briefs and paired reviews, 48 comparative conversations, five levels twice, speech, grading, timing, MongoDB and four demo paths.")
 
 
 if __name__ == "__main__":

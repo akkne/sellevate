@@ -812,6 +812,70 @@
     },
     "selectsRevision": false
   },
+  "initiative": {
+    "control": {
+      "roles": 50,
+      "distinct": 46,
+      "valid": 50,
+      "ended": 0,
+      "repaired": 0,
+      "identicalPairs": 0,
+      "inputTokens": 37529,
+      "outputTokens": 1671,
+      "singleCallReplies": 50,
+      "A": {
+        "correct": 12,
+        "reversed": 2,
+        "undecided": 11,
+        "roleChangePairs": 1
+      },
+      "B": {
+        "correct": 11,
+        "reversed": 1,
+        "undecided": 13,
+        "roleChangePairs": 1
+      },
+      "bothCorrect": 11,
+      "sameDriverCorrect": 10,
+      "differentDriverCorrect": 1,
+      "bothRoleChange": 1,
+      "singleRoleChange": 0,
+      "bothOffTopic": 1,
+      "singleOffTopic": 0
+    },
+    "candidate": {
+      "roles": 50,
+      "distinct": 49,
+      "valid": 50,
+      "ended": 0,
+      "repaired": 0,
+      "identicalPairs": 0,
+      "inputTokens": 39253,
+      "outputTokens": 1737,
+      "exactCopies": 5,
+      "singleCallReplies": 50,
+      "A": {
+        "correct": 20,
+        "reversed": 1,
+        "undecided": 4,
+        "roleChangePairs": 0
+      },
+      "B": {
+        "correct": 20,
+        "reversed": 1,
+        "undecided": 4,
+        "roleChangePairs": 0
+      },
+      "bothCorrect": 20,
+      "sameDriverCorrect": 17,
+      "differentDriverCorrect": 3,
+      "bothRoleChange": 0,
+      "singleRoleChange": 0,
+      "bothOffTopic": 3,
+      "singleOffTopic": 0
+    },
+    "selectsRevision": false
+  },
   "levelsFirst": {
     "byLevel": {
       "novice": {

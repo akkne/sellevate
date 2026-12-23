@@ -52,6 +52,50 @@ describe("Локальная демонстрация переговоров", (
         expect(page.querySelector("#review")?.hasAttribute("hidden")).toBe(true);
     });
 
+    it("открывает 25 пар, сопоставляет два варианта и оставляет выбор за читателем", () => {
+        click("#library-tab");
+        click("#portraits summary");
+        const seen = new Set<string>();
+        const choices = new Set<string>();
+        for (let i = 0; i < 25; i++) {
+            expect(page.getElementById("pair-number")?.textContent).toBe(`Пара ${i + 1} из 25`);
+            expect(page.getElementById("pair-key")?.hasAttribute("hidden")).toBe(true);
+            expect(page.querySelectorAll("#pair-cards article")).toHaveLength(0);
+            const buttons = page.querySelectorAll("#pair-answers button");
+            expect(buttons).toHaveLength(2);
+            if (i === 0) click("#unsure");
+            else click("#pair-answers button", i % 2);
+            expect(page.activeElement?.id).toBe("pair-result");
+            const cards = page.querySelectorAll("#pair-cards article");
+            expect(cards).toHaveLength(2);
+            for (const [index, card] of cards.entries()) {
+                const title = card.querySelector("h3")!.textContent!;
+                seen.add(title);
+                const quotes = card.querySelectorAll("blockquote");
+                expect(quotes).toHaveLength(2);
+                expect(quotes[0].lastChild?.textContent).toBe(buttons[index].lastChild?.textContent);
+                expect(!!quotes[1].lastChild?.textContent).toBe(true);
+                if (card.classList.contains("target")) {
+                    expect(title).toBe(page.getElementById("pair-title")?.textContent);
+                    const message = page.getElementById("pair-result")!.textContent!;
+                    expect(message).toContain(`В записи это ответ ${index + 1}`);
+                    const verdict = i === 0 ? "" : index === i % 2 ? "Совпало. " : "Вы выбрали другой профиль. ";
+                    expect(message.startsWith(verdict)).toBe(true);
+                    choices.add(verdict);
+                }
+            }
+            click("#pair-next");
+            expect(page.activeElement?.id).toBe("pair-header");
+        }
+        expect(seen.size).toBe(50);
+        expect(choices.size).toBe(3);
+        expect(page.getElementById("pair-number")?.textContent).toBe("Пара 1 из 25");
+        expect(page.getElementById("pair-back")?.hasAttribute("disabled")).toBe(true);
+        click("#pair-next");
+        click("#pair-back");
+        expect(page.getElementById("pair-number")?.textContent).toBe("Пара 1 из 25");
+    });
+
     it("показывает для каждого клиента только записанные тактики и обе рецензии", () => {
         click("#compare-tab");
         let pairs = 0;
