@@ -1,0 +1,19 @@
+diff --git a/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPrompt.cs b/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPrompt.cs
+index 159a0631..eb73a9d6 100644
+--- a/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPrompt.cs
++++ b/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPrompt.cs
+@@ -99,3 +99,7 @@ internal static class BuyerPrompt
+             }
+-            if (turn.Reaction is BuyerReaction.Compare or BuyerReaction.Challenge or BuyerReaction.Reconsider or BuyerReaction.Arrange)
++            if (turn.Reaction == BuyerReaction.Challenge)
++            {
++                result.AppendLine(persona.TurningPoint);
++            }
++            else if (turn.Reaction is BuyerReaction.Compare or BuyerReaction.Reconsider or BuyerReaction.Arrange)
+             {
+@@ -155,2 +159,5 @@ internal static class BuyerPrompt
+             BuyerReaction.Share => Share(profile, turn),
++            BuyerReaction.Challenge when !profile.HasExplicitPersona =>
++                "Ты покупатель. Тебе не хватает одного ответа для решения. Задай продавцу короткий вопрос о его предложении. " +
++                "Спроси о том, что ещё не обсудили, исходя из своей цели. " + persona.Motivation,
+             BuyerReaction.Arrange when state.OfferRubles > state.BudgetRubles => "Цена выше комфортной. Предложи проверить более узкий вариант без согласия на оплату.",

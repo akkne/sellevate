@@ -751,7 +751,66 @@
     },
     "bothCorrect": 19,
     "sameDriverCorrect": 16,
-    "differentDriverCorrect": 3
+    "differentDriverCorrect": 3,
+    "bothRoleChange": 3,
+    "singleRoleChange": 0
+  },
+  "workshop": {
+    "control": {
+      "roles": 50,
+      "distinct": 49,
+      "valid": 50,
+      "ended": 0,
+      "repaired": 0,
+      "identicalPairs": 0,
+      "inputTokens": 36679,
+      "outputTokens": 1820,
+      "A": {
+        "correct": 14,
+        "reversed": 0,
+        "undecided": 11,
+        "roleChangePairs": 5
+      },
+      "B": {
+        "correct": 14,
+        "reversed": 0,
+        "undecided": 11,
+        "roleChangePairs": 5
+      },
+      "bothCorrect": 13,
+      "sameDriverCorrect": 11,
+      "differentDriverCorrect": 2,
+      "bothRoleChange": 5,
+      "singleRoleChange": 0
+    },
+    "candidate": {
+      "roles": 50,
+      "distinct": 42,
+      "valid": 50,
+      "ended": 0,
+      "repaired": 0,
+      "identicalPairs": 0,
+      "inputTokens": 37477,
+      "outputTokens": 1922,
+      "A": {
+        "correct": 15,
+        "reversed": 0,
+        "undecided": 10,
+        "roleChangePairs": 4
+      },
+      "B": {
+        "correct": 13,
+        "reversed": 0,
+        "undecided": 12,
+        "roleChangePairs": 5
+      },
+      "bothCorrect": 13,
+      "sameDriverCorrect": 10,
+      "differentDriverCorrect": 3,
+      "bothRoleChange": 4,
+      "singleRoleChange": 1
+    },
+    "selectsRevision": false
   },
   "levelsFirst": {
     "byLevel": {

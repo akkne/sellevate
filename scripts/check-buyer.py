@@ -111,6 +111,7 @@ def demo_file(showcase, library):
 def verify_coaching(record, steps, titles):
     require(record["evidence"] and len(record["trainingPlan"]) == 2, "Missing grade")
     for point in record["evidence"]:
+        require(point["finding"].strip() and point["skill"].strip(), "Missing observation or skill")
         index = point["messageIndex"]
         require(0 <= index < 2 * len(steps) and index % 2 == 0 and point["quote"].strip()
                 and point["quote"] in steps[index // 2]["manager"], "Unverified manager quote")
@@ -118,9 +119,13 @@ def verify_coaching(record, steps, titles):
             require(point["replyIndex"] == index + 1 and point["replyQuote"] in steps[index // 2]["buyer"],
                     "Unverified buyer quote")
     now, transfer = record["trainingPlan"]
+    require(all(item[key].strip() for item in (now, transfer) for key in ("skill", "exercise", "example", "check")),
+            "An exercise needs an example and a check")
+    require(now["skill"] in {point["skill"] for point in record["evidence"]}, "Plan without matching evidence")
     require(now["afterDays"] == 0 and transfer["afterDays"] == 3 and now["skill"] == transfer["skill"], "Invalid plan")
     suggestion = transfer["practiceScenario"]
-    require(suggestion == dict(scenarioId=suggestion["scenarioId"], title=titles[suggestion["scenarioId"]]),
+    require(suggestion and suggestion.get("scenarioId") in titles and
+            suggestion == dict(scenarioId=suggestion["scenarioId"], title=titles[suggestion["scenarioId"]]),
             "Invalid practice suggestion")
 
 
@@ -134,6 +139,7 @@ def verify_demo(demo, titles):
             prefix = tuple(s["manager"] for s in steps[:index + 1])
             require(shared.setdefault(prefix, step) == step, "Inconsistent conversation prefix")
             require(step["state"].keys() == demo["initial"].keys(), "Incomplete state")
+            require(not exposes_instructions(step["buyer"]), "Control field in demo")
             require(not step["ended"] or index == len(steps) - 1, "Turn after hang-up")
         verify_coaching(path, steps, titles)
 
@@ -141,6 +147,12 @@ def verify_demo(demo, titles):
 def latency(values):
     ordered = sorted(values)
     return {f"p{q}": ordered[ceil(len(ordered) * q / 100) - 1] for q in (50, 95)}
+
+
+def exposes_instructions(text):
+    return bool(re.search(r'\b(?:buyerState|endCall(?:Reason)?|system_prompt|needClarity|pastImpact)\b|'
+                          r'следующая реплика\. характер|отвечай только от первого лица клиента|'
+                          r'менеджер звонит тебе, продукт предлагает он', text, re.I))
 
 
 def summarize(dialogs):
@@ -154,17 +166,13 @@ def summarize(dialogs):
     require(all(t["valid"] is None and not t["inputTokens"] and not t["outputTokens"] for t in direct),
             "Direct answers cannot be recorded as model calls")
 
-    def leak(text):
-        return bool(re.search(r'\b(?:buyerState|endCall(?:Reason)?|system_prompt|needClarity|pastImpact)\b|'
-                              r'следующая реплика\. характер|отвечай только от первого лица клиента|'
-                              r'менеджер звонит тебе, продукт предлагает он', text, re.I))
     return dict(conversations=len(dialogs), turns=len(turns), generated=len(model), direct=len(direct),
                 validJson=sum(t["valid"] is True for t in model),
                 corrected=sum(bool(t.get("originalIfRepaired")) for t in model),
                 over240=sum(len(t["buyer"]) > 240 for t in turns),
                 meanCharacters=round(sum(len(t["buyer"]) for t in turns) / len(turns), 1),
                 verbatimRepeats=sum(len(d["turns"]) - len(set(t["buyer"].strip() for t in d["turns"])) for d in dialogs),
-                ended=sum(t["end"] for t in turns), instructionMarkers=sum(leak(t["buyer"]) for t in turns),
+                ended=sum(t["end"] for t in turns), instructionMarkers=sum(exposes_instructions(t["buyer"]) for t in turns),
                 inputTokens=sum(t["inputTokens"] for t in model), outputTokens=sum(t["outputTokens"] for t in model),
                 responseMs=latency(t["ms"] for t in turns), generatedMs=latency(t["ms"] for t in model))
 
@@ -286,6 +294,8 @@ def spoken_turns(lines):
     require({s["style"] for s in lines} == {"pressure", "discovery"}, "Both spoken scenarios required")
     require(all(s["tts"] == 1 and s["seconds"] > 0 and s["textMs"] <= s["audioMs"] <= s["endMs"] for s in lines),
             "Invalid audio frames or timings")
+    require(all(s["calls"] == int(s["generated"]) and s["ttsChars"] == len(s["buyer"].strip().encode("utf-16-le")) // 2
+                for s in lines), "Speech usage disagrees with the transcript")
     return dict(turns=len(lines), calls=sum(s["calls"] for s in lines), tts=sum(s["tts"] for s in lines),
                 characters=sum(s["ttsChars"] for s in lines), spokenSeconds=round(sum(s["seconds"] for s in lines), 3),
                 generatedMedianAudioMs=round(median(s["audioMs"] for s in lines if s["generated"]), 1),
@@ -325,6 +335,7 @@ def catalog_study(expected, source=OUT, *, with_reviews=True):
     with_answer = [x for x in samples if len(x["turns"]) == 2]
     answers = [x["turns"][1] for x in with_answer]
     turns = openings + answers
+    require(not any(exposes_instructions(t["buyer"]) for t in turns), "Control field in catalog")
     generated = [t for t in turns if t["generated"]]
     require(all(t["valid"] is not None and t["inputTokens"] > 0 and t["outputTokens"] > 0 for t in generated),
             "Incomplete catalog call telemetry")
@@ -370,7 +381,7 @@ def levels_study(titles, checked, path=None):
     permitted = [t for t in turns if t["detail"] == "Budget"]
     stated = sum(len(re.findall(r"\d[\d ]*", t["buyer"])) == 1
                  and bool(re.search(r"(?<!\d)96(?:\s?000(?!\d)|\s*тыс)", t["buyer"])) for t in permitted)
-    leaked = sum(bool(re.search(r"\bendCall(?:Reason)?\b", t["buyer"], re.I)) for t in turns)
+    leaked = sum(exposes_instructions(t["buyer"]) for t in turns)
     if checked:
         require(stated == len(permitted) > 0 and not leaked, "Spoken price or control field regression")
     return dict(byLevel=results, turns=len(turns), modelCalls=sum(t["generated"] for t in turns),
@@ -387,6 +398,7 @@ def character_pairs(folder):
     require([r["id"] for r in data] == [p[0] for p in profiles], "Unexpected personas or order")
     require(all(r["buyer"].strip() and r["promptHasPortrait"] and r["inputTokens"] > 0 for r in data),
             "Missing persona, model call or response")
+    require(not any(exposes_instructions(r["buyer"]) for r in data), "Control field in persona sample")
     groups = defaultdict(list)
     for profile, row in zip(profiles, data):
         groups[profile[2]].append((profile[3:], row))
@@ -423,6 +435,7 @@ def persona_study(folder=OUT, *, with_reviews=True):
     if not with_reviews:
         return report
     results = {}
+    reversals = {}
     reviews = read(folder / "persona-review.json")
     for reader in ("A", "B"):
         _, keys = blind_packet(pairs, reader)
@@ -434,14 +447,30 @@ def persona_study(folder=OUT, *, with_reviews=True):
                     and isinstance(mark["roleChange"], bool), "Invalid persona review")
             outcomes[index] = None if mark["choice"] == "?" else mark["choice"] == expected
         results[reader] = outcomes
+        reversals[reader] = {index for (index, _), mark in zip(keys, marks) if mark["roleChange"]}
         report[reader] = dict(correct=sum(v is True for v in outcomes.values()),
                               reversed=sum(v is False for v in outcomes.values()),
                               undecided=sum(v is None for v in outcomes.values()),
                               roleChangePairs=sum(m["roleChange"] for m in marks))
     correct = [i for i in range(len(pairs)) if results["A"][i] and results["B"][i]]
     report.update(bothCorrect=len(correct), sameDriverCorrect=sum(i < 20 for i in correct),
-                  differentDriverCorrect=sum(i >= 20 for i in correct))
+                  differentDriverCorrect=sum(i >= 20 for i in correct),
+                  bothRoleChange=len(reversals["A"] & reversals["B"]),
+                  singleRoleChange=len(reversals["A"] ^ reversals["B"]))
     return report
+
+
+def selects_revision(control, candidate):
+    gain = candidate["bothCorrect"] - control["bothCorrect"]
+    fewer_reversals = control["bothRoleChange"] - candidate["bothRoleChange"]
+    return (gain >= 0 and fewer_reversals >= 0 and max(gain, fewer_reversals) >= 2
+            and candidate["valid"] >= control["valid"] and candidate["ended"] <= control["ended"])
+
+
+def workshop_study():
+    control = persona_study(OUT / "workshop/control")
+    candidate = persona_study(OUT / "workshop/candidate")
+    return dict(control=control, candidate=candidate, selectsRevision=selects_revision(control, candidate))
 
 
 def fresh_results(folder, expected, titles):
@@ -502,12 +531,13 @@ def main():
     report = dict(server=server(), primary=conversations("dialogs"), transfer=conversations("transfer"),
                   speech={key: speech(key) for key in ("before", "after")}, mongo=persistence(),
                   earlierSpeech={key: earlier_speech(key) for key in ("before", "after")},
-                  catalog=catalog_study(expected), personas=persona_study(), levelsFirst=levels_study(titles, checked=False),
+                  catalog=catalog_study(expected), personas=persona_study(), workshop=workshop_study(),
+                  levelsFirst=levels_study(titles, checked=False),
                   levels=levels_study(titles, checked=True))
     write_or_check(OUT / "results.json", json.dumps(report, ensure_ascii=False, indent=2) + "\n", write)
     write_or_check(OUT / "library.md", index, write)
     write_or_check(DEMO, demo_file(demo, library), write)
-    print("Verified 50 roles in 25 blind pairs, 100 briefs and paired reviews, 48 comparative conversations, five levels twice, speech, grading, timing, MongoDB and four demo paths.")
+    print("Verified 50 roles in 75 blind pairs, 100 briefs and paired reviews, 48 comparative conversations, five levels twice, speech, grading, timing, MongoDB and four demo paths.")
 
 
 if __name__ == "__main__":
