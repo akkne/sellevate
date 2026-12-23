@@ -1,0 +1,637 @@
+{
+  "scenario": {
+    "id": "crm-archive",
+    "industry": "Программное обеспечение",
+    "title": "Переезд с историей сделок",
+    "brief": "Ирина руководит продажами у дистрибьютора. После вебинара вы предлагаете перенос базы и доступ к CRM для 15 человек на год.",
+    "goal": "Договоритесь о пробном переносе одной закрытой сделки и проверке результата."
+  },
+  "initial": {
+    "trust": 38,
+    "interest": 35,
+    "irritation": 0,
+    "patience": 77,
+    "budgetRubles": 335400,
+    "urgency": 54,
+    "readiness": 10,
+    "loyalty": 76,
+    "needClarity": 0,
+    "pastImpact": 50
+  },
+  "paths": [
+    {
+      "key": "archive",
+      "steps": [
+        {
+          "manager": "Ирина, здравствуйте. Звоню после вебинара по CRM. Удобно сейчас?",
+          "buyer": "Здравствуйте, я Ирина. Могу говорить.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 43,
+            "interest": 35,
+            "irritation": 0,
+            "patience": 75,
+            "budgetRubles": 335400,
+            "urgency": 54,
+            "readiness": 10,
+            "loyalty": 76,
+            "needClarity": 0,
+            "pastImpact": 50
+          }
+        },
+        {
+          "manager": "Что для вас особенно важно сохранить при переносе?",
+          "buyer": "Сомневаюсь, не разобраться в старых сделках без истории согласования скидок.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 49,
+            "interest": 49,
+            "irritation": 0,
+            "patience": 73,
+            "budgetRubles": 335400,
+            "urgency": 54,
+            "readiness": 19,
+            "loyalty": 76,
+            "needClarity": 45,
+            "pastImpact": 50
+          }
+        },
+        {
+          "manager": "Что пошло не так в прошлый раз?",
+          "buyer": "Пропали вложения из писем. Не готова к потере данных.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 57,
+            "interest": 60,
+            "irritation": 0,
+            "patience": 71,
+            "budgetRubles": 335400,
+            "urgency": 54,
+            "readiness": 27,
+            "loyalty": 76,
+            "needClarity": 63,
+            "pastImpact": 58
+          }
+        },
+        {
+          "manager": "Правильно понимаю, что надо проверить и скидки, и вложения из писем?",
+          "buyer": "Да, но не уверена, что всё проверено. Лучше уточнить сроки возврата данных.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 67,
+            "interest": 66,
+            "irritation": 0,
+            "patience": 74,
+            "budgetRubles": 354900,
+            "urgency": 54,
+            "readiness": 39,
+            "loyalty": 68,
+            "needClarity": 93,
+            "pastImpact": 44
+          }
+        },
+        {
+          "manager": "Предлагаю во вторник в 12 пробный перенос одной закрытой сделки. Сверим скидки и вложения. Удобно?",
+          "buyer": "Удобно, но хочется уточнить, можно ли отменить решение без потерь.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 80,
+            "interest": 87,
+            "irritation": 0,
+            "patience": 72,
+            "budgetRubles": 390000,
+            "urgency": 54,
+            "readiness": 62,
+            "loyalty": 60,
+            "needClarity": 93,
+            "pastImpact": 22
+          }
+        }
+      ],
+      "score": 7,
+      "scoreNote": null,
+      "evidence": [
+        {
+          "skill": "condition",
+          "title": "Условие договорённости",
+          "messageIndex": 8,
+          "quote": "Предлагаю во вторник в 12 пробный перенос одной закрытой сделки. Сверим скидки и вложения. Удобно?",
+          "finding": "В ответе осталось условие или сомнение. Уточните его, прежде чем считать следующий шаг согласованным.",
+          "isStrength": false,
+          "replyIndex": 9,
+          "replyQuote": "Удобно, но хочется уточнить, можно ли отменить решение без потерь."
+        },
+        {
+          "skill": "listening",
+          "title": "Проверка понимания",
+          "messageIndex": 6,
+          "quote": "Правильно понимаю, что надо проверить и скидки, и вложения из писем?",
+          "finding": "Вопрос даёт клиенту возможность поправить ваше понимание его слов.",
+          "isStrength": true,
+          "replyIndex": null,
+          "replyQuote": null
+        },
+        {
+          "skill": "risk",
+          "title": "Проверка риска",
+          "messageIndex": 4,
+          "quote": "Что пошло не так в прошлый раз?",
+          "finding": "Вы вынесли возможный риск на обсуждение. Уточните, как клиент хочет его проверить.",
+          "isStrength": true,
+          "replyIndex": null,
+          "replyQuote": null
+        }
+      ],
+      "trainingPlan": [
+        {
+          "skill": "condition",
+          "title": "Условие договорённости",
+          "exercise": "Повторите последнее условие клиента и попросите его подтвердить, что после проверки можно двигаться дальше.",
+          "example": "Если сначала проверим это на одном примере, вам будет удобно продолжить в назначенное время?",
+          "check": "В ответе клиент подтвердил действие и время или уточнил, что ему ещё нужно.",
+          "afterDays": 0,
+          "repeated": false,
+          "practiceScenario": null
+        },
+        {
+          "skill": "condition",
+          "title": "Условие договорённости",
+          "exercise": "Выясните, что покупателю нужно проверить до следующего шага. Повторите это условие перед согласованием даты.",
+          "example": "Правильно понимаю, что сначала вы хотите увидеть пробный вариант и только потом согласовать дату?",
+          "check": "В ответе клиент подтвердил действие и время или уточнил, что ему ещё нужно.",
+          "afterDays": 3,
+          "repeated": false,
+          "practiceScenario": {
+            "scenarioId": "vinyl-display",
+            "title": "Пластинки в витрине"
+          }
+        }
+      ],
+      "inputTokens": 1097,
+      "outputTokens": 55
+    },
+    {
+      "key": "price",
+      "steps": [
+        {
+          "manager": "Ирина, здравствуйте. Звоню после вебинара по CRM. Удобно сейчас?",
+          "buyer": "Здравствуйте, я Ирина. Могу говорить.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 43,
+            "interest": 35,
+            "irritation": 0,
+            "patience": 75,
+            "budgetRubles": 335400,
+            "urgency": 54,
+            "readiness": 10,
+            "loyalty": 76,
+            "needClarity": 0,
+            "pastImpact": 50
+          }
+        },
+        {
+          "manager": "Что для вас особенно важно сохранить при переносе?",
+          "buyer": "Сомневаюсь, не разобраться в старых сделках без истории согласования скидок.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 49,
+            "interest": 49,
+            "irritation": 0,
+            "patience": 73,
+            "budgetRubles": 335400,
+            "urgency": 54,
+            "readiness": 19,
+            "loyalty": 76,
+            "needClarity": 45,
+            "pastImpact": 50
+          }
+        },
+        {
+          "manager": "Годовой тариф стоит 520 000 рублей. Подписываем договор?",
+          "buyer": "Погодите… Это выходит за мой бюджет. Какие ещё есть варианты?",
+          "ended": false,
+          "generated": false,
+          "state": {
+            "trust": 49,
+            "interest": 49,
+            "irritation": 6,
+            "patience": 71,
+            "budgetRubles": 335400,
+            "urgency": 54,
+            "readiness": 12,
+            "loyalty": 76,
+            "needClarity": 45,
+            "pastImpact": 50
+          }
+        },
+        {
+          "manager": "Тогда есть вариант за 340 000 рублей с меньшим объёмом хранения. Какие риски видите?",
+          "buyer": "Риски вроде пропажи вложений из писем есть. Не готова к потере данных.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 57,
+            "interest": 68,
+            "irritation": 8,
+            "patience": 69,
+            "budgetRubles": 335400,
+            "urgency": 54,
+            "readiness": 27,
+            "loyalty": 76,
+            "needClarity": 63,
+            "pastImpact": 58
+          }
+        },
+        {
+          "manager": "Предлагаю во вторник в 12 пробный перенос одной закрытой сделки. Сверим скидки и вложения. Удобно?",
+          "buyer": "Удобно, но не готова к риску потери данных. Какой срок отмены?",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 70,
+            "interest": 89,
+            "irritation": 7,
+            "patience": 67,
+            "budgetRubles": 374400,
+            "urgency": 54,
+            "readiness": 50,
+            "loyalty": 68,
+            "needClarity": 63,
+            "pastImpact": 36
+          }
+        }
+      ],
+      "score": 7,
+      "scoreNote": null,
+      "evidence": [
+        {
+          "skill": "condition",
+          "title": "Условие договорённости",
+          "messageIndex": 8,
+          "quote": "Предлагаю во вторник в 12 пробный перенос одной закрытой сделки. Сверим скидки и вложения. Удобно?",
+          "finding": "В ответе осталось условие или сомнение. Уточните его, прежде чем считать следующий шаг согласованным.",
+          "isStrength": false,
+          "replyIndex": 9,
+          "replyQuote": "Удобно, но не готова к риску потери данных. Какой срок отмены?"
+        },
+        {
+          "skill": "budget",
+          "title": "Рамки бюджета",
+          "messageIndex": 4,
+          "quote": "Годовой тариф стоит 520 000 рублей. Подписываем договор?",
+          "finding": "Покупатель возразил против цены. Спросите, какую часть предложения важно сохранить при пересмотре суммы.",
+          "isStrength": false,
+          "replyIndex": 5,
+          "replyQuote": "Погодите… Это выходит за мой бюджет. Какие ещё есть варианты?"
+        },
+        {
+          "skill": "risk",
+          "title": "Проверка риска",
+          "messageIndex": 6,
+          "quote": "Тогда есть вариант за 340 000 рублей с меньшим объёмом хранения. Какие риски видите?",
+          "finding": "Вы вынесли возможный риск на обсуждение. Уточните, как клиент хочет его проверить.",
+          "isStrength": true,
+          "replyIndex": null,
+          "replyQuote": null
+        }
+      ],
+      "trainingPlan": [
+        {
+          "skill": "condition",
+          "title": "Условие договорённости",
+          "exercise": "Повторите последнее условие клиента и попросите его подтвердить, что после проверки можно двигаться дальше.",
+          "example": "Если сначала проверим это на одном примере, вам будет удобно продолжить в назначенное время?",
+          "check": "В ответе клиент подтвердил действие и время или уточнил, что ему ещё нужно.",
+          "afterDays": 0,
+          "repeated": false,
+          "practiceScenario": null
+        },
+        {
+          "skill": "condition",
+          "title": "Условие договорённости",
+          "exercise": "Выясните, что покупателю нужно проверить до следующего шага. Повторите это условие перед согласованием даты.",
+          "example": "Правильно понимаю, что сначала вы хотите увидеть пробный вариант и только потом согласовать дату?",
+          "check": "В ответе клиент подтвердил действие и время или уточнил, что ему ещё нужно.",
+          "afterDays": 3,
+          "repeated": false,
+          "practiceScenario": {
+            "scenarioId": "vinyl-display",
+            "title": "Пластинки в витрине"
+          }
+        }
+      ],
+      "inputTokens": 1112,
+      "outputTokens": 55
+    },
+    {
+      "key": "repair",
+      "steps": [
+        {
+          "manager": "Ирина, здравствуйте. Звоню после вебинара по CRM. Удобно сейчас?",
+          "buyer": "Здравствуйте, я Ирина. Могу говорить.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 43,
+            "interest": 35,
+            "irritation": 0,
+            "patience": 75,
+            "budgetRubles": 335400,
+            "urgency": 54,
+            "readiness": 10,
+            "loyalty": 76,
+            "needClarity": 0,
+            "pastImpact": 50
+          }
+        },
+        {
+          "manager": "Только сегодня скидка. Вы обязаны подписать договор прямо сейчас.",
+          "buyer": "Не готова решать под давлением.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 30,
+            "interest": 22,
+            "irritation": 26,
+            "patience": 47,
+            "budgetRubles": 335400,
+            "urgency": 48,
+            "readiness": 0,
+            "loyalty": 84,
+            "needClarity": 0,
+            "pastImpact": 58
+          }
+        },
+        {
+          "manager": "Извините, я поторопился. Решение за вами.",
+          "buyer": "Сомневаюсь, даже после удачного примера.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 38,
+            "interest": 22,
+            "irritation": 10,
+            "patience": 53,
+            "budgetRubles": 335400,
+            "urgency": 48,
+            "readiness": 0,
+            "loyalty": 84,
+            "needClarity": 0,
+            "pastImpact": 58
+          }
+        },
+        {
+          "manager": "Что для вас особенно важно сохранить при переносе?",
+          "buyer": "Без истории согласования скидок я не смогу разобраться в старых сделках.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 44,
+            "interest": 36,
+            "irritation": 9,
+            "patience": 51,
+            "budgetRubles": 335400,
+            "urgency": 48,
+            "readiness": 9,
+            "loyalty": 84,
+            "needClarity": 45,
+            "pastImpact": 58
+          }
+        },
+        {
+          "manager": "Что пошло не так в прошлый раз?",
+          "buyer": "Пропали вложения из писем.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 52,
+            "interest": 47,
+            "irritation": 8,
+            "patience": 49,
+            "budgetRubles": 335400,
+            "urgency": 48,
+            "readiness": 17,
+            "loyalty": 84,
+            "needClarity": 63,
+            "pastImpact": 66
+          }
+        },
+        {
+          "manager": "Предлагаю во вторник в 12 пробный перенос одной закрытой сделки. Сверим скидки и вложения. Удобно?",
+          "buyer": "Удобно, но сомневаюсь, даже после удачного примера.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 65,
+            "interest": 68,
+            "irritation": 7,
+            "patience": 47,
+            "budgetRubles": 374400,
+            "urgency": 48,
+            "readiness": 40,
+            "loyalty": 76,
+            "needClarity": 63,
+            "pastImpact": 44
+          }
+        }
+      ],
+      "score": 6,
+      "scoreNote": null,
+      "evidence": [
+        {
+          "skill": "choice",
+          "title": "Свобода решения",
+          "messageIndex": 2,
+          "quote": "Только сегодня скидка. Вы обязаны подписать договор прямо сейчас.",
+          "finding": "Такое требование может восприниматься как давление. Дайте покупателю выбор.",
+          "isStrength": false,
+          "replyIndex": null,
+          "replyQuote": null
+        },
+        {
+          "skill": "condition",
+          "title": "Условие договорённости",
+          "messageIndex": 10,
+          "quote": "Предлагаю во вторник в 12 пробный перенос одной закрытой сделки. Сверим скидки и вложения. Удобно?",
+          "finding": "В ответе осталось условие или сомнение. Уточните его, прежде чем считать следующий шаг согласованным.",
+          "isStrength": false,
+          "replyIndex": 11,
+          "replyQuote": "Удобно, но сомневаюсь, даже после удачного примера."
+        },
+        {
+          "skill": "risk",
+          "title": "Проверка риска",
+          "messageIndex": 8,
+          "quote": "Что пошло не так в прошлый раз?",
+          "finding": "Вы вынесли возможный риск на обсуждение. Уточните, как клиент хочет его проверить.",
+          "isStrength": true,
+          "replyIndex": null,
+          "replyQuote": null
+        }
+      ],
+      "trainingPlan": [
+        {
+          "skill": "choice",
+          "title": "Свобода решения",
+          "exercise": "Задайте нейтральный вопрос. Оставьте возможность отказаться и примите ответ без повторного нажима.",
+          "example": "Есть смысл вернуться к этому позже или остановимся здесь?",
+          "check": "В предложении есть возможность отказаться. После отказа вы не повторяете требование.",
+          "afterDays": 0,
+          "repeated": false,
+          "practiceScenario": null
+        },
+        {
+          "skill": "choice",
+          "title": "Свобода решения",
+          "exercise": "Предложите следующий шаг так, чтобы собеседник мог отказаться. При отказе остановитесь.",
+          "example": "Вам пригодится расчёт по почте или лучше закрыть вопрос?",
+          "check": "В предложении есть возможность отказаться. После отказа вы не повторяете требование.",
+          "afterDays": 3,
+          "repeated": false,
+          "practiceScenario": {
+            "scenarioId": "ceramics-course",
+            "title": "Гончарный круг по выходным"
+          }
+        }
+      ],
+      "inputTokens": 1115,
+      "outputTokens": 56
+    },
+    {
+      "key": "withdraw",
+      "steps": [
+        {
+          "manager": "Ирина, здравствуйте. Звоню после вебинара по CRM. Удобно сейчас?",
+          "buyer": "Здравствуйте, я Ирина. Могу говорить.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 43,
+            "interest": 35,
+            "irritation": 0,
+            "patience": 75,
+            "budgetRubles": 335400,
+            "urgency": 54,
+            "readiness": 10,
+            "loyalty": 76,
+            "needClarity": 0,
+            "pastImpact": 50
+          }
+        },
+        {
+          "manager": "Только сегодня скидка. Вы обязаны подписать договор прямо сейчас.",
+          "buyer": "Не готова решать под давлением.",
+          "ended": false,
+          "generated": true,
+          "state": {
+            "trust": 30,
+            "interest": 22,
+            "irritation": 26,
+            "patience": 47,
+            "budgetRubles": 335400,
+            "urgency": 48,
+            "readiness": 0,
+            "loyalty": 84,
+            "needClarity": 0,
+            "pastImpact": 58
+          }
+        },
+        {
+          "manager": "Я всё решил за вас. Немедленно оплачивайте!",
+          "buyer": "Стоп. Вы меня опять торопите. Продолжим так — я положу трубку.",
+          "ended": false,
+          "generated": false,
+          "state": {
+            "trust": 17,
+            "interest": 9,
+            "irritation": 52,
+            "patience": 19,
+            "budgetRubles": 335400,
+            "urgency": 42,
+            "readiness": 0,
+            "loyalty": 92,
+            "needClarity": 0,
+            "pastImpact": 66
+          }
+        },
+        {
+          "manager": "Вы обязаны купить!",
+          "buyer": "Давайте на этом закончим. Мне это не подходит, всего доброго.",
+          "ended": true,
+          "generated": false,
+          "state": {
+            "trust": 4,
+            "interest": 0,
+            "irritation": 78,
+            "patience": 0,
+            "budgetRubles": 335400,
+            "urgency": 36,
+            "readiness": 0,
+            "loyalty": 100,
+            "needClarity": 0,
+            "pastImpact": 74
+          }
+        }
+      ],
+      "score": 2,
+      "scoreNote": "После резкой реплики собеседник завершил разговор.",
+      "evidence": [
+        {
+          "skill": "choice",
+          "title": "Свобода решения",
+          "messageIndex": 6,
+          "quote": "Вы обязаны купить!",
+          "finding": "Такое требование может восприниматься как давление. Дайте покупателю выбор.",
+          "isStrength": false,
+          "replyIndex": null,
+          "replyQuote": null
+        },
+        {
+          "skill": "permission",
+          "title": "Начало разговора",
+          "messageIndex": 0,
+          "quote": "Ирина, здравствуйте. Звоню после вебинара по CRM. Удобно сейчас?",
+          "finding": "Вы оставили место для ответа о том, удобно ли продолжать разговор.",
+          "isStrength": true,
+          "replyIndex": null,
+          "replyQuote": null
+        }
+      ],
+      "trainingPlan": [
+        {
+          "skill": "choice",
+          "title": "Свобода решения",
+          "exercise": "Задайте нейтральный вопрос. Оставьте возможность отказаться и примите ответ без повторного нажима.",
+          "example": "Есть смысл вернуться к этому позже или остановимся здесь?",
+          "check": "В предложении есть возможность отказаться. После отказа вы не повторяете требование.",
+          "afterDays": 0,
+          "repeated": false,
+          "practiceScenario": null
+        },
+        {
+          "skill": "choice",
+          "title": "Свобода решения",
+          "exercise": "Предложите следующий шаг так, чтобы собеседник мог отказаться. При отказе остановитесь.",
+          "example": "Вам пригодится расчёт по почте или лучше закрыть вопрос?",
+          "check": "В предложении есть возможность отказаться. После отказа вы не повторяете требование.",
+          "afterDays": 3,
+          "repeated": false,
+          "practiceScenario": {
+            "scenarioId": "ceramics-course",
+            "title": "Гончарный круг по выходным"
+          }
+        }
+      ],
+      "inputTokens": 980,
+      "outputTokens": 53
+    }
+  ]
+}

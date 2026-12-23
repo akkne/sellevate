@@ -1,0 +1,3402 @@
+[
+  {
+    "id": "crm-archive",
+    "brief": "Ирина руководит продажами у дистрибьютора. После вебинара вы предлагаете перенос базы и доступ к CRM для 15 человек на год.",
+    "expected": "Без истории согласования скидок я не смогу разобраться в старых сделках.",
+    "profile": "exit-route",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 481,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Сомневаюсь, не разобраться в старых сделках без истории согласования скидок.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 544,
+        "outputTokens": 38
+      }
+    ]
+  },
+  {
+    "id": "seasonal-access",
+    "brief": "Максим владеет сетью прокатов и на лето утраивает штат. Вы обсуждаете годовую подписку на сервис бронирования.",
+    "expected": "Могу я в сентябре отключить сезонных сотрудников и сразу перестать за них платить?",
+    "profile": "whole-bill",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Стоит подумать о расходах. Могу в сентябре отключить сезонных сотрудников и перестать за них платить?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 548,
+        "outputTokens": 49
+      }
+    ]
+  },
+  {
+    "id": "support-queue",
+    "brief": "Наталья руководит поддержкой магазина. За неделю до распродажи вы предлагаете общий чат для восьми операторов на месяц.",
+    "expected": "Мне хватит одного рабочего канала, если ночная смена освоит его за вечер.",
+    "profile": "hard-stop",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 492,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне хватит одного рабочего канала, если ночная смена освоит его за вечер.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 565,
+        "outputTokens": 41
+      }
+    ]
+  },
+  {
+    "id": "owner-dashboard",
+    "brief": "Олег, владелец типографии, посмотрел ваш пример отчёта. Вы предлагаете настроить три панели показателей по филиалам.",
+    "expected": "По пятницам я перегруппировываю заказы, мне бы делать это без программиста.",
+    "profile": "private-review",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "По пятницам я перегруппировываю заказы, мне бы делать это без программиста.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 546,
+        "outputTokens": 38
+      }
+    ]
+  },
+  {
+    "id": "invoice-matching",
+    "brief": "Дарья руководит закупками и получила ваше предложение автоматизировать сверку счетов. Вы обсуждаете пилот на месяц.",
+    "expected": "Мне бы понять, сколько расхождений по артикулу система замечает на наших сканах.",
+    "profile": "matching-case",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 474,
+        "outputTokens": 26
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу узнать, сколько расхождений по артикулу система замечает на наших сканах.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 543,
+        "outputTokens": 42
+      }
+    ]
+  },
+  {
+    "id": "bakery-route",
+    "brief": "Сергей открывает вторую пекарню. Вы предлагаете месяц ежедневной доставки выпечки в обе точки из общего цеха.",
+    "expected": "Мне бы оставить за утренним рейсом одного водителя и выдать ему ключ от служебного входа.",
+    "profile": "familiar-routine",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить. Но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 491,
+        "outputTokens": 35
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы было понятно, что я остаюсь в своём выборе.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 568,
+        "outputTokens": 35
+      }
+    ]
+  },
+  {
+    "id": "ceramics-crates",
+    "brief": "Лада, мастер по керамике, написала вам по рекомендации. Вы предлагаете упаковать и отправить шесть коробок посуды на ярмарку.",
+    "expected": "Я еду поездом и хочу, чтобы кто-то принял коробки за меня прямо на стенде.",
+    "profile": "one-person",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу слушать, но не соглашусь на сделку.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 485,
+        "outputTokens": 39
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я еду поездом и хочу, чтобы кто-то принял коробки за меня прямо на стенде",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 574,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "id": "textile-rolls",
+    "brief": "Антон заведует складом швейной фабрики. Вы уточняете условия разовой перевозки 32 рулонов ткани со склада поставщика.",
+    "expected": "У меня проём всего два метра сорок, а самый длинный рулон чуть больше двух метров.",
+    "profile": "word-boundary",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 487,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "У меня проём всего два метра сорок, а самый длинный рулон чуть больше двух метров.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 564,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "returns-hub",
+    "brief": "Оксана отвечает за доставку интернет-магазина. После выставки вы обсуждаете приём до 400 возвратов в месяц на вашем складе.",
+    "expected": "Мне надо, чтобы склад и поддержка одинаково понимали, когда вещь уже принята.",
+    "profile": "absent-voice",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 26
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нам важно, чтобы склад и поддержка одинаково понимали, когда вещь уже принята.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 554,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "neighborhood-delivery",
+    "brief": "Тимур, совладелец книжного магазина, спрашивает о доставке день в день. Вы предлагаете пакет из 50 поездок курьера.",
+    "expected": "Интересно, вырастут ли у меня заказы после семи вечера, если доставлять в тот же день?",
+    "profile": "small-pilot",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 485,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Интересно, вырастут ли у меня заказы после семи вечера, если доставлять в тот же день?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 559,
+        "outputTokens": 45
+      }
+    ]
+  },
+  {
+    "id": "vinyl-display",
+    "brief": "Глеб, хозяин музыкального магазина, обсуждает с вами поставку 60 виниловых пластинок к открытию нового зала.",
+    "expected": "Я хочу осматривать каждый конверт до того, как подпишу накладную.",
+    "profile": "damage-limit",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать, но пока не соглашусь на поставку.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 40
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу осмотреть каждый конверт до подписания накладной.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 566,
+        "outputTokens": 33
+      }
+    ]
+  },
+  {
+    "id": "window-counter",
+    "brief": "Вадим управляет обувным магазином у метро. Вы предлагаете два счётчика посетителей с установкой и отчётами на квартал.",
+    "expected": "Как мне отделить покупателей от сотрудников, которые весь день ходят туда и обратно?",
+    "profile": "source-trail",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать, но пока не соглашусь на сделку.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 479,
+        "outputTokens": 39
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу убедиться, как отделить покупателей от сотрудников, которые весь день ходят туда и обратно",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 563,
+        "outputTokens": 46
+      }
+    ]
+  },
+  {
+    "id": "refill-bottles",
+    "brief": "Вера открывает отдел бытовой химии на розлив. Вы предлагаете ей первую партию из 600 многоразовых флаконов двух объёмов.",
+    "expected": "У меня целый ящик дозаторов под горлышко диаметром 28 миллиметров.",
+    "profile": "version-check",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нам важно, чтобы флаконы подходили под существующие дозаторы.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 555,
+        "outputTokens": 37
+      }
+    ]
+  },
+  {
+    "id": "museum-shop",
+    "brief": "Елена отвечает за музейный магазин. Вы обсуждаете выпуск серии из 300 сувенирных значков по мотивам выставки.",
+    "expected": "Мне бы показать эскизы куратору до его отъезда, без него нам серию не утвердят.",
+    "profile": "shared-burden",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу слушать, но не уверен, стоит ли обсуждать это.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 42
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно показать эскизы куратору до его отъезда, иначе серию не утвердят.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 572,
+        "outputTokens": 44
+      }
+    ]
+  },
+  {
+    "id": "pop-up-tea",
+    "brief": "Юлия закупает товары для трёх гастрономов. После дегустации вы предлагаете поставить 90 упаковок нового чая.",
+    "expected": "Я бы поставила маленькие пачки у кассы и посмотрела, берут ли их в подарок.",
+    "profile": "live-demo",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу говорить. Продолжайте.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я бы поставила маленькие пачки у кассы и посмотрела, берут ли их в подарок.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 557,
+        "outputTokens": 43
+      }
+    ]
+  },
+  {
+    "id": "language-pair",
+    "brief": "Михаил ищет занятия для себя и супруги. На вводном звонке вы предлагаете им десять парных уроков разговорного английского.",
+    "expected": "Если жена пропустит половину занятий, какую сумму я всё-таки заплачу?",
+    "profile": "payment-rhythm",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Если жена пропустит половину занятий, какую сумму я всё-таки заплачу?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 560,
+        "outputTokens": 43
+      }
+    ]
+  },
+  {
+    "id": "barista-shift",
+    "brief": "Алёна, управляющая кофейней, набрала шесть новичков. Вы обсуждаете двухдневное обучение команды перед открытием.",
+    "expected": "К субботе мне нужны двое, кто сможет без меня открыть кофейню.",
+    "profile": "backward-plan",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 494,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно двое, кто сможет открыть кофейню без меня до субботы.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 562,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "id": "ceramics-course",
+    "brief": "Зоя, начинающая керамистка, побывала на открытом уроке. Вы предлагаете абонемент на восемь занятий в студии.",
+    "expected": "Я вообще за своим чайником пришла, мне скучно лепить одинаковые кружки со всей группой.",
+    "profile": "own-criteria",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу поговорить. Но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 38
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я вообще за своим чайником пришла, мне скучно лепить одинаковые кружки со всей группой.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 563,
+        "outputTokens": 44
+      }
+    ]
+  },
+  {
+    "id": "music-transfer",
+    "brief": "Галина после переезда ищет занятия для сына-пианиста. Вы предлагаете семестр из 16 индивидуальных уроков в своей студии.",
+    "expected": "Мне бы сохранить программу, с которой сын готовился к весеннему концерту.",
+    "profile": "incumbent-loyalty",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 32
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Сын готовился к концерту, мне нужно сохранить его программу.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 553,
+        "outputTokens": 34
+      }
+    ]
+  },
+  {
+    "id": "design-mentor",
+    "brief": "Арсений, начинающий дизайнер, сравнивает учебные программы. Вы предлагаете ему трёхмесячный курс по вёрстке журналов.",
+    "expected": "Кто мне на моём макете покажет, почему страница разваливается?",
+    "profile": "first-steps",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу слушать, но не соглашусь на курс.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 38
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Кто мне на моём макете покажет, почему страница разваливается?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 562,
+        "outputTokens": 37
+      }
+    ]
+  },
+  {
+    "id": "hotel-block",
+    "brief": "Ксения организует гастроли театра. В ответ на запрос 12 двухместных номеров на три ночи вы предлагаете групповой тариф отеля.",
+    "expected": "Мне нужно оставить два номера под вопросом до утверждения состава труппы.",
+    "profile": "warning-signs",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 494,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно оставить два номера под вопросом до утверждения состава труппы.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 558,
+        "outputTokens": 37
+      }
+    ]
+  },
+  {
+    "id": "late-check-in",
+    "brief": "Денис едет в командировку и только что получил билеты. Вы предлагаете ему номер на две ночи рядом с выставочным центром.",
+    "expected": "Мне к семи утра на монтаж стенда, я бы хотел забрать ключ за пару минут.",
+    "profile": "first-result",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить. Но время поджимает, давайте сразу к делу.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 489,
+        "outputTokens": 40
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне нужно забрать ключ за пару минут до семи утра. Время поджимает.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 570,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "quiet-room",
+    "brief": "Роман, переводчик, выбирает номер для рабочей поездки на пять ночей. Вы отвечаете на его вопрос о двух категориях номеров.",
+    "expected": "Я записываю перевод по утрам и хочу услышать, насколько тихо в самом номере.",
+    "profile": "failure-review",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 479,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я записываю перевод по утрам и хочу услышать, насколько тихо в самом номере.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 547,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "guest-laundry",
+    "brief": "Майя открывает мини-отель на восемь номеров. Вы предлагаете прокат постельного белья на месяц со стиркой и доставкой.",
+    "expected": "Мне нужен один человек, которому можно позвонить, если в выходной не хватит комплектов.",
+    "profile": "urgent-help",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно, чтобы кто-то был на связи, если в выходной не хватит белья.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 550,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "id": "family-weekend",
+    "brief": "Валерий собирает семью на юбилей в вашем загородном отеле. Вы обсуждаете размещение восьми гостей на две ночи с общим ужином.",
+    "expected": "Я бы всех рядом поселил, только сестра просит отдельный вход для своей семьи.",
+    "profile": "quiet-veto",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 488,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Важно, чтобы все были в одном месте, но сестра просит отдельный вход для своей семьи.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 551,
+        "outputTokens": 41
+      }
+    ]
+  },
+  {
+    "id": "office-lunch",
+    "brief": "Лариса, администратор офиса, собирает заявки на обеды. Вы обсуждаете доставку 25 обедов по будням в течение четырёх недель.",
+    "expected": "Я готова оплачивать обеды только тех, кто утром подтвердил, что придёт в офис.",
+    "profile": "lean-scope",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 487,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я готова оплачивать обеды только тех, кто утром подтвердил, что придёт в офис.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 558,
+        "outputTokens": 42
+      }
+    ]
+  },
+  {
+    "id": "wedding-menu",
+    "brief": "Алла организует собственную свадьбу. Она получила ваше банкетное меню для 35 гостей и просит обсудить изменения.",
+    "expected": "Я хочу привезти торт из семейной кондитерской и сама выбрать время подачи.",
+    "profile": "direct-control",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 476,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы торт был из семейной кондитерской и я сама выбирала время подачи.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 564,
+        "outputTokens": 43
+      }
+    ]
+  },
+  {
+    "id": "espresso-blend",
+    "brief": "Степан, шеф-бариста сети кофеен, получил ваши пробники. Вы обсуждаете поставку 80 килограммов зерна в месяц.",
+    "expected": "У нас за шоколадным вкусом ходят годами, я бы его ни за что не менял.",
+    "profile": "no-gap",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Сладкий вкус — главное. Я бы его ни за что не менял.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 557,
+        "outputTokens": 33
+      }
+    ]
+  },
+  {
+    "id": "pastry-molds",
+    "brief": "Григорий, кондитер в ресторане, обновляет инвентарь. Вы предлагаете комплект из 12 форм под новую десертную карту.",
+    "expected": "У меня под тарталетки уже заказаны коробочки с ячейкой в семь сантиметров.",
+    "profile": "edge-case",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 481,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я не уверен, что коробочки в семь сантиметров подойдут под тарталетки.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 557,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "breakfast-counter",
+    "brief": "Полина открывает утреннюю смену в своём баре. Вы предлагаете доставлять по 20 готовых завтраков ежедневно в течение недели.",
+    "expected": "Хочу проверить, станут ли заходить по утрам сотрудники соседней галереи.",
+    "profile": "equal-trial",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу поговорить. Но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 38
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу проверить, станут ли заходить по утрам сотрудники соседней галереи.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 563,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "id": "expo-folders",
+    "brief": "Евгения, маркетолог завода, меняет подрядчика перед выставкой. Вы оцениваете срочную печать 800 буклетов на двух языках.",
+    "expected": "Мне бы хотя бы сто буклетов отправить с машиной, которая завтра в обед увезёт наш стенд.",
+    "profile": "effort-clock",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 504,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно отправить хотя бы сто буклетов с машиной завтра обедом.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 579,
+        "outputTokens": 35
+      }
+    ]
+  },
+  {
+    "id": "poetry-edition",
+    "brief": "Константин впервые издаёт свои стихи. Вы обсуждаете с ним печать 70 экземпляров книги в мягкой обложке.",
+    "expected": "Я сам расставлю переносы строк, а можно мне посмотреть каждую страницу перед печатью?",
+    "profile": "permission-first",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу проверить текст перед печатью.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 548,
+        "outputTokens": 28
+      }
+    ]
+  },
+  {
+    "id": "label-proof",
+    "brief": "Светлана ведёт закупки на заводе лимонадов. После расчёта цены вы обсуждаете печать 20 тысяч этикеток на стеклянные бутылки.",
+    "expected": "Я бы посмотрела, как держится клей, когда бутылку достают из холодильника.",
+    "profile": "baseline-check",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 491,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я бы посмотрела, как держится клей, когда бутылку достают из холодильника.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 561,
+        "outputTokens": 41
+      }
+    ]
+  },
+  {
+    "id": "map-reprint",
+    "brief": "Валентина выпускает городской путеводитель. Вы предлагаете напечатать ещё 1200 складных карт, пока в продаже есть старые.",
+    "expected": "Для меня главное, чтобы обе партии можно было поставить в одну стойку без сортировки.",
+    "profile": "keep-assets",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 481,
+        "outputTokens": 26
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Для меня главное, чтобы обе партии можно было поставить в одну стойку без сортировки.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 551,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "stamp-cards",
+    "brief": "Мария, администратор сети салонов, меняет карты постоянных клиентов. Вы подбираете бумагу для печати 3000 карточек.",
+    "expected": "Мне нужны девять окошек под круглый штамп ровно в двенадцать миллиметров.",
+    "profile": "scope-map",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 482,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне нужно девять окошек под круглый штамп ровно в двенадцать миллиметров.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 554,
+        "outputTokens": 44
+      }
+    ]
+  },
+  {
+    "id": "open-air-stage",
+    "brief": "Борис, продюсер фестиваля, выбирает площадку для литературных чтений на 120 гостей. Вы предлагаете аренду сада на один вечер.",
+    "expected": "Если начнётся ливень, куда я смогу перевести гостей?",
+    "profile": "clear-responsibility",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 481,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Если начнётся ливень, куда я смогу перевести гостей?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 546,
+        "outputTokens": 36
+      }
+    ]
+  },
+  {
+    "id": "club-anniversary",
+    "brief": "Анфиса собирает взносы на юбилей книжного клуба. Вы обсуждаете аренду зала с ведущим на четыре часа для 30 участников.",
+    "expected": "Я не хочу второй раз собирать деньги с ребят на уборку и лишние полчаса.",
+    "profile": "fair-exchange",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу говорить. Но не уверен, стоит ли обсуждать аренду зала.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 486,
+        "outputTokens": 42
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Не хочу второй раз собирать деньги на уборку и лишние полчаса.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 570,
+        "outputTokens": 34
+      }
+    ]
+  },
+  {
+    "id": "hybrid-lecture",
+    "brief": "Кирилл отвечает за лекции в музее. Вы предлагаете провести двухчасовую трансляцию лекции с удалённым гостем.",
+    "expected": "Мне нужен человек, который сам подключит спикера, пока я встречаю зрителей.",
+    "profile": "plain-speech",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 497,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужен человек, который сам подключит спикера, пока я встречаю зрителей.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 571,
+        "outputTokens": 38
+      }
+    ]
+  },
+  {
+    "id": "team-finale",
+    "brief": "Нина, координатор корпоративного выезда, запросила идеи на последний вечер. Вы предлагаете музыкальную игру для 50 коллег.",
+    "expected": "А как мне вовлечь и любителей сцены, и ребят, которые вообще не хотят выступать?",
+    "profile": "middle-ground",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу поговорить. Но не уверен, стоит ли.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 479,
+        "outputTokens": 38
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу, чтобы все участники чувствовали себя комфортно. Некоторые могут не хотеть выступать, но нужно вовлечь всех.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 566,
+        "outputTokens": 51
+      }
+    ]
+  },
+  {
+    "id": "silent-tour",
+    "brief": "Фёдор ведёт прогулки по городу. Вы предлагаете ему аренду 25 наушников и передатчика на три экскурсии в выходные.",
+    "expected": "Я бы попробовал провести экскурсию вдоль трамвайных путей, там меня обычно не слышно.",
+    "profile": "stress-test",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу поговорить. Но не уверен, стоит ли покупать наушники.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 41
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я бы попробовал провести экскурсию вдоль трамвайных путей, там меня обычно не слышно.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 572,
+        "outputTokens": 45
+      }
+    ]
+  },
+  {
+    "id": "rental-kitchen",
+    "brief": "Софья обустраивает квартиру под сдачу. Вы прислали ей проект прямой кухни длиной 2,7 метра без техники и обсуждаете смету.",
+    "expected": "Смогу я менять по одному фасаду между жильцами, чтобы не заказывать заново весь комплект?",
+    "profile": "break-even",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 489,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Сомнения есть. Например, как сменить фасады между жильцами без перезаказа?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 571,
+        "outputTokens": 44
+      }
+    ]
+  },
+  {
+    "id": "studio-desks",
+    "brief": "Матвей руководит редакцией, которая в пятницу переезжает в новый офис. Вы обсуждаете поставку и сборку 14 письменных столов.",
+    "expected": "Мне бы уже к вечеру пятницы усадить за столы дежурную группу из четырёх человек.",
+    "profile": "one-pass",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу слушать, но время поджимает. Скажите прямо: стоит ли покупать?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 501,
+        "outputTokens": 48
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно усадить дежурную группу за столы к вечеру пятницы. Скажите, возможно ли это?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 591,
+        "outputTokens": 46
+      }
+    ]
+  },
+  {
+    "id": "modular-shelves",
+    "brief": "Валерия коллекционирует настольные игры. В салоне вы предложили ей модульный стеллаж во всю стену гостиной.",
+    "expected": "Хочу сама переставлять полки каждый раз, когда привожу новую большую коробку.",
+    "profile": "contact-boundary",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу сама переставлять полки каждый раз, когда привожу новую большую коробку.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 552,
+        "outputTokens": 43
+      }
+    ]
+  },
+  {
+    "id": "cafe-banquette",
+    "brief": "Ярослав проектирует интерьер маленького кафе. Он прислал вам чертёж для изготовления мягкой скамьи по форме эркера.",
+    "expected": "У меня по проекту под сиденьем должен проходить выдвижной ящик глубиной 45 сантиметров.",
+    "profile": "written-record",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать, но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 479,
+        "outputTokens": 36
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Сомнения есть. Нужно уточнить, как выдвижной ящик влияет на форму эркера.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 570,
+        "outputTokens": 44
+      }
+    ]
+  },
+  {
+    "id": "shared-bedroom",
+    "brief": "Павел, отец двоих дочерей, вернулся к вам после семейного совета. Вы предлагаете комплект мебели для общей детской комнаты.",
+    "expected": "Мне важно, чтобы у каждой дочери был свой угол, а жена хочет оставить место для пианино.",
+    "profile": "approval-path",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы у каждой дочери был свой угол, а жена хочет оставить место для пианино.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 551,
+        "outputTokens": 41
+      }
+    ]
+  },
+  {
+    "id": "packaging-sealer",
+    "brief": "Виктор возглавляет участок упаковки на заводе фурнитуры. Вы обсуждаете замену двух настольных запайщиков пакетов.",
+    "expected": "У меня в каждом наборе по шестьсот винтов, если лопнет шов в дороге, всё в коробку высыплется.",
+    "profile": "promise-limits",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Важно, чтобы всё работало надёжно. В каждом наборе по шестьсот винтов, если лопнет шов — всё высыплется.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 561,
+        "outputTokens": 55
+      }
+    ]
+  },
+  {
+    "id": "laser-marking",
+    "brief": "Жанна, директор фабрики подарочной упаковки, выбирает станок для нанесения логотипов. Вы звоните ей после показа станка.",
+    "expected": "Хочу замерить, сколько коробок с мелкой надписью мы реально успеем сделать за смену.",
+    "profile": "independent-view",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 484,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу замерить, сколько коробок с мелкой надписью мы реально успеем сделать за смену.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 562,
+        "outputTokens": 45
+      }
+    ]
+  },
+  {
+    "id": "spare-conveyor",
+    "brief": "Руслан, главный механик фабрики, планирует летнюю остановку линии. Вы предложили ему новый привод для конвейера с монтажом.",
+    "expected": "Нам бы старый пульт оставить, тогда после замены ночная смена сразу выйдет на линию.",
+    "profile": "future-fit",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 488,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Старый пульт оставить, тогда после замены ночная смена сразу выйдет на линию.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 560,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "textile-cutter",
+    "brief": "Тамара, начальница швейного цеха, получила расчёт на раскройный плоттер. Вы обсуждаете обслуживание в первый год работы.",
+    "expected": "Мне нужен мастер на связи после восьми вечера, у меня вторая смена до полуночи.",
+    "profile": "aftercare-check",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне нужен мастер на связи после восьми вечера, у меня вторая смена до полуночи.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 552,
+        "outputTokens": 41
+      }
+    ]
+  },
+  {
+    "id": "sorting-camera",
+    "brief": "Милана руководит контролем качества на фабрике игрушек. Вы предлагаете арендовать камеру для проверки окраски на месяц.",
+    "expected": "Я бы начала с одной модели, там камера должна различить два близких оттенка синего.",
+    "profile": "rapid-iteration",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 472,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно, чтобы камера различила два близких оттенка синего.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 541,
+        "outputTokens": 38
+      }
+    ]
+  },
+  {
+    "id": "berry-trays",
+    "brief": "Захар выращивает ягоды под Тулой. Начинается сбор клубники, и вы предлагаете хозяйству партию из 15 тысяч лотков с крышками.",
+    "expected": "Я везу ягоду в пять ярусов, нижний ряд должен доехать до города целым.",
+    "profile": "exit-route",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 496,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Ниже ряд должен доехать до города целым.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 566,
+        "outputTokens": 29
+      }
+    ]
+  },
+  {
+    "id": "orchard-hire",
+    "brief": "Надежда ухаживает за яблоневым садом. После обрезки деревьев вы предлагаете ей измельчитель веток в аренду на три дня.",
+    "expected": "Мы с соседями могли бы поделить аренду, мне машина нужна всего на полтора дня.",
+    "profile": "whole-bill",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 485,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы расходы были минимальными. Я не могу позволить себе дополнительные затраты.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 557,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "id": "nursery-tags",
+    "brief": "Инга управляет питомником плодовых деревьев. Вы предлагаете напечатать 12 тысяч бирок для осенней партии саженцев.",
+    "expected": "Мне важно сохранить старые коды сортов, иначе продавцам придётся переучиваться в сезон.",
+    "profile": "familiar-routine",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу говорить. Но у меня есть сомнения.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 37
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно сохранить старые коды сортов, иначе продавцам придётся переучиваться в сезон.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 558,
+        "outputTokens": 45
+      }
+    ]
+  },
+  {
+    "id": "greenhouse-benches",
+    "brief": "Эльвира, агроном цветочного хозяйства, прислала план теплицы. Вы предлагаете поставить шесть передвижных столов для рассады.",
+    "expected": "У меня в ряд должны вставать ровно восемь кассет, и ещё нужен бортик под полив.",
+    "profile": "word-boundary",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 482,
+        "outputTokens": 26
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "У меня в ряд должны вставать ровно восемь кассет, и ещё нужен бортик под полив.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 560,
+        "outputTokens": 44
+      }
+    ]
+  },
+  {
+    "id": "co-op-cold-room",
+    "brief": "Пётр представляет кооператив из пяти фермерских хозяйств. Вы предлагаете на осень 30 мест под палеты в овощехранилище.",
+    "expected": "Не пойму, как нам поделить места, когда все привезут урожай сразу.",
+    "profile": "absent-voice",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 481,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Не пойму, как поделить места, когда все привезут урожай сразу.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 552,
+        "outputTokens": 37
+      }
+    ]
+  },
+  {
+    "id": "casting-portraits",
+    "brief": "Илья, актёр, прошёл первый этап отбора. Вы предлагаете ему часовую съёмку в студии и обработку шести портретов.",
+    "expected": "Мне до полудня завтра надо отправить хотя бы два кадра, остальные могут подождать.",
+    "profile": "hard-stop",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 496,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно сдать два кадра до полудня завтра. Остальные можно подождать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 568,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "id": "family-archive",
+    "brief": "Таисия разбирает семейный архив и принесла в вашу студию двадцать плёнок. Вы предлагаете оцифровку и подборку для альбома.",
+    "expected": "Я сама решу, какие кадры обрезать, а где оставить края плёнки.",
+    "profile": "private-review",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 489,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я сама решу, какие кадры обрезать, а где оставить края плёнок.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 559,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "tableware-catalog",
+    "brief": "Даниил, основатель марки посуды, выбирает студию для съёмки 40 изделий. Вы прислали ему портфолио и обсуждаете каталог.",
+    "expected": "На снимках я должен отличить матовую глазурь от глянцевой даже с экрана телефона.",
+    "profile": "matching-case",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу слушать, но пока не решаю.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 485,
+        "outputTokens": 36
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно точно отличить глазурь на снимках.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 564,
+        "outputTokens": 30
+      }
+    ]
+  },
+  {
+    "id": "podcast-debut",
+    "brief": "Леонид, ведущий книжного подкаста, впервые приглашает гостя в видеостудию. Вы обсуждаете запись и монтаж часового выпуска.",
+    "expected": "А режиссёр мне подскажет, в какую камеру смотреть, когда говорю с гостем?",
+    "profile": "one-person",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать, но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 487,
+        "outputTokens": 36
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Важно, чтобы было понятно, как будет смотреться в кадре.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 577,
+        "outputTokens": 36
+      }
+    ]
+  },
+  {
+    "id": "bakery-reels",
+    "brief": "Кристина ведёт соцсети пекарни. По рекомендации шефа она написала вам о съёмке четырёх коротких роликов.",
+    "expected": "Мне интересно, будут ли писать в личку про хлеб, если показать, как мы делаем закваску.",
+    "profile": "small-pilot",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу слушать, но не соглашусь на сделку.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 485,
+        "outputTokens": 39
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Интересует, будут ли писать в личку про хлеб, если показать, как мы делаем закваску.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 575,
+        "outputTokens": 47
+      }
+    ]
+  },
+  {
+    "id": "island-ferry",
+    "brief": "Алиса планирует отпуск вдвоём на побережье. Вы предлагаете трёхдневный автобусный тур на остров с переправой на пароме.",
+    "expected": "Я бы вернулась на материк с запасом в сутки, у меня потом поезд домой.",
+    "profile": "damage-limit",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 487,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы всё было удобно и безопасно. Я бы вернулась на материк с запасом в сутки, у меня потом поезд домой.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 560,
+        "outputTokens": 54
+      }
+    ]
+  },
+  {
+    "id": "city-layover",
+    "brief": "Егор проездом в Казани и оставил вам заявку из поезда. Вы предлагаете индивидуальную прогулку по центру с гидом на два часа.",
+    "expected": "Мне ещё чемодан надо забрать из камеры хранения до начала посадки.",
+    "profile": "backward-plan",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 498,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно забрать чемодан из камеры хранения. Время поджимает.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 566,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "id": "free-day-tour",
+    "brief": "Владислав, любитель архитектуры, изучил ваш маршрут по Золотому кольцу. Вы обсуждаете четырёхдневный тур на одного.",
+    "expected": "Можно я пропущу один музей и спокойно порисую на набережной пару часов?",
+    "profile": "own-criteria",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу слушать, но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 485,
+        "outputTokens": 37
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы tour был комфортным и интересным. Можно пропустить один музей и порисовать на набережной?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 567,
+        "outputTokens": 49
+      }
+    ]
+  },
+  {
+    "id": "first-rail-trip",
+    "brief": "Анна впервые планирует ехать на поезде с велосипедом. Вы предлагаете ей велотур выходного дня по окрестностям Ярославля.",
+    "expected": "Мне бы встретиться с кем-то из группы ещё на вокзале, чтобы вместе найти нужный вагон.",
+    "profile": "first-steps",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я Анна, клиент из первого предложения. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 485,
+        "outputTokens": 40
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы было удобно добраться до вагона и встретиться с участниками группы.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 575,
+        "outputTokens": 41
+      }
+    ]
+  },
+  {
+    "id": "photo-trail",
+    "brief": "Николай собирает группу из четырёх фотографов. Вы рассчитываете стоимость однодневной поездки по деревням с личным водителем.",
+    "expected": "На старой пристани мне надо быть ровно в шесть сорок, пока тень не закрыла причал.",
+    "profile": "version-check",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 481,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "С улицы не видно пристани. Нужно быть ровно в шесть сорок.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 559,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "local-billboards",
+    "brief": "Дина открывает магазин светильников в новом районе. Вы предлагаете разместить рекламу на двух уличных щитах на месяц.",
+    "expected": "Сколько я сэкономлю, если оставлю тот же макет на второй месяц?",
+    "profile": "payment-rhythm",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу слушать, но пока не соглашусь на рекламу.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 475,
+        "outputTokens": 40
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я не уверена, сколько я сэкономлю, если оставлю тот же макет на второй месяц.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 561,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "trial-bookings",
+    "brief": "Ольга, директор танцевальной студии, получила ваш медиаплан. Вы обсуждаете запуск и ведение рекламы на четыре недели.",
+    "expected": "Мне бы отследить, сколько человек по рекламе дошли до пробного занятия.",
+    "profile": "source-trail",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 477,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу увидеть данные о количестве людей, дошедших до пробного занятия.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 545,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "brand-signage",
+    "brief": "Артём возвращается в свою часовую мастерскую после ремонта. Вы предлагаете сделать фасадную вывеску и табличку на дверь.",
+    "expected": "Я боюсь, без наших золотых букв постоянные клиенты с остановки мастерскую не узнают.",
+    "profile": "incumbent-loyalty",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я боюсь, без наших золотых букв постоянные клиенты с остановки мастерскую не узнают.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 548,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "franchise-promo",
+    "brief": "Марк, региональный партнёр сети пиццерий, хочет запустить летнюю акцию. Вы предлагаете разработку макетов для шести точек.",
+    "expected": "Без возможности менять цены я потеряю две точки, они не подпишутся под акцией.",
+    "profile": "shared-burden",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 481,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Без возможности менять цены я потеряю две точки.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 552,
+        "outputTokens": 27
+      }
+    ]
+  },
+  {
+    "id": "radio-code",
+    "brief": "Герман продвигает местный сервис доставки цветов. После встречи вы обсуждаете размещение десяти коротких объявлений на радио.",
+    "expected": "Мы могли бы сравнить утренний и вечерний эфир по заказам с кодовым словом.",
+    "profile": "live-demo",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 479,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "У меня есть сомнение: как сравнить эфир по заказам с кодовым словом?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 549,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "id": "uniform-return",
+    "brief": "Лев координирует городские субботники. После отправки образца вы обсуждаете пошив 80 толстовок для волонтёров с эмблемой.",
+    "expected": "Я бы оставил запас по размерам для тех, кто запишется в последнюю неделю.",
+    "profile": "warning-signs",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я бы оставил запас по размерам для тех, кто запишется в последнюю неделю.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 547,
+        "outputTokens": 36
+      }
+    ]
+  },
+  {
+    "id": "curtain-upgrade",
+    "brief": "Богдан заканчивает ремонт квартиры и приехал в салон с размерами окна. Вы предлагаете пошив и монтаж двухслойных штор.",
+    "expected": "Если мы оставим старый карниз, я смогу потратить разницу на более плотную ткань.",
+    "profile": "lean-scope",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы шторы были плотными и хорошо смотрелись с окном.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 547,
+        "outputTokens": 36
+      }
+    ]
+  },
+  {
+    "id": "linen-wash",
+    "brief": "Инесса отвечает за банкетную службу ресторана. Вы обсуждаете пошив 500 тканевых салфеток с вышивкой для летней веранды.",
+    "expected": "Мне важно увидеть, останется ли вышивка ровной после десяти стирок в нашей прачечной.",
+    "profile": "failure-review",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 486,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно увидеть, останется ли вышивка ровной после десяти стирок в нашей прачечной.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 561,
+        "outputTokens": 46
+      }
+    ]
+  },
+  {
+    "id": "dance-costumes",
+    "brief": "Маргарита ставит танцевальный номер и принесла эскизы в ателье. Вы обсуждаете пошив двух сценических костюмов.",
+    "expected": "Для меня важно, чтобы у обоих в дуэте рукава заканчивались на одной высоте при поднятых руках.",
+    "profile": "edge-case",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать, но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 485,
+        "outputTokens": 36
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Равенство высоты рукавов при поднятых руках важно для меня.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 574,
+        "outputTokens": 36
+      }
+    ]
+  },
+  {
+    "id": "capsule-run",
+    "brief": "Вениамин, стилист, запускает собственную марку одежды. Вы предлагаете сшить 30 рубашек по его лекалам.",
+    "expected": "Я бы открыл предзаказ на два цвета и потом повторил только тот, который разберут.",
+    "profile": "equal-trial",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Можно, но сомнения есть.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Сомнения в количестве и цветах. Беру на два цвета, потом повторю.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 550,
+        "outputTokens": 41
+      }
+    ]
+  },
+  {
+    "id": "temporary-office",
+    "brief": "Любовь, офис-менеджер архитектурного бюро, ищет помещение на два месяца. Вы предлагаете готовый офис на десять рабочих мест.",
+    "expected": "Мне уже завтра утром надо впустить курьеров с макетами, сотрудники придут послезавтра.",
+    "profile": "first-result",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 502,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно впустить курьеров с макетами во вторник.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 577,
+        "outputTokens": 35
+      }
+    ]
+  },
+  {
+    "id": "workshop-layout",
+    "brief": "Андрей, основатель студии макетирования, был на просмотре. Вы обсуждаете аренду помещения площадью 60 м² на полгода.",
+    "expected": "Смогу я передвигать лёгкие перегородки под каждый проект без заявки управляющему?",
+    "profile": "direct-control",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать, но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 36
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Смогу я передвигать лёгкие перегородки под каждый проект без заявки управляющему?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 567,
+        "outputTokens": 46
+      }
+    ]
+  },
+  {
+    "id": "renewal-showroom",
+    "brief": "Регина держит шоурум украшений в вашем деловом центре. Договор заканчивается через месяц, и вы обсуждаете продление на год.",
+    "expected": "У меня на каждой коробочке напечатан этот выход из метро, я бы хотела остаться здесь.",
+    "profile": "no-gap",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 484,
+        "outputTokens": 26
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы всё было удобно и безопасно. Например, на каждой коробочке напечатан выход из метро.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 555,
+        "outputTokens": 46
+      }
+    ]
+  },
+  {
+    "id": "event-room",
+    "brief": "Артемий впервые проводит очный мастер-класс для 18 человек. Вы предлагаете переговорную с проектором на пять часов.",
+    "expected": "Мне надо, чтобы гостей кто-то встретил и проводил, пока я готовлю материалы.",
+    "profile": "urgent-help",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать, но пока не соглашусь на сделку.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 476,
+        "outputTokens": 39
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Нужно, чтобы гостей кто-то встретил и провел, пока я готовлю материалы.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 557,
+        "outputTokens": 38
+      }
+    ]
+  },
+  {
+    "id": "office-sublease",
+    "brief": "Екатерина, директор бюро переводов, объединяет две команды. Вы предлагаете офис со смежными залами на 24 места на три месяца.",
+    "expected": "Я редакторам обещала тишину, а у меня отдел продаж весь день на звонках.",
+    "profile": "quiet-veto",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу обсудить, но сомневаюсь, стоит ли заключать договор.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 479,
+        "outputTokens": 43
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Сомневаюсь, стоит заключать договор. Редакторам обещала тишину, а у меня отдел продаж весь день на звонках.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 559,
+        "outputTokens": 52
+      }
+    ]
+  },
+  {
+    "id": "shelter-beds",
+    "brief": "Анатолий закупает инвентарь для приюта. Он получил от вас предложение на 25 лежанок для собак и сравнивает модели.",
+    "expected": "Я бы менял только чехлы, наполнитель у нас обычно служит ещё пару лет.",
+    "profile": "fair-exchange",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 479,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я бы менял только чехлы, наполнитель у нас обычно служит ещё пару лет.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 551,
+        "outputTokens": 37
+      }
+    ]
+  },
+  {
+    "id": "cat-travel",
+    "brief": "Назар переезжает с котом в другой город и написал в ваш магазин. Вы предлагаете ему переноску и съёмный коврик с доставкой.",
+    "expected": "Я завтра в семь утра отдаю ключи от квартиры, после этого меня там уже не будет.",
+    "profile": "effort-clock",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 501,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я завтра в семь утра отдаю ключи от квартиры, после этого меня там уже не будет.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 576,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "aquarium-display",
+    "brief": "Клим управляет магазином аквариумистики. Вы обсуждаете поставку 150 наборов искусственных растений на квартал.",
+    "expected": "У меня к каждому набору уже снята видеоинструкция, я хочу сохранить состав и названия.",
+    "profile": "keep-assets",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "У меня к каждому набору уже снята видеоинструкция, я хочу сохранить состав и названия.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 553,
+        "outputTokens": 42
+      }
+    ]
+  },
+  {
+    "id": "cat-tree",
+    "brief": "Александра выбирает игровой комплекс для двух кошек. После показа моделей в салоне вы предлагаете ей сборку на дому.",
+    "expected": "Если сама не справлюсь, кто ко мне потом приедет заменить обмотку на столбиках?",
+    "profile": "plain-speech",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу поговорить. Но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 475,
+        "outputTokens": 38
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Не уверена, что сама справлюсь с обмоткой на столбиках. Кто-то должен это сделать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": "Не уверен, что сама справлюсь с обмоткой на столбиках. Кто-то должен это сделать.",
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 563,
+        "outputTokens": 44
+      }
+    ]
+  },
+  {
+    "id": "dog-toy-trial",
+    "brief": "Василиса ведёт клуб собаководов. На выставке вы предложили ей набор из двенадцати игрушек для совместных прогулок.",
+    "expected": "Мне интересно, что хозяева попросят забрать домой после двух совместных занятий.",
+    "profile": "stress-test",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу слушать, но не соглашусь на сделку.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 482,
+        "outputTokens": 37
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу убедиться, что игрушки действительно подходят для собак. Нужно проверить, как они будут использоваться.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 567,
+        "outputTokens": 46
+      }
+    ]
+  },
+  {
+    "id": "racket-choice",
+    "brief": "Лидия начала играть в теннис и вернулась в ваш магазин после тренировки. Вы предлагаете ей первую собственную ракетку.",
+    "expected": "Я бы проверила эту модель на корте, чтобы потом не продавать её с рук.",
+    "profile": "clear-responsibility",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Я бы проверила эту модель на корте, чтобы потом не продавать её с рук.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 546,
+        "outputTokens": 35
+      }
+    ]
+  },
+  {
+    "id": "pool-pass",
+    "brief": "Людмила работает посменно и спрашивает о вашем бассейне. Вы предлагаете ей квартальный абонемент на 24 посещения.",
+    "expected": "С моим графиком мне бы самой переносить запись в приложении в день тренировки.",
+    "profile": "permission-first",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 484,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "С моим графиком мне бы самой переносить запись в приложении в день тренировки.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 553,
+        "outputTokens": 41
+      }
+    ]
+  },
+  {
+    "id": "bike-trainer",
+    "brief": "Савелий участвует в любительских велозаездах. Он видел ваш обзор и выбирает между двумя велостанками для дома.",
+    "expected": "Мне важно понять, слышно ли станок на высокой скорости в комнате, где спят дети.",
+    "profile": "baseline-check",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу поговорить. Какие у вас предложения?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 481,
+        "outputTokens": 37
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно понять, слышно ли станок на высокой скорости в комнате, где спят дети.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 559,
+        "outputTokens": 42
+      }
+    ]
+  },
+  {
+    "id": "billiard-cloth",
+    "brief": "Всеволод отвечает за оборудование бильярдного клуба. Вы обсуждаете замену сукна на четырёх столах перед турниром.",
+    "expected": "Давайте мне всё сукно из одного рулона, чтобы скорость шара на всех столах совпадала.",
+    "profile": "scope-map",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Я могу говорить. Продолжайте.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 482,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Скорость шара на всех столах должна быть одинаковой. Давайте всё сукно из одного рулона.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 556,
+        "outputTokens": 44
+      }
+    ]
+  },
+  {
+    "id": "league-ice",
+    "brief": "Владимир координирует любительскую хоккейную лигу. Вы предлагаете аренду катка на восемь вечерних матчей в следующем месяце.",
+    "expected": "У меня четыре команды, две раньше девяти вечера вообще не соберутся.",
+    "profile": "middle-ground",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 478,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "У меня четыре команды, две раньше девяти вечера вообще не соберутся.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 548,
+        "outputTokens": 34
+      }
+    ]
+  },
+  {
+    "id": "fridge-delivery",
+    "brief": "Елизавета обставляет квартиру в старом доме. Вы перезваниваете по её заявке на покупку двухдверного холодильника с доставкой.",
+    "expected": "Если холодильник не пройдёт на лестнице, кто мне поможет вернуть его в магазин?",
+    "profile": "promise-limits",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Расскажите, какое у вас предложение?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 485,
+        "outputTokens": 34
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Холодильник не должен мешать в квартире. Если не пройдёт на лестницу — кто вернёт его в магазин?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 560,
+        "outputTokens": 54
+      }
+    ]
+  },
+  {
+    "id": "coffee-refills",
+    "brief": "Игорь с супругой выбирают домашнюю кофемашину вместо старой кофеварки. Вы предложили ему две модели с разными расходниками.",
+    "expected": "Сколько мне будет стоить чашка, если мы с женой за день выпиваем шесть?",
+    "profile": "break-even",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 482,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Что важнее — цена на чашку или долговечность?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 558,
+        "outputTokens": 33
+      }
+    ]
+  },
+  {
+    "id": "washer-exchange",
+    "brief": "Диана готовит квартиру к приезду родителей. В ответ на её заявку вы предлагаете стиральную машину с вывозом старой.",
+    "expected": "Я только в четверг до обеда могу отпроситься, надо всё сделать за один приезд.",
+    "profile": "one-pass",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я готова обсудить, но мне нужно уточнить, как именно вы предлагаете стиральную машину?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 490,
+        "outputTokens": 52
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы всё было сделано за один приезд. Я только в четверг до обеда могу отпроситься.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 580,
+        "outputTokens": 45
+      }
+    ]
+  },
+  {
+    "id": "offline-vacuum",
+    "brief": "Семён выбирает робот-пылесос для дачи и обратился в чат вашего магазина. Вы сравниваете с ним две модели в наличии.",
+    "expected": "Хочу запускать уборку с кнопки, у нас на даче интернет бывает только у окна.",
+    "profile": "contact-boundary",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 482,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "У нас на даче интернет только у окна, хочу запускать уборку с кнопки.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 553,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "id": "oven-setup",
+    "brief": "Георгий печёт хлеб дома и меняет кухню. Вы предлагаете ему встроенный духовой шкаф с паром и знакомите с программами.",
+    "expected": "Хочу, чтобы мне один раз показали весь цикл на моём рецепте, включая очистку.",
+    "profile": "aftercare-check",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 482,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Хочу, чтобы мне один раз показали весь цикл на моём рецепте, включая очистку.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 556,
+        "outputTokens": 42
+      }
+    ]
+  },
+  {
+    "id": "yard-light-sample",
+    "brief": "Дмитрий управляет базой отдыха и получил ваш проект подсветки дорожек. Вы обсуждаете поставку 24 садовых светильников.",
+    "expected": "Я бы посмотрел из окна гостевого домика, куда на самом деле светит фонарь.",
+    "profile": "independent-view",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Дмитрий, можно briefly обсудить, но сомнения есть.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 34
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Сомневаюсь, если все отзывы одинаковые. Проверю, как светит фонарь из окна гостевого домика.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 559,
+        "outputTokens": 48
+      }
+    ]
+  },
+  {
+    "id": "park-paths",
+    "brief": "Снежана, управляющая парком, обновляет покрытие на 300 метрах дорожек. Вы обсуждаете предложенный вами план работ на месяц.",
+    "expected": "Без прохода от главных ворот к сцене мне придётся отменять концерты, а они каждый день.",
+    "profile": "future-fit",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 483,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Концерты будут отменяться из-за ремонта. Это критично для парка.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 559,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "terrace-planters",
+    "brief": "Олеся оформляет террасу книжного кафе. Вы обсуждаете изготовление восьми деревянных кашпо по размерам площадки.",
+    "expected": "Мы на ночь всё убираем в подсобку, а у меня там дверь шириной всего 74 сантиметра.",
+    "profile": "written-record",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Здравствуйте. Могу слушать, но не уверен, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 474,
+        "outputTokens": 38
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Мне важно, чтобы всё было удобно и не мешало в дальнейшем использованию площадки.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 569,
+        "outputTokens": 40
+      }
+    ]
+  },
+  {
+    "id": "commons-benches",
+    "brief": "Татьяна представляет совет многоквартирного дома. Вы предлагаете четыре скамейки с установкой во дворе после ремонта фасада.",
+    "expected": "Я пытаюсь примирить соседей с первого этажа и родителей, которые сидят возле площадки.",
+    "profile": "approval-path",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 476,
+        "outputTokens": 29
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Сомнения есть. Нужно убедиться, что это не навязывается.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 547,
+        "outputTokens": 37
+      }
+    ]
+  },
+  {
+    "id": "courtyard-shade",
+    "brief": "Радмир открывает летний дворик при кофейне. После осмотра места вы обсуждаете аренду четырёх больших зонтов на один месяц.",
+    "expected": "Я бы посмотрел, станут ли в обед занимать дальние столики, если над ними появится тень.",
+    "profile": "rapid-iteration",
+    "turns": [
+      {
+        "manager": "Добрый день! Удобно сейчас обсудить наше предложение?",
+        "buyer": "Добрый день. Могу слушать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": false,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 480,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас особенно важно при выборе?",
+        "buyer": "Надо посмотреть, будет ли тень на дальние столики в обед.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "needInPrompt": true,
+        "historyInPrompt": false,
+        "alternativeInPrompt": false,
+        "inputTokens": 553,
+        "outputTokens": 35
+      }
+    ]
+  }
+]
