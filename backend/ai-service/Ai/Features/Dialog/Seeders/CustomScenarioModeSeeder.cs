@@ -27,6 +27,10 @@ public static class CustomScenarioModeSeeder
     private const string ModeTitle = "Свой сценарий";
     private const string ModeDescription = "ИИ отыгрывает собеседника по сценарию, который вы описали сами: своя ситуация, свой клиент, свой продукт.";
 
+    internal static bool IsDefaultFeedbackPrompt(string prompt) => prompt == FeedbackSystemPromptTemplate;
+
+    internal static bool IsDefaultChatPrompt(string prompt) => prompt == ChatSystemPromptTemplate;
+
     private const string ChatSystemPromptTemplate =
         "Ты — собеседник в тренировочном разговоре о продажах. Роль, ситуация и предмет разговора " +
         "заданы сценарием пользователя ниже — играй строго по нему. " +

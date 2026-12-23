@@ -74,6 +74,7 @@ public sealed class BuyerBenchmark
 
         await using var minute = new BuyerProbe();
         await minute.StartAsync();
+        minute.Transport.AlternateSpeech = true;
         var samples = new List<VoiceSample>();
         var calls = 0;
         var syntheses = 0;
@@ -89,7 +90,10 @@ public sealed class BuyerBenchmark
             foreach (var line in new[] { BuyerProbe.Opening, BuyerProbe.Actions[1], BuyerProbe.Actions[2], BuyerProbe.Actions[3] })
             {
                 var sample = await minute.SpeakAsync(line);
-                if (iteration >= 0) samples.Add(sample);
+                if (iteration >= 0)
+                {
+                    samples.Add(sample);
+                }
             }
         }
 
@@ -156,15 +160,19 @@ public sealed class BuyerBenchmark
                 {
                     probe.Transport.Seed = 719 + turn;
                     var line = lines.Length > 0 ? lines[turn] : await ManagerAsync(probe, style, name, topic);
+                    var beforeCalls = probe.Transport.Calls;
                     var start = Stopwatch.GetTimestamp();
                     var reply = await probe.SayAsync(line);
                     var ms = Math.Round(Stopwatch.GetElapsedTime(start).TotalMilliseconds, 1);
+                    var generated = probe.Transport.Calls > beforeCalls;
                     var valid = false;
+                    string? original = null;
                     try
                     {
                         using var raw = JsonDocument.Parse(probe.Transport.Raw);
-                        valid = raw.RootElement.GetProperty("reply").GetString() == reply.Content &&
-                            raw.RootElement.GetProperty("endCall").GetBoolean() == reply.IsStopSignal;
+                        original = raw.RootElement.GetProperty("reply").GetString();
+                        valid = generated && !string.IsNullOrWhiteSpace(original) &&
+                            raw.RootElement.GetProperty("endCall").ValueKind is JsonValueKind.True or JsonValueKind.False;
                     }
                     catch (Exception exception) when (exception is JsonException or KeyNotFoundException or InvalidOperationException)
                     {
@@ -176,12 +184,17 @@ public sealed class BuyerBenchmark
                         manager = line,
                         buyer = reply.Content,
                         end = reply.IsStopSignal,
-                        valid,
+                        generated,
+                        valid = generated ? valid : (bool?)null,
+                        originalIfRepaired = generated && original != reply.Content ? original : null,
                         ms,
-                        probe.Transport.InputTokens,
-                        probe.Transport.OutputTokens
+                        inputTokens = generated ? probe.Transport.InputTokens : 0,
+                        outputTokens = generated ? probe.Transport.OutputTokens : 0
                     });
-                    if (reply.IsStopSignal) break;
+                    if (reply.IsStopSignal)
+                    {
+                        break;
+                    }
                 }
 
                 sessions.Add(new { name, style, turns });
@@ -212,7 +225,12 @@ public sealed class BuyerBenchmark
         }));
         var result = await probe.Transport.CompleteLocallyAsync(new
         {
-            model = "buyer-probe", messages, temperature = .4, seed = probe.Transport.Seed + 10, max_tokens = 80, cache_prompt = false
+            model = "buyer-probe",
+            messages,
+            temperature = .4,
+            seed = probe.Transport.Seed + 10,
+            max_tokens = 80,
+            cache_prompt = false
         });
         return result["choices"]![0]!["message"]!["content"]!.GetValue<string>().Trim();
     }

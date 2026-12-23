@@ -1,0 +1,28 @@
+{
+  "cases": 100,
+  "profileBytes": {
+    "min": 1608,
+    "mean": 1727,
+    "max": 1842
+  },
+  "stateBytesPerTurn": {
+    "min": 255,
+    "mean": 255,
+    "max": 255
+  },
+  "reportFieldsBytes": {
+    "min": 1736,
+    "mean": 1736,
+    "max": 1736
+  },
+  "entireFourTurnDocumentBytes": {
+    "min": 7991,
+    "mean": 8152.8,
+    "max": 8308
+  },
+  "catalogInputCharactersPerTurn": {
+    "min": 1275,
+    "mean": 1506.5,
+    "max": 1689
+  }
+}

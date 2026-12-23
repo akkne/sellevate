@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using MongoDB.Bson.Serialization.Attributes;
+using Sellevate.Ai.Features.Dialog.Buyer;
 
 namespace Sellevate.Ai.Features.Dialog.Models;
 
@@ -15,4 +17,9 @@ public sealed class DialogMessage
 
     [BsonElement("isStopSignal")]
     public bool IsStopSignal { get; set; }
+
+    [BsonElement("buyerState")]
+    [BsonIgnoreIfNull]
+    [JsonIgnore]
+    internal BuyerState? BuyerState { get; set; }
 }

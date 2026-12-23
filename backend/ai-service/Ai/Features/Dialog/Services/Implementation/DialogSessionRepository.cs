@@ -92,38 +92,79 @@ internal sealed class DialogSessionRepository : IDialogSessionRepository
         string sessionId,
         Guid userId,
         IReadOnlyCollection<DialogMessage> messages,
+        int expectedMessageCount,
         CancellationToken cancellationToken = default)
-        => await _sessions.UpdateOneAsync(
-            SessionOfUserForWriteFilter(sessionId, userId),
+    {
+        var result = await _sessions.UpdateOneAsync(
+            ActiveTranscript(sessionId, userId, expectedMessageCount),
             Builders<DialogSession>.Update.PushEach(session => session.Messages, messages),
             cancellationToken: cancellationToken);
+        EnsureCurrent(result);
+    }
 
     public async Task AbandonAsync(
         string sessionId,
         Guid userId,
+        int expectedMessageCount,
         CancellationToken cancellationToken = default)
-        => await _sessions.UpdateOneAsync(
-            SessionOfUserForWriteFilter(sessionId, userId),
+    {
+        var result = await _sessions.UpdateOneAsync(
+            ActiveTranscript(sessionId, userId, expectedMessageCount),
             Builders<DialogSession>.Update
                 .Set(session => session.Status, DialogSessionStatus.Abandoned)
                 .Set(session => session.XpEarned, 0)
                 .Set(session => session.CompletedAt, DateTime.UtcNow),
             cancellationToken: cancellationToken);
+        EnsureCurrent(result);
+    }
 
-    public async Task CompleteAsync(
+    public async Task<IReadOnlyList<string>> RecentSkillsAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var filter = Builders<DialogSession>.Filter.And(
+            TenantWriteFilter(),
+            Builders<DialogSession>.Filter.Eq(session => session.UserId, userId),
+            Builders<DialogSession>.Filter.Eq(session => session.Status, DialogSessionStatus.Completed),
+            Builders<DialogSession>.Filter.Exists("feedback.trainingPlan.0.skill"));
+        var plans = await _sessions.Find(filter)
+            .SortByDescending(session => session.CreatedAt)
+            .Limit(5)
+            .Project(session => session.Feedback!.TrainingPlan)
+            .ToListAsync(cancellationToken);
+        return plans.Where(plan => plan is { Length: > 0 }).Select(plan => plan[0].Skill).ToArray();
+    }
+
+    public async Task<bool> TryCompleteAsync(
         string sessionId,
         Guid userId,
         DialogFeedback feedback,
         int experiencePointsEarned,
+        int expectedMessageCount,
         CancellationToken cancellationToken = default)
-        => await _sessions.UpdateOneAsync(
-            SessionOfUserForWriteFilter(sessionId, userId),
+    {
+        var result = await _sessions.UpdateOneAsync(
+            ActiveTranscript(sessionId, userId, expectedMessageCount),
             Builders<DialogSession>.Update
                 .Set(session => session.Status, DialogSessionStatus.Completed)
                 .Set(session => session.Feedback, feedback)
                 .Set(session => session.XpEarned, experiencePointsEarned)
                 .Set(session => session.CompletedAt, DateTime.UtcNow),
             cancellationToken: cancellationToken);
+        return result.MatchedCount == 1;
+    }
+
+    private FilterDefinition<DialogSession> ActiveTranscript(string sessionId, Guid userId, int count)
+        => Builders<DialogSession>.Filter.And(
+            SessionOfUserForWriteFilter(sessionId, userId),
+            Builders<DialogSession>.Filter.Eq(session => session.Status, DialogSessionStatus.Active),
+            Builders<DialogSession>.Filter.Size(session => session.Messages, count));
+
+    private static void EnsureCurrent(UpdateResult result)
+    {
+        if (result.MatchedCount != 1)
+        {
+            throw new InvalidOperationException("Разговор изменился. Откройте его заново, чтобы увидеть последние реплики.");
+        }
+    }
 
     public async Task<bool> DeleteForUserAsync(
         string sessionId,
@@ -276,6 +317,7 @@ internal sealed class DialogSessionRepository : IDialogSessionRepository
 
         if (maximumScore is { } score)
         {
+            filters.Add(Builders<DialogSession>.Filter.Ne(session => session.Feedback!.ScoreConfirmed, false));
             filters.Add(Builders<DialogSession>.Filter.Lte(session => session.Feedback!.Score, score));
         }
 

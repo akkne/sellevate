@@ -34,16 +34,22 @@ public interface IDialogSessionRepository
         string sessionId,
         Guid userId,
         IReadOnlyCollection<DialogMessage> messages,
+        int expectedMessageCount,
         CancellationToken cancellationToken = default);
 
     /// <summary>Marks a session abandoned with zero XP — the "no user messages to evaluate" path.</summary>
-    Task AbandonAsync(string sessionId, Guid userId, CancellationToken cancellationToken = default);
+    Task AbandonAsync(string sessionId, Guid userId, int expectedMessageCount, CancellationToken cancellationToken = default);
 
-    Task CompleteAsync(
+    /// <summary>One skill per recent completed attempt. No transcript or other user's data.</summary>
+    Task<IReadOnlyList<string>> RecentSkillsAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Only the request that commits this transcript may publish its reward.</summary>
+    Task<bool> TryCompleteAsync(
         string sessionId,
         Guid userId,
         DialogFeedback feedback,
         int experiencePointsEarned,
+        int expectedMessageCount,
         CancellationToken cancellationToken = default);
 
     Task<bool> DeleteForUserAsync(string sessionId, Guid userId, CancellationToken cancellationToken = default);

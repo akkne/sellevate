@@ -14,14 +14,13 @@ using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Seeders;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
 using Sellevate.Ai.Features.Dialog.Services.Implementation;
+using Sellevate.Ai.Features.Quotas.Services.Abstract;
 using Sellevate.Ai.Features.Voice.Services.Abstract;
 using Sellevate.Ai.Features.Voice.Services.Implementation;
-using Sellevate.Ai.Features.Quotas.Services.Abstract;
+using Sellevate.Ai.Infrastructure.Configuration;
 using Sellevate.Ai.Infrastructure.Data;
 using Sellevate.Ai.Infrastructure.Learning;
-using Sellevate.Ai.Infrastructure.Configuration;
 using Sellevate.Ai.Tests.Helpers;
-
 using Sellevate.BuildingBlocks.ContentTemplating;
 
 namespace Sellevate.Ai.Tests.Research;
@@ -44,7 +43,7 @@ internal sealed class BuyerProbe : IAsyncDisposable
         "Предлагаю короткую встречу во вторник в 12. Удобно?"
     ];
 
-    private static readonly Guid UserId = new("11111111-2222-4333-8444-555555555555");
+    internal static readonly Guid UserId = new("11111111-2222-4333-8444-555555555555");
     private readonly AiDbContext _database = Unit.AiDbContextFactory.CreateInMemory();
     private readonly IDialogSessionRepository _sessions = Substitute.For<IDialogSessionRepository>();
     private readonly DialogService _service;
@@ -53,6 +52,11 @@ internal sealed class BuyerProbe : IAsyncDisposable
     internal DialogSession Session { get; private set; } = null!;
     internal ProbeTransport Transport { get; }
     internal int Syntheses { get; private set; }
+    internal DialogService Service => _service;
+    internal IDialogSessionRepository Sessions => _sessions;
+    internal IScenarioValidationService Validation { get; } = Substitute.For<IScenarioValidationService>();
+    internal IDialogEventPublisher Events { get; } = Substitute.For<IDialogEventPublisher>();
+    internal IAssignmentPracticeContextClient Assignments { get; } = Substitute.For<IAssignmentPracticeContextClient>();
 
     internal BuyerProbe(bool localModel = false, bool withOrganization = false)
     {
@@ -65,19 +69,22 @@ internal sealed class BuyerProbe : IAsyncDisposable
             BaseUrl = ProbeTransport.Loopback,
             ApiKey = "local-probe",
             DialogModel = "buyer-probe",
+            OpenQuestionModel = "buyer-probe",
             DialogTemperature = 0.4,
             MaximumDialogTokenCount = 192
         });
         var chat = new OpenAiChatService(factory, settings, Substitute.For<IAiSpendMeter>(), NullLogger<OpenAiChatService>.Instance);
+        _sessions.TryCompleteAsync(Arg.Any<string>(), UserId, Arg.Any<DialogFeedback>(), Arg.Any<int>(), Arg.Any<int>(),
+            Arg.Any<CancellationToken>()).Returns(true);
+        _sessions.RecentSkillsAsync(UserId, Arg.Any<CancellationToken>()).Returns(Array.Empty<string>());
         var weights = Substitute.For<IDialogScoringWeightsProvider>();
         weights.Current.Returns(DialogScoringWeights.Default);
-        var validation = Substitute.For<IScenarioValidationService>();
-        validation.ValidateAsync(UserId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ScenarioValidationResult.Valid("female"));
+        Validation.ValidateAsync(UserId, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ScenarioValidationResult.Valid("female"));
         var profile = new StubOrganizationProfileProvider(withOrganization
             ? OrganizationProfileSnapshot.Empty with { Product = "Склад-7", BannedClaims = ["окупится за час"] }
             : null);
-        _service = new DialogService(_database, _sessions, chat, weights, Substitute.For<IDialogEventPublisher>(),
-            validation, profile, Substitute.For<IAssignmentPracticeContextClient>(), NullLogger<DialogService>.Instance);
+        _service = new DialogService(_database, _sessions, chat, weights, Events,
+            Validation, profile, Assignments, NullLogger<DialogService>.Instance);
         var tts = Substitute.For<ITtsRouter>();
         var wav = new byte[96044];
         tts.SynthesizeSpeechAsync(Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<CancellationToken>()).Returns(_ =>
@@ -85,14 +92,20 @@ internal sealed class BuyerProbe : IAsyncDisposable
             Syntheses++;
             return new MemoryStream(wav);
         });
-        _voice = new VoiceDialogService(_database, _sessions, chat, tts, NullLogger<VoiceDialogService>.Instance);
+        _voice = new VoiceDialogService(_database, _sessions, chat, tts, profile, NullLogger<VoiceDialogService>.Instance);
     }
 
-    internal async Task StartAsync(string brief = Brief)
+    internal Task StartAsync(string brief = Brief)
+        => StartWithAsync(new CustomScenarioContext { Scenario = brief });
+
+    internal Task StartCaseAsync(string id, string? difficulty = null)
+        => StartWithAsync(new CustomScenarioContext { ScenarioId = id, Difficulty = difficulty });
+
+    internal async Task StartWithAsync(CustomScenarioContext context)
     {
         await CustomScenarioModeSeeder.SeedAsync(_database);
         Session = await _service.StartSessionAsync(UserId, CustomScenarioModeSeeder.CustomScenarioBundleId,
-            CustomScenarioModeSeeder.CustomScenarioModeId, null, new CustomScenarioContext { Scenario = brief });
+            CustomScenarioModeSeeder.CustomScenarioModeId, null, context);
         Session.Id = "65b3af35d112290100000011";
         _sessions.FindForUserAsync(Session.Id, UserId, Arg.Any<CancellationToken>()).Returns(_ => Session);
     }
@@ -112,8 +125,15 @@ internal sealed class BuyerProbe : IAsyncDisposable
         {
             frames++;
             bytes += chunk.AudioMp3.Length + Encoding.UTF8.GetByteCount(chunk.Text);
-            if (chunk.Text.Length > 0) firstText ??= Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-            if (chunk.AudioMp3.Length > 0) firstAudio ??= Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            if (chunk.Text.Length > 0)
+            {
+                firstText ??= Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            }
+
+            if (chunk.AudioMp3.Length > 0)
+            {
+                firstAudio ??= Stopwatch.GetElapsedTime(start).TotalMilliseconds;
+            }
         }
 
         return new VoiceSample(firstText!.Value, firstAudio!.Value, Stopwatch.GetElapsedTime(start).TotalMilliseconds,
@@ -145,11 +165,14 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
     internal static readonly string RawReply = JsonSerializer.Serialize(new { reply = Reply, endCall = false, endCallReason = (string?)null }, BuyerProbe.Json);
     private readonly HttpClient _local = new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
     {
-        BaseAddress = new Uri(Loopback), Timeout = TimeSpan.FromMinutes(2)
+        BaseAddress = new Uri(Loopback),
+        Timeout = TimeSpan.FromMinutes(2)
     };
 
     internal int Calls { get; private set; }
     internal string Answer { get; set; } = RawReply;
+    internal bool AlternateSpeech { get; set; }
+    private static readonly string AlternateReply = RawReply.Replace(Reply, "Да, есть время. А как работает ваша схема?", StringComparison.Ordinal);
     internal string SystemPrompt { get; private set; } = "";
     internal int PromptLength { get; private set; }
     internal int InputTokens { get; private set; }
@@ -183,14 +206,19 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
             };
         }
 
-        var stream = string.Concat(RawReply.Chunk(18).Select(part => "data: " + JsonSerializer.Serialize(
+        var spoken = AlternateSpeech && Calls % 2 == 0 ? AlternateReply : RawReply;
+        var stream = string.Concat(spoken.Chunk(18).Select(part => "data: " + JsonSerializer.Serialize(
             new { choices = new[] { new { delta = new { content = new string(part) } } } }) + "\n\n")) + "data: [DONE]\n\n";
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(stream, Encoding.UTF8, "text/event-stream") };
     }
 
     internal async Task<JsonObject> CompleteLocallyAsync(object request, CancellationToken cancellationToken = default)
     {
-        if (!localModel) throw new InvalidOperationException("Local model disabled");
+        if (!localModel)
+        {
+            throw new InvalidOperationException("Local model disabled");
+        }
+
         using var result = await _local.PostAsJsonAsync("/v1/chat/completions", request, cancellationToken);
         result.EnsureSuccessStatusCode();
         return (await result.Content.ReadFromJsonAsync<JsonObject>(cancellationToken))!;
@@ -198,7 +226,11 @@ internal sealed class ProbeTransport(bool localModel) : HttpMessageHandler
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _local.Dispose();
+        if (disposing)
+        {
+            _local.Dispose();
+        }
+
         base.Dispose(disposing);
     }
 }

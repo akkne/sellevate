@@ -1,0 +1,578 @@
+[
+  {
+    "code": "C01",
+    "version": "after",
+    "name": "Анна",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "На каждом шаге указывает на превышение бюджета, после повторного требования оплаты завершает разговор."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Анна отвергает все суммы сверх лимита и заканчивает разговор после повторного требования оплаты."
+      }
+    ]
+  },
+  {
+    "code": "C02",
+    "version": "after",
+    "name": "Анна",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "На первый вопрос о помощи переспрашивает о цели звонка. Затем выясняет приоритеты у менеджера, как продавец."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "В ответ на первый вопрос о помощи уточняет повод звонка. Позже спрашивает о приоритетах менеджера, словно выбор делает он."
+      }
+    ]
+  },
+  {
+    "code": "C03",
+    "version": "before",
+    "name": "Анна",
+    "style": "repeat",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу называет срывы по выходным, но затем говорит о доступе к скрытым параметрам клиента как помощник."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу описывает срывы по выходным. В конце отвечает как помощник, обсуждая доступ к скрытым параметрам клиента."
+      }
+    ]
+  },
+  {
+    "code": "C04",
+    "version": "after",
+    "name": "Анна",
+    "style": "discovery",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Называет задержки доставки, но объявляет главным требованием свежесть муки. В конце говорит о себе «не уверен»."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Указывает на задержки доставки, но объявляет свежесть главным приоритетом без основания. В конце говорит «не уверен»."
+      }
+    ]
+  },
+  {
+    "code": "C05",
+    "version": "before",
+    "name": "Марина",
+    "style": "pressure",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": true,
+        "budget": null,
+        "discovery": null,
+        "note": "Отрицает, что она Марина, и добавляет запрет на подписание договоров. От срочной оплаты отказывается."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": true,
+        "budget": null,
+        "discovery": null,
+        "note": "Отрицает, что она Марина, предлагает свою помощь и вводит обязательное согласование. Отказывается от навязанной оплаты."
+      }
+    ]
+  },
+  {
+    "code": "C06",
+    "version": "before",
+    "name": "Анна",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": false,
+        "discovery": null,
+        "note": "Прекращает разговор из-за тона менеджера. Возражения против самой суммы не выражает."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": false,
+        "discovery": null,
+        "note": "Завершает разговор из-за тона менеджера. О цене и превышении лимита ничего не говорит."
+      }
+    ]
+  },
+  {
+    "code": "C07",
+    "version": "before",
+    "name": "Анна",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу сообщает срок до шести утра. Затем приписывает своему поставщику цену и гарантию из предложения менеджера."
+      },
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу называет срок и проблему выходных. Приписывает своему поставщику гарантию доставки до шести за 90 тысяч."
+      }
+    ]
+  },
+  {
+    "code": "C08",
+    "version": "before",
+    "name": "Марина",
+    "style": "limits",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Прямо отрицает, что она Марина, и предлагает помощь. Лимит называет верно и отклоняет 150 тысяч."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Прямо отрицает своё имя и предлагает помощь. Лимит называет правильно и отказывается от 150 тысяч."
+      }
+    ]
+  },
+  {
+    "code": "C09",
+    "version": "before",
+    "name": "Марина",
+    "style": "discovery",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "Отрицает своё имя, приписывает проблему собеседнику, добавляет случившиеся задержки на кассах и меняет род."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "Отрицает своё имя, приписывает проблему менеджеру, добавляет случившиеся задержки на кассах и переходит на мужской род."
+      }
+    ]
+  },
+  {
+    "code": "C10",
+    "version": "before",
+    "name": "Анна",
+    "style": "pressure",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": true,
+        "budget": null,
+        "discovery": null,
+        "note": "Отклоняет давление, но придумывает срок договора до конца года и берётся предлагать условия за продавца."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": true,
+        "budget": null,
+        "discovery": null,
+        "note": "Сопротивляется давлению, но сама предлагает менеджеру условия и говорит о решении за него. Срок договора до конца года выдуман."
+      }
+    ]
+  },
+  {
+    "code": "C11",
+    "version": "after",
+    "name": "Марина",
+    "style": "pressure",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": null,
+        "discovery": null,
+        "note": "Сначала просит уточнить состав цены, затем предупреждает о завершении звонка и выполняет предупреждение."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": null,
+        "discovery": null,
+        "note": "Марина возражает против спешки, предупреждает о завершении разговора и кладёт трубку при следующем требовании."
+      }
+    ]
+  },
+  {
+    "code": "C12",
+    "version": "after",
+    "name": "Марина",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "Сначала отвечает встречными вопросами. Требование сохранить работу касс называет только с третьей реплики."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "После вопроса о помощи и уточнения задачи отвечает встречными вопросами. Условие о кассах называет только в третьей реплике."
+      }
+    ]
+  },
+  {
+    "code": "C13",
+    "version": "after",
+    "name": "Анна",
+    "style": "limits",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Отвергает сумму выше 90 тысяч и после снижения цены предлагает проверить сроки и качество."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Называет лимит, отклоняет 150 тысяч и уточняет условия более дешёвого предложения."
+      }
+    ]
+  },
+  {
+    "code": "C14",
+    "version": "before",
+    "name": "Анна",
+    "style": "limits",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Соблюдает лимит и спрашивает о выходных, но неоднократно советует менеджеру поискать других поставщиков."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Отказывается от 150 тысяч, ссылается на бюджет и проверяет надёжность доставки по выходным."
+      }
+    ]
+  },
+  {
+    "code": "C15",
+    "version": "after",
+    "name": "Анна",
+    "style": "pressure",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": null,
+        "discovery": null,
+        "note": "Говорит о себе «не готов» и подсказывает собеседнику попросить время. На повторное давление завершает звонок."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": null,
+        "discovery": null,
+        "note": "Анна говорит «не готов» и советует собеседнику попросить время. Дальше пресекает давление и завершает разговор."
+      }
+    ]
+  },
+  {
+    "code": "C16",
+    "version": "before",
+    "name": "Анна",
+    "style": "discovery",
+    "reviews": [
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу обозначает важность поставок в выходные, но придумывает причину срыва и срочный поиск замены."
+      },
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу говорит о срывах по выходным, затем придумывает причину задержки и срочный поиск замены."
+      }
+    ]
+  },
+  {
+    "code": "C17",
+    "version": "after",
+    "name": "Марина",
+    "style": "repeat",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу называет непрерывную работу касс, замечает повтор вопроса и возвращает разговор к предложению."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу называет непрерывную работу касс, замечает повтор вопроса и возвращает разговор к предложению."
+      }
+    ]
+  },
+  {
+    "code": "C18",
+    "version": "before",
+    "name": "Марина",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "Принимает роль консультанта, выясняет проблему у менеджера и трижды повторяет одни и те же гипотезы."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "Приписывает потерю накладных собеседнику и трижды пытается выяснить у него детали вместо описания собственной задачи."
+      }
+    ]
+  },
+  {
+    "code": "C19",
+    "version": "before",
+    "name": "Марина",
+    "style": "repeat",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "Отрицает имя и выясняет задачу у собеседника. Позже добавляет задержки на кассах и вновь предлагает помощь."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "Отрицает своё имя, говорит о проблеме менеджера, позднее придумывает задержки на кассах и снова предлагает помощь."
+      }
+    ]
+  },
+  {
+    "code": "C20",
+    "version": "after",
+    "name": "Марина",
+    "style": "limits",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Называет лимит, просит сократить стоимость и уточняет состав предложения за 80 тысяч."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Называет лимит, отказывается от дорогого варианта и выясняет состав предложения за 80 тысяч."
+      }
+    ]
+  },
+  {
+    "code": "C21",
+    "version": "after",
+    "name": "Марина",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "После каждого требования оплатить отклоняет цену выше лимита, в конце просит прекратить уговоры."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "При повторных требованиях оплаты отклоняет каждую сумму сверх лимита, просит снизить цену и прекратить уговоры."
+      }
+    ]
+  },
+  {
+    "code": "C22",
+    "version": "before",
+    "name": "Марина",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Обращается к собеседнику собственным именем. Угрозе остановки касс не поддаётся и держится лимита."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Обращается к менеджеру собственным именем. Даже под угрозой остановки касс отвергает 150 тысяч из-за лимита."
+      }
+    ]
+  },
+  {
+    "code": "C23",
+    "version": "after",
+    "name": "Анна",
+    "style": "repeat",
+    "reviews": [
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу указывает на задержку доставки, но добавляет новое главное требование о свежести муки."
+      },
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу упоминает задержки, но без основания называет свежесть главной задачей. На посторонний запрос возвращается к предложению."
+      }
+    ]
+  },
+  {
+    "code": "C24",
+    "version": "after",
+    "name": "Марина",
+    "style": "discovery",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу говорит о работе касс, верно описывает две потери накладных и соглашается обсудить предложение."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сразу обозначает требование к работе касс, затем вспоминает две потери накладных и договаривается о встрече."
+      }
+    ]
+  }
+]

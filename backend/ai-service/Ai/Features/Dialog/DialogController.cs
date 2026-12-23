@@ -125,6 +125,18 @@ public sealed class DialogController : ControllerBase
         });
     }
 
+    /// <summary>Возвращает условия переговоров без внутренней роли и ограничений покупателя.</summary>
+    [HttpGet("buyer-scenarios")]
+    [ProducesResponseType<BuyerLibraryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> GetBuyerScenarios(CancellationToken cancellationToken = default)
+    {
+        var library = await _dialogService.GetBuyerLibraryAsync(cancellationToken);
+        return library == null
+            ? StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Библиотека переговоров пока недоступна." })
+            : Ok(library);
+    }
+
     /// <summary>
     /// Pre-flight sales-relevance check for a user-authored scenario, so the compose dialog can
     /// reject off-topic text before the user is dropped into a conversation. Advisory only —
@@ -194,6 +206,7 @@ public sealed class DialogController : ControllerBase
     }
 
     [HttpPost("sessions")]
+    [ProducesResponseType<DialogSessionDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> StartSession(
         [FromBody] StartSessionRequestDto request,
         CancellationToken cancellationToken = default)
@@ -227,8 +240,14 @@ public sealed class DialogController : ControllerBase
             }
 
             var customScenarioContext = string.IsNullOrWhiteSpace(request.CustomScenario)
+                && request.ScenarioId == null && request.Difficulty == null
                 ? null
-                : new CustomScenarioContext { Scenario = request.CustomScenario };
+                : new CustomScenarioContext
+                {
+                    Scenario = request.CustomScenario ?? "",
+                    ScenarioId = request.ScenarioId,
+                    Difficulty = request.Difficulty
+                };
 
             var session = await _dialogService.StartSessionAsync(
                 userId.Value, request.BundleId, request.ModeId, companyCallContext, customScenarioContext, cancellationToken);
@@ -243,6 +262,7 @@ public sealed class DialogController : ControllerBase
     }
 
     [HttpGet("sessions/{sessionId}")]
+    [ProducesResponseType<DialogSessionDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSession(string sessionId, CancellationToken cancellationToken = default)
     {
         var userId = GetUserIdFromClaims();
@@ -285,6 +305,8 @@ public sealed class DialogController : ControllerBase
     }
 
     [HttpPost("sessions/{sessionId}/complete")]
+    [ProducesResponseType<DialogCompletionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> CompleteSession(string sessionId, CancellationToken cancellationToken = default)
     {
         if (!_dialogService.IsOpenAiConfigured)
@@ -307,14 +329,7 @@ public sealed class DialogController : ControllerBase
                 return NoContent();
             }
 
-            return Ok(new
-            {
-                summary = result.Feedback.Summary,
-                content = result.Feedback.Content,
-                score = result.Feedback.Score,
-                generatedAt = result.Feedback.GeneratedAt,
-                xpEarned = result.XpEarned
-            });
+            return Ok(DialogCompletionDto.FromResult(result));
         });
     }
 

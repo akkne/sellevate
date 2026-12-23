@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sellevate.Ai.Eventing;
+using Sellevate.Ai.Features.Dialog.Buyer;
+using Sellevate.Ai.Features.Dialog.Coaching;
 using Sellevate.Ai.Features.Dialog.Constants;
 using Sellevate.Ai.Features.Dialog.Helpers;
 using Sellevate.Ai.Features.Dialog.Models;
@@ -170,6 +172,19 @@ internal sealed class DialogService : IDialogService
                 cancellationToken);
     }
 
+    public async Task<BuyerLibraryDto?> GetBuyerLibraryAsync(CancellationToken cancellationToken = default)
+    {
+        if (!IsOpenAiConfigured)
+        {
+            return null;
+        }
+
+        var mode = await GetCustomScenarioModeAsync(cancellationToken);
+        return mode is { IsActive: true, Bundle.IsActive: true }
+            ? new BuyerLibraryDto(mode.BundleId, mode.Id, mode.VoiceEnabled, BuyerCatalog.PublicCases)
+            : null;
+    }
+
     public async Task<DialogSession> StartSessionAsync(
         Guid userId,
         Guid bundleId,
@@ -179,23 +194,21 @@ internal sealed class DialogService : IDialogService
         CancellationToken cancellationToken = default)
     {
         var mode = await GetModeByIdAsync(modeId, cancellationToken);
-        if (mode == null)
+        if (mode is not { IsActive: true, Bundle.IsActive: true } || mode.BundleId != bundleId)
         {
-            throw new InvalidOperationException($"Mode {modeId} not found");
+            throw new InvalidOperationException("Выбранный режим тренировки недоступен.");
         }
 
         if (companyCallContext != null && mode.Key != DialogModeKeys.CompanyCall)
         {
             throw new InvalidOperationException(
-                "companyContext may only be used with the company-call mode. " +
-                "Obtain the correct bundleId and modeId from GET /dialog/company-call-mode.");
+                "Данные компании доступны только в режиме звонка по компании (company-call).");
         }
 
         if (customScenarioContext != null && mode.Key != DialogModeKeys.CustomScenario)
         {
             throw new InvalidOperationException(
-                "customScenario may only be used with the custom-scenario mode. " +
-                "Obtain the correct bundleId and modeId from GET /dialog/custom-scenario-mode.");
+                "Для выбранного сценария откройте режим самостоятельной практики (custom-scenario).");
         }
 
         if (mode.Key == DialogModeKeys.CustomScenario && customScenarioContext == null)
@@ -203,9 +216,28 @@ internal sealed class DialogService : IDialogService
             throw new InvalidOperationException(DialogMessages.ScenarioDescriptionRequired);
         }
 
+        BuyerProfile.ParseLevel(customScenarioContext?.Difficulty);
+        BuyerScenario? scenario = null;
         string? scenarioVoice = null;
-        if (customScenarioContext != null)
+        if (customScenarioContext?.ScenarioId is { } scenarioId)
         {
+            if (mode.Id != CustomScenarioModeSeeder.CustomScenarioModeId
+                || !string.IsNullOrWhiteSpace(customScenarioContext.Scenario))
+            {
+                throw new InvalidOperationException("Выберите либо сценарий из библиотеки, либо собственное описание.");
+            }
+
+            scenario = BuyerCatalog.Find(scenarioId);
+            scenarioVoice = scenario.Voice;
+            customScenarioContext.Scenario = $"{scenario.Brief}\nЦель менеджера — {scenario.Goal}";
+        }
+        else if (customScenarioContext != null)
+        {
+            if (string.IsNullOrWhiteSpace(customScenarioContext.Scenario))
+            {
+                throw new InvalidOperationException(DialogMessages.ScenarioDescriptionRequired);
+            }
+
             var verdict = await _scenarioValidationService.ValidateAsync(
                 userId, customScenarioContext.Scenario, cancellationToken);
 
@@ -231,7 +263,8 @@ internal sealed class DialogService : IDialogService
             Messages = [],
             CompanyCallContext = companyCallContext,
             CustomScenarioContext = customScenarioContext,
-            AssignmentPracticeContext = assignmentPracticeContext
+            AssignmentPracticeContext = assignmentPracticeContext,
+            BuyerProfile = BuyerProfile.Create(mode, companyCallContext, customScenarioContext, assignmentPracticeContext, scenario)
         };
 
         if (mode.VoiceEnabled)
@@ -307,18 +340,18 @@ internal sealed class DialogService : IDialogService
         var session = await GetSessionForUserAsync(sessionId, userId, cancellationToken);
         if (session == null)
         {
-            throw new InvalidOperationException($"Session {sessionId} not found for user {userId}");
+            throw new InvalidOperationException(DialogMessages.SessionNotFound);
         }
 
-        if (session.Status != DialogSessionStatus.Active)
+        if (session.Status != DialogSessionStatus.Active || session.Messages.LastOrDefault()?.IsStopSignal == true)
         {
-            throw new InvalidOperationException($"Session {sessionId} is not active");
+            throw new InvalidOperationException("Этот разговор завершён. Начните новый.");
         }
 
         var mode = await GetModeByIdAsync(session.ModeId, cancellationToken);
         if (mode == null)
         {
-            throw new InvalidOperationException($"Mode {session.ModeId} not found");
+            throw new InvalidOperationException("Режим тренировки недоступен.");
         }
 
         var userMessage = new DialogMessage
@@ -329,18 +362,17 @@ internal sealed class DialogService : IDialogService
             IsStopSignal = false
         };
 
-        session.Messages.Add(userMessage);
-
         var organizationProfile = await _organizationProfileProvider.GetCurrentAsync(cancellationToken);
-        var modeChatPrompt = RenderModePrompt(mode.ChatSystemPrompt, organizationProfile);
+        var turn = BuyerPrompt.Prepare(mode, session, userMessage, organizationProfile, _logger);
+        var expectedCount = session.Messages.Count;
+        session.Messages.Add(userMessage);
+        var chatResult = turn.DirectReply
+            ?? await _openAiChatService.SendChatMessageAsync(turn.Prompt, session.Messages, cancellationToken);
 
-        var chatSystemPrompt = CompanyContextPromptBuilder.BuildChatSystemPrompt(modeChatPrompt, session.CompanyCallContext);
-        chatSystemPrompt = CustomScenarioPromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.CustomScenarioContext);
-        chatSystemPrompt = AssignmentPracticePromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.AssignmentPracticeContext);
-        chatSystemPrompt = PartnerVoice.ApplyToPrompt(chatSystemPrompt, session.PartnerVoice);
-        chatSystemPrompt += OrganizationProfilePromptBuilder.BuildContextBlock(organizationProfile);
-        chatSystemPrompt += OrganizationProfilePromptBuilder.BuildPersonaBannedClaimsBlock(organizationProfile);
-        var chatResult = await _openAiChatService.SendChatMessageAsync(chatSystemPrompt, session.Messages, cancellationToken);
+        if (turn.DirectReply == null && BuyerReplyGuard.RepairEcho(session.Messages, chatResult.Content) is { } repair)
+        {
+            chatResult = new ChatMessageResult { Content = repair };
+        }
 
         var aiMessage = new DialogMessage
         {
@@ -353,7 +385,7 @@ internal sealed class DialogService : IDialogService
         session.Messages.Add(aiMessage);
 
         await _sessionRepository.AppendMessagesAsync(
-            sessionId, userId, [userMessage, aiMessage], cancellationToken);
+            sessionId, userId, [userMessage, aiMessage], expectedCount, cancellationToken);
 
         _logger.LogInformation("Added message to session {SessionId}, total messages: {Count}", sessionId, session.Messages.Count);
 
@@ -368,17 +400,23 @@ internal sealed class DialogService : IDialogService
         var session = await GetSessionForUserAsync(sessionId, userId, cancellationToken);
         if (session == null)
         {
-            throw new InvalidOperationException($"Session {sessionId} not found for user {userId}");
+            throw new InvalidOperationException(DialogMessages.SessionNotFound);
+        }
+
+        if (session.Status == DialogSessionStatus.Completed && session.Feedback != null)
+        {
+            return new DialogFeedbackResult { Feedback = session.Feedback, XpEarned = session.XpEarned };
         }
 
         if (session.Status != DialogSessionStatus.Active)
         {
-            throw new InvalidOperationException($"Session {sessionId} is not active");
+            return null;
         }
 
-        if (!session.Messages.Any(message => message.Role == DialogMessageRoles.User && !string.IsNullOrWhiteSpace(message.Content)))
+        var managerTurns = session.Messages.Count(message => message.Role == DialogMessageRoles.User && !string.IsNullOrWhiteSpace(message.Content));
+        if (managerTurns == 0)
         {
-            await _sessionRepository.AbandonAsync(sessionId, userId, cancellationToken);
+            await _sessionRepository.AbandonAsync(sessionId, userId, session.Messages.Count, cancellationToken);
 
             _logger.LogInformation("Abandoned empty session {SessionId} for user {UserId} — no user messages to evaluate", sessionId, userId);
             return null;
@@ -387,7 +425,7 @@ internal sealed class DialogService : IDialogService
         var mode = await GetModeByIdAsync(session.ModeId, cancellationToken);
         if (mode == null)
         {
-            throw new InvalidOperationException($"Mode {session.ModeId} not found");
+            throw new InvalidOperationException("Режим тренировки недоступен.");
         }
 
         var scoringWeights = _scoringWeightsProvider.Current;
@@ -398,7 +436,14 @@ internal sealed class DialogService : IDialogService
             scoringWeights.Goal);
 
         var organizationProfile = await _organizationProfileProvider.GetCurrentAsync(cancellationToken);
-        var modeFeedbackPrompt = RenderModePrompt(mode.FeedbackSystemPrompt, organizationProfile);
+        var modeFeedbackPrompt = BuyerPrompt.Render(mode.FeedbackSystemPrompt, organizationProfile, _logger);
+
+        if (CustomScenarioModeSeeder.IsDefaultFeedbackPrompt(modeFeedbackPrompt)
+            || CompanyCallModeSeeder.IsDefaultFeedbackPrompt(modeFeedbackPrompt))
+        {
+            modeFeedbackPrompt = "Ты тренер по продажам. Сопоставь слова менеджера с целью и обстоятельствами конкретного разговора. " +
+                "Считай сильной стороной только действие, которое видно в стенограмме.";
+        }
 
         var feedbackSystemPrompt = CompanyContextPromptBuilder.BuildFeedbackSystemPrompt(modeFeedbackPrompt, session.CompanyCallContext);
         feedbackSystemPrompt = CustomScenarioPromptBuilder.BuildFeedbackSystemPrompt(feedbackSystemPrompt, session.CustomScenarioContext);
@@ -407,30 +452,52 @@ internal sealed class DialogService : IDialogService
         feedbackSystemPrompt += OrganizationProfilePromptBuilder.BuildEvaluationBannedClaimsBlock(organizationProfile);
         var feedbackResult = await _openAiChatService.GenerateFeedbackAsync(feedbackSystemPrompt, session.Messages, xpWeights, cancellationToken);
 
+        DialogCoaching.ApplyOrganizationRules(feedbackResult, session.Messages, organizationProfile?.BannedClaims);
         var earnedXp = (int)Math.Round(feedbackResult.XpReward * scoringWeights.Multiplier);
+        if (managerTurns <= 2)
+        {
+            earnedXp = Math.Min(20, earnedXp);
+        }
 
+        var recentSkills = await _sessionRepository.RecentSkillsAsync(userId, cancellationToken);
         var feedback = new DialogFeedback
         {
             Summary = feedbackResult.Summary,
             TeamSummary = feedbackResult.TeamSummary,
             Content = feedbackResult.Content,
             Score = feedbackResult.Score,
+            ScoreConfirmed = feedbackResult.ScoreConfirmed,
+            ScoreNote = feedbackResult.ScoreNote,
+            Evidence = feedbackResult.Evidence,
+            TrainingPlan = DialogCoaching.BuildTrainingPlan(feedbackResult, recentSkills),
             GeneratedAt = DateTime.UtcNow
         };
 
-        await _sessionRepository.CompleteAsync(sessionId, userId, feedback, earnedXp, cancellationToken);
+        if (!await _sessionRepository.TryCompleteAsync(sessionId, userId, feedback, earnedXp, session.Messages.Count, cancellationToken))
+        {
+            var stored = await GetSessionForUserAsync(sessionId, userId, cancellationToken);
+            if (stored is { Status: DialogSessionStatus.Completed, Feedback: not null })
+            {
+                return new DialogFeedbackResult { Feedback = stored.Feedback, XpEarned = stored.XpEarned };
+            }
 
-        await _dialogEventPublisher.PublishEvaluatedAsync(
-            new DialogEvaluatedEvent(
-                userId,
-                sessionId,
-                session.BundleId,
-                session.ModeId,
-                feedbackResult.XpReward,
-                earnedXp,
-                mode.Key,
-                NormalizeScoreForLearningService(feedbackResult.Score)),
-            cancellationToken);
+            throw new InvalidOperationException("В разговоре появились новые реплики. Повторите разбор.");
+        }
+
+        if (feedback.ScoreConfirmed != false)
+        {
+            await _dialogEventPublisher.PublishEvaluatedAsync(
+                new DialogEvaluatedEvent(
+                    userId,
+                    sessionId,
+                    session.BundleId,
+                    session.ModeId,
+                    feedbackResult.XpReward,
+                    earnedXp,
+                    mode.Key,
+                    NormalizeScoreForLearningService(feedbackResult.Score)),
+                cancellationToken);
+        }
 
         _logger.LogInformation("Completed session {SessionId} for user {UserId}, XP earned: {ExperiencePoints}", sessionId, userId, earnedXp);
 
@@ -464,39 +531,4 @@ internal sealed class DialogService : IDialogService
     private static int NormalizeScoreForLearningService(int score)
         => Math.Clamp(score, DialogScoreScale.Minimum, DialogScoreScale.Maximum)
            * DialogScoreScale.LearningServiceScaleFactor;
-
-    /// <summary>
-    /// Phase 40.19. Resolves <c>{{organization.*}}</c> in a stored mode prompt.
-    ///
-    /// <para>
-    /// Rendered here on the way to the model, never written back: <c>DialogMode.ChatSystemPrompt</c>
-    /// stays the template, which is what keeps its 40.18 <c>BaseContentHash</c> the same for every
-    /// organization and the stale queue honest about whether upstream actually moved.
-    /// </para>
-    ///
-    /// <para>
-    /// Placeholders outside the <c>organization.</c> namespace pass through untouched — the seeded
-    /// hidden modes complete their prompts from placeholders the code supplies at run time
-    /// (docs/product/generation.md §4), and eating those would break company-call practice.
-    /// </para>
-    /// </summary>
-    private string RenderModePrompt(string? prompt, OrganizationProfileSnapshot profile)
-    {
-        if (!OrganizationPlaceholderRenderer.HasOrganizationPlaceholders(prompt))
-        {
-            return prompt ?? string.Empty;
-        }
-
-        var unresolved = new List<string>();
-        var rendered = OrganizationPlaceholderRenderer.Render(prompt, profile, unresolved);
-
-        if (unresolved.Count > 0)
-        {
-            _logger.LogWarning(
-                "Unresolved organization placeholders in a dialog mode prompt: {Placeholders}",
-                string.Join(", ", unresolved.Distinct()));
-        }
-
-        return rendered;
-    }
 }

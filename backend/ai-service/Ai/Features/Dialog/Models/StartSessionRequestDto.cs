@@ -9,4 +9,10 @@ public sealed class StartSessionRequestDto
     /// <summary>User-authored role-play brief. Only valid with the custom-scenario mode, and
     /// re-checked for sales relevance server-side before the session is created.</summary>
     public string? CustomScenario { get; set; }
+
+    /// <summary>A server-owned case, mutually exclusive with a free-form scenario.</summary>
+    public string? ScenarioId { get; init; }
+
+    /// <summary>Requested level for individual practice. An assignment can override it.</summary>
+    public string? Difficulty { get; init; }
 }
