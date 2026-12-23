@@ -12,6 +12,7 @@
 
 ## Практические руководства
 
+- [Стенд с синтетическими данными](demo/README.md), [показ на встрече](demo/meeting.md) и [сценарий ролика](demo/video.md).
 - [Учебная библиотека](product/content.md), [типы упражнений](product/exercises.md) и [генерация материалов](product/generation.md).
 - [Компании и тренировочные звонки](product/companies.md), [командные назначения](product/team.md), [учётная запись и уведомления](product/accounts.md).
 - [Изоляция организаций](operations/tenancy.md), [фоновые задачи](operations/jobs.md), [процедура раскатки](../infra/tenancy/README.md).

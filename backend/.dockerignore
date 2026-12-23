@@ -28,3 +28,6 @@
 .vs/
 .idea/
 .DS_Store
+
+# Standalone demo assets are not needed by production services.
+demo-preview/
