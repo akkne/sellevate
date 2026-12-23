@@ -11,14 +11,14 @@
     "max": 255
   },
   "reportFieldsBytes": {
-    "min": 1736,
-    "mean": 1736,
-    "max": 1736
+    "min": 1897,
+    "mean": 1906.8,
+    "max": 1923
   },
   "entireFourTurnDocumentBytes": {
-    "min": 7991,
-    "mean": 8152.8,
-    "max": 8308
+    "min": 8154,
+    "mean": 8322.2,
+    "max": 8477
   },
   "catalogInputCharactersPerTurn": {
     "min": 1275,

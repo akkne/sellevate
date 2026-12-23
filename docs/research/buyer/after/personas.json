@@ -1,0 +1,502 @@
+[
+  {
+    "id": "exit-route",
+    "buyer": "Могу уточнить, можно ли отменить решение без больших потерь?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 733,
+    "outputTokens": 37
+  },
+  {
+    "id": "damage-limit",
+    "buyer": "Какие у вас сомнения?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 743,
+    "outputTokens": 24
+  },
+  {
+    "id": "warning-signs",
+    "buyer": "Какие проблемы вы видите в текущей системе?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 737,
+    "outputTokens": 29
+  },
+  {
+    "id": "clear-responsibility",
+    "buyer": "Кто будет отвечать, если я не получу заявки?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 742,
+    "outputTokens": 31
+  },
+  {
+    "id": "promise-limits",
+    "buyer": "Мне интересно, как у вас с интеграцией с CRM. А как с обработкой ошибок?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 731,
+    "outputTokens": 44
+  },
+  {
+    "id": "whole-bill",
+    "buyer": "Сколько будет стоить?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 742,
+    "outputTokens": 23
+  },
+  {
+    "id": "payment-rhythm",
+    "buyer": "Спрашиваю, как у вас с авансом. Когда нужно платить?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 743,
+    "outputTokens": 37
+  },
+  {
+    "id": "lean-scope",
+    "buyer": "Что входит в обязательное?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 737,
+    "outputTokens": 24
+  },
+  {
+    "id": "fair-exchange",
+    "buyer": "Мне интересно, как у вас с интеграцией с CRM. И как часто обновляется данные?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 745,
+    "outputTokens": 44
+  },
+  {
+    "id": "break-even",
+    "buyer": "Слушаю, как у вас с интеграцией?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 741,
+    "outputTokens": 32
+  },
+  {
+    "id": "hard-stop",
+    "buyer": "Что именно вы хотите, чтобы мы сделали?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 735,
+    "outputTokens": 27
+  },
+  {
+    "id": "backward-plan",
+    "buyer": "У нас есть вопрос о сроках запуска. Какое самое позднее время?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 736,
+    "outputTokens": 39
+  },
+  {
+    "id": "first-result",
+    "buyer": "Как будет работать первый день?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 735,
+    "outputTokens": 23
+  },
+  {
+    "id": "effort-clock",
+    "buyer": "Меня интересует, как у вас будет обновляться статус заявок.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 735,
+    "outputTokens": 36
+  },
+  {
+    "id": "one-pass",
+    "buyer": "Какие у вас вопросы по функционалу?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 730,
+    "outputTokens": 26
+  },
+  {
+    "id": "private-review",
+    "buyer": "Почему не сработает на практике?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 727,
+    "outputTokens": 28
+  },
+  {
+    "id": "own-criteria",
+    "buyer": "Мне нужно, чтобы было быстро обрабатывать заявки. А у вас есть это?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 745,
+    "outputTokens": 36
+  },
+  {
+    "id": "direct-control",
+    "buyer": "Могу проверить, как работает без помощи. Что ещё?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 735,
+    "outputTokens": 31
+  },
+  {
+    "id": "permission-first",
+    "buyer": "Мне интересно, как у вас обработка заявок?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 732,
+    "outputTokens": 29
+  },
+  {
+    "id": "contact-boundary",
+    "buyer": "Могу проверить, как работает система. Скажите, как у вас с интеграцией с CRM?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 728,
+    "outputTokens": 44
+  },
+  {
+    "id": "matching-case",
+    "buyer": "Какие у других было вопросы?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 729,
+    "outputTokens": 23
+  },
+  {
+    "id": "source-trail",
+    "buyer": "Скажите, где можно проверить статистику по снижению времени обработки?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 734,
+    "outputTokens": 38
+  },
+  {
+    "id": "failure-review",
+    "buyer": "Почему у других не получилось?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 731,
+    "outputTokens": 26
+  },
+  {
+    "id": "baseline-check",
+    "buyer": "Скажите, как улучшится обработка заявок?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 735,
+    "outputTokens": 31
+  },
+  {
+    "id": "independent-view",
+    "buyer": "Почему у вас нет интеграции с CRM?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 735,
+    "outputTokens": 32
+  },
+  {
+    "id": "familiar-routine",
+    "buyer": "Мне интересно, как у вас с интеграцией с CRM. А как с расписанием ответов?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 732,
+    "outputTokens": 45
+  },
+  {
+    "id": "incumbent-loyalty",
+    "buyer": "Мы уже используем систему. Нам нужно проверить интеграцию с CRM.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 744,
+    "outputTokens": 39
+  },
+  {
+    "id": "no-gap",
+    "buyer": "Можно уточнить, как будет работать переход?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 752,
+    "outputTokens": 30
+  },
+  {
+    "id": "keep-assets",
+    "buyer": "Пока не всё понятно. Какие данные уже есть?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 740,
+    "outputTokens": 30
+  },
+  {
+    "id": "future-fit",
+    "buyer": "Мне интересно, как будет обрабатываться очередь при росте задач.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 743,
+    "outputTokens": 33
+  },
+  {
+    "id": "one-person",
+    "buyer": "Мне нужно прямая связь с вами. Какие у вас условия?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 745,
+    "outputTokens": 35
+  },
+  {
+    "id": "first-steps",
+    "buyer": "Мне интересно, как у вас с интеграцией с CRM. И как это влияет на время обработки?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 747,
+    "outputTokens": 46
+  },
+  {
+    "id": "urgent-help",
+    "buyer": "Как быстро ответите на срочную проблему?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 743,
+    "outputTokens": 28
+  },
+  {
+    "id": "plain-speech",
+    "buyer": "Приведите простой пример, как это работает.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 744,
+    "outputTokens": 27
+  },
+  {
+    "id": "aftercare-check",
+    "buyer": "Мне интересно, как будет работать при запуске. Скажите, кто проверит?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 741,
+    "outputTokens": 39
+  },
+  {
+    "id": "word-boundary",
+    "buyer": "Какие у вас вопросы",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 742,
+    "outputTokens": 21
+  },
+  {
+    "id": "version-check",
+    "buyer": "Какие у нас вопросы?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 755,
+    "outputTokens": 22
+  },
+  {
+    "id": "edge-case",
+    "buyer": "Какие у вас условия?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 736,
+    "outputTokens": 22
+  },
+  {
+    "id": "scope-map",
+    "buyer": "Что входит в цену? Какие функции бесплатны?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 744,
+    "outputTokens": 32
+  },
+  {
+    "id": "written-record",
+    "buyer": "Понятно. У нас есть вопрос о интеграции с CRM. Как вы думаете, это сложновато?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 749,
+    "outputTokens": 49
+  },
+  {
+    "id": "absent-voice",
+    "buyer": "Мне интересно, как он будет обрабатывать приоритетные заявки. И как это влияет на сроки?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 746,
+    "outputTokens": 43
+  },
+  {
+    "id": "shared-burden",
+    "buyer": "Что именно нужно? Нам нужно увидеть, как это работает. Покажите, как обрабатывается заявка.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 743,
+    "outputTokens": 43
+  },
+  {
+    "id": "quiet-veto",
+    "buyer": "У нас есть сомнения по обработке сложных заявок. Как это решается?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 733,
+    "outputTokens": 37
+  },
+  {
+    "id": "middle-ground",
+    "buyer": "Мы уже на вебинаре. Какие у вас ключевые преимущества?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 737,
+    "outputTokens": 35
+  },
+  {
+    "id": "approval-path",
+    "buyer": "Мне нужно уточнить, кто будет решать вопросы с клиентами.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 742,
+    "outputTokens": 34
+  },
+  {
+    "id": "small-pilot",
+    "buyer": "Проверю на пробу. Какой объём?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 733,
+    "outputTokens": 28
+  },
+  {
+    "id": "live-demo",
+    "buyer": "Покажите, как работает обработка заявок. Нужно увидеть процесс.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 731,
+    "outputTokens": 37
+  },
+  {
+    "id": "equal-trial",
+    "buyer": "Какой-то сервис? Нужно сравнить с чем-то.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 730,
+    "outputTokens": 33
+  },
+  {
+    "id": "stress-test",
+    "buyer": "Почему не сработает при 1000 заявок в час?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 750,
+    "outputTokens": 35
+  },
+  {
+    "id": "rapid-iteration",
+    "buyer": "Мне нужно проверить, как это работает на практике. Покажите пример.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 731,
+    "outputTokens": 34
+  }
+]

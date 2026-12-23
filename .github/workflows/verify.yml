@@ -36,6 +36,7 @@ jobs:
         with:
           dotnet-version: 9.0.x
       - run: scripts/verify-backend.sh
+      - run: dotnet build scripts/buyer-demo --configuration Release
       - name: Сверить контракты с кодом
         run: |
           scripts/refresh-contracts.sh "$RUNNER_TEMP/contracts"
@@ -66,6 +67,7 @@ jobs:
         with:
           fetch-depth: 0
       - run: python3 scripts/verify-docs.py
+      - run: python3 scripts/check-buyer.py
       - name: Проверить конфигурации Compose
         run: |
           docker compose --env-file .env.example config --quiet

@@ -1,0 +1,110 @@
+[
+  {
+    "iteration": 1,
+    "version": "before",
+    "managers": 8,
+    "completed": 80,
+    "turns": 320,
+    "durationMs": 254.93,
+    "p50Ms": 4.62,
+    "p95Ms": 6.224,
+    "commands": {
+      "find": 480,
+      "insert": 80,
+      "update": 400
+    },
+    "documentBytes": 2209,
+    "historyRows": 11,
+    "historyBytes": 24299
+  },
+  {
+    "iteration": 1,
+    "version": "after",
+    "managers": 8,
+    "completed": 80,
+    "turns": 320,
+    "durationMs": 218.82,
+    "p50Ms": 2.523,
+    "p95Ms": 5.547,
+    "commands": {
+      "find": 560,
+      "insert": 80,
+      "update": 400
+    },
+    "documentBytes": 7994.2,
+    "historyRows": 11,
+    "historyBytes": 2761
+  },
+  {
+    "iteration": 2,
+    "version": "after",
+    "managers": 8,
+    "completed": 80,
+    "turns": 320,
+    "durationMs": 211.05,
+    "p50Ms": 2.468,
+    "p95Ms": 4.641,
+    "commands": {
+      "find": 560,
+      "insert": 80,
+      "update": 400
+    },
+    "documentBytes": 7994.2,
+    "historyRows": 11,
+    "historyBytes": 2761
+  },
+  {
+    "iteration": 2,
+    "version": "before",
+    "managers": 8,
+    "completed": 80,
+    "turns": 320,
+    "durationMs": 196.19,
+    "p50Ms": 2.646,
+    "p95Ms": 5.391,
+    "commands": {
+      "find": 480,
+      "insert": 80,
+      "update": 400
+    },
+    "documentBytes": 2209,
+    "historyRows": 11,
+    "historyBytes": 24299
+  },
+  {
+    "iteration": 3,
+    "version": "before",
+    "managers": 8,
+    "completed": 80,
+    "turns": 320,
+    "durationMs": 248.09,
+    "p50Ms": 4.422,
+    "p95Ms": 6.067,
+    "commands": {
+      "find": 480,
+      "insert": 80,
+      "update": 400
+    },
+    "documentBytes": 2209,
+    "historyRows": 11,
+    "historyBytes": 24299
+  },
+  {
+    "iteration": 3,
+    "version": "after",
+    "managers": 8,
+    "completed": 80,
+    "turns": 320,
+    "durationMs": 208.49,
+    "p50Ms": 2.416,
+    "p95Ms": 4.65,
+    "commands": {
+      "find": 560,
+      "insert": 80,
+      "update": 400
+    },
+    "documentBytes": 7994.2,
+    "historyRows": 11,
+    "historyBytes": 2761
+  }
+]

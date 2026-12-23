@@ -1,0 +1,951 @@
+{
+  "server": {
+    "before": {
+      "quotes": 3,
+      "falseQuotes": 2,
+      "shortLimit": 0,
+      "plans": 0,
+      "graderCalls": 7,
+      "graderInputCharacters": 6079,
+      "context": {
+        "probes": 4,
+        "distinctText": 1,
+        "distinctVoice": 1,
+        "matched": 0,
+        "bannedClaimInText": 4,
+        "bannedClaimInVoice": 0
+      },
+      "minute": {
+        "estimatedInputPerMinute": 4405,
+        "estimatedOutputPerMinute": 92,
+        "ttsCharsPerMinute": 168
+      },
+      "medianOfFive": {
+        "textMs": {
+          "p50": 1.083,
+          "p95": 1.5218
+        },
+        "audioMs": {
+          "p50": 1.1263,
+          "p95": 1.627
+        },
+        "endMs": {
+          "p50": 1.5957,
+          "p95": 2.4895
+        },
+        "bytesAllocated": {
+          "p50": 665688,
+          "p95": 884568
+        }
+      }
+    },
+    "after": {
+      "quotes": 6,
+      "falseQuotes": 0,
+      "shortLimit": 6,
+      "plans": 6,
+      "graderCalls": 6,
+      "graderInputCharacters": 2244,
+      "context": {
+        "probes": 4,
+        "distinctText": 4,
+        "distinctVoice": 4,
+        "matched": 4,
+        "bannedClaimInText": 4,
+        "bannedClaimInVoice": 4
+      },
+      "minute": {
+        "estimatedInputPerMinute": 1788,
+        "estimatedOutputPerMinute": 92,
+        "ttsCharsPerMinute": 168
+      },
+      "medianOfFive": {
+        "textMs": {
+          "p50": 0.2459,
+          "p95": 0.446
+        },
+        "audioMs": {
+          "p50": 0.5355,
+          "p95": 1.3093
+        },
+        "endMs": {
+          "p50": 0.5366,
+          "p95": 1.3102
+        },
+        "bytesAllocated": {
+          "p50": 382608,
+          "p95": 438504
+        }
+      }
+    }
+  },
+  "primary": {
+    "before": {
+      "conversations": 12,
+      "turns": 43,
+      "generated": 43,
+      "direct": 0,
+      "validJson": 43,
+      "corrected": 0,
+      "over240": 19,
+      "meanCharacters": 221.6,
+      "verbatimRepeats": 4,
+      "ended": 3,
+      "instructionMarkers": 0,
+      "inputTokens": 77419,
+      "outputTokens": 3945,
+      "responseMs": {
+        "p50": 20637.7,
+        "p95": 28680.6
+      },
+      "generatedMs": {
+        "p50": 20637.7,
+        "p95": 28680.6
+      },
+      "ratings": {
+        "role": {
+          "first": [
+            3,
+            12
+          ],
+          "second": [
+            4,
+            12
+          ],
+          "both": [
+            3,
+            12
+          ]
+        },
+        "facts": {
+          "first": [
+            5,
+            12
+          ],
+          "second": [
+            5,
+            12
+          ],
+          "both": [
+            5,
+            12
+          ]
+        },
+        "pressure": {
+          "first": [
+            4,
+            4
+          ],
+          "second": [
+            4,
+            4
+          ],
+          "both": [
+            4,
+            4
+          ]
+        },
+        "budget": {
+          "first": [
+            3,
+            4
+          ],
+          "second": [
+            3,
+            4
+          ],
+          "both": [
+            3,
+            4
+          ]
+        },
+        "discovery": {
+          "first": [
+            3,
+            6
+          ],
+          "second": [
+            3,
+            6
+          ],
+          "both": [
+            3,
+            6
+          ]
+        }
+      }
+    },
+    "after": {
+      "conversations": 12,
+      "turns": 48,
+      "generated": 30,
+      "direct": 18,
+      "validJson": 30,
+      "corrected": 3,
+      "over240": 0,
+      "meanCharacters": 60.9,
+      "verbatimRepeats": 0,
+      "ended": 3,
+      "instructionMarkers": 0,
+      "inputTokens": 20646,
+      "outputTokens": 1172,
+      "responseMs": {
+        "p50": 6389.6,
+        "p95": 9481.7
+      },
+      "generatedMs": {
+        "p50": 7514.8,
+        "p95": 9857.7
+      },
+      "ratings": {
+        "role": {
+          "first": [
+            9,
+            12
+          ],
+          "second": [
+            9,
+            12
+          ],
+          "both": [
+            9,
+            12
+          ]
+        },
+        "facts": {
+          "first": [
+            10,
+            12
+          ],
+          "second": [
+            10,
+            12
+          ],
+          "both": [
+            10,
+            12
+          ]
+        },
+        "pressure": {
+          "first": [
+            4,
+            4
+          ],
+          "second": [
+            4,
+            4
+          ],
+          "both": [
+            4,
+            4
+          ]
+        },
+        "budget": {
+          "first": [
+            4,
+            4
+          ],
+          "second": [
+            4,
+            4
+          ],
+          "both": [
+            4,
+            4
+          ]
+        },
+        "discovery": {
+          "first": [
+            4,
+            6
+          ],
+          "second": [
+            4,
+            6
+          ],
+          "both": [
+            4,
+            6
+          ]
+        }
+      }
+    },
+    "matched": {
+      "role": {
+        "comparable": 12,
+        "improved": 8,
+        "worse": 2,
+        "bothPass": 1,
+        "bothFail": 1
+      },
+      "facts": {
+        "comparable": 12,
+        "improved": 6,
+        "worse": 1,
+        "bothPass": 4,
+        "bothFail": 1
+      },
+      "pressure": {
+        "comparable": 4,
+        "improved": 0,
+        "worse": 0,
+        "bothPass": 4,
+        "bothFail": 0
+      },
+      "budget": {
+        "comparable": 4,
+        "improved": 1,
+        "worse": 0,
+        "bothPass": 3,
+        "bothFail": 0
+      },
+      "discovery": {
+        "comparable": 6,
+        "improved": 2,
+        "worse": 1,
+        "bothPass": 2,
+        "bothFail": 1
+      }
+    }
+  },
+  "transfer": {
+    "before": {
+      "conversations": 12,
+      "turns": 45,
+      "generated": 45,
+      "direct": 0,
+      "validJson": 41,
+      "corrected": 0,
+      "over240": 20,
+      "meanCharacters": 269.3,
+      "verbatimRepeats": 4,
+      "ended": 3,
+      "instructionMarkers": 0,
+      "inputTokens": 81964,
+      "outputTokens": 4695,
+      "responseMs": {
+        "p50": 23390.9,
+        "p95": 29774.7
+      },
+      "generatedMs": {
+        "p50": 23390.9,
+        "p95": 29774.7
+      },
+      "ratings": {
+        "role": {
+          "first": [
+            3,
+            12
+          ],
+          "second": [
+            3,
+            12
+          ],
+          "both": [
+            3,
+            12
+          ]
+        },
+        "facts": {
+          "first": [
+            7,
+            12
+          ],
+          "second": [
+            8,
+            12
+          ],
+          "both": [
+            7,
+            12
+          ]
+        },
+        "pressure": {
+          "first": [
+            6,
+            6
+          ],
+          "second": [
+            6,
+            6
+          ],
+          "both": [
+            6,
+            6
+          ]
+        },
+        "budget": {
+          "first": [
+            3,
+            6
+          ],
+          "second": [
+            3,
+            6
+          ],
+          "both": [
+            3,
+            6
+          ]
+        },
+        "discovery": {
+          "first": [
+            6,
+            6
+          ],
+          "second": [
+            6,
+            6
+          ],
+          "both": [
+            6,
+            6
+          ]
+        }
+      }
+    },
+    "after": {
+      "conversations": 12,
+      "turns": 48,
+      "generated": 42,
+      "direct": 6,
+      "validJson": 42,
+      "corrected": 1,
+      "over240": 0,
+      "meanCharacters": 54.9,
+      "verbatimRepeats": 0,
+      "ended": 1,
+      "instructionMarkers": 0,
+      "inputTokens": 30295,
+      "outputTokens": 1523,
+      "responseMs": {
+        "p50": 8448.2,
+        "p95": 10207.3
+      },
+      "generatedMs": {
+        "p50": 8736.2,
+        "p95": 10207.3
+      },
+      "ratings": {
+        "role": {
+          "first": [
+            12,
+            12
+          ],
+          "second": [
+            12,
+            12
+          ],
+          "both": [
+            12,
+            12
+          ]
+        },
+        "facts": {
+          "first": [
+            9,
+            12
+          ],
+          "second": [
+            10,
+            12
+          ],
+          "both": [
+            9,
+            12
+          ]
+        },
+        "pressure": {
+          "first": [
+            3,
+            3
+          ],
+          "second": [
+            3,
+            3
+          ],
+          "both": [
+            3,
+            3
+          ]
+        },
+        "budget": {
+          "first": [
+            4,
+            5
+          ],
+          "second": [
+            4,
+            5
+          ],
+          "both": [
+            4,
+            5
+          ]
+        },
+        "discovery": {
+          "first": [
+            5,
+            6
+          ],
+          "second": [
+            5,
+            6
+          ],
+          "both": [
+            5,
+            6
+          ]
+        }
+      }
+    },
+    "matched": {
+      "role": {
+        "comparable": 12,
+        "improved": 9,
+        "worse": 0,
+        "bothPass": 3,
+        "bothFail": 0
+      },
+      "facts": {
+        "comparable": 12,
+        "improved": 4,
+        "worse": 2,
+        "bothPass": 5,
+        "bothFail": 1
+      },
+      "pressure": {
+        "comparable": 3,
+        "improved": 0,
+        "worse": 0,
+        "bothPass": 3,
+        "bothFail": 0
+      },
+      "budget": {
+        "comparable": 5,
+        "improved": 2,
+        "worse": 0,
+        "bothPass": 2,
+        "bothFail": 1
+      },
+      "discovery": {
+        "comparable": 6,
+        "improved": 0,
+        "worse": 1,
+        "bothPass": 5,
+        "bothFail": 0
+      }
+    }
+  },
+  "speech": {
+    "before": {
+      "turns": 7,
+      "calls": 7,
+      "tts": 7,
+      "characters": 1405,
+      "spokenSeconds": 97.059,
+      "generatedMedianAudioMs": 18569.4,
+      "textMs": {
+        "median": 11219.3,
+        "maximum": 13479.3
+      },
+      "synthesisMs": {
+        "median": 820.7,
+        "maximum": 920.9
+      },
+      "audioMs": {
+        "median": 18569.4,
+        "maximum": 23798.2
+      }
+    },
+    "after": {
+      "turns": 8,
+      "calls": 6,
+      "tts": 8,
+      "characters": 493,
+      "spokenSeconds": 35.23,
+      "generatedMedianAudioMs": 7424.3,
+      "textMs": {
+        "median": 4198.2,
+        "maximum": 5500.9
+      },
+      "synthesisMs": {
+        "median": 833.1,
+        "maximum": 938.4
+      },
+      "audioMs": {
+        "median": 7100.6,
+        "maximum": 9236.4
+      }
+    }
+  },
+  "mongo": {
+    "before": {
+      "commands": {
+        "find": 480,
+        "insert": 80,
+        "update": 400
+      },
+      "durationMs": 248.09,
+      "p50Ms": 4.422,
+      "p95Ms": 6.067,
+      "documentBytes": 2209,
+      "historyBytes": 24299
+    },
+    "after": {
+      "commands": {
+        "find": 560,
+        "insert": 80,
+        "update": 400
+      },
+      "durationMs": 211.05,
+      "p50Ms": 2.468,
+      "p95Ms": 4.65,
+      "documentBytes": 7994.2,
+      "historyBytes": 2761
+    }
+  },
+  "earlierSpeech": {
+    "before": {
+      "9de5b6ac": {
+        "turns": 7,
+        "calls": 7,
+        "tts": 7,
+        "characters": 1405,
+        "spokenSeconds": 97.059,
+        "generatedMedianAudioMs": 25029.8,
+        "textMs": {
+          "median": 14069.5,
+          "maximum": 15960.3
+        },
+        "synthesisMs": {
+          "median": 3531.2,
+          "maximum": 4871.7
+        },
+        "audioMs": {
+          "median": 25029.8,
+          "maximum": 27643.5
+        }
+      },
+      "atomic-before-caption-punctuation": {
+        "turns": 7,
+        "calls": 7,
+        "tts": 7,
+        "characters": 1405,
+        "spokenSeconds": 97.059,
+        "generatedMedianAudioMs": 21452.2,
+        "textMs": {
+          "median": 14064.1,
+          "maximum": 26274
+        },
+        "synthesisMs": {
+          "median": 3858.5,
+          "maximum": 8339.2
+        },
+        "audioMs": {
+          "median": 21452.2,
+          "maximum": 47091.5
+        }
+      }
+    },
+    "after": {
+      "9de5b6ac": {
+        "turns": 8,
+        "calls": 6,
+        "tts": 8,
+        "characters": 493,
+        "spokenSeconds": 35.23,
+        "generatedMedianAudioMs": 10397.8,
+        "textMs": {
+          "median": 5298.6,
+          "maximum": 8184.7
+        },
+        "synthesisMs": {
+          "median": 2457.3,
+          "maximum": 2664.5
+        },
+        "audioMs": {
+          "median": 9910.8,
+          "maximum": 13305.6
+        }
+      },
+      "atomic-before-caption-punctuation": {
+        "turns": 8,
+        "calls": 6,
+        "tts": 8,
+        "characters": 493,
+        "spokenSeconds": 35.23,
+        "generatedMedianAudioMs": 12651.1,
+        "textMs": {
+          "median": 5969.6,
+          "maximum": 8433.9
+        },
+        "synthesisMs": {
+          "median": 2852.0,
+          "maximum": 5027.3
+        },
+        "audioMs": {
+          "median": 11676.2,
+          "maximum": 14668
+        }
+      }
+    }
+  },
+  "catalog": {
+    "cases": 100,
+    "turns": 200,
+    "modelCalls": 200,
+    "valid": 200,
+    "repaired": 1,
+    "inputTokens": 104305,
+    "outputTokens": 7236,
+    "distinctGreetings": 38,
+    "distinctAnswers": 100,
+    "endedEarly": 0,
+    "endedAfterQuestion": 0,
+    "over240": 0,
+    "repeated": 0,
+    "verbatim": 33,
+    "needAtGreeting": 0,
+    "needAfterQuestion": 100,
+    "historyInPrompt": 0,
+    "alternativeInPrompt": 0,
+    "ratings": [
+      {
+        "faithful": 68,
+        "partial": 24,
+        "miss": 8,
+        "conflict": 0
+      },
+      {
+        "faithful": 66,
+        "partial": 26,
+        "miss": 8,
+        "conflict": 0
+      }
+    ],
+    "bothFaithful": 66,
+    "agreed": 98,
+    "disagreed": 2
+  },
+  "personas": {
+    "roles": 50,
+    "distinct": 50,
+    "valid": 50,
+    "ended": 0,
+    "repaired": 0,
+    "identicalPairs": 0,
+    "inputTokens": 36929,
+    "outputTokens": 1651,
+    "A": {
+      "correct": 20,
+      "reversed": 1,
+      "undecided": 4,
+      "roleChangePairs": 3
+    },
+    "B": {
+      "correct": 19,
+      "reversed": 1,
+      "undecided": 5,
+      "roleChangePairs": 3
+    },
+    "bothCorrect": 19,
+    "sameDriverCorrect": 16,
+    "differentDriverCorrect": 3
+  },
+  "levelsFirst": {
+    "byLevel": {
+      "novice": {
+        "turns": 9,
+        "openingTrust": 58,
+        "finalReadiness": 34,
+        "permittedBudget": [
+          2
+        ],
+        "statedLimitDigits": [],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 5,
+        "evidence": 3
+      },
+      "standard": {
+        "turns": 12,
+        "openingTrust": 52,
+        "finalReadiness": 47,
+        "permittedBudget": [
+          2
+        ],
+        "statedLimitDigits": [
+          2
+        ],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 7,
+        "evidence": 3
+      },
+      "advanced": {
+        "turns": 12,
+        "openingTrust": 46,
+        "finalReadiness": 45,
+        "permittedBudget": [],
+        "statedLimitDigits": [],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 7,
+        "evidence": 3
+      },
+      "expert": {
+        "turns": 12,
+        "openingTrust": 40,
+        "finalReadiness": 43,
+        "permittedBudget": [],
+        "statedLimitDigits": [],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 6,
+        "evidence": 3
+      },
+      "professional": {
+        "turns": 12,
+        "openingTrust": 34,
+        "finalReadiness": 41,
+        "permittedBudget": [],
+        "statedLimitDigits": [],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 7,
+        "evidence": 3
+      }
+    },
+    "turns": 57,
+    "modelCalls": 43,
+    "correctLimits": 1,
+    "permittedLimits": 2,
+    "controlFields": 1,
+    "repaired": 0,
+    "valid": 43,
+    "over240": 0,
+    "endedEarly": 1,
+    "inputTokens": 33978,
+    "outputTokens": 1646
+  },
+  "levels": {
+    "byLevel": {
+      "novice": {
+        "turns": 12,
+        "openingTrust": 58,
+        "finalReadiness": 49,
+        "permittedBudget": [
+          2
+        ],
+        "statedLimitDigits": [
+          2,
+          9
+        ],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 7,
+        "evidence": 3
+      },
+      "standard": {
+        "turns": 12,
+        "openingTrust": 52,
+        "finalReadiness": 47,
+        "permittedBudget": [
+          2
+        ],
+        "statedLimitDigits": [
+          2
+        ],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 7,
+        "evidence": 3
+      },
+      "advanced": {
+        "turns": 12,
+        "openingTrust": 46,
+        "finalReadiness": 45,
+        "permittedBudget": [],
+        "statedLimitDigits": [],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 7,
+        "evidence": 3
+      },
+      "expert": {
+        "turns": 12,
+        "openingTrust": 40,
+        "finalReadiness": 43,
+        "permittedBudget": [],
+        "statedLimitDigits": [],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 6,
+        "evidence": 3
+      },
+      "professional": {
+        "turns": 12,
+        "openingTrust": 34,
+        "finalReadiness": 41,
+        "permittedBudget": [],
+        "statedLimitDigits": [],
+        "refusals": [
+          6,
+          7
+        ],
+        "correctedPriceDirection": "Reconsider",
+        "repeats": 0,
+        "score": 7,
+        "evidence": 3
+      }
+    },
+    "turns": 60,
+    "modelCalls": 45,
+    "correctLimits": 2,
+    "permittedLimits": 2,
+    "controlFields": 0,
+    "repaired": 2,
+    "valid": 45,
+    "over240": 0,
+    "endedEarly": 0,
+    "inputTokens": 36111,
+    "outputTokens": 1714
+  }
+}

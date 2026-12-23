@@ -21,6 +21,8 @@ public sealed class BuyerTransfer
         new("Ольга", "сдачу переговорной в аренду", "Ольга, руководитель языковой школы. Ищешь комнату для разговорного клуба. Бюджет 25 000 рублей. Нельзя проводить занятия раньше семи вечера. Раньше жаловались на шум из соседнего зала.", 39000)
     ];
 
+    internal static string BriefFor(string name) => Cases.Single(scenario => scenario.Name == name).Brief;
+
     [Test, Explicit("Loopback model only. Set BUYER_RESULTS to a separate directory for each build.")]
     public async Task Run()
     {

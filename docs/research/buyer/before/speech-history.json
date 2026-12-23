@@ -1,0 +1,124 @@
+[
+  {
+    "stage": "9de5b6ac",
+    "turns": [
+      {
+        "synthesisMs": 3283.3,
+        "textMs": 11751.6,
+        "audioMs": 19228.4,
+        "endMs": 19229.3,
+        "frames": 6,
+        "bytes": 361158
+      },
+      {
+        "synthesisMs": 3669.9,
+        "textMs": 12913.1,
+        "audioMs": 25276.1,
+        "endMs": 25277.8,
+        "frames": 8,
+        "bytes": 886639
+      },
+      {
+        "synthesisMs": 3342.5,
+        "textMs": 14069.5,
+        "audioMs": 27643.5,
+        "endMs": 27646.1,
+        "frames": 8,
+        "bytes": 1010843
+      },
+      {
+        "synthesisMs": 3531.2,
+        "textMs": 15859.3,
+        "audioMs": 25029.8,
+        "endMs": 25031.7,
+        "frames": 6,
+        "bytes": 654553
+      },
+      {
+        "synthesisMs": 4871.7,
+        "textMs": 13791.9,
+        "audioMs": 22885.9,
+        "endMs": 22887.8,
+        "frames": 6,
+        "bytes": 361158
+      },
+      {
+        "synthesisMs": 4371.5,
+        "textMs": 15148.6,
+        "audioMs": 23717,
+        "endMs": 23725.1,
+        "frames": 6,
+        "bytes": 435827
+      },
+      {
+        "synthesisMs": 2946.4,
+        "textMs": 15960.3,
+        "audioMs": 25822.9,
+        "endMs": 25823.2,
+        "frames": 6,
+        "bytes": 601301
+      }
+    ]
+  },
+  {
+    "stage": "atomic-before-caption-punctuation",
+    "turns": [
+      {
+        "synthesisMs": 2624.9,
+        "textMs": 8695.9,
+        "audioMs": 13981.2,
+        "endMs": 13981.7,
+        "frames": 6,
+        "bytes": 361158
+      },
+      {
+        "synthesisMs": 2451.5,
+        "textMs": 10422.2,
+        "audioMs": 20625.1,
+        "endMs": 20626.9,
+        "frames": 8,
+        "bytes": 886639
+      },
+      {
+        "synthesisMs": 8339.2,
+        "textMs": 18753.5,
+        "audioMs": 47091.5,
+        "endMs": 47120.6,
+        "frames": 8,
+        "bytes": 1010843
+      },
+      {
+        "synthesisMs": 4560.8,
+        "textMs": 26274,
+        "audioMs": 38061.8,
+        "endMs": 38063.2,
+        "frames": 6,
+        "bytes": 654553
+      },
+      {
+        "synthesisMs": 3845,
+        "textMs": 14205.5,
+        "audioMs": 21452.2,
+        "endMs": 21453.2,
+        "frames": 6,
+        "bytes": 361158
+      },
+      {
+        "synthesisMs": 3909.5,
+        "textMs": 13452.6,
+        "audioMs": 21169.9,
+        "endMs": 21179.2,
+        "frames": 6,
+        "bytes": 435827
+      },
+      {
+        "synthesisMs": 3858.5,
+        "textMs": 14064.1,
+        "audioMs": 24310.8,
+        "endMs": 24312.5,
+        "frames": 6,
+        "bytes": 601301
+      }
+    ]
+  }
+]

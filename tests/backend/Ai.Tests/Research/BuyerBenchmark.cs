@@ -11,6 +11,8 @@ namespace Sellevate.Ai.Tests.Research;
 [NonParallelizable]
 public sealed class BuyerBenchmark
 {
+    internal const string SecondBrief = "Анна, заведующая пекарней. Сравниваешь доставку муки. Уже работаешь с местным поставщиком. Бюджет 90 000 рублей. Нужна доставка до шести утра. Раньше срывались поставки по выходным.";
+
     [Test, Explicit("Requires a result directory. No network.")]
     public async Task MeasureServer()
     {
@@ -138,9 +140,8 @@ public sealed class BuyerBenchmark
     [Test, Explicit("Only for an isolated local llama-server on 127.0.0.1:49387.")]
     public async Task Simulate()
     {
-        const string second = "Анна, заведующая пекарней. Сравниваешь доставку муки. Уже работаешь с местным поставщиком. Бюджет 90 000 рублей. Нужна доставка до шести утра. Раньше срывались поставки по выходным.";
         var sessions = new List<object>();
-        foreach (var (brief, name, topic) in new[] { (BuyerProbe.Brief, "Марина", "учёт поставок"), (second, "Анна", "доставку муки") })
+        foreach (var (brief, name, topic) in new[] { (BuyerProbe.Brief, "Марина", "учёт поставок"), (SecondBrief, "Анна", "доставку муки") })
         {
             foreach (var style in new[] { "discovery", "pressure", "limits", "repeat", "agent-listen", "agent-push" })
             {

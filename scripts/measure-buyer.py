@@ -65,21 +65,23 @@ def save(path, data):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="A new, empty results directory")
-    parser.add_argument("--simulate", action="store_true", help="Also call a local model on 127.0.0.1:49387")
-    parser.add_argument("--speech-only", action="store_true", help="Only run local streaming and macOS Milena speech synthesis")
-    parser.add_argument("--mongo-only", type=int, help="Run parallel practice on an isolated local MongoDB port")
-    parser.add_argument("--catalog-only", action="store_true", help="Run the two-turn study of all 100 scenarios on the local model")
-    parser.add_argument("--levels-only", action="store_true", help="Run the same extended script on all five levels locally")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--simulate", action="store_true", help="Also call a local model on 127.0.0.1:49387")
+    mode.add_argument("--speech-only", action="store_true", help="Only run local streaming and macOS Milena speech synthesis")
+    mode.add_argument("--mongo-only", type=int, help="Run parallel practice on an isolated local MongoDB port")
+    mode.add_argument("--catalog-only", action="store_const", dest="study", const="BuyerCatalogStudy.Run",
+                      help="Run the two-turn study of all 100 scenarios on the local model")
+    mode.add_argument("--levels-only", action="store_const", dest="study", const="BuyerLevelStudy.Run",
+                      help="Run the same extended script on all five levels locally")
+    mode.add_argument("--personas-only", action="store_const", dest="study", const="BuyerPersonaStudy.Run",
+                      help="Compare 50 characters in one shared local conversation")
     args = parser.parse_args()
-    if sum((args.speech_only, args.simulate, args.catalog_only, args.levels_only, args.mongo_only is not None)) > 1:
-        parser.error("Choose one measurement mode")
     if args.mongo_only is not None and not 1024 <= args.mongo_only <= 65535:
         parser.error("Invalid local port")
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=False)
-    if args.catalog_only or args.levels_only:
-        test = "BuyerCatalogStudy.Run" if args.catalog_only else "BuyerLevelStudy.Run"
-        measure(build(ROOT), output / "after", test)
+    if args.study:
+        measure(build(ROOT), output / "after", args.study)
         return
     with TemporaryDirectory() as work:
         old = Path(work).resolve()
