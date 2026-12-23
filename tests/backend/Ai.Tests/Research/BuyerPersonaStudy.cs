@@ -24,11 +24,20 @@ public sealed class BuyerPersonaStudy
         "Да, у меня есть несколько минут.",
         "Мы выезжаем к вам на завод и привозим с собой запасные части. О чём мне ещё рассказать?", 7921);
 
+    private static readonly Situation Laundry = new(
+        "Надежда, управляющая сетью салонов красоты. Рассматриваешь регулярную стирку полотенец для всех салонов.",
+        "Надежда, добрый день! Удобно сейчас обсудить нашу прачечную?",
+        "Да, расскажите, как это устроено.",
+        "Привозим чистые полотенца утром и сразу забираем использованные. Что ещё вы хотите уточнить?", 9923);
+
     [Test, Explicit("Uses the fixed loopback model, one buyer response per persona.")]
     public Task Run() => GenerateAsync(Requests);
 
     [Test, Explicit("Uses the fixed loopback model to check persona transfer to a second industry.")]
     public Task RunWorkshop() => GenerateAsync(Workshop);
+
+    [Test, Explicit("Uses the fixed loopback model to check how the buyer takes the floor after a pitch.")]
+    public Task RunLaundry() => GenerateAsync(Laundry);
 
     private static async Task GenerateAsync(Situation situation)
     {
@@ -44,6 +53,7 @@ public sealed class BuyerPersonaStudy
             samples.Add(new
             {
                 persona.Id,
+                probe.Transport.Calls,
                 buyer = message.Content,
                 end = message.IsStopSignal,
                 valid = raw is not null,
@@ -70,11 +80,18 @@ public sealed class BuyerPersonaStudy
         Assert.That(turn.Reaction, Is.EqualTo(BuyerReaction.Challenge), persona.Id);
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public async Task EveryProfileReachesTheSameDecisionWithTheCompletePortrait(bool workshop)
+    [TestCase("requests")]
+    [TestCase("workshop")]
+    [TestCase("laundry")]
+    public async Task EveryProfileReachesTheSameDecisionWithTheCompletePortrait(string topic)
     {
-        var situation = workshop ? Workshop : Requests;
+        var situation = topic switch
+        {
+            "requests" => Requests,
+            "workshop" => Workshop,
+            "laundry" => Laundry,
+            _ => throw new ArgumentOutOfRangeException(nameof(topic))
+        };
         var prompts = new HashSet<string>();
         foreach (var persona in BuyerPersonas.All)
         {

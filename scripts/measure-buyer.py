@@ -77,6 +77,8 @@ def main():
                       help="Compare 50 characters in one shared local conversation")
     mode.add_argument("--workshop-only", action="store_const", dest="study", const="BuyerPersonaStudy.RunWorkshop",
                       help="Check all characters in the shared workshop dialogue on the local model")
+    mode.add_argument("--laundry-only", action="store_const", dest="study", const="BuyerPersonaStudy.RunLaundry",
+                      help="Check all character questions in a new offer to a chain of salons")
     args = parser.parse_args()
     if args.mongo_only is not None and not 1024 <= args.mongo_only <= 65535:
         parser.error("Invalid local port")
