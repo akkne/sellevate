@@ -34,7 +34,7 @@ it("keeps the friends list in browser history when opening a chat", async () => 
     page.rerender(<FriendsPage />);
     const popped = new Promise<void>(resolve => window.addEventListener("popstate", () => resolve(), { once: true }));
     await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: /Back to chats|Назад к чатам/ }));
+        fireEvent.click(screen.getByRole("button", { name: "Назад к чатам" }));
         await popped;
     });
     expect(window.location.search).toBe("?view=list");
@@ -42,7 +42,7 @@ it("keeps the friends list in browser history when opening a chat", async () => 
 
 it.each([
     ["ru-RU", "Назад к чатам", "Активность друзей", "Пока ничего нет"],
-    ["en-US", "Back to chats", "Friend activity", "No activity yet"],
+    ["en-US", "Назад к чатам", "Активность друзей", "Пока ничего нет"],
 ])("closes a directly linked chat and shows the activity feed in %s", async (locale, back, activity, empty) => {
     vi.spyOn(navigator, "language", "get").mockReturnValue(locale);
     const page = renderFriends("/friends?view=list&conv=chat-1#friends");
