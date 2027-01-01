@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -37,6 +38,8 @@ public sealed class VoiceConfigController : ControllerBase
     public ActionResult<VoiceConfigDto> GetVoiceConfiguration()
     {
         var voiceFeatureConfiguration = _voiceFeatureOptions.Value;
+        Guid.TryParse(User?.FindFirstValue(ClaimTypes.NameIdentifier), out var account);
+        var limits = voiceFeatureConfiguration.LimitsFor(account);
         var isEnabled = voiceFeatureConfiguration.Enabled && _ttsRouter.IsConfigured;
 
         return Ok(new VoiceConfigDto
@@ -44,8 +47,8 @@ public sealed class VoiceConfigController : ControllerBase
             Enabled = isEnabled,
             VadSilenceMs = voiceFeatureConfiguration.VadSilenceMilliseconds,
             MaxRecordingSeconds = voiceFeatureConfiguration.MaxRecordingSeconds,
-            DailyLimitMinutes = voiceFeatureConfiguration.DailyLimitMinutes,
-            MonthlyLimitMinutes = voiceFeatureConfiguration.MonthlyLimitMinutes,
+            DailyLimitMinutes = limits.DailyLimitMinutes,
+            MonthlyLimitMinutes = limits.MonthlyLimitMinutes,
         });
     }
 }

@@ -513,8 +513,10 @@ export default function CompanyVoiceCallPage() {
 
                 <div style={{ minWidth: 0, flex: "none", display: "flex", justifyContent: "flex-end" }}>
                     {usage && <span className="voice-quota num">
-                        {"Осталось"} {formatTime(callStatus === "connected" && startingAllowanceSeconds != null
-                            ? Math.max(0, startingAllowanceSeconds - sessionTimer) : usage.accountRemainingSeconds)}
+                        {usage.accountLimitSeconds === 0 ? "Без лимита" : <>Осталось {formatTime(
+                            callStatus === "connected" && startingAllowanceSeconds != null
+                                ? Math.max(0, startingAllowanceSeconds - sessionTimer) : usage.accountRemainingSeconds
+                        )}</>}
                     </span>}
                 </div>
             </div>

@@ -33,7 +33,8 @@ vi.mock("@/features/dialog/hooks/use-dialog", () => ({
     completeDialogSession: (...args: unknown[]) => completeDialogSession(...args),
 }));
 
-const useVoiceUsage = vi.fn(() => ({ data: undefined, refetch: vi.fn() }));
+let usage: { accountLimitSeconds: number; accountRemainingSeconds: number } | undefined;
+const useVoiceUsage = vi.fn(() => ({ data: usage, refetch: vi.fn() }));
 vi.mock("@/features/voice/hooks/use-voice-usage", () => ({
     useVoiceUsage: (...args: unknown[]) => useVoiceUsage(...args),
 }));
@@ -98,6 +99,7 @@ function renderPage() {
 
 describe("CompanyVoiceCallPage", () => {
     beforeEach(() => {
+        usage = undefined;
         useCompany.mockReset();
         useCompanyCallMode.mockReset();
         useCreatePracticeCall.mockClear();
@@ -118,6 +120,19 @@ describe("CompanyVoiceCallPage", () => {
 
         useCompany.mockReturnValue({ data: COMPANY, isLoading: false, error: null });
         useCompanyCallMode.mockReturnValue({ data: CALL_MODE, isLoading: false, error: null });
+    });
+
+    it("shows unlimited voice access without a countdown in an English browser", () => {
+        const language = vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+        try {
+            usage = { accountLimitSeconds: 0, accountRemainingSeconds: -1 };
+            renderPage();
+            expect(screen.getByText("Без лимита")).toBeVisible();
+            expect(screen.getByRole("button", { name: "Позвонить" })).toBeEnabled();
+            expect(screen.queryByText(/Осталось/)).toBeNull();
+        } finally {
+            language.mockRestore();
+        }
     });
 
     it.each(["ru-RU", "en-US"])("interrupts playback in pause mode without ending the call (%s)", async (locale) => {

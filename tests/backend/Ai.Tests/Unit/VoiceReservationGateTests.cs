@@ -1,14 +1,21 @@
+using System.Security.Claims;
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using MongoDB.Bson;
 using MongoDB.Driver;
 using NSubstitute;
 using NUnit.Framework;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
+using Sellevate.Ai.Features.Quotas.Models;
 using Sellevate.Ai.Features.Quotas.Services.Abstract;
+using Sellevate.Ai.Features.Voice;
 using Sellevate.Ai.Features.Voice.Models;
+using Sellevate.Ai.Features.Voice.Services.Abstract;
 using Sellevate.Ai.Features.Voice.Services.Implementation;
 using Sellevate.Ai.Infrastructure.Configuration;
 using Sellevate.Ai.Infrastructure.Data;
@@ -56,7 +63,8 @@ public class VoiceReservationGateTests
     private static (VoiceUsageService voiceUsageService, IDatabase redis) Build(
         IOptions<VoiceFeatureConfiguration> limits,
         long dayScriptResult,
-        long monthScriptResult = -999)
+        long monthScriptResult = -999,
+        IAiSpendMeter? spendMeter = null)
     {
         var redis = Substitute.For<IDatabase>();
         var mux = Substitute.For<IConnectionMultiplexer>();
@@ -90,7 +98,7 @@ public class VoiceReservationGateTests
             tenantContext,
             mux,
             limits,
-            Substitute.For<IAiSpendMeter>(),
+            spendMeter ?? Substitute.For<IAiSpendMeter>(),
             Substitute.For<IAiQuotaService>(),
             NullLogger<VoiceUsageService>.Instance);
 
@@ -118,6 +126,79 @@ public class VoiceReservationGateTests
         usedKeys.Should().HaveCount(2);
         usedKeys.Should().OnlyContain(key =>
             key.StartsWith($"org:{AiDbContextFactory.DefaultOrganizationId}:voice:", StringComparison.Ordinal));
+    }
+
+    [TestCase(true, 0, -1)]
+    [TestCase(false, 300, 0)]
+    public async Task OnlyConfiguredAccountsSeeUnlimitedVoiceAfterFiveMinutes(bool listed, int limit, int remaining)
+    {
+        var account = Guid.NewGuid();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Voice:UnlimitedAccountIds:0"] = listed ? account.ToString() : Guid.NewGuid().ToString(),
+            ["Voice:UnlimitedAccountIds:1"] = Guid.Empty.ToString()
+        }).Build().GetSection(VoiceFeatureConfiguration.SectionName).Get<VoiceFeatureConfiguration>()!;
+        config.IsUnlimited(Guid.Empty).Should().BeFalse();
+        var options = Options.Create(config);
+        var context = new ControllerContext
+        {
+            HttpContext = new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, account.ToString())]))
+            }
+        };
+        var tts = Substitute.For<ITtsRouter>();
+        var controller = new VoiceConfigController(options, tts) { ControllerContext = context };
+        var result = controller.GetVoiceConfiguration().Result.Should().BeOfType<OkObjectResult>().Subject;
+        var settings = result.Value.Should().BeOfType<VoiceConfigDto>().Subject;
+        settings.DailyLimitMinutes.Should().Be(listed ? 0 : config.DailyLimitMinutes);
+        settings.MonthlyLimitMinutes.Should().Be(listed ? 0 : config.MonthlyLimitMinutes);
+
+        var lease = new CallAllowance(account.ToString(), Spent: 300_000) { Unlimited = config.IsUnlimited(account) };
+        lease.ToBsonDocument().Contains(nameof(CallAllowance.Unlimited)).Should().BeFalse();
+        var allowances = Substitute.For<ICallAllowanceService>();
+        allowances.ReadAsync(account, default).Returns(lease);
+        var (usage, _) = Build(options, dayScriptResult: 0);
+        var dialog = new VoiceDialogController(allowances, Substitute.For<IVoiceDialogService>(), tts, usage,
+            options, NullLogger<VoiceDialogController>.Instance)
+        {
+            ControllerContext = context
+        };
+        var response = (await dialog.GetVoiceUsage(default)).Should().BeOfType<OkObjectResult>().Subject;
+        var dto = response.Value.Should().BeOfType<VoiceUsageDto>().Subject;
+        dto.AccountLimitSeconds.Should().Be(limit);
+        dto.AccountRemainingSeconds.Should().Be(remaining);
+    }
+
+    [Test]
+    public async Task UnlimitedAccount_StillHonoursOrganizationQuotaAndRefundsPersonalCounters()
+    {
+        var account = Guid.NewGuid();
+        var options = Options.Create(new VoiceFeatureConfiguration { UnlimitedAccountIds = [account] });
+        var meter = Substitute.For<IAiSpendMeter>();
+        meter.ReserveVoiceSecondsAsync(60).Returns(Task.FromException(new AiQuotaExceededException("voice", "day", 90, 90)));
+        var (service, redis) = Build(options, 60, spendMeter: meter);
+        var reserve = () => service.ReserveSecondsAsync(account, 60);
+        (await reserve.Should().ThrowAsync<VoiceUsageLimitException>()).Which.LimitSeconds.Should().Be(90);
+        await redis.Received(2).StringDecrementAsync(Arg.Any<RedisKey>(), 60, Arg.Any<CommandFlags>());
+    }
+
+    [Test]
+    public async Task UnlimitedAccount_DisablesOnlyItsOwnWindowsAndStillRecordsReservations()
+    {
+        var account = Guid.NewGuid();
+        var options = Options.Create(new VoiceFeatureConfiguration { UnlimitedAccountIds = [account] });
+        var (service, redis) = Build(options, dayScriptResult: 100_000);
+        var usage = await service.GetUsageAsync(account);
+        usage.DailyLimitSeconds.Should().Be(0);
+        usage.MonthlyLimitSeconds.Should().Be(0);
+        var other = await service.GetUsageAsync(Guid.NewGuid());
+        other.DailyLimitSeconds.Should().Be(1800);
+        other.MonthlyLimitSeconds.Should().Be(18000);
+
+        await service.ReserveSecondsAsync(account, 60);
+        await redis.Received(2).ScriptEvaluateAsync(Arg.Any<string>(), Arg.Any<RedisKey[]>(),
+            Arg.Is<RedisValue[]>(args => (int)args[0] == 0 && (int)args[1] == 60), Arg.Any<CommandFlags>());
     }
 
     [Test]

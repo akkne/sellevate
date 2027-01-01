@@ -24,8 +24,9 @@ vi.mock("@/features/dialog/hooks/use-dialog", () => ({
     fetchDialogSession: (...args: unknown[]) => fetchDialogSession(...args),
 }));
 
+let usage: { accountLimitSeconds: number; accountRemainingSeconds: number } | undefined;
 vi.mock("@/features/voice/hooks/use-voice-usage", () => ({
-    useVoiceUsage: () => ({ data: undefined, refetch: vi.fn() }),
+    useVoiceUsage: () => ({ data: usage, refetch: vi.fn() }),
 }));
 
 let capturedVoiceOptions: Record<string, unknown> | null = null;
@@ -75,6 +76,7 @@ function renderPage() {
 
 describe("VoiceCallPage — pre-started sessions", () => {
     beforeEach(() => {
+        usage = undefined;
         mockPush.mockReset();
         completeDialogSession.mockReset();
         completeDialogSession.mockResolvedValue(null);
@@ -88,6 +90,25 @@ describe("VoiceCallPage — pre-started sessions", () => {
         capturedVoiceOptions = null;
         mockSessionParam = null;
         mockBundles = [{ id: "bundle-1", title: "Холодные звонки" }];
+    });
+
+    it("shows unlimited voice access without a countdown in an English browser", () => {
+        const language = vi.spyOn(window.navigator, "language", "get").mockReturnValue("en-US");
+        try {
+            usage = { accountLimitSeconds: 0, accountRemainingSeconds: -1 };
+            renderPage();
+            expect(screen.getByText("Без лимита")).toBeVisible();
+            expect(screen.getByRole("button", { name: "Позвонить" })).toBeEnabled();
+            expect(screen.queryByText(/Осталось/)).toBeNull();
+        } finally {
+            language.mockRestore();
+        }
+    });
+
+    it("keeps exhausted accounts from calling", () => {
+        usage = { accountLimitSeconds: 300, accountRemainingSeconds: 0 };
+        renderPage();
+        expect(screen.getByRole("button", { name: "Позвонить" })).toBeDisabled();
     });
 
     it.each(["ru-RU", "en-US"])("interrupts playback in manual mode without ending the call (%s)", async (locale) => {

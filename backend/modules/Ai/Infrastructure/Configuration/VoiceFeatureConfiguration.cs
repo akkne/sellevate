@@ -25,6 +25,14 @@ public sealed class VoiceFeatureConfiguration
     /// </summary>
     public const int DefaultMaxRecordingSeconds = 60;
 
+    /// <summary>Accounts exempt from personal voice limits. Organization quotas still apply.</summary>
+    public Guid[] UnlimitedAccountIds { get; init; } = [];
+
+    public bool IsUnlimited(Guid account) => account != Guid.Empty && UnlimitedAccountIds.Contains(account);
+
+    public (int DailyLimitMinutes, int MonthlyLimitMinutes) LimitsFor(Guid account) =>
+        IsUnlimited(account) ? (0, 0) : (DailyLimitMinutes, MonthlyLimitMinutes);
+
     public bool Enabled { get; init; } = false;
     public int VadSilenceMilliseconds { get; init; } = 1200;
     public int MaxRecordingSeconds { get; init; } = DefaultMaxRecordingSeconds;

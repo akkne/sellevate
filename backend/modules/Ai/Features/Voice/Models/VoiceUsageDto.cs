@@ -2,7 +2,9 @@ namespace Sellevate.Ai.Features.Voice.Models;
 
 public sealed class VoiceUsageDto
 {
-    public int AccountLimitSeconds => CallAllowance.LimitSeconds;
+    public int AccountLimitSeconds => AccountRemainingSeconds < 0 ? 0 : CallAllowance.LimitSeconds;
+
+    /// <summary>Zero means exhausted, minus one means the account has no personal time limit.</summary>
     public int AccountRemainingSeconds { get; set; }
     public int DailyUsedSeconds { get; set; }
     public int DailyLimitSeconds { get; set; }

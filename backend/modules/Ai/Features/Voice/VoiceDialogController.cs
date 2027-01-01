@@ -74,7 +74,9 @@ public sealed class VoiceDialogController : ControllerBase
 
         var usage = await _voiceUsageService.GetUsageAsync(userId, cancellationToken);
         var allowance = await _allowances.ReadAsync(userId, cancellationToken);
-        usage.AccountRemainingSeconds = (int)Math.Ceiling(allowance.Remaining(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) / 1000d);
+        usage.AccountRemainingSeconds = allowance.Unlimited
+            ? -1
+            : (int)Math.Ceiling(allowance.Remaining(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()) / 1000d);
         return Ok(usage);
     }
 

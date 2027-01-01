@@ -101,7 +101,7 @@ return newReserved";
         var dailyUsedSeconds = await _sessionRepository.SumVoiceSecondsForUserAsync(userId, dayStart, cancellationToken);
         var monthlyUsedSeconds = await _sessionRepository.SumVoiceSecondsForUserAsync(userId, monthStart, cancellationToken);
 
-        var limits = _voiceFeatureOptions.Value;
+        var limits = _voiceFeatureOptions.Value.LimitsFor(userId);
 
         return new VoiceUsageDto
         {
@@ -115,7 +115,7 @@ return newReserved";
     /// <inheritdoc/>
     public async Task<int> ReserveSecondsAsync(Guid userId, int maxSeconds, CancellationToken cancellationToken = default)
     {
-        var configuration = _voiceFeatureOptions.Value;
+        var configuration = _voiceFeatureOptions.Value.LimitsFor(userId);
         var dailyLimit = ToSeconds(configuration.DailyLimitMinutes);
         var monthlyLimit = ToSeconds(configuration.MonthlyLimitMinutes);
 

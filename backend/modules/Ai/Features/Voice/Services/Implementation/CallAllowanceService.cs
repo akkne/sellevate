@@ -1,12 +1,15 @@
+using Microsoft.Extensions.Options;
 using MongoDB.Driver;
 using Sellevate.Ai.Features.Voice.Models;
 using Sellevate.Ai.Features.Voice.Services.Abstract;
+using Sellevate.Ai.Infrastructure.Configuration;
 using Sellevate.Ai.Infrastructure.Mongo;
 
 namespace Sellevate.Ai.Features.Voice.Services.Implementation;
 
 /// <summary>Serializes leases for one account with Mongo's unique document id and revision checks.</summary>
-internal sealed class CallAllowanceService(MongoDbContext mongo, TimeProvider clock) : ICallAllowanceService
+internal sealed class CallAllowanceService(MongoDbContext mongo, TimeProvider clock,
+    IOptions<VoiceFeatureConfiguration> options) : ICallAllowanceService
 {
     private readonly IMongoCollection<CallAllowance> _accounts =
         mongo.Database.GetCollection<CallAllowance>("voice_call_allowances");
@@ -14,7 +17,8 @@ internal sealed class CallAllowanceService(MongoDbContext mongo, TimeProvider cl
     public async Task<CallAllowance> ReadAsync(Guid account, CancellationToken cancellationToken)
     {
         var id = account.ToString();
-        return await _accounts.Find(row => row.Id == id).FirstOrDefaultAsync(cancellationToken) ?? new CallAllowance(id);
+        var current = await _accounts.Find(row => row.Id == id).FirstOrDefaultAsync(cancellationToken) ?? new CallAllowance(id);
+        return current with { Unlimited = options.Value.IsUnlimited(account) };
     }
 
     public async Task<CallAllowance?> ConnectAsync(Guid account, string session, Guid connection, bool renew,

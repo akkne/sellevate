@@ -8,6 +8,8 @@
 
 Схема `ai` хранит настройки, проекции, квоты и записи расхода. В MongoDB остаются `dialog_sessions` и `voice_call_allowances`. Сохраните значение `Mongo:DatabaseName` конкретной установки. Redis используется для счётчиков и кеша. Конфигурация включает `AiQuotas`, `OpenAI`, `CodexService`, `Whisper`, `Voice` и `YandexTts`. См. [интеграции](../integrations/README.md).
 
+Персональные исключения из лимитов звонков задаёт сервер в `Voice__UnlimitedAccountIds__0`, `Voice__UnlimitedAccountIds__1` и далее. По умолчанию список пуст. Для таких аккаунтов снимаются общий, суточный и месячный лимиты, но сохраняются квота организации, учёт времени и одно активное соединение на аккаунт. Исключение вычисляется по ID пользователя из JWT при чтении. После удаления настройки и перезапуска API снова учитывается уже потраченное время. См. [ответы API](../api-schema.md).
+
 ## Связи и восстановление
 
 Через [ICompanyAi и ILearningAi](../../backend/building-blocks/BuildingBlocks/Contracts/Ai/) модуль разбирает звонки, генерирует и проверяет учебные материалы. [ILearningQueries](../../backend/building-blocks/BuildingBlocks/Contracts/Learning/ILearningQueries.cs) возвращает навыки и контекст практики без вызова модели. Изменения пользователя и профиля организации применяются в транзакции источника. Веса оценки обновляются после фиксации в [Gamification](gamification.md).
