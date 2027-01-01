@@ -5,10 +5,10 @@ import type { DialogMessageComment } from "@/shared/components/dialog-message-co
 import { apiClient } from "@/shared/api/api-client";
 import { toast } from "@/features/notifications/store/toast-store";
 
-/** Phase 40.25. Mirrors learning-service's `DialogReviewKinds`. */
+/** Phase 40.25. Mirrors Learning's `DialogReviewKinds`. */
 export type DialogReviewKind = "coaching_note" | "score_dispute";
 
-/** Phase 40.25. Mirrors learning-service's `DialogReviewStatuses`. */
+/** Phase 40.25. Mirrors Learning's `DialogReviewStatuses`. */
 export type DialogReviewStatus = "open" | "acknowledged" | "upheld" | "rejected";
 
 /**

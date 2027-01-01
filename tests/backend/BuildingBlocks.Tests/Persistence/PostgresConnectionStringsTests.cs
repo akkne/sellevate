@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Microsoft.Extensions.Configuration;
+using Npgsql;
 using NUnit.Framework;
 using Sellevate.BuildingBlocks.Persistence;
 
@@ -57,6 +58,42 @@ public class PostgresConnectionStringsTests
         var act = () => PostgresConnectionStrings.Runtime(configuration);
 
         act.Should().Throw<InvalidOperationException>().WithMessage("*ConnectionStrings:Postgres*");
+    }
+
+    [Test]
+    public void Separate_passwords_are_literal_values_and_never_part_of_the_target()
+    {
+        const string password = "a;Database=wrong;Username=other;'\"= $\\ сложный ";
+        var configuration = Build(
+            ("ConnectionStrings:Postgres", RuntimeConnectionString),
+            ("ConnectionStrings:PostgresPassword", password),
+            ("ConnectionStrings:PostgresMigrations", MigrationConnectionString),
+            ("ConnectionStrings:PostgresMigrationsPassword", password + "1"),
+            ("ConnectionStrings:PostgresSystem", "Host=postgres;Database=learning;Username=jobs"),
+            ("ConnectionStrings:PostgresSystemPassword", password + "2"));
+
+        var runtime = new NpgsqlConnectionStringBuilder(PostgresConnectionStrings.Runtime(configuration));
+        runtime.Database.Should().Be("learning");
+        runtime.Username.Should().Be("sellevate_app");
+        runtime.Password.Should().Be(password);
+        new NpgsqlConnectionStringBuilder(PostgresConnectionStrings.Migrations(configuration))
+            .Password.Should().Be(password + "1");
+        new NpgsqlConnectionStringBuilder(PostgresConnectionStrings.SystemJobs(configuration))
+            .Password.Should().Be(password + "2");
+        PostgresConnectionStrings.Describe(runtime.ConnectionString).Should().NotContain("wrong");
+    }
+
+    [Test]
+    public void Single_role_installation_reuses_the_complete_runtime_connection()
+    {
+        var configuration = Build(
+            ("ConnectionStrings:Postgres", RuntimeConnectionString),
+            ("ConnectionStrings:PostgresPassword", "separate"),
+            ("ConnectionStrings:PostgresMigrationsPassword", "unused"));
+
+        var runtime = PostgresConnectionStrings.Runtime(configuration);
+        PostgresConnectionStrings.SystemJobs(configuration).Should().Be(runtime);
+        PostgresConnectionStrings.Migrations(configuration).Should().Be(runtime);
     }
 
     [Test]

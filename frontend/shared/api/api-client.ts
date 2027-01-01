@@ -65,6 +65,8 @@ export class SessionExpiredError extends Error {
 export const SESSION_TERMINATED_KEY = "authSessionTerminated";
 
 export interface ApiRequestOptions {
+    /** Reuse one key for all attempts of the same write, including a retry after token refresh. */
+    idempotencyKey?: string;
     /** Allow a small request to finish after navigating away from the document. */
     keepalive?: boolean;
     /** Abort the request after this many milliseconds and throw `RequestTimeoutError`. */
@@ -121,6 +123,7 @@ async function fetchWithAuthToken<TResponseBody>(
             headers: {
                 ...(isFormData ? {} : { "Content-Type": "application/json" }),
                 ...(!path.startsWith("/auth/invites/") && accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+                ...(apiRequestOptions?.idempotencyKey ? { "Idempotency-Key": apiRequestOptions.idempotencyKey } : {}),
                 ...requestOptions?.headers,
             },
         });

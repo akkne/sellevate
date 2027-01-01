@@ -1,5 +1,5 @@
 /// Why a real gap is not being offered as a button, in the panel's fixed vocabulary
-/// (ADMIN_UI_DESIGN.md §1.4). Mirrors `TeamSkillGapSuppressionReasons` in learning-service.
+/// (ADMIN_UI_DESIGN.md §1.4). Mirrors `TeamSkillGapSuppressionReasons` in Learning.
 export const GAP_SUPPRESSION_REASONS = {
     dismissed: "dismissed",
     runInProgress: "run_in_progress",

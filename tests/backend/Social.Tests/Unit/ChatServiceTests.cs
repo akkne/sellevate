@@ -1,5 +1,8 @@
 using FluentAssertions;
+using NSubstitute;
 using NUnit.Framework;
+using Sellevate.Social.Features.Chat.Models;
+using Sellevate.Social.Features.Chat.Services.Abstract;
 using Sellevate.Social.Features.Chat.Services.Implementation;
 using Sellevate.Social.Features.Friends.Models;
 using Sellevate.Social.Infrastructure.Data;
@@ -22,8 +25,12 @@ public sealed class ChatServiceTests
     {
         _databaseContext = TestSocialDatabaseFactory.CreateInMemory();
         _eventPublisher = new RecordingSocialEventPublisher();
-        _chatService = new ChatService(conversations: null!, _databaseContext, _eventPublisher,
-            NSubstitute.Substitute.For<Sellevate.Social.Features.Chat.Services.Abstract.ITeamChatAccess>());
+        var repository = Substitute.For<IChatConversationRepository>();
+        repository.OpenAsync(Arg.Any<IReadOnlyList<Guid>>(), Arg.Any<CancellationToken>())
+            .Returns(new ChatConversation { Id = "123", ParticipantIds = [UserId, FriendUserId] });
+        _chatService = new ChatService(repository, _databaseContext,
+            TestSocialDatabaseFactory.ChatNotifications(repository, _databaseContext, _eventPublisher, TestSocialDatabaseFactory.DefaultOrganizationId),
+            Substitute.For<ITeamChatAccess>());
 
         await TestSocialDatabaseFactory.SeedUserAsync(_databaseContext, UserId, "User");
         await TestSocialDatabaseFactory.SeedUserAsync(_databaseContext, FriendUserId, "Friend");
@@ -55,20 +62,8 @@ public sealed class ChatServiceTests
         });
         await _databaseContext.SaveChangesAsync();
 
-        InvalidOperationException? friendshipGuardException = null;
-        try
-        {
-            await _chatService.GetOrCreateConversationAsync(UserId, FriendUserId);
-        }
-        catch (InvalidOperationException invalidOperationException)
-            when (invalidOperationException.Message == "You can only chat with accepted friends.")
-        {
-            friendshipGuardException = invalidOperationException;
-        }
-        catch
-        {
-        }
-
-        friendshipGuardException.Should().BeNull();
+        var result = await _chatService.GetOrCreateConversationAsync(UserId, FriendUserId);
+        result.ConversationId.Should().Be("123");
+        result.FriendDisplayName.Should().Be("Friend");
     }
 }

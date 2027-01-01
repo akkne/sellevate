@@ -13,7 +13,7 @@ namespace Sellevate.BuildingBlocks.Tenancy;
 /// organization. There is a human behind the request and a token that proves who they are; only
 /// reads widen, writes stay bound to an explicit organization.</description></item>
 /// <item><description><b>System mode</b> — <see cref="IsSystem"/>. A background job with no user
-/// and no token at all: the outbox relay, a replica consumer, a cleanup service.</description></item>
+/// or user token, such as a scheduled cleanup or reconciliation.</description></item>
 /// </list>
 ///
 /// <para>

@@ -1,72 +1,105 @@
 {
-  "title": "Sellevate Product Metrics",
+  "title": "Sellevate · Активность и обучение",
   "uid": "sellevate-product",
   "schemaVersion": 38,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": { "from": "now-24h", "to": "now" },
+  "description": "Показатели по всем организациям. Периоды считаются от времени наблюдения. Данные Prometheus приблизительны при перезапуске процесса и редких событиях.",
   "panels": [
     {
       "id": 1,
       "type": "stat",
-      "title": "Users Online",
+      "title": "Пользователи в сети",
       "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Число разных пользователей в окне присутствия.",
       "targets": [
         {
-          "expr": "app_users_online{job=~\"sallevate-backend|sellevate-analytics\"}",
-          "legendFormat": "online"
+          "refId": "A",
+          "expr": "app_users_online{job=\"sellevate-api\"}",
+          "legendFormat": "Пользователи в сети",
+          "instant": true,
+          "range": false
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": { "decimals": 0, "noValue": "Нет данных" },
+        "overrides": []
+      }
     },
     {
       "id": 2,
       "type": "stat",
-      "title": "Visits Today",
+      "title": "Сигналы присутствия за 24 часа",
       "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Повторные сигналы одного пользователя учитываются отдельно.",
       "targets": [
         {
-          "expr": "increase(app_authenticated_requests_total{job=~\"sallevate-backend|sellevate-analytics\"}[1d])",
-          "legendFormat": "today"
+          "refId": "A",
+          "expr": "sum(increase(app_authenticated_requests_total{job=\"sellevate-api\"}[1d]))",
+          "legendFormat": "Сигналы присутствия за 24 часа",
+          "instant": true,
+          "range": false
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": { "decimals": 0, "noValue": "Нет данных" },
+        "overrides": []
+      }
     },
     {
       "id": 3,
       "type": "stat",
-      "title": "Visits This Week",
+      "title": "Упражнения за 7 дней",
       "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Число завершённых упражнений.",
       "targets": [
         {
-          "expr": "increase(app_authenticated_requests_total{job=~\"sallevate-backend|sellevate-analytics\"}[7d])",
-          "legendFormat": "7d"
+          "refId": "A",
+          "expr": "sum(increase(app_exercises_completed_total{job=\"sellevate-api\"}[7d]))",
+          "legendFormat": "Упражнения за 7 дней",
+          "instant": true,
+          "range": false
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": { "decimals": 0, "noValue": "Нет данных" },
+        "overrides": []
+      }
     },
     {
       "id": 4,
       "type": "stat",
-      "title": "Registrations Today",
+      "title": "Регистрации за 24 часа",
       "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "increase(app_registrations_total{job=~\"sallevate-backend|sellevate-analytics\"}[1d])",
-          "legendFormat": "today"
+          "refId": "A",
+          "expr": "sum(increase(app_registrations_total{job=\"sellevate-api\"}[1d]))",
+          "legendFormat": "Регистрации за 24 часа",
+          "instant": true,
+          "range": false
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": { "decimals": 0, "noValue": "Нет данных" },
+        "overrides": []
+      }
     },
     {
       "id": 5,
       "type": "timeseries",
-      "title": "Page View Rate (per page)",
+      "title": "Просмотры страниц в секунду",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "sum by (page) (rate(app_page_views_total{job=~\"sallevate-backend|sellevate-analytics\"}[5m]))",
+          "refId": "A",
+          "expr": "sum by (page) (rate(app_page_views_total{job=\"sellevate-api\"}[5m]))",
           "legendFormat": "{{page}}"
         }
       ]
@@ -74,50 +107,80 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Logins Rate (per method)",
+      "title": "Выдачи заданий за час",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Каждый получатель учитывается отдельно.",
       "targets": [
         {
-          "expr": "sum by (method) (rate(app_logins_total{job=~\"sallevate-backend|sellevate-analytics\"}[5m]))",
-          "legendFormat": "{{method}}"
+          "refId": "A",
+          "expr": "sum(increase(app_assignments_issued_total{job=\"sellevate-api\"}[1h]))",
+          "legendFormat": "Назначения"
         }
       ]
     },
     {
       "id": 7,
       "type": "bargauge",
-      "title": "Top Events (last 24h)",
+      "title": "Десять самых частых действий за 24 часа",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "options": { "orientation": "horizontal", "displayMode": "gradient" },
       "targets": [
         {
-          "expr": "topk(10, sum by (event) (increase(app_events_total{job=~\"sallevate-backend|sellevate-analytics\"}[1d])))",
+          "refId": "A",
+          "expr": "topk(10, sum by (event) (increase(app_events_total{job=\"sellevate-api\"}[1d])))",
           "legendFormat": "{{event}}",
-          "instant": true
+          "instant": true,
+          "range": false
         }
-      ]
+      ],
+      "options": { "orientation": "horizontal", "displayMode": "gradient" },
+      "fieldConfig": {
+        "defaults": { "decimals": 0, "noValue": "Нет данных" },
+        "overrides": []
+      }
     },
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Daily Active (visits proxy, 1d rolling)",
+      "title": "Изменения статуса заданий за час",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "increase(app_authenticated_requests_total{job=~\"sallevate-backend|sellevate-analytics\"}[1d])",
-          "legendFormat": "authenticated requests / 1d"
+          "refId": "A",
+          "expr": "sum by (state) (increase(app_assignment_progress_total{job=\"sellevate-api\"}[1h]))",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Начисленные очки опыта за час",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(app_experience_points_granted_total{job=\"sellevate-api\"}[1h]))",
+          "legendFormat": "Очки опыта"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Завершённые упражнения за час",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(app_exercises_completed_total{job=\"sellevate-api\"}[1h]))",
+          "legendFormat": "Упражнения"
         }
       ]
     }
-  ],
-  "__inputs": [
-    { "name": "DS_PROMETHEUS", "type": "datasource", "pluginId": "prometheus" }
-  ],
-  "__requires": [
-    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0" },
-    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" }
   ]
 }

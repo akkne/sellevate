@@ -12,10 +12,23 @@ so an invariant such as "never register this with AddDbContextPool" is expected 
 as prose in exactly the files a ban on that call has to police. Comment-blind scanning
 turns every such summary into a false positive.
 """
+from pathlib import Path
 
 SKIP_NAME_MARKERS = (".g.cs", ".designer.cs", "globalusings", "assemblyinfo")
 
 SKIP_DIRECTORY_NAMES = {"obj", "bin", "migrations"}
+
+
+def enumerate_source_files(root):
+    """Scan both a directory and an individual source file. Reject misspelled paths."""
+    path = Path(root)
+    if path.is_file():
+        if path.suffix == ".cs":
+            yield path
+        return
+    if not path.is_dir():
+        raise FileNotFoundError(f"Нет каталога для проверки {root}")
+    yield from sorted(path.rglob("*.cs"))
 
 
 def is_skipped(path) -> bool:

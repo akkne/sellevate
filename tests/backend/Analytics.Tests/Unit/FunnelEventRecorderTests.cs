@@ -1,4 +1,5 @@
 using FluentAssertions;
+using NSubstitute;
 using NUnit.Framework;
 using Sellevate.Analytics.Features.Funnels.Constants;
 using Sellevate.Analytics.Features.Funnels.Models;
@@ -6,131 +7,156 @@ using Sellevate.Analytics.Features.Funnels.Services.Implementation;
 using Sellevate.Analytics.Features.Tracking.Constants;
 using Sellevate.Analytics.Infrastructure.Metrics;
 using Sellevate.BuildingBlocks.Eventing;
+using StackExchange.Redis;
 
 namespace Sellevate.Analytics.Tests.Unit;
 
 [TestFixture]
 public class FunnelEventRecorderTests
 {
-    [Test]
-    public void Record_UserRegistered_IncrementsRegistrationsCounter()
+    private static FunnelEventRecorder CreateRecorder()
     {
-        var recorder = new FunnelEventRecorder();
+        var redis = Substitute.For<IConnectionMultiplexer>();
+        var database = Substitute.For<IDatabase>();
+        redis.IsConnected.Returns(true);
+        redis.GetDatabase().Returns(database);
+        database.ScriptEvaluateAsync(Arg.Any<string>(), Arg.Any<RedisKey[]>(), Arg.Any<RedisValue[]>())
+            .Returns(RedisResult.Create((RedisValue)1));
+        return new FunnelEventRecorder(redis);
+    }
+
+    [Test]
+    public async Task Record_MalformedPayload_DoesNotClaimOperationOrCount()
+    {
+        var before = AppMetrics.ExperiencePointsGranted.Value;
+        var recorder = new FunnelEventRecorder(Substitute.For<IConnectionMultiplexer>());
+        var invalidPayload = EventEnvelope.Create(Topics.XpGranted, new { amount = "invalid" });
+        var missingGrant = EventEnvelope.Create(Topics.XpGranted, new { userId = Guid.NewGuid(), amount = 5 });
+
+        (await recorder.RecordAsync(invalidPayload)).Should().BeFalse();
+        (await recorder.RecordAsync(missingGrant)).Should().BeFalse();
+        AppMetrics.ExperiencePointsGranted.Value.Should().Be(before);
+    }
+
+    [Test]
+    public async Task Record_DisconnectedRedis_ReportsFailureWithoutCounting()
+    {
+        var before = AppMetrics.Registrations.Value;
+        var redis = Substitute.For<IConnectionMultiplexer>();
+        var recorder = new FunnelEventRecorder(redis);
+        var registration = EventEnvelope.Create(Topics.UserRegistered, new { userId = Guid.NewGuid() });
+
+        var record = () => recorder.RecordAsync(registration);
+        await record.Should().ThrowAsync<RedisConnectionException>();
+
+        redis.DidNotReceive().GetDatabase();
+        AppMetrics.Registrations.Value.Should().Be(before);
+    }
+
+    [Test]
+    public async Task Record_UserRegistered_IncrementsRegistrationsCounter()
+    {
+        var recorder = CreateRecorder();
         var before = AppMetrics.Registrations.Value;
         var envelope = EventEnvelope.Create(
             Topics.UserRegistered,
             new UserRegisteredEvent(Guid.NewGuid(), "person@example.com", "Person", null));
 
-        var wasRecorded = recorder.Record(envelope);
+        var wasRecorded = await recorder.RecordAsync(envelope);
 
         wasRecorded.Should().BeTrue();
         AppMetrics.Registrations.Value.Should().Be(before + 1);
     }
 
     [Test]
-    public void Record_ExerciseCompleted_IncrementsExercisesCompletedCounter()
+    public async Task Record_ExerciseCompleted_IncrementsExercisesCompletedCounter()
     {
-        var recorder = new FunnelEventRecorder();
+        var recorder = CreateRecorder();
         var before = AppMetrics.ExercisesCompleted.Value;
         var envelope = EventEnvelope.Create(
             Topics.ExerciseCompleted,
-            new ExerciseCompletedEvent(Guid.NewGuid(), "spot_mistake", 80, true));
+            new ExerciseCompletedEvent(Guid.NewGuid(), "spot_mistake", 80, true, Guid.NewGuid()));
 
-        var wasRecorded = recorder.Record(envelope);
+        var wasRecorded = await recorder.RecordAsync(envelope);
 
         wasRecorded.Should().BeTrue();
         AppMetrics.ExercisesCompleted.Value.Should().Be(before + 1);
     }
 
     [Test]
-    public void Record_ExperiencePointsGranted_IncrementsCounterByAmount()
+    public async Task Record_ExperiencePointsGranted_IncrementsCounterByAmount()
     {
-        var recorder = new FunnelEventRecorder();
+        var recorder = CreateRecorder();
         var before = AppMetrics.ExperiencePointsGranted.Value;
         var envelope = EventEnvelope.Create(
             Topics.XpGranted,
-            new ExperiencePointsGrantedEvent(Guid.NewGuid(), 42, "exercise"));
+            new ExperiencePointsGrantedEvent(Guid.NewGuid(), 42, "exercise", Guid.NewGuid()));
 
-        var wasRecorded = recorder.Record(envelope);
+        var wasRecorded = await recorder.RecordAsync(envelope);
 
         wasRecorded.Should().BeTrue();
         AppMetrics.ExperiencePointsGranted.Value.Should().Be(before + 42);
     }
 
     [Test]
-    public void Record_UnrelatedEventType_ReturnsFalseAndDoesNotThrow()
+    public async Task Record_UnrelatedEventType_ReturnsFalseAndDoesNotThrow()
     {
-        var recorder = new FunnelEventRecorder();
+        var recorder = CreateRecorder();
         var envelope = EventEnvelope.Create(Topics.DialogEvaluated, new { irrelevant = true });
 
-        var wasRecorded = recorder.Record(envelope);
+        var wasRecorded = await recorder.RecordAsync(envelope);
 
         wasRecorded.Should().BeFalse();
     }
 
     /// <summary>
     /// A negative or zero amount must be silently ignored — not forwarded to <c>Counter.Inc()</c>,
-    /// which would throw and send the Kafka message to the dead-letter queue.
+    /// which only accepts non-negative increments.
     /// </summary>
     [TestCase(0)]
     [TestCase(-1)]
     [TestCase(-1000)]
-    public void Record_XpGrantedWithNonPositiveAmount_ReturnsFalseWithoutThrowingOrIncrementingCounter(int amount)
+    public async Task Record_XpGrantedWithNonPositiveAmount_ReturnsFalseWithoutThrowingOrIncrementingCounter(int amount)
     {
-        var recorder = new FunnelEventRecorder();
+        var recorder = CreateRecorder();
         var before = AppMetrics.ExperiencePointsGranted.Value;
         var envelope = EventEnvelope.Create(
             Topics.XpGranted,
-            new ExperiencePointsGrantedEvent(Guid.NewGuid(), amount, "exercise"));
+            new ExperiencePointsGrantedEvent(Guid.NewGuid(), amount, "exercise", Guid.NewGuid()));
 
-        var act = () => recorder.Record(envelope);
-
-        act.Should().NotThrow();
-        var wasRecorded = act();
+        var wasRecorded = await recorder.RecordAsync(envelope);
         wasRecorded.Should().BeFalse();
         AppMetrics.ExperiencePointsGranted.Value.Should().Be(before);
     }
 
-    /// <summary>
-    /// Phase 40.25. An unrecognised assignment status is <b>dropped, never counted</b>.
-    ///
-    /// <para>
-    /// The four values are copied from learning-service's <c>AssignmentProgressStatuses</c> rather than
-    /// referenced: analytics-service does not depend on learning-service and must not start to for a
-    /// list of four strings. Copied lists drift, and the rule <c>docs/ANALYTICS_SERVICE.md</c> sets for
-    /// that case is the one under test here — folding an unknown value into a known bucket makes the
-    /// number unverifiable, so an unknown status must not increment anything at all. A label it does not
-    /// recognise would also be new Prometheus cardinality arriving from another service's deploy.
-    /// </para>
-    /// </summary>
     [TestCase("in_reviewww")]
     [TestCase("NOT_STARTED")]
     [TestCase("completed ")]
     [TestCase("archived")]
-    public void Record_AssignmentProgressWithUnknownStatus_ReturnsFalseWithoutCountingIt(string status)
+    public async Task Record_AssignmentProgressWithUnknownStatus_ReturnsFalseWithoutCountingIt(string status)
     {
-        var recorder = new FunnelEventRecorder();
+        var recorder = CreateRecorder();
         var envelope = EventEnvelope.Create(
             Topics.AssignmentProgressChanged,
             new AssignmentProgressChangedEvent(
                 Guid.NewGuid(), Guid.NewGuid(), "not_started", status, BestScore: null, AttemptCount: 1));
 
-        var wasRecorded = recorder.Record(envelope);
+        var wasRecorded = await recorder.RecordAsync(envelope);
 
         wasRecorded.Should().BeFalse();
     }
 
     [TestCase("")]
     [TestCase("   ")]
-    public void Record_AssignmentProgressWithBlankStatus_ReturnsFalse(string status)
+    public async Task Record_AssignmentProgressWithBlankStatus_ReturnsFalse(string status)
     {
-        var recorder = new FunnelEventRecorder();
+        var recorder = CreateRecorder();
         var envelope = EventEnvelope.Create(
             Topics.AssignmentProgressChanged,
             new AssignmentProgressChangedEvent(
                 Guid.NewGuid(), Guid.NewGuid(), "not_started", status, BestScore: null, AttemptCount: 1));
 
-        recorder.Record(envelope).Should().BeFalse();
+        (await recorder.RecordAsync(envelope)).Should().BeFalse();
     }
 
     /// <summary>
@@ -141,23 +167,23 @@ public class FunnelEventRecorderTests
     [TestCase("in_progress")]
     [TestCase("completed")]
     [TestCase("failed_threshold")]
-    public void Record_AssignmentProgressWithKnownStatus_CountsItUnderThatStatusLabel(string status)
+    public async Task Record_AssignmentProgressWithKnownStatus_CountsItUnderThatStatusLabel(string status)
     {
-        var recorder = new FunnelEventRecorder();
+        var recorder = CreateRecorder();
         var before = AppMetrics.AssignmentProgressTransitions.WithLabels(status).Value;
         var envelope = EventEnvelope.Create(
             Topics.AssignmentProgressChanged,
             new AssignmentProgressChangedEvent(
                 Guid.NewGuid(), Guid.NewGuid(), "not_started", status, BestScore: 90, AttemptCount: 2));
 
-        var wasRecorded = recorder.Record(envelope);
+        var wasRecorded = await recorder.RecordAsync(envelope);
 
         wasRecorded.Should().BeTrue();
         AppMetrics.AssignmentProgressTransitions.WithLabels(status).Value.Should().Be(before + 1);
     }
 
     /// <summary>
-    /// The copied list must stay exactly the four values learning-service publishes. If it ever gains a
+    /// The copied list must stay exactly the four values Learning publishes. If it ever gains a
     /// fifth locally, the funnel starts counting a status the producer never sends; if it loses one, a
     /// real transition stops being counted and the drop is silent by design.
     /// </summary>

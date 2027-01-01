@@ -1,5 +1,5 @@
 /**
- * The two fields of `GET /memberships?status=active` (identity-service `MembershipDto`) that O18
+ * The two fields of `GET /memberships?status=active` (Identity `MembershipDto`) that O18
  * needs: whom to offer for enrollment, and what to call the people already pinned.
  *
  * Declared here rather than imported from the people slice. The row carries more — email, role,

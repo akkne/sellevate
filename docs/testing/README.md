@@ -1,12 +1,42 @@
 # Проверки и ручная приёмка
 
-Сервер собирается в Release. [Скрипт](../../scripts/verify-backend.sh) запускает каждый тестовый проект отдельно, проверяет формат, ссылки между проектами и модели миграций. Набор [RouteParity.Tests](../../tests/backend/RouteParity.Tests) сверяет контроллеры со шлюзом. Все клиентские сценарии Vitest запускает `npm test` из `frontend/`.
+## Окружение
 
-Для интеграционных тестов используйте отдельный PostgreSQL 17, MongoDB 8 и Redis 7. Параметры по умолчанию — localhost, порты 5433, 27017, 6379. Учётная запись PostgreSQL для локальных тестов — `st`, пароль `st_secret`; тестам требуются права создавать временные базы и роли. Порты меняют `LOCAL_POSTGRES_PORT`, `LOCAL_MONGO_PORT`, `LOCAL_REDIS_PORT`. CI создаёт собственные контейнеры. Для интеграционных тестов Learning нужен клиент `psql` в PATH. После миграций EF тест применяет [индексы организаций](../../infra/tenancy/sql/40.10_learning_organization_indexes_concurrently.sql) к своей временной базе. При недоступности хранилища некоторые тесты пропускаются, поэтому при приёмке проверьте число пропусков.
+Из корня репозитория запустите [проверки CI](../migrations/monolith/documentation.md#проверки-изменения) из [Verify](../../.github/workflows/verify.yml). Понадобятся .NET SDK 9, Node.js 22, Python 3.9+, Docker, Compose v2 с поддержкой `!override` и `up --wait`, а также клиент `psql` в `PATH`. Используйте изолированные хранилища. Во время проверок создаются и удаляются временные базы, роли и ключи.
 
-Для [интеграционных тестов Identity](../../tests/backend/Identity.Tests/Integration/IntegrationTestSetup.cs) нужен запущенный Docker. Testcontainers создаёт собственный контейнер `postgres:17-alpine` независимо от `LOCAL_POSTGRES_PORT`.
+| Хранилище | Порт на localhost в CI | Переменная |
+| --- | --- | --- |
+| PostgreSQL 17 | 5433 | `LOCAL_POSTGRES_PORT` |
+| MongoDB 8 | 27017 | `LOCAL_MONGO_PORT` |
+| Redis 7 | 6379 | `LOCAL_REDIS_PORT` |
+| Redis 7 для Analytics | 6380 | `LOCAL_ANALYTICS_REDIS_PORT` |
 
-После `scripts/verify-backend.sh` выполните `python3 -B -m unittest discover -s tests/backend/MonolithMigration -v`. [Тесты переноса](../../tests/backend/MonolithMigration) поднимают одноразовый PostgreSQL 17 без сети и томов установки, применяют семь историй EF и проверяют восстановление, RLS, защиту опубликованной программы, обрыв и изменение данных. Для состояния старой Kafka используются тестовые смещения. На копии установки дополнительно пройдите [серверную проверку](../migrations/monolith/database.md) с реальным брокером.
+В тестовом PostgreSQL используется пользователь `st` с паролем `st_secret` и правами администратора. Для Analytics явно задайте `export LOCAL_ANALYTICS_REDIS_PORT=6380`. Без этой переменной тест может использовать обычный Redis. [Интеграционные тесты Identity](../../tests/backend/Identity.Tests/Integration/IntegrationTestSetup.cs) запускают собственный контейнер `postgres:17-alpine` через Testcontainers. После миграций EF тест проверяет [индексы организаций Learning](../../infra/tenancy/sql/40.10_learning_organization_indexes_concurrently.sql) в режиме чтения. При недоступности хранилища часть тестов пропускается. При приёмке сверьте число пропусков и причину каждого из них.
+
+## Сервер, клиент и репозиторий
+
+[Серверный скрипт](../../scripts/verify-backend.sh) восстанавливает инструменты, проверяет зависимости модулей, собирает решение в Release, проверяет формат и правила кода, запускает тестовые проекты .NET по отдельности и сверяет модели EF с миграциями. [RouteParity.Tests](../../tests/backend/RouteParity.Tests) сравнивает доступные действия и роли с эталоном 337 публичных операций. [Api.Tests](../../tests/backend/Api.Tests) проверяет сборку хоста, авторизацию, потоки и применение миграций. Для быстрого прогона без интеграционных тестов .NET добавьте `--filter 'TestCategory!=Integration'`.
+
+После сборки Release запустите все четыре набора.
+
+```sh
+set -e
+python3 -B -m unittest discover -s tests/backend/MonolithMigration -v
+python3 -B -m unittest discover -s tests/backend/MonolithAccess -v
+python3 -B -m unittest discover -s tests/backend/MonolithDeployment -v
+python3 -B -m unittest discover -s tests/backend/MonolithSystem -v
+```
+
+| Набор | Область проверки |
+| --- | --- |
+| [MonolithMigration](../../tests/backend/MonolithMigration/README.md) | Семь историй EF прежней версии, архивирование, восстановление, защита источников, прерывание и изменение данных. Для старого брокера используются тестовые смещения |
+| [MonolithAccess](../../tests/backend/MonolithAccess) | Конфигурация, подтверждение переноса, подготовка прав и проверка изоляции |
+| [MonolithDeployment](../../tests/backend/MonolithDeployment) | Условия первой активации и последующего обновления проверенного выпуска |
+| [MonolithSystem](../../tests/backend/MonolithSystem/README.md) | Отдельный процесс API и пять хранилищ. Повторный запуск миграций, откат при отказе записи в другом модуле, две организации, чат, урок, XP, аватар и обновление сессии |
+
+В `frontend/` выполните `npm ci`, `npm run lint`, `npx tsc --noEmit`, `npm test` и `npm run build`. Для репозитория сверьте сгенерированные контракты, ссылки, проверки виртуального покупателя, семь конфигураций Compose и сообщения коммитов PR по [инструкции Git](../git/README.md). На копии установки отдельно проверьте [перенос](../migrations/monolith/database.md) с реальным брокером прежней версии и [восстановление](../migrations/monolith/cutover.md).
+
+## Ручная приёмка
 
 | Сценарий | Проверка результата |
 | --- | --- |
@@ -16,7 +46,7 @@
 | Компания | Создание контакта, смена этапа, журнал, напоминание, запрет чужого объекта |
 | Организация | Назначение, порог качества, повтор, профили двух организаций, ограничения ролей |
 | Уведомления | Прочтение, переключение предпочтений, перезагрузка, сохранение при смене устройства |
-| Интерфейс | Клавиатура, мобильная ширина, светлая и тёмная темы, подписи RU/EN, пустой список и ошибка сети |
+| Интерфейс | Клавиатура, мобильная ширина, светлая и тёмная темы, русские подписи при русском и английском языках браузера, пустой список и ошибка сети |
 
 Внешние вызовы проверяйте с тестовой учётной записью. Для приёмки смены схемы выполните отдельную [проверку двух организаций](tenancy.md).
 

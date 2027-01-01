@@ -197,7 +197,7 @@ describe("mergeOverrideRows", () => {
         );
     });
 
-    it("reads the ai-service hash fields as the same fork markers the learning rows use", () => {
+    it("reads the AI hash fields as the same fork markers the learning rows use", () => {
         const row = toDialogModeOverrideRow(
             buildDialogModeOverride({ isStale: true, forkedFromHash: null })
         );

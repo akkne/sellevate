@@ -1,10 +1,5 @@
 /**
- * Two lists from two services, one table (docs/product/team.md O14).
- *
- * Splitting them into tabs was refused in the design: to the customer «что я поменял под себя и что
- * из этого отстало» is one question, and which service stores the row is our internal geography.
- * The merge is here rather than in the page so that both the table and the «только устаревшие»
- * counter read the same rows.
+ * Both the table and the stale-row counter use the merged Learning and AI overrides.
  */
 
 import {
@@ -52,7 +47,7 @@ export function toLearningOverrideRow(summary: ContentOverrideSummary): Override
 }
 
 /**
- * The ai-service row names its fork markers `forkedFromHash`/`baseCurrentHash` — a mode has no
+ * The AI row names its fork markers `forkedFromHash`/`baseCurrentHash` — a mode has no
  * version table, so the marker is a fingerprint. The state vocabulary is the same one either way.
  */
 export function toDialogModeOverrideRow(summary: DialogModeOverrideSummary): OverrideRow {

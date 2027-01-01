@@ -1,15 +1,5 @@
-# Production overlay: Traefik reverse proxy + automatic Let's Encrypt HTTPS.
-# Use together with the base file:
-#   docker compose -f compose.yaml -f docker-compose.prod.yml up --build -d
-#
-# Requires in the root .env:
-#   DOMAIN      - base domain (default: sellevate.site). Routes DOMAIN -> frontend,
-#                 api.DOMAIN -> gateway, grafana.DOMAIN -> Grafana.
-#   ACME_EMAIL  - email for Let's Encrypt notifications
-#   FRONTEND_URL=https://<DOMAIN>  (backend CORS allow-list)
-# DNS A records for $DOMAIN and *.$DOMAIN must point to this server,
-# and ports 80 + 443 must be open in the firewall.
-
+# Рабочая установка. Накладывать на compose.yaml после проверки переноса.
+# Существующие тома обязательны, при ошибке в имени создание запрещено.
 x-release-build: &release-build
   labels:
     org.opencontainers.image.revision: ${SELLEVATE_REVISION:-unversioned}
@@ -23,10 +13,8 @@ services:
       - "--providers.docker.exposedbydefault=false"
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
-      # Redirect all HTTP to HTTPS
       - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
       - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
-      # Let's Encrypt via HTTP-01 challenge
       - "--certificatesresolvers.le.acme.email=${ACME_EMAIL}"
       - "--certificatesresolvers.le.acme.storage=/letsencrypt/acme.json"
       - "--certificatesresolvers.le.acme.httpchallenge=true"
@@ -38,14 +26,18 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - letsencrypt:/letsencrypt
     depends_on:
-      - frontend
-      - gateway
+      frontend:
+        condition: service_started
+      api:
+        condition: service_healthy
 
   frontend:
     build:
       <<: *release-build
       args:
         NEXT_PUBLIC_API_URL: https://api.${DOMAIN:-sellevate.site}
+    environment:
+      NEXT_PUBLIC_API_URL: https://api.${DOMAIN:-sellevate.site}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.frontend.rule=Host(`${DOMAIN:-sellevate.site}`)"
@@ -53,89 +45,34 @@ services:
       - "traefik.http.routers.frontend.tls.certresolver=le"
       - "traefik.http.services.frontend.loadbalancer.server.port=3000"
 
-  # api.DOMAIN -> the YARP gateway, the single public API entry point. The monolith
-  # is retired; the gateway routes every path to its owning microservice.
-  gateway:
+  api:
     build: *release-build
     environment:
-      - ASPNETCORE_ENVIRONMENT=Production
+      ConnectionStrings__PostgresPassword: ${MONOLITH_APP_PASSWORD:?Set MONOLITH_APP_PASSWORD for the restricted API role}
+      ConnectionStrings__PostgresSystemPassword: ${MONOLITH_SYSTEM_PASSWORD:?Set MONOLITH_SYSTEM_PASSWORD for system jobs}
+      Jwt__Key: ${JWT_KEY:?Use the signing key of the existing installation}
     labels:
       - "traefik.enable=true"
+      - "traefik.docker.network=${COMPOSE_PROJECT_NAME}_default"
       - "traefik.http.routers.backend.rule=Host(`api.${DOMAIN:-sellevate.site}`)"
       - "traefik.http.routers.backend.entrypoints=websecure"
       - "traefik.http.routers.backend.tls.certresolver=le"
       - "traefik.http.services.backend.loadbalancer.server.port=8080"
 
-  # The base compose file sets ASPNETCORE_ENVIRONMENT=Development for every .NET service
-  # so `scripts/dev-*.sh` gets hot-reload/Swagger locally. This overlay overrides it back to
-  # Production for the prod shape only, so InternalServiceAuthFilter fails closed instead of
-  # no-op'ing when INTERNAL_SERVICE_SECRET is empty, POST /demo/token 404s, and Swagger stays
-  # closed. docker compose merges same-key environment entries with last-file-wins, so this
-  # line wins over the base file's Development value.
-  #
-  # Because the filter fails CLOSED once this is Production, INTERNAL_SERVICE_SECRET must
-  # actually be set in the prod .env before this overlay is deployed — otherwise every
-  # internal-only call (ai-service -> learning-service skill/practice-context lookups,
-  # identity's internal membership roster, etc.) starts returning 403, degrading silently
-  # for the two ai->learning lookups (empty skill names, unpersonalized practice) rather
-  # than raising an error anywhere visible.
-  identity:
-    build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-
-  ai:
-    build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-
-  analytics:
-    build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-
-  notification:
-    build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-
-  gamification:
-    build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-
-  social:
-    build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-
-  learning:
-    build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-
-  company:
-    build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-
-  organization:
-    build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
-
   codex:
     build: *release-build
-    environment:
-      - ASPNETCORE_ENVIRONMENT=Production
 
-  # Grafana published at https://grafana.${DOMAIN}. Protected by Grafana's own
-  # login (anonymous disabled, signup disabled) — set a strong GRAFANA_ADMIN_PASSWORD
-  # in the root .env. ROOT_URL is needed so Grafana builds correct absolute links
-  # behind the TLS-terminating proxy.
+  postgres:
+    entrypoint:
+      - sh
+      - -ec
+      - >-
+        test -n "$$PGDATA" && test "$$(cat "$$PGDATA/PG_VERSION")" = 17
+        && exec docker-entrypoint.sh postgres
+
   grafana:
     environment:
-      - GF_SERVER_ROOT_URL=https://grafana.${DOMAIN:-sellevate.site}
+      GF_SERVER_ROOT_URL: https://grafana.${DOMAIN:-sellevate.site}
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.grafana.rule=Host(`grafana.${DOMAIN:-sellevate.site}`)"
@@ -145,3 +82,18 @@ services:
 
 volumes:
   letsencrypt:
+  postgres_data:
+    external: true
+    name: ${MONOLITH_POSTGRES_VOLUME:-${COMPOSE_PROJECT_NAME}_postgres_data}
+  mongo_data:
+    external: true
+    name: ${MONOLITH_MONGO_VOLUME:-${COMPOSE_PROJECT_NAME}_mongo_data}
+  redis_data:
+    external: true
+    name: ${MONOLITH_REDIS_VOLUME:-${COMPOSE_PROJECT_NAME}_redis_data}
+  analytics_redis_data:
+    external: true
+    name: ${MONOLITH_ANALYTICS_REDIS_VOLUME:-${COMPOSE_PROJECT_NAME}_analytics_redis_data}
+  minio_data:
+    external: true
+    name: ${MONOLITH_MINIO_VOLUME:-${COMPOSE_PROJECT_NAME}_minio_data}

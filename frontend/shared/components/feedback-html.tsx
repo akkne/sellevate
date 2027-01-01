@@ -3,7 +3,7 @@ import sanitizeHtml from "sanitize-html";
 
 /**
  * O-2 fix (docs/AUDIT_PROD.md). AI feedback (`feedback.summary` / `feedback.content`) comes back
- * from ai-service as HTML — `<h3>`, `<p>`, `<strong>`, `<ul><li>`, `<br>` — and that HTML is LLM
+ * from AI as HTML — `<h3>`, `<p>`, `<strong>`, `<ul><li>`, `<br>` — and that HTML is LLM
  * output, not markup this app wrote. It must never reach `dangerouslySetInnerHTML` unsanitized: a
  * crafted transcript could get the model to emit a `<script>` or an `onclick` and have it run in a
  * manager's or a learner's browser. This allowlist matches exactly the tags the feedback renderer

@@ -10,6 +10,29 @@ function jsonResponse(status: number, body: unknown) {
     } as unknown as Response;
 }
 
+describe("public API origin", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+        vi.resetModules();
+    });
+
+    it.each([
+        [undefined, "http://localhost:5001"],
+        ["http://localhost:5000", "http://localhost:5000"],
+        ["https://api.example.test", "https://api.example.test"],
+    ])("uses the local profile by default and respects NEXT_PUBLIC_API_URL=%s", async (configured, expected) => {
+        vi.stubEnv("NEXT_PUBLIC_API_URL", configured);
+        vi.resetModules();
+        const fetchMock = vi.fn().mockResolvedValue(jsonResponse(200, {}));
+        vi.stubGlobal("fetch", fetchMock);
+        const { apiClient: client } = await import("@/shared/api/api-client");
+        await client.get("/auth/me");
+        expect(fetchMock.mock.calls[0][0]).toBe(`${expected}/auth/me`);
+        expect(fetchMock.mock.calls[0][1].headers).not.toHaveProperty("Idempotency-Key");
+    });
+});
+
 /**
  * 2026-08-27 — a wrong password on `/auth/login` used to be treated the same as a live session's
  * access token dying: the generic 401 handler tried a token refresh, then hard-navigated to

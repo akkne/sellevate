@@ -1,0 +1,153 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Sellevate.BuildingBlocks.Tenancy;
+using Sellevate.Social.Common.Extensions;
+using Sellevate.Social.Features.Chat.Constants;
+using Sellevate.Social.Features.Chat.Models;
+using Sellevate.Social.Features.Chat.Services.Abstract;
+using Sellevate.Social.Infrastructure.Identity;
+
+namespace Sellevate.Social.Features.Chat;
+
+/// <summary>One-to-one chats scoped to a verified organization and the actual participants.</summary>
+[ApiController]
+[Route("chat")]
+[TenantScoped]
+[Authorize]
+public sealed class ChatController(IChatService chatService) : ControllerBase
+{
+    [PersonalFriendScope]
+    [HttpGet("conversations")]
+    public async Task<ActionResult<List<ChatConversationSummaryDto>>> GetConversations(CancellationToken cancellationToken)
+    {
+        if (!User.TryResolveUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        var conversations = await chatService.GetConversationListAsync(userId, cancellationToken);
+        return Ok(conversations);
+    }
+
+    [HttpPost("team-conversations")]
+    public async Task<ActionResult<ChatConversationSummaryDto>> OpenTeamConversation(
+        [FromBody] TeamConversationRequest request, CancellationToken cancellationToken)
+    {
+        if (!User.TryResolveUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            return Ok(await chatService.GetOrCreateTeamConversationAsync(userId, request.ColleagueId, cancellationToken));
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return Forbid();
+        }
+    }
+
+    [PersonalFriendScope]
+    [HttpPost("conversations")]
+    public async Task<ActionResult<ChatConversationSummaryDto>> GetOrCreateConversation(
+        [FromBody] CreateConversationRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!User.TryResolveUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var conversation = await chatService.GetOrCreateConversationAsync(userId, request.FriendUserId, cancellationToken);
+            return Ok(conversation);
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
+    [PersonalFriendScope]
+    [HttpGet("conversations/{conversationId}/messages")]
+    public async Task<ActionResult<List<ChatMessageDto>>> GetMessages(
+        string conversationId,
+        [FromQuery] int limit = ChatConstants.DefaultMessagePageSize,
+        [FromQuery] string? before = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!User.TryResolveUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var messages = await chatService.GetMessagesAsync(userId, conversationId, limit, before, cancellationToken);
+            return Ok(messages);
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(new { message = exception.Message });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
+    [PersonalFriendScope]
+    [HttpPost("conversations/{conversationId}/messages")]
+    public async Task<ActionResult<ChatMessageDto>> SendMessage(
+        string conversationId,
+        [FromBody] SendChatMessageRequestDto request,
+        CancellationToken cancellationToken)
+    {
+        if (!User.TryResolveUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            var message = await chatService.SendMessageAsync(userId, conversationId, request.Content, cancellationToken);
+            return Ok(message);
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(new { message = exception.Message });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+
+    [PersonalFriendScope]
+    [HttpPost("conversations/{conversationId}/read")]
+    public async Task<IActionResult> MarkConversationRead(
+        string conversationId,
+        CancellationToken cancellationToken)
+    {
+        if (!User.TryResolveUserId(out var userId))
+        {
+            return Unauthorized();
+        }
+
+        try
+        {
+            await chatService.MarkConversationReadAsync(userId, conversationId, cancellationToken);
+            return NoContent();
+        }
+        catch (KeyNotFoundException exception)
+        {
+            return NotFound(new { message = exception.Message });
+        }
+        catch (InvalidOperationException exception)
+        {
+            return BadRequest(new { message = exception.Message });
+        }
+    }
+}

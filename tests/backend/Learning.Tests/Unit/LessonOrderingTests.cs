@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NUnit.Framework;
+using Sellevate.BuildingBlocks.Contracts.Ai;
 using Sellevate.Learning.Eventing;
 using Sellevate.Learning.Features.Assignments.Services.Implementation;
 using Sellevate.Learning.Features.Exercises.Services.Abstract;
@@ -10,7 +11,6 @@ using Sellevate.Learning.Features.Exercises.Services.Implementation;
 using Sellevate.Learning.Features.Lessons.Models;
 using Sellevate.Learning.Features.Lessons.Services.Implementation;
 using Sellevate.Learning.Features.SkillTree.Models;
-using Sellevate.Learning.Infrastructure.Ai;
 using Sellevate.Learning.Infrastructure.Data;
 using Sellevate.Learning.Tests.Helpers;
 
@@ -23,7 +23,7 @@ public sealed class LessonOrderingTests
     {
         var factory = new ExerciseEvaluationFactory(
             new IExerciseEvaluationStrategy[] { new TheoryCardEvaluationStrategy() },
-            Substitute.For<IAiEvaluationClient>(),
+            Substitute.For<ILearningAi>(),
             databaseContext,
             new StubOrganizationProfileProvider());
 

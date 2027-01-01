@@ -1,6 +1,4 @@
-/// One row of `GET /memberships` in identity-service. `role` and `status` arrive as the enum
-/// names («Manager», «Active»), not as numbers: identity-service registers no
-/// `JsonStringEnumConverter` and the DTO spells them out for that reason.
+/** `GET /memberships` returns role and status names such as «Manager» and «Active». */
 export interface OrganizationMember {
     userId: string;
     email: string;

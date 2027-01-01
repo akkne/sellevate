@@ -51,10 +51,7 @@ export const programService = {
         apiClient.post<ProgramEnrollment>(PROGRAM_ROUTES.enrollments, { userId }),
 
     /**
-     * The people currently working at the organization, from identity-service. The programme
-     * endpoints know user ids and nothing else, and «кто не зачислен» is only answerable against a
-     * real roster — the skill map the design fell back to would have counted a newcomer with no
-     * attempts as somebody who does not exist.
+     * Use the active roster to count unenrolled members, including those without practice.
      */
     getActiveRoster: () => apiClient.get<ProgramRosterMember[]>(PROGRAM_ROUTES.activeRoster),
 };

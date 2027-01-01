@@ -2,10 +2,10 @@ using System.Text.Json;
 using FluentAssertions;
 using NSubstitute;
 using NUnit.Framework;
+using Sellevate.BuildingBlocks.Contracts.Ai;
 using Sellevate.Learning.Common.Constants;
 using Sellevate.Learning.Features.Exercises.Models;
 using Sellevate.Learning.Features.Exercises.Services.Implementation;
-using Sellevate.Learning.Infrastructure.Ai;
 using Sellevate.Learning.Tests.Helpers;
 
 namespace Sellevate.Learning.Tests.Unit;
@@ -26,10 +26,10 @@ public sealed class AiExerciseEvaluationStrategyTests
         });
         await databaseContext.SaveChangesAsync();
 
-        var aiEvaluationClient = Substitute.For<IAiEvaluationClient>();
+        var aiEvaluationClient = Substitute.For<ILearningAi>();
         aiEvaluationClient
-            .EvaluateAsync(Arg.Any<AiEvaluationRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new AiEvaluationResult(true, 90, "Оценка: 9/10", "Great answer"));
+            .EvaluateAsync(Arg.Any<EvaluateExerciseRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new BuildingBlocks.Contracts.Ai.ExerciseEvaluationResult(true, 90, "Оценка: 9/10", "Great answer"));
 
         var strategy = new AiExerciseEvaluationStrategy(
             ExerciseTypes.FreeText, aiEvaluationClient, databaseContext, new StubOrganizationProfileProvider());
@@ -44,7 +44,7 @@ public sealed class AiExerciseEvaluationStrategyTests
         result.AiFeedback.Should().Be("Great answer");
 
         await aiEvaluationClient.Received(1).EvaluateAsync(
-            Arg.Is<AiEvaluationRequest>(request =>
+            Arg.Is<EvaluateExerciseRequestDto>(request =>
                 request.ExerciseType == ExerciseTypes.FreeText
                 && request.SystemPrompt == "Grade the free text answer."),
             Arg.Any<CancellationToken>());

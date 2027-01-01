@@ -30,12 +30,6 @@ public class LearningTenancyModelTests
     /// though every read path composes Skill -> Topic -> Lesson -> Exercise. Rather than listing
     /// the entities again here (which would just be the same omission twice), this walks the model
     /// and demands a filter from anything that carries an OrganizationId.
-    ///
-    /// <para>
-    /// <c>OutboxMessage</c> is the one deliberate exception: it carries the organization as payload for
-    /// the relay to republish, is read only by the platform-global outbox relay, and has no RLS policy
-    /// (docs/operations/tenancy.md §1.7).
-    /// </para>
     /// </summary>
     [Test]
     public void Every_entity_with_an_organization_id_has_its_own_query_filter()
@@ -49,7 +43,7 @@ public class LearningTenancyModelTests
             .OrderBy(name => name)
             .ToList();
 
-        entitiesMissingAFilter.Should().BeEquivalentTo(["OutboxMessage"]);
+        entitiesMissingAFilter.Should().BeEmpty();
     }
 
     /// <summary>

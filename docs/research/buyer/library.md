@@ -2,7 +2,7 @@
 
 Пять уровней сложности применимы к каждой ситуации. В «Практике» менеджер видит только бриф и задачу. Ключи ниже пригодятся для повторения опыта через HTTP. Профили описывают особенности общения вымышленных персонажей.
 
-Таблицы собраны из [сценариев](../../../backend/ai-service/Ai/Features/Dialog/Buyer/BuyerScenarios.cs) и [профилей](../../../backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPersonas.cs).
+Таблицы собраны из [сценариев](../../../backend/modules/Ai/Features/Dialog/Buyer/BuyerScenarios.cs) и [профилей](../../../backend/modules/Ai/Features/Dialog/Buyer/BuyerPersonas.cs).
 
 ## Программное обеспечение
 

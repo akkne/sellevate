@@ -8,7 +8,7 @@ therefore renders its empty state — "Пока нет данных", "Зада�
 "Истории диалогов пока нет" — which is useless for screenshots and for eyeballing
 a layout under realistic load.
 
-This script writes that missing layer across all five stores:
+Writes only to an explicitly initialized local installation:
 
     postgres/identity      demo teammates, their onboarding profiles, memberships
     postgres/learning      skill stages, exercise attempts, lesson and skill
@@ -21,13 +21,9 @@ This script writes that missing layer across all five stores:
     mongo/dialog_sessions  full conversations with AI feedback
     redis                  each person's notification inbox
 
-Everything is written with identifiers derived from a fixed UUID namespace and
-inserted with ON CONFLICT DO NOTHING, so the script is idempotent: running it
-twice produces exactly the same database as running it once. Nothing is ever
-deleted.
-
-It is a LOCAL DEVELOPMENT tool. It talks to the containers from
-docker-compose.infra.yml by name and has no notion of a remote connection string.
+All SQL batches share one transaction. Follow it with insert-only MongoDB
+upserts and conditional creation of missing Redis inboxes. A failed later
+step can be retried without clearing a user's inbox or old conversations.
 
 Usage:
     scripts/seed-demo-data.py                     # seed the Local Dev Org
@@ -38,13 +34,16 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import csv
+import io
 import json
 import random
-import subprocess
 import sys
 import uuid
-from pathlib import Path
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from monolith_deployment.compose import DeploymentError, Stack, exclusive_run
 
 # --------------------------------------------------------------------------------------
 # Constants
@@ -58,11 +57,7 @@ SEED_NAMESPACE = uuid.UUID("5e11e0a7-de60-4000-8000-5eed0000da7a")
 DEFAULT_ORGANIZATION_SLUG = "local-dev"
 DEFAULT_OWNER_EMAIL = "admin.local@sellevate.dev"
 
-POSTGRES_USER = "st"
-POSTGRES_COMPOSE_SERVICE = "postgres"
-MONGO_COMPOSE_SERVICE = "mongo"
-REDIS_COMPOSE_SERVICE = "redis"
-
+SCHEMAS = {"identity", "organization", "learning", "company", "social", "gamification", "ai"}
 MONGO_DATABASE = "sallevate"
 DIALOG_SESSION_COLLECTION = "dialog_sessions"
 
@@ -631,87 +626,50 @@ class SeedError(RuntimeError):
     """Raised when the local stack is not in a state this script can seed."""
 
 
-def resolve_container_name(compose_service_name: str) -> str:
-    """The running container for one compose service, or a readable failure.
+class LocalDatabase:
+    """One validated, project-scoped PostgreSQL container and database for every module."""
 
-    Matching on the compose service suffix rather than on a substring matters for
-    redis: the stack runs both `redis` and `analytics-redis`, and notifications live
-    only in the first one.
-    """
-    completed_process = subprocess.run(
-        ["docker", "ps", "--filter", f"name={compose_service_name}", "--format", "{{.Names}}"],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    candidates = [line.strip() for line in completed_process.stdout.splitlines() if line.strip()]
+    def __init__(self, stack: Stack):
+        self.stack = stack
+        self.container = stack.running_container("postgres")
+        state = query_postgres_rows(self, "learning", 'SELECT "SeedState" FROM "__MonolithActivation" WHERE "Id" = 1')
+        if state != [["complete"]]:
+            raise SeedError("Демонаполнение доступно только после локальной чистой установки.")
 
-    exact_matches = [
-        name for name in candidates
-        if name.split("-")[-1].isdigit()
-        and name.rsplit("-", 1)[0].endswith(compose_service_name)
-        and not name.rsplit("-", 1)[0].endswith(f"-analytics-{compose_service_name}")
-    ]
-    if exact_matches:
-        candidates = exact_matches
-
-    if not candidates:
-        raise SeedError(
-            f"No running container for compose service '{compose_service_name}'. "
-            "Start the infrastructure first: scripts/dev-infra.sh"
-        )
-
-    return candidates[0]
-
-
-def run_postgres_script(container_name: str, database_name: str, statements: list[str]) -> None:
-    """Applies a batch of statements to one logical database, failing on the first error."""
-    script = "\n".join(statements)
-
-    completed_process = subprocess.run(
-        [
-            "docker", "exec", "-i", container_name,
-            "psql", "-U", POSTGRES_USER, "-d", database_name,
-            "-v", "ON_ERROR_STOP=1", "-q", "-f", "-",
-        ],
-        input=script,
-        capture_output=True,
-        text=True,
-    )
-
-    if completed_process.returncode != 0:
-        raise SeedError(
-            f"psql failed on database '{database_name}':\n{completed_process.stderr.strip()}"
+    def sql(self, script: str, *options: str) -> str:
+        # Keep the generated rows (including hashes) out of arguments and error logs.
+        return self.stack.docker(
+            "exec", "-i", self.container, "psql", "-X", "-U", self.stack.owner,
+            "-d", self.stack.database, "-v", "ON_ERROR_STOP=1", "-q", *options, "-f", "-",
+            capture=True, input_text=script,
         )
 
 
-def query_postgres_rows(container_name: str, database_name: str, sql: str) -> list[list[str]]:
-    """Runs one SELECT and returns its rows as lists of raw strings."""
-    field_separator = "\x1f"
+def select_schema(name: str) -> str:
+    if name not in SCHEMAS:
+        raise SeedError("Недопустимая схема.")
+    return f'SET LOCAL search_path TO "{name}";'
 
-    completed_process = subprocess.run(
-        [
-            "docker", "exec", "-i", container_name,
-            "psql", "-U", POSTGRES_USER, "-d", database_name,
-            # -q matters: without it psql prints the "SET" command tag as if it were a
-            # result row, and every query would come back with one extra leading line.
-            "-q", "-t", "-A", "-F", field_separator, "-v", "ON_ERROR_STOP=1",
-            "-c", f"SET app.platform_mode = 'on'; {sql}",
-        ],
-        capture_output=True,
-        text=True,
-    )
 
-    if completed_process.returncode != 0:
-        raise SeedError(
-            f"Query failed on database '{database_name}':\n{completed_process.stderr.strip()}"
-        )
+def run_postgres_script(database: LocalDatabase, batches: list[tuple[str, list[str]]]) -> None:
+    script = ["""
+        DO $guard$ BEGIN
+            IF NOT EXISTS (SELECT FROM learning."__MonolithActivation"
+                           WHERE "Id" = 1 AND "SeedState" = 'complete' FOR SHARE) THEN
+                RAISE EXCEPTION 'Not a clean installation';
+            END IF;
+        END $guard$;
+    """]
+    for schema, statements in batches:
+        script.append(select_schema(schema))
+        script.extend(statements)
+    database.sql("\n".join(script), "--single-transaction")
 
-    return [
-        line.split(field_separator)
-        for line in completed_process.stdout.splitlines()
-        if line.strip()
-    ]
+
+def query_postgres_rows(database: LocalDatabase, schema: str, sql: str) -> list[list[str]]:
+    script = f"BEGIN READ ONLY; {select_schema(schema)} SET LOCAL app.platform_mode = 'on'; {sql}; COMMIT;"
+    output = database.sql(script, "--csv", "-t")
+    return list(csv.reader(io.StringIO(output)))
 
 
 def deterministic_identifier(*parts: object) -> uuid.UUID:
@@ -771,7 +729,7 @@ def insert_statement(table_name: str, columns: list[str], rows: list[list[str]])
 class ContentLibrary:
     """The skills, lessons, exercises, techniques and dialog modes already in the database."""
 
-    def __init__(self, postgres_container: str) -> None:
+    def __init__(self, database: LocalDatabase) -> None:
         self.skills = [
             {
                 "id": row[0],
@@ -781,7 +739,7 @@ class ContentLibrary:
                 "order_in_tree": int(row[4]),
             }
             for row in query_postgres_rows(
-                postgres_container, "learning",
+                database, "learning",
                 'SELECT "Id", "IconicName", "Title", "Stage", "OrderInTree" '
                 'FROM "Skills" WHERE "OrganizationId" IS NULL AND NOT "IsArchived" ORDER BY "OrderInTree"',
             )
@@ -789,7 +747,7 @@ class ContentLibrary:
 
         self.lessons_by_skill: dict[str, list[str]] = {}
         for row in query_postgres_rows(
-            postgres_container, "learning",
+            database, "learning",
             'SELECT skill."Id", lesson."Id" '
             'FROM "Skills" skill '
             'JOIN "Topics" topic ON topic."SkillId" = skill."Id" '
@@ -801,7 +759,7 @@ class ContentLibrary:
 
         self.exercises_by_skill: dict[str, list[tuple[str, str]]] = {}
         for row in query_postgres_rows(
-            postgres_container, "learning",
+            database, "learning",
             'SELECT skill."Id", exercise."Id", exercise."Type" '
             'FROM "Skills" skill '
             'JOIN "Topics" topic ON topic."SkillId" = skill."Id" '
@@ -815,7 +773,7 @@ class ContentLibrary:
         self.published_lesson_version_ids = [
             row[0]
             for row in query_postgres_rows(
-                postgres_container, "learning",
+                database, "learning",
                 'SELECT DISTINCT ON (l."CoursePosition") v."Id" FROM "LessonVersions" v '
                 'JOIN "Lessons" l ON v."LessonId" = l."Id" '
                 "WHERE v.\"Status\" = 'published' AND l.\"CoursePosition\" IS NOT NULL AND NOT l.\"IsArchived\" "
@@ -826,7 +784,7 @@ class ContentLibrary:
         self.technique_ids = [
             row[0]
             for row in query_postgres_rows(
-                postgres_container, "learning",
+                database, "learning",
                 'SELECT "Id" FROM "Techniques" WHERE "OrganizationId" IS NULL '
                 'ORDER BY "SortOrder"',
             )
@@ -835,7 +793,7 @@ class ContentLibrary:
         self.dialog_modes = [
             {"id": row[0], "key": row[1], "title": row[2], "bundle_id": row[3]}
             for row in query_postgres_rows(
-                postgres_container, "ai",
+                database, "ai",
                 'SELECT "Id", "Key", "Title", "BundleId" FROM "DialogModes" '
                 "WHERE \"Key\" <> 'custom-scenario' ORDER BY \"Key\"",
             )
@@ -921,7 +879,7 @@ def build_demo_people(owner_user_id: str, owner_display_name: str, owner_email: 
 
 
 # --------------------------------------------------------------------------------------
-# Section builders — each returns the statements for one database
+# Section builders — each returns statements for one schema
 # --------------------------------------------------------------------------------------
 
 def build_identity_statements(
@@ -995,7 +953,7 @@ def build_identity_statements(
 
 
 def build_user_replica_statements(people: list[DemoPerson], now: datetime) -> list[str]:
-    """The read-model copy of a user that learning, social and ai each keep locally."""
+    """The read-model copy of a user for learning, social, gamification and ai."""
     replica_rows = [
         [
             sql_text(person.user_id),
@@ -1021,7 +979,7 @@ def build_learning_statements(
     random_source: random.Random,
     now: datetime,
 ) -> list[str]:
-    statements: list[str] = [f"SET app.organization_id = '{organization_id}';"]
+    statements: list[str] = [f"SET LOCAL app.organization_id = '{organization_id}';"]
 
     # --- Skill stages -------------------------------------------------------------
     stage_rows = [
@@ -1056,7 +1014,7 @@ def build_learning_statements(
     material_rows = []
     skill = library.skill_by_iconic_name("sales-basics")
     if skill:
-        articles_file = (Path(__file__).resolve().parents[1] / "backend/learning-service/Learning"
+        articles_file = (Path(__file__).resolve().parents[1] / "backend/modules/Learning"
                          / "Infrastructure/Data/Migrations/PhoneCourseTechniques.json")
         articles = json.loads(articles_file.read_text(encoding="utf-8"))
         for order, article in enumerate(articles, start=1):
@@ -1264,7 +1222,7 @@ def build_assignment_statements(
     random_source: random.Random,
     now: datetime,
 ) -> list[str]:
-    statements: list[str] = [f"SET app.organization_id = '{organization_id}';"]
+    statements: list[str] = [f"SET LOCAL app.organization_id = '{organization_id}';"]
 
     owner = people[0]
     assignment_rows = []
@@ -1536,7 +1494,7 @@ def build_dialog_score_statements(
         for run in dialog_runs
     ]
 
-    return [f"SET app.organization_id = '{organization_id}';"] + insert_statement(
+    return [f"SET LOCAL app.organization_id = '{organization_id}';"] + insert_statement(
         "UserDialogScores",
         ["Id", "OrganizationId", "UserId", "SessionId", "DialogModeKey", "DialogModeId",
          "Score", "EvaluatedAt"],
@@ -1639,7 +1597,7 @@ def build_dialog_review_statements(
             sql_timestamp(created_at),
         ])
 
-    return [f"SET app.organization_id = '{organization_id}';"] + insert_statement(
+    return [f"SET LOCAL app.organization_id = '{organization_id}';"] + insert_statement(
         "DialogReviewNotes",
         ["Id", "OrganizationId", "Kind", "SessionId", "DialogModeKey", "SubjectUserId",
          "AuthorUserId", "QuotedFromMessageIndex", "QuotedToMessageIndex", "QuotedText",
@@ -1663,7 +1621,7 @@ def build_company_statements(
     random_source: random.Random,
     now: datetime,
 ) -> tuple[list[str], list[DemoCompany]]:
-    statements: list[str] = [f"SET app.organization_id = '{organization_id}';"]
+    statements: list[str] = [f"SET LOCAL app.organization_id = '{organization_id}';"]
 
     company_rows = []
     contact_rows = []
@@ -1859,7 +1817,7 @@ def build_social_statements(
     now: datetime,
 ) -> tuple[list[str], list[tuple[str, str, str]]]:
     """Discuss threads, replies, votes and friendships. Returns the threads for notifications."""
-    statements: list[str] = [f"SET app.organization_id = '{organization_id}';"]
+    statements: list[str] = [f"SET LOCAL app.organization_id = '{organization_id}';"]
 
     accepted_reply_updates: list[str] = []
     tag_rows = []
@@ -2140,9 +2098,7 @@ def build_redis_commands(
     for person in people:
         inbox_key = f"org:{organization_key_part}:notifications:inbox:{uuid.UUID(person.user_id).hex}"
 
-        # The inbox is rewritten rather than appended to, which is what keeps a second
-        # run from doubling every notification: unlike Postgres there is no primary key
-        # here to collide with. It only ever touches the demo organization's own keys.
+        # Skip any existing list, including its original expiry.
         notification_count = random_source.randint(5, 10)
         serialized_notifications: list[str] = []
 
@@ -2189,14 +2145,18 @@ def build_redis_commands(
         # Newest first, which is the order the store's LPUSH produces.
         serialized_notifications.reverse()
 
-        commands.append(["DEL", inbox_key])
-        commands.append(["RPUSH", inbox_key] + serialized_notifications)
-        commands.append(["EXPIRE", inbox_key, str(NOTIFICATION_INBOX_RETENTION_SECONDS)])
+        create_inbox = (
+            "if redis.call('EXISTS',KEYS[1]) == 1 then return 0 end "
+            "redis.call('RPUSH',KEYS[1],unpack(ARGV,2)) "
+            "redis.call('EXPIRE',KEYS[1],ARGV[1]) return 1"
+        )
+        commands.append(["EVAL", create_inbox, "1", inbox_key,
+                         str(NOTIFICATION_INBOX_RETENTION_SECONDS), *serialized_notifications])
 
     return commands
 
 
-def run_redis_commands(container_name: str, commands: list[list[str]]) -> None:
+def run_redis_commands(stack: Stack, container_name: str, commands: list[list[str]]) -> None:
     """Feeds the commands to redis-cli over stdin, one per line, quoting every argument."""
     def quote_argument(argument: str) -> str:
         escaped = argument.replace("\\", "\\\\").replace('"', '\\"')
@@ -2207,15 +2167,8 @@ def run_redis_commands(container_name: str, commands: list[list[str]]) -> None:
         for command in commands
     ]
 
-    completed_process = subprocess.run(
-        ["docker", "exec", "-i", container_name, "redis-cli", "--no-raw"],
-        input="\n".join(script_lines) + "\n",
-        capture_output=True,
-        text=True,
-    )
-
-    if completed_process.returncode != 0:
-        raise SeedError(f"redis-cli failed:\n{completed_process.stderr.strip()}")
+    stack.docker("exec", "-i", container_name, "redis-cli", "-e", "--no-raw",
+                 input_text="\n".join(script_lines) + "\n", capture=True)
 
 
 # --------------------------------------------------------------------------------------
@@ -2245,13 +2198,13 @@ def main() -> int:
     random_source = random.Random(RANDOM_SEED)
     now = datetime.now(timezone.utc)
 
-    postgres_container = resolve_container_name(POSTGRES_COMPOSE_SERVICE)
-    mongo_container = resolve_container_name(MONGO_COMPOSE_SERVICE)
-    redis_container = resolve_container_name(REDIS_COMPOSE_SERVICE)
-
-    print(f"postgres → {postgres_container}")
-    print(f"mongo    → {mongo_container}")
-    print(f"redis    → {redis_container}")
+    stack = Stack(local=True)
+    stack.ensure_stopped()
+    database = LocalDatabase(stack)
+    mongo_container = stack.running_container("mongo")
+    redis_container = stack.running_container("redis")
+    print(f"project  → {stack.project}")
+    print(f"postgres → {stack.database}")
 
     # --- Resolve the organization and the owning account --------------------------
     if parsed_arguments.organization:
@@ -2265,32 +2218,34 @@ def main() -> int:
             raise SeedError(f"'{parsed_arguments.organization}' is not a uuid.") from None
 
         organization_rows = query_postgres_rows(
-            postgres_container, "organization",
+            database, "organization",
             f'SELECT "Name" FROM "Organizations" WHERE "Id" = {sql_text(organization_id)}',
         )
         if not organization_rows:
             raise SeedError(f"No organization with id '{organization_id}'.")
     else:
         organization_rows = query_postgres_rows(
-            postgres_container, "organization",
+            database, "organization",
             f'SELECT "Id" FROM "Organizations" WHERE "Slug" = {sql_text(DEFAULT_ORGANIZATION_SLUG)}',
         )
         if not organization_rows:
             raise SeedError(
                 f"No organization with slug '{DEFAULT_ORGANIZATION_SLUG}'. "
-                "Pass --organization <id>, or start the stack so the local org is provisioned."
+                "Create the organization first, or pass --organization <id>."
             )
         organization_id = organization_rows[0][0]
 
     owner_rows = query_postgres_rows(
-        postgres_container, "identity",
-        'SELECT "Id", "DisplayName", "PasswordHash" FROM "Users" '
-        f'WHERE "Email" = {sql_text(parsed_arguments.owner_email)}',
+        database, "identity",
+        'SELECT u."Id", u."DisplayName", u."PasswordHash" FROM "Users" u '
+        'JOIN "Memberships" m ON u."Id" = m."UserId" '
+        f'WHERE m."OrganizationId" = {sql_text(organization_id)} AND m."Status" = 0 '
+        f'AND u."Email" = {sql_text(parsed_arguments.owner_email)}',
     )
     if not owner_rows:
         raise SeedError(
             f"No account '{parsed_arguments.owner_email}'. "
-            "Register it first, or pass --owner-email for an account that exists."
+            "Use --owner-email with an active member of this organization."
         )
 
     owner_user_id, owner_display_name, owner_password_hash = owner_rows[0]
@@ -2304,16 +2259,26 @@ def main() -> int:
     print(f"owner        → {owner_display_name} <{parsed_arguments.owner_email}>")
 
     # --- Load what the content library already holds -------------------------------
-    library = ContentLibrary(postgres_container)
+    library = ContentLibrary(database)
     print(f"content      → {library.describe()}")
 
     if not library.skills:
         raise SeedError(
             "The content library is empty, so there is nothing to practise against. "
-            "Run .claude/local-seed/seed.py first."
+            "Check the installation and the course migrations first."
         )
 
     people = build_demo_people(owner_user_id, owner_display_name, parsed_arguments.owner_email)
+
+    # Demo identifiers are stable across runs. Reusing the same people in another
+    # tenant would link their stored assignments and conversations to the wrong team.
+    candidate_ids = ",".join(sql_text(person.user_id) for person in people if not person.is_pre_existing)
+    if query_postgres_rows(
+        database, "identity",
+        f'SELECT 1 FROM "Memberships" WHERE "UserId" IN ({candidate_ids}) '
+        f'AND "OrganizationId" <> {sql_text(organization_id)} LIMIT 1',
+    ):
+        raise SeedError("Демонстрационные участники уже принадлежат другой организации.")
 
     # --- Build every batch ---------------------------------------------------------
     identity_statements = build_identity_statements(
@@ -2354,36 +2319,23 @@ def main() -> int:
         return 0
 
     print()
-    run_postgres_script(postgres_container, "identity", identity_statements)
-    print("identity     ✓")
+    run_postgres_script(database, [
+        ("identity", identity_statements),
+        *((schema, replica_statements) for schema in ("learning", "social", "ai", "gamification")),
+        ("learning", learning_statements),
+        ("learning", assignment_statements),
+        ("learning", dialog_score_statements),
+        ("learning", dialog_review_statements),
+        ("company", company_statements),
+        ("social", social_statements),
+    ])
+    print("postgres     ✓")
 
-    for database_name in ("learning", "social", "ai"):
-        run_postgres_script(postgres_container, database_name, replica_statements)
-    print("replicas     ✓")
+    stack.docker("exec", "-i", mongo_container, "mongosh", MONGO_DATABASE, "--quiet",
+                 input_text=mongo_script, capture=True)
+    print("mongo        ✓")
 
-    run_postgres_script(postgres_container, "learning", learning_statements)
-    run_postgres_script(postgres_container, "learning", assignment_statements)
-    run_postgres_script(postgres_container, "learning", dialog_score_statements)
-    run_postgres_script(postgres_container, "learning", dialog_review_statements)
-    print("learning     ✓")
-
-    run_postgres_script(postgres_container, "company", company_statements)
-    print("company      ✓")
-
-    run_postgres_script(postgres_container, "social", social_statements)
-    print("social       ✓")
-
-    mongo_result = subprocess.run(
-        ["docker", "exec", "-i", mongo_container, "mongosh", MONGO_DATABASE, "--quiet"],
-        input=mongo_script,
-        capture_output=True,
-        text=True,
-    )
-    if mongo_result.returncode != 0:
-        raise SeedError(f"mongosh failed:\n{mongo_result.stderr.strip()}")
-    print(f"mongo        ✓ ({mongo_result.stdout.strip()})")
-
-    run_redis_commands(redis_container, redis_commands)
+    run_redis_commands(stack, redis_container, redis_commands)
     print("redis        ✓")
 
     print()
@@ -2395,7 +2347,8 @@ def main() -> int:
 
 if __name__ == "__main__":
     try:
-        sys.exit(main())
-    except SeedError as seed_error:
+        with exclusive_run():
+            sys.exit(main())
+    except (SeedError, DeploymentError, OSError) as seed_error:
         print(f"\nerror: {seed_error}", file=sys.stderr)
         sys.exit(1)

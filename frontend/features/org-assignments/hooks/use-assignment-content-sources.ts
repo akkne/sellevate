@@ -105,7 +105,7 @@ export function useDialogBundles() {
 
 /**
  * The modes of one bundle. An assignment references `DialogModeDto.key`, not the mode's row id:
- * `AssignmentContentItemKinds.ReferenceIsIdentifier` says so, and the key is what ai-service resolves.
+ * `AssignmentContentItemKinds.ReferenceIsIdentifier` says so, and the key is what AI resolves.
  */
 export function useDialogModes(bundleId: string | null) {
     return useQuery<DialogModeChoice[]>({

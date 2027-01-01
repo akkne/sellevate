@@ -1,3 +1,11 @@
+{{- if ne .Values.component "migrate" }}
+{{- $api := eq .Values.component "api" }}
+{{- if and $api (not (has (toString .Values.replicaCount) (list "0" "1"))) }}
+{{- fail "API с фоновыми задачами поддерживает одну реплику или остановку" }}
+{{- end }}
+{{- if and $api (not (kindIs "bool" .Values.backgroundJobsEnabled)) }}
+{{- fail "backgroundJobsEnabled принимает только true или false" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -6,50 +14,79 @@ metadata:
     {{- include "sellevate-service.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       {{- include "sellevate-service.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        {{- include "sellevate-service.selectorLabels" . | nindent 8 }}
+        {{- include "sellevate-service.labels" . | nindent 8 }}
     spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 120
       containers:
-        - name: {{ include "sellevate-service.name" . }}
-          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        - name: {{ .Values.component }}
+          image: {{ include "sellevate-service.image" . | quote }}
           imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           ports:
             - name: http
-              containerPort: {{ .Values.containerPort }}
-          env:
-            {{- range $key, $value := .Values.env }}
-            - name: {{ $key }}
-              value: {{ $value | quote }}
+              containerPort: 8080
+            {{- if $api }}
+            - name: metrics
+              containerPort: 9091
             {{- end }}
           envFrom:
-            {{- if .Values.envFromConfigMap }}
             - configMapRef:
-                name: {{ .Values.envFromConfigMap }}
-            {{- end }}
-            {{- if .Values.envFromSecret }}
+                name: {{ required "Нужен envFromConfigMap" .Values.envFromConfigMap }}
             - secretRef:
-                name: {{ .Values.envFromSecret }}
+                name: {{ required "Нужен envFromSecret" .Values.envFromSecret }}
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: ASPNETCORE_URLS
+              value: "http://+:8080"
+            {{- if $api }}
+            - name: Database__Initialize
+              value: "false"
+            - name: Database__AllowCreate
+              value: "false"
+            - name: Database__Seed
+              value: "false"
+            - name: Database__RequireRestrictedRole
+              value: "true"
+            - name: BackgroundJobs__Enabled
+              value: {{ .Values.backgroundJobsEnabled | quote }}
+            - name: Metrics__Port
+              value: "9091"
+            - name: Metrics__Hostname
+              value: "+"
             {{- end }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 24
           livenessProbe:
             httpGet:
-              path: {{ .Values.probes.liveness.path }}
+              path: /healthz
               port: http
-            initialDelaySeconds: {{ .Values.probes.liveness.initialDelaySeconds }}
-            periodSeconds: {{ .Values.probes.liveness.periodSeconds }}
-            timeoutSeconds: {{ .Values.probes.liveness.timeoutSeconds }}
-            failureThreshold: {{ .Values.probes.liveness.failureThreshold }}
+            periodSeconds: 10
+            timeoutSeconds: 3
           readinessProbe:
             httpGet:
-              path: {{ .Values.probes.readiness.path }}
+              path: /readyz
               port: http
-            initialDelaySeconds: {{ .Values.probes.readiness.initialDelaySeconds }}
-            periodSeconds: {{ .Values.probes.readiness.periodSeconds }}
-            timeoutSeconds: {{ .Values.probes.readiness.timeoutSeconds }}
-            failureThreshold: {{ .Values.probes.readiness.failureThreshold }}
+            periodSeconds: 15
+            timeoutSeconds: 10
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+{{- end }}

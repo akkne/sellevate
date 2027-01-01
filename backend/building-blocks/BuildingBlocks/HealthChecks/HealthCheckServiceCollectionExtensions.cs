@@ -4,7 +4,7 @@ namespace Sellevate.BuildingBlocks.HealthChecks;
 
 /// <summary>
 /// Registration helpers so each service wires the shared liveness/readiness checks with
-/// one fluent call, adding only the readiness probes (Redis, Kafka) that match the
+/// one fluent call, adding only the readiness probes (Redis) that match the
 /// dependencies it actually owns. Service-specific checks (PostgreSQL, MongoDB) are added
 /// by the service via the standard <c>AspNetCore.HealthChecks.*</c> packages with the
 /// shared <see cref="HealthCheckConstants.ReadinessTag"/> and check-name constants.

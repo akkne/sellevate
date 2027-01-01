@@ -195,7 +195,7 @@ describe("the two ceilings", () => {
         expect(calculateRemainingTokens(18_000_000, 1_000_000)).toBe(17_000_000);
     });
 
-    it("treats a zero limit as no ceiling, because ai-service gates on limit > 0", () => {
+    it("treats a zero limit as no ceiling, because the API gates on limit > 0", () => {
         expect(hasConfiguredLimit(0)).toBe(false);
         expect(hasConfiguredLimit(1)).toBe(true);
     });
@@ -222,9 +222,7 @@ describe("effective value captions", () => {
 });
 
 /**
- * `PUT /admin/ai-quota` writes to `X-Organization-Id`, which the gateway derives from the token and
- * from nothing a caller can set — so the `[organizationId]` in the URL is a claim to be checked, not
- * a parameter to be sent.
+ * A quota write always targets the organization from the validated JWT.
  */
 describe("editability against the session's own organization", () => {
     it("allows editing only when the session is scoped to the organization in the URL", () => {
@@ -306,7 +304,7 @@ describe("building the write model", () => {
         expect(buildQuotaWriteModel({ ...EMPTY_FORM, llmMonthlyTokenLimit: "1.5" }).status).toBe("invalid");
     });
 
-    it("refuses a reserve above 90 rather than letting ai-service clamp it silently", () => {
+    it("refuses a reserve above 90 rather than letting the API clamp it silently", () => {
         const result = buildQuotaWriteModel({ ...EMPTY_FORM, batchReservePercent: "95" });
         expect(result.status).toBe("invalid");
         if (result.status === "invalid") {
@@ -373,7 +371,7 @@ describe("the quota screen", () => {
     });
 
     it("reports a failed quota read without pretending the numbers are zero", async () => {
-        mockGet.mockRejectedValue(new Error("gateway is down"));
+        mockGet.mockRejectedValue(new Error("API unavailable"));
 
         await renderQuotaPage();
 

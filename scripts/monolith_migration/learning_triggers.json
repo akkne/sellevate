@@ -1,0 +1,16 @@
+{
+  "functions": [
+    ["assignment_reject_frozen_change","plpgsql",0,"trigger",false,"b25745b8cdd1d0a35f4ae73da81958921029965582840be506010f2ee6ca9a24"],
+    ["keep_guidebook_program_versions","plpgsql",0,"trigger",false,"fa7168e1f7edbd9695b181c6391198a29e36c7160a6009bf05cf063fc047674d"],
+    ["lesson_version_reject_frozen_change","plpgsql",0,"trigger",false,"54825a2d51888435e647f21342c10ab047c38ba63885430218456ef6917cbd08"],
+    ["program_item_reject_frozen_change","plpgsql",0,"trigger",false,"e59aba8dcbaf9d858326582e6b08d716818e8ae297de3486e6d6a655c0eb75bb"],
+    ["program_version_reject_frozen_change","plpgsql",0,"trigger",false,"043d503635b5405c39af7877dfcdf35cf2cbf8633694c125baf1bec71b651129"]
+  ],
+  "triggers": [
+    ["O","CREATE TRIGGER \"Assignments_reject_frozen_change\" BEFORE UPDATE ON public.\"Assignments\" FOR EACH ROW EXECUTE FUNCTION assignment_reject_frozen_change()"],
+    ["O","CREATE TRIGGER \"LessonVersions_reject_frozen_change\" BEFORE UPDATE ON public.\"LessonVersions\" FOR EACH ROW EXECUTE FUNCTION lesson_version_reject_frozen_change()"],
+    ["O","CREATE TRIGGER \"ProgramItems_reject_frozen_change\" BEFORE INSERT OR DELETE OR UPDATE ON public.\"ProgramItems\" FOR EACH ROW EXECUTE FUNCTION program_item_reject_frozen_change()"],
+    ["O","CREATE TRIGGER \"ProgramVersions_reject_frozen_change\" BEFORE UPDATE ON public.\"ProgramVersions\" FOR EACH ROW EXECUTE FUNCTION program_version_reject_frozen_change()"],
+    ["O","CREATE TRIGGER keep_guidebook_program_versions BEFORE UPDATE OF \"ProgramVersionId\" ON public.\"ProgramEnrollments\" FOR EACH ROW EXECUTE FUNCTION keep_guidebook_program_versions()"]
+  ]
+}

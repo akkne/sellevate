@@ -3,10 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranscribeAudio } from "@/features/exercise/hooks/use-lesson";
 
-// Phase 39.15 — voice memo recorder for the call-log "Вставить заметки" textarea.
-// Mirrors the (unused-until-now) free-text exercise recorder pipeline: MediaRecorder
-// captures a webm blob, then the shared `useTranscribeAudio` hook (POST
-// /transcription/transcribe via the gateway -> ai-service) turns it into text.
+// The call log and free-text exercises share `POST /transcription/transcribe`.
 export type VoiceMemoRecorderState =
     | "idle"
     | "requesting-permission"

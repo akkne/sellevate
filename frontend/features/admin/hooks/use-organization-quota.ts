@@ -10,14 +10,8 @@ import { TimingConstants } from "@/shared/constants/timing-constants";
  * `GET`/`PUT /admin/ai-quota`, `GET /admin/ai-quota/{organizationId}` and the read-only
  * `GET /admin/ai-usage` beside them.
  *
- * `PUT /admin/ai-quota` carries no organization anywhere a caller can set: ai-service resolves the
- * tenant from `X-Organization-Id`, which the gateway writes from the validated token and from
- * nowhere else (`IdentityForwarding.Apply`). The `[organizationId]` in this screen's URL therefore
- * names *which organization the operator believes they are looking at*, and the screen has to check
- * that belief against the session before allowing a save — see `resolveQuotaEditability`. Reading
- * is different: `GET /admin/ai-quota/{organizationId}` names the organization explicitly and reads
- * its real row regardless of the session (AD-5, 2026-08-21 admin audit) — see
- * `usePlatformOrganizationQuotaSettings`.
+ * The API resolves the organization for `PUT /admin/ai-quota` from the validated JWT.
+ * The route id selects the explicit `GET` and must match the session before saving.
  */
 
 /** `AiQuotaSettingsDto`. A null field means "no organization-specific value, the platform default applies". */
@@ -82,7 +76,7 @@ export interface OrganizationSpendReport {
     models: OrganizationSpendModelLine[];
 }
 
-/** `OrganizationDetailDto` from organization-service's tenant registry. */
+/** `OrganizationDetailDto` from the Organization module. */
 export interface PlatformOrganizationDetail {
     id: string;
     name: string;
@@ -135,7 +129,7 @@ export function usePlatformOrganizationQuotaSettings(organizationId: string) {
 
 /**
  * `GET /admin/ai-usage` — the spend the limit above is measured against. Read-only here: the
- * money on it is derived from a price table held in ai-service configuration, and no endpoint
+ * money on it is derived from the AI price table, and no endpoint
  * exposes that table for editing.
  */
 export function useOrganizationSpendReport() {
@@ -147,9 +141,7 @@ export function useOrganizationSpendReport() {
 }
 
 /**
- * `PUT /admin/ai-quota`. The body never carries an organization id — sending one would be a
- * tenancy-boundary violation (`scripts/tenancy-boundary-lint.py`) and ai-service would ignore it
- * anyway. It writes to whichever organization the caller's token is scoped to.
+ * `PUT /admin/ai-quota` uses only the organization from the validated session.
  */
 export function useSaveOrganizationQuota() {
     const queryClient = useQueryClient();

@@ -50,8 +50,7 @@ function hasAnyFilter(selection: DialogSessionFilterSelection): boolean {
  *
  * The screen exists so that a РОП can find three lines for Monday's meeting, which is why it opens
  * already filtered to the conversations that went badly rather than on everything the team ever
- * said. Names come from the team directory the panel shares — ai-service holds no user replica and
- * the summary DTO deliberately carries only a `userId`.
+ * said. The summary DTO provides `userId`, so names come from the team directory.
  */
 export default function OrganizationDialogsPage() {
     const [appliedSelection, setAppliedSelection] =
@@ -115,7 +114,7 @@ export default function OrganizationDialogsPage() {
             {!sessionsQuery.isLoading && sessionsQuery.isError && (
                 <ErrorState
                     title="Не удалось получить разговоры"
-                    message="Разговоры хранит отдельный сервис — остальная панель может при этом работать. Попробуйте ещё раз."
+                    message="Повторите загрузку или вернитесь к списку разговоров позже."
                     onRetry={() => sessionsQuery.refetch()}
                 />
             )}

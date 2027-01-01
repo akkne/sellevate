@@ -2,14 +2,9 @@
  * O5–O7 grade the same conversation on two different scales, and this file is the single place the
  * panel reconciles them.
  *
- * ai-service grades a conversation 0–10 (`DialogScoreScale`) and that is the number
- * `GET /admin/dialog-sessions` returns and the number its `maxScore` filter compares against.
- * learning-service stores the same grade multiplied by ten — `DialogService.NormalizeScoreForLearningService`
- * — and *that* is the number a dispute carries (`disputedScore`), the number a corrected score is
- * expressed in (`adjustedScore`, 0–100) and the number an assignment threshold («оценка >= 70») is
- * written against. The panel therefore shows 0–100 everywhere and converts on the ai-service edge,
- * because a РОП who sees «4» on O5 and «40» on O7 for one conversation has been handed a puzzle
- * instead of a number.
+ * `GET /admin/dialog-sessions` and `maxScore` use AI grades on a 0–10 scale.
+ * Learning records the result on a 0–100 scale for review notes and assignment thresholds.
+ * The panel uses that scale throughout.
  */
 
 /** `DialogScoreScale.LearningServiceScaleFactor`. */
@@ -18,7 +13,7 @@ export const DIALOG_SCORE_SCALE_FACTOR = 10;
 export const MINIMUM_PANEL_SCORE = 0;
 export const MAXIMUM_PANEL_SCORE = 100;
 
-/** An ai-service grade as the panel shows it. Null stays null — an ungraded conversation has no zero. */
+/** An AI grade as the panel shows it. Null stays null — an ungraded conversation has no zero. */
 export function toPanelScore(aiServiceScore: number | null | undefined): number | null {
     if (aiServiceScore === null || aiServiceScore === undefined) return null;
     return aiServiceScore * DIALOG_SCORE_SCALE_FACTOR;

@@ -113,8 +113,6 @@
 | POST | `/exercises/{exerciseId}/chat` | JWT, Контекст организации |
 | POST | `/exercises/{exerciseId}/submit` | JWT, Контекст организации |
 | POST | `/exercises/{exerciseId}/voice/stream` | JWT, Контекст организации |
-| GET | `/internal/assignments/practice-context` | Контекст организации, Межсервисный ключ |
-| GET | `/internal/skills/lookup` | Межсервисный ключ |
 | GET | `/lessons` | JWT, Контекст организации |
 | GET | `/lessons/{lessonId}/exercises` | JWT, Контекст организации |
 | GET | `/lessons/{lessonId}/introduction` | JWT, Контекст организации |

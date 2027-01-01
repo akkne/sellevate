@@ -2,7 +2,7 @@
 //
 // IMPORTANT: these shapes are the SINGLE SOURCE OF TRUTH for exercise content and
 // MUST match the runtime exactly:
-//   - backend grading:  backend/api/Features/Exercises/Services/Implementation/*EvaluationStrategy.cs
+//   - backend grading:  backend/modules/Learning/Features/Exercises/Services/Implementation/*EvaluationStrategy.cs
 //   - learner UI:       frontend/features/exercise/components/*-exercise.tsx
 //   - docs:             docs/product/exercises.md
 //

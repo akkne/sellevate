@@ -1,46 +1,76 @@
 {
-  "title": "Sellevate Overview",
+  "title": "Sellevate · HTTP и журналы API",
   "uid": "sallevate-overview",
   "schemaVersion": 38,
-  "version": 1,
+  "version": 2,
   "refresh": "30s",
   "time": { "from": "now-1h", "to": "now" },
+  "description": "Запросы единого API. Графики трафика исключают технические проверки /healthz и /readyz. Состояние проверок доступно на панели «Состояние API и обработчиков».",
   "panels": [
     {
       "id": 1,
       "type": "timeseries",
-      "title": "HTTP Request Rate",
+      "title": "Запросы в секунду",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "rate(http_requests_received_total{job=\"sellevate-gateway\"}[1m])",
+          "refId": "A",
+          "expr": "sum by (method, endpoint, code) (rate(http_requests_received_total{job=\"sellevate-api\",endpoint!~\"/(healthz|readyz)\"}[5m]))",
           "legendFormat": "{{method}} {{endpoint}} {{code}}"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "reqps" },
+        "overrides": []
+      }
     },
     {
       "id": 2,
       "type": "timeseries",
-      "title": "HTTP Request Duration (p95)",
+      "title": "Длительность запроса, 95-й процентиль",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (le, endpoint) (rate(http_request_duration_seconds_bucket{job=\"sellevate-gateway\"}[5m])))",
-          "legendFormat": "p95 {{endpoint}}"
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le, method, endpoint) (rate(http_request_duration_seconds_bucket{job=\"sellevate-api\",endpoint!~\"/(healthz|readyz)\"}[5m])))",
+          "legendFormat": "{{method}} {{endpoint}}"
         }
-      ]
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "s" },
+        "overrides": []
+      }
     },
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Error Rate (5xx)",
+      "title": "Ошибки HTTP 5xx в секунду",
       "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         {
-          "expr": "rate(http_requests_received_total{job=\"sellevate-gateway\", code=~\"5..\"}[1m])",
+          "refId": "A",
+          "expr": "sum by (method, endpoint, code) (rate(http_requests_received_total{job=\"sellevate-api\",code=~\"5..\",endpoint!~\"/(healthz|readyz)\"}[5m]))",
+          "legendFormat": "{{method}} {{endpoint}} {{code}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "reqps" },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Запросы в обработке",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (method, endpoint) (http_requests_in_progress{job=\"sellevate-api\",endpoint!~\"/(healthz|readyz)\"})",
           "legendFormat": "{{method}} {{endpoint}}"
         }
       ]
@@ -48,48 +78,32 @@
     {
       "id": 4,
       "type": "logs",
-      "title": "Application Logs",
+      "title": "Журнал API",
       "gridPos": { "h": 10, "w": 24, "x": 0, "y": 16 },
       "datasource": { "type": "loki", "uid": "loki" },
       "targets": [
         {
-          "expr": "{service=~\"sellevate-.+\"}",
+          "refId": "A",
+          "expr": "{service=\"sellevate-api\"}",
           "legendFormat": ""
         }
       ],
-      "options": {
-        "showLabels": true,
-        "showTime": true,
-        "sortOrder": "Descending",
-        "wrapLogMessage": true
-      }
+      "options": { "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true }
     },
     {
       "id": 5,
       "type": "logs",
-      "title": "Error Logs",
+      "title": "Ошибки API",
       "gridPos": { "h": 10, "w": 24, "x": 0, "y": 26 },
       "datasource": { "type": "loki", "uid": "loki" },
       "targets": [
         {
-          "expr": "{service=~\"sellevate-.+\"} | json severity=\"level\" | severity=~\"(?i)(error|fatal|50|60)\"",
+          "refId": "A",
+          "expr": "{service=\"sellevate-api\"} |~ `(?i)\"(level|@l)\"\\s*:\\s*\"(error|fatal)\"`",
           "legendFormat": ""
         }
       ],
-      "options": {
-        "showLabels": true,
-        "showTime": true,
-        "sortOrder": "Descending"
-      }
+      "options": { "showLabels": true, "showTime": true, "sortOrder": "Descending", "wrapLogMessage": true }
     }
-  ],
-  "__inputs": [
-    { "name": "DS_PROMETHEUS", "type": "datasource", "pluginId": "prometheus" },
-    { "name": "DS_LOKI", "type": "datasource", "pluginId": "loki" }
-  ],
-  "__requires": [
-    { "type": "grafana", "id": "grafana", "name": "Grafana", "version": "10.0.0" },
-    { "type": "datasource", "id": "prometheus", "name": "Prometheus", "version": "1.0.0" },
-    { "type": "datasource", "id": "loki", "name": "Loki", "version": "1.0.0" }
   ]
 }

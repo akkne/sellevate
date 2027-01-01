@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\backend\analytics-service\Analytics\Sellevate.Analytics.csproj" />
+    <ProjectReference Include="..\..\..\backend\host\Sellevate.Api\Sellevate.Api.csproj" />
+    <ProjectReference Include="..\..\..\backend\modules\Analytics\Sellevate.Analytics.csproj" />
   </ItemGroup>
 </Project>

@@ -256,7 +256,7 @@ function DialogModeOverrideReviewScreen({ overrideId }: { overrideId: string }) 
             <>
                 <PageHeader title="Разбор" backHref={workspaceBackHref} backLabel={BACK_LABEL} />
                 <ErrorState
-                    message="Не удалось прочитать этот режим диалога. Сервис ИИ мог быть недоступен."
+                    message="Не удалось загрузить этот режим диалога. Повторите попытку."
                     onRetry={() => void reviewQuery.refetch()}
                 />
             </>

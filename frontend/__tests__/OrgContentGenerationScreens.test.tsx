@@ -274,7 +274,7 @@ describe("the failed run", () => {
     it("prints the recorded reason and says which half a retry will redo", () => {
         render(
             <FailedRunPanel
-                failureReason="ai-service ответил 503"
+                failureReason="AI ответил 503"
                 hasStructure
                 onRetry={vi.fn()}
                 isRetryPending={false}
@@ -282,7 +282,7 @@ describe("the failed run", () => {
             />
         );
 
-        expect(screen.getByText("ai-service ответил 503")).toBeTruthy();
+        expect(screen.getByText("AI ответил 503")).toBeTruthy();
         expect(screen.getByText(/платить второй раз не придётся/)).toBeTruthy();
     });
 

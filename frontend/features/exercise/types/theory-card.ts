@@ -1,6 +1,6 @@
 // Content shapes for the theory_card exercise type (non-graded "story" cards).
 // Single source of truth — mirrored by:
-//   - backend validation: backend/api/Features/Exercises/Services/ExerciseContentValidator.cs (ValidateTheoryCard)
+//   - backend validation: backend/modules/Learning/Features/Exercises/Services/ExerciseContentValidator.cs (ValidateTheoryCard)
 //   - docs:               docs/product/exercises.md (Type 11)
 // The `layout` discriminator selects the visual template and the fields under it.
 

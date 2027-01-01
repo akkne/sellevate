@@ -7,9 +7,8 @@ import { clientLogger } from "@/shared/utils/client-logger";
 /**
  * Phase 40.9 — the platform superadmin screen.
  *
- * Two backends sit behind it and that split is deliberate: organization-service owns the tenant
- * registry (`/organizations`), identity-service owns anything that needs identity-db — minting a
- * token and creating an invite (`/admin/platform/*`). Both are gated by `RequireSuperAdmin` — inviting an admin adds a user, and impersonation is superadmin-exclusive (docs/decisions/README.md, 2026-08-16).
+ * Organization maintains the registry (`/organizations`). Identity issues tokens and
+ * invitations (`/admin/platform/*`). Inviting admins and impersonation require SuperAdmin.
  *
  * `useBootstrapOrganizationAdmin` is not once-per-organization: an organization may hold any number
  * of admins and superadmins (docs/decisions/README.md, 2026-08-27), so this mutation is callable as often

@@ -16,6 +16,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\backend\notification-service\Notification\Sellevate.Notification.csproj" />
+    <ProjectReference Include="..\..\..\backend\modules\Notification\Sellevate.Notification.csproj" />
   </ItemGroup>
 </Project>

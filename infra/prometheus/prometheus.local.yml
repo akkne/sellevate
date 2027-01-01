@@ -3,25 +3,7 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  - job_name: sellevate-gateway
+  - job_name: sellevate-api
+    metrics_path: /metrics
     static_configs:
       - targets: ['host.docker.internal:9091']
-    metrics_path: /metrics
-
-  - job_name: sellevate-analytics
-    static_configs:
-      # Analytics runs on the host in the local dev profile (scripts/dev-analytics.sh),
-      # listening on host port 5005.
-      - targets: ['host.docker.internal:5005']
-    metrics_path: /metrics
-
-  - job_name: sellevate-ai
-    static_configs:
-      # ai-service runs on the host in the local dev profile (scripts/dev-ai.sh), port 5003.
-      - targets: ['host.docker.internal:5003']
-    metrics_path: /metrics
-
-  - job_name: kafka-exporter
-    static_configs:
-      - targets: ['kafka-exporter:9308']
-    metrics_path: /metrics

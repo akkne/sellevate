@@ -34,6 +34,9 @@ test("отдельный стенд публикует только снимок
         "/assets/voice.mjs", "/audio/1.wav", "/internal/completions", "/skill-covers/../reference.json", "/api/transcribe/freight"]) {
         assert.equal((await fetch(url + path)).status, 404, path);
     }
+    for (const path of ["/internal/completions", "/auth/login", "/ai/chat/stream", "/tracking/events"]) {
+        assert.equal((await send(path, {}, { "X-Internal-Service-Secret": "test-key" })).status, 404, path);
+    }
     const covers = await fetch(url + "/skill-covers/contours.svg", { method: "HEAD" });
     assert.equal(covers.status, 200);
     assert.match(covers.headers.get("content-type"), /svg/);

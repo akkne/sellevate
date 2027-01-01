@@ -11,7 +11,7 @@ import type {
  * Missing model prices keep the total unavailable. A zero limit leaves the corresponding window uncapped.
  */
 
-/** `AiQuotaScales.MaximumBatchReservePercent`. ai-service clamps silently to this; the form refuses instead. */
+/** `AiQuotaScales.MaximumBatchReservePercent`. The API clamps silently to this; the form refuses instead. */
 export const MAXIMUM_BATCH_RESERVE_PERCENT = 90;
 
 /** `AiQuotaScales.PercentScale`. */
@@ -142,12 +142,8 @@ export function describeQuotaState(quotaState: string): string {
 }
 
 /**
- * Whether this session may actually write the organization named in the URL.
- *
- * `PUT /admin/ai-quota` writes to `X-Organization-Id`, which the gateway derives from the token's
- * `org_id` claim and from nothing a caller can set. So the route parameter is a claim to be checked,
- * not a parameter to be sent: a session scoped elsewhere would silently edit the wrong tenant, and a
- * session scoped nowhere makes ai-service throw (`"Organization context is not set."` → 500).
+ * A quota write targets the organization in the validated JWT. Check the URL against that
+ * organization before enabling the form.
  */
 export type QuotaEditability =
     | { status: "editable" }
@@ -171,7 +167,7 @@ export function describeQuotaEditability(editability: QuotaEditability): string 
     const tr = getAdminText();
     switch (editability.status) {
         case "no_organization_in_session":
-            return tr("Your session carries no organization, so ai-service answers with the platform defaults and would refuse the write. Saving is disabled.");
+            return tr("Your session has no organization. Saving quota settings is disabled.");
         case "different_organization_in_session":
             return tr("Your session is scoped to organization {0}, not to the one in this URL. Saving would edit that other organization, so it is disabled.", editability.sessionOrganizationId);
         default:
@@ -208,7 +204,7 @@ function parseOptionalLimit(rawText: string): ParsedLimit {
 }
 
 /**
- * Turns the form into `AiQuotaWriteModel`, refusing what ai-service would accept and then quietly
+ * Turns the form into `AiQuotaWriteModel`, refusing what the API would accept and then quietly
  * reinterpret: a negative value becomes `null` (a reset to the platform default, not the number
  * typed) and a reserve above 90 is clamped without saying so.
  */
@@ -237,7 +233,7 @@ export function buildQuotaWriteModel(values: QuotaFormValues): QuotaFormResult {
     if (batchReserve !== null && batchReserve > MAXIMUM_BATCH_RESERVE_PERCENT) {
         return {
             status: "invalid",
-            validationMessage: tr("Background reserve is capped at {0}% — ai-service would clamp a larger number without telling you.", MAXIMUM_BATCH_RESERVE_PERCENT),
+            validationMessage: tr("The maximum background reserve is {0}%. Enter a value within the limit.", MAXIMUM_BATCH_RESERVE_PERCENT),
         };
     }
 
@@ -262,7 +258,7 @@ export function buildQuotaWriteModel(values: QuotaFormValues): QuotaFormResult {
 export function describeZeroLimitEffect(rawText: string): string | null {
     const tr = getAdminText();
     return rawText.trim() === "0"
-        ? tr("0 removes the ceiling entirely — ai-service stops refusing on this window. To lower a limit, set a small number instead.")
+        ? tr("0 removes this limit. To cap usage, enter a positive number.")
         : null;
 }
 

@@ -32,8 +32,7 @@ export function useContentOverrides() {
 }
 
 /**
- * The prompt overrides, from a different service. Kept a separate query on purpose: when ai-service
- * is down the table still shows the three learning kinds and says so, instead of failing whole.
+ * Query dialog overrides separately to preserve the learning rows if this request fails.
  */
 export function useDialogModeOverrides() {
     return useQuery<DialogModeOverrideSummary[]>({

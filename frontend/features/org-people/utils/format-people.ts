@@ -25,8 +25,7 @@ export function formatLongRussianDate(isoDate: string | null): string {
         .replace(RUSSIAN_YEAR_SUFFIX, "");
 }
 
-/// A membership row whose user has never set a display name still has to be identifiable, and the
-/// email is the only other thing identity-service holds about them.
+/** Fall back to the email address for a member without a display name. */
 export function describeMemberName(displayName: string, email: string): string {
     const trimmedDisplayName = displayName.trim();
     if (trimmedDisplayName.length > 0) return trimmedDisplayName;

@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api/api-client";
+import { TimingConstants } from "@/shared/constants/timing-constants";
 import type {
     Assignment,
     AssignmentDashboard,
@@ -56,10 +57,7 @@ export function useAssignmentDashboard(assignmentId: string) {
     });
 }
 
-/**
- * The raw, name-free rows. Fetched only when the caller asks for them, because its whole value is
- * being the one read on this screen that cannot be taken down by identity-service.
- */
+/** Progress without a roster lookup, requested explicitly when the dashboard is unavailable. */
 export function useAssignmentRawProgress(assignmentId: string, isEnabled: boolean) {
     return useQuery<AssignmentProgressRecord[]>({
         queryKey: ["org", "assignment", assignmentId, "progress"],
@@ -130,15 +128,22 @@ export function useDeleteAssignment() {
     });
 }
 
-export function useRemindAssignment(assignmentId: string) {
+interface AssignmentReminderRequest {
+    assignmentId: string;
+    scope: AssignmentReminderScope;
+    idempotencyKey: string;
+}
+
+export function useRemindAssignment() {
     const invalidateAssignments = useAssignmentCacheInvalidation();
 
-    return useMutation<AssignmentReminderResult, unknown, AssignmentReminderScope>({
-        mutationFn: (scope) =>
+    return useMutation<AssignmentReminderResult, unknown, AssignmentReminderRequest>({
+        mutationFn: ({ assignmentId, scope, idempotencyKey }) =>
             apiClient.post<AssignmentReminderResult>(
                 `/admin/assignments/${assignmentId}/remind?scope=${scope}`,
-                {}
+                {},
+                { idempotencyKey, timeoutMs: TimingConstants.oneMinuteMs }
             ),
-        onSuccess: () => invalidateAssignments(assignmentId),
+        onSuccess: (_, { assignmentId }) => invalidateAssignments(assignmentId),
     });
 }

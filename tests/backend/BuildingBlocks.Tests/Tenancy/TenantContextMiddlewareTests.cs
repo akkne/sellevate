@@ -21,11 +21,12 @@ public class TenantContextMiddlewareTests
         => new(new ClaimsIdentity([new Claim(ClaimTypes.Role, role)], authenticationType: "TestJwt"));
 
     [Test]
-    public async Task InvokeAsync_populates_the_tenant_context_from_a_valid_header_and_calls_next()
+    public async Task InvokeAsync_populates_the_tenant_context_from_a_verified_claim_even_with_a_forged_header_and_calls_next()
     {
         var organizationId = Guid.NewGuid();
-        var httpContext = new DefaultHttpContext();
-        httpContext.Request.Headers[IdentityHeaders.OrganizationId] = organizationId.ToString();
+        var httpContext = new DefaultHttpContext { User = PrincipalInRole("User") };
+        httpContext.Request.Headers[IdentityHeaders.OrganizationId] = Guid.NewGuid().ToString();
+        ((ClaimsIdentity)httpContext.User.Identity!).AddClaim(new Claim("org_id", organizationId.ToString()));
         var tenantContext = new TenantContext();
         var nextWasInvoked = false;
         var middleware = new TenantContextMiddleware(_ =>
@@ -42,7 +43,7 @@ public class TenantContextMiddlewareTests
     }
 
     [Test]
-    public async Task InvokeAsync_rejects_a_tenant_scoped_route_with_no_header()
+    public async Task InvokeAsync_rejects_a_tenant_scoped_route_with_no_claim()
     {
         var httpContext = new DefaultHttpContext();
         httpContext.SetEndpoint(TenantScopedEndpoint());
@@ -61,11 +62,14 @@ public class TenantContextMiddlewareTests
         tenantContext.OrganizationId.Should().BeNull();
     }
 
-    [Test]
-    public async Task InvokeAsync_rejects_a_tenant_scoped_route_with_a_malformed_header()
+    [TestCase("not-a-guid")]
+    [TestCase("00000000-0000-0000-0000-000000000000")]
+    [TestCase("")]
+    public async Task InvokeAsync_rejects_invalid_tenant_claims_even_with_a_valid_header(string claim)
     {
-        var httpContext = new DefaultHttpContext();
-        httpContext.Request.Headers[IdentityHeaders.OrganizationId] = "not-a-guid";
+        var httpContext = new DefaultHttpContext { User = PrincipalInRole("User") };
+        ((ClaimsIdentity)httpContext.User.Identity!).AddClaim(new Claim("org_id", claim));
+        httpContext.Request.Headers[IdentityHeaders.OrganizationId] = Guid.NewGuid().ToString();
         httpContext.SetEndpoint(TenantScopedEndpoint());
         var tenantContext = new TenantContext();
         var nextWasInvoked = false;
@@ -82,7 +86,7 @@ public class TenantContextMiddlewareTests
     }
 
     [Test]
-    public async Task InvokeAsync_allows_a_non_tenant_scoped_route_with_no_header()
+    public async Task InvokeAsync_allows_a_non_tenant_scoped_route_with_no_claim()
     {
         var httpContext = new DefaultHttpContext();
         var tenantContext = new TenantContext();
@@ -115,11 +119,11 @@ public class TenantContextMiddlewareTests
 
     /// <summary>
     /// Platform staff normally belong to no organization, so a tenant-scoped route must let them
-    /// through rather than 403 on the missing header. Their scope is every organization — a wider
+    /// through rather than 403 on the missing claim. Their scope is every organization — a wider
     /// answer to "which tenant?", not a missing one.
     /// </summary>
     [Test]
-    public async Task InvokeAsync_allows_platform_staff_onto_a_tenant_scoped_route_with_no_header()
+    public async Task InvokeAsync_allows_platform_staff_onto_a_tenant_scoped_route_with_no_claim()
     {
         var httpContext = new DefaultHttpContext { User = PrincipalInRole("SuperAdmin") };
         httpContext.SetEndpoint(TenantScopedEndpoint());
@@ -148,7 +152,7 @@ public class TenantContextMiddlewareTests
     {
         var organizationId = Guid.NewGuid();
         var httpContext = new DefaultHttpContext { User = PrincipalInRole("Admin") };
-        httpContext.Request.Headers[IdentityHeaders.OrganizationId] = organizationId.ToString();
+        ((ClaimsIdentity)httpContext.User.Identity!).AddClaim(new Claim("org_id", organizationId.ToString()));
         var tenantContext = new TenantContext();
         var middleware = new TenantContextMiddleware(_ => Task.CompletedTask);
 
@@ -197,8 +201,7 @@ public class TenantContextMiddlewareTests
     }
 
     /// <summary>
-    /// A header cannot buy platform mode. The organization header is the only tenancy input a
-    /// request carries, and it names an organization — it never grants a privilege.
+    /// A header grants neither platform mode nor organization membership.
     /// </summary>
     [Test]
     public async Task InvokeAsync_does_not_enter_platform_mode_from_headers_alone()
@@ -206,6 +209,7 @@ public class TenantContextMiddlewareTests
         var httpContext = new DefaultHttpContext();
         httpContext.Request.Headers[IdentityHeaders.UserRole] = "SuperAdmin";
         httpContext.Request.Headers["X-Platform-Mode"] = "on";
+        httpContext.User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("org_id", Guid.NewGuid().ToString())]));
         httpContext.Request.Headers[IdentityHeaders.OrganizationId] = Guid.NewGuid().ToString();
         var tenantContext = new TenantContext();
         var middleware = new TenantContextMiddleware(_ => Task.CompletedTask);
@@ -213,5 +217,6 @@ public class TenantContextMiddlewareTests
         await middleware.InvokeAsync(httpContext, tenantContext);
 
         tenantContext.IsPlatformWide.Should().BeFalse();
+        tenantContext.OrganizationId.Should().BeNull();
     }
 }

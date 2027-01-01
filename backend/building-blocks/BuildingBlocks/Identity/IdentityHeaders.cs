@@ -2,17 +2,7 @@ using System.Security.Claims;
 
 namespace Sellevate.BuildingBlocks.Identity;
 
-/// <summary>
-/// The trusted identity headers the API Gateway injects into every downstream request
-/// after it validates the JWT once. Downstream services read these instead of
-/// re-validating the token, so identity flows in one well-known shape.
-///
-/// <para>
-/// Security rule: the gateway must <em>strip</em> any client-supplied copies of these
-/// headers and set them solely from the validated token — a service trusts them only
-/// because they arrive through the gateway.
-/// </para>
-/// </summary>
+/// <summary>Claim names and retired request headers stripped at the HTTP boundary.</summary>
 public static class IdentityHeaders
 {
     public const string UserId = "X-User-Id";
@@ -40,8 +30,7 @@ public static class IdentityHeaders
     /// Extracts the tenant from the <c>org_id</c> claim of a validated principal, returning
     /// <see langword="null"/> for a principal with no organization membership (platform staff, or a
     /// token minted before the claim existed). Read only from the claim — never from the
-    /// <see cref="OrganizationId"/> header on an inbound request, which the gateway strips precisely
-    /// so that a client cannot name its own tenant.
+    /// <see cref="OrganizationId"/> header on an inbound request.
     /// </summary>
     public static string? ResolveOrganizationId(ClaimsPrincipal principal)
         => principal.FindFirst(OrganizationIdClaimType)?.Value;

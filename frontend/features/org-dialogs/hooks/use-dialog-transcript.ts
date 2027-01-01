@@ -14,7 +14,7 @@ export interface DialogTranscriptMessage {
     timestamp: string;
 }
 
-/** `DialogFeedbackDto`. `score` here is ai-service's 0–10 grade, as on the summary. */
+/** `DialogFeedbackDto`. `score` here is AI's 0–10 grade, as on the summary. */
 export interface DialogTranscriptFeedback {
     summary: string;
     content: string;
@@ -22,7 +22,7 @@ export interface DialogTranscriptFeedback {
     generatedAt: string;
 }
 
-/** `AdminDialogTranscriptDto` (ai-service, `GET /admin/dialog-sessions/{sessionId}`). */
+/** `AdminDialogTranscriptDto` (AI, `GET /admin/dialog-sessions/{sessionId}`). */
 export interface DialogTranscript {
     id: string;
     userId: string;
@@ -43,9 +43,7 @@ export interface DialogTranscript {
 /**
  * One conversation in full.
  *
- * A 404 is a final answer — the conversation is not this organization's, or no longer exists — so
- * it is not retried. Everything else keeps react-query's default retries: ai-service is a separate
- * process from the learning-service half of this screen and a blip on one must not close the other.
+ * Do not retry 404 responses. Other failures can be retried independently of note requests.
  */
 export function useDialogTranscript(sessionId: string) {
     return useQuery<DialogTranscript>({

@@ -1,9 +1,5 @@
 /**
- * The wire shapes of `organizations/profile` (organization-service,
- * `Features/Organizations/Models/*`), transcribed field for field. They are declared here rather
- * than derived from anything, for the same reason the backend redeclares its draft record instead
- * of sharing learning-service's: this is a public contract, and a type that follows another
- * feature's refactor is a screen that breaks without a diff.
+ * The public `/organizations/profile` contract is independent of Learning's internal models.
  */
 
 export interface OrganizationObjection {

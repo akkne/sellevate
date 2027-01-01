@@ -4,19 +4,10 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace Sellevate.BuildingBlocks.Tenancy;
 
 /// <summary>
-/// The write-side half of tenant isolation (docs/operations/tenancy.md §2), and the only layer that acts
-/// on a save. The EF query filter is read-side ergonomics and does nothing here; Postgres RLS is the
-/// real boundary but reports a violation as zero affected rows, which is a silent no-op rather than a
-/// diagnosis. This interceptor is what turns a cross-tenant write into a named exception at the
-/// moment the offending code runs.
-///
-/// <para>
-/// It stamps the scope's organization onto a new <see cref="ITenantScoped"/> row that has none, and
-/// refuses any entry — added, modified or deleted — that names a different one. It is a guard, not a
-/// filter: a service must still add it to its <c>DbContext</c> via <c>AddInterceptors</c>, and a
-/// context registered with EF Core's pooled helper would defeat the whole model (see
-/// docs/code-style.md §6).
-/// </para>
+/// Stamps new <see cref="ITenantScoped"/> rows with the current organization when
+/// missing and rejects writes to another organization. EF query filters cover reads.
+/// Each module registers this guard on its scoped, unpooled context so write violations
+/// surface before PostgreSQL evaluates the row-level policy.
 /// </summary>
 public sealed class TenantSaveChangesInterceptor(ITenantContext tenantContext) : SaveChangesInterceptor
 {
@@ -37,13 +28,9 @@ public sealed class TenantSaveChangesInterceptor(ITenantContext tenantContext) :
     }
 
     /// <summary>
-    /// The missing-organization guard is evaluated per <see cref="ITenantScoped"/> entry, not once
-    /// up front: a service whose database holds both tenant-scoped and platform-global tables
-    /// (identity-service — <c>Invites</c> alongside <c>Users</c>/<c>RefreshTokens</c>) must still be
-    /// able to write the global ones on an unauthenticated request that carries no
-    /// <c>X-Organization-Id</c> at all, such as login or token refresh. A save that touches no
-    /// tenant-scoped entity is therefore not a tenancy event and needs no organization.
-    /// See docs/decisions/README.md (2026-08-15, "Tenant write guard is per-entry").
+    /// Check the organization per <see cref="ITenantScoped"/> entry. Identity can save
+    /// global <c>Users</c> and <c>RefreshTokens</c> during login or refresh without
+    /// a tenant claim. A write to <c>Invites</c> in the same context still requires a tenant.
     /// </summary>
     private void Enforce(DbContext? context)
     {
@@ -100,14 +87,8 @@ public sealed class TenantSaveChangesInterceptor(ITenantContext tenantContext) :
     /// belongs to no organization, is visible to none of them, and is unattributable forever after.
     ///
     /// <para>
-    /// Added by the 40.14 audit as a backstop, not because any current path hits it: every
-    /// system-mode writer today touches platform-global tables only (the outbox relay writes
-    /// <c>OutboxMessage</c>, the replica consumers write user/organization projections, the two
-    /// identity cleanups delete non-tenant rows). The backstop exists because the cheapest way to
-    /// silence a consumer that throws "carries no organization" is to flip its
-    /// <c>RequiresOrganization</c> to <c>false</c> — which fixes the exception by moving the handler
-    /// into system mode and turning a loud failure into zero-organization data. This makes that
-    /// shortcut fail loudly too.
+    /// Background workers can operate across organizations. Each tenant-scoped row must
+    /// still name its actual owner even when the worker is in system mode.
     /// </para>
     ///
     /// <para>

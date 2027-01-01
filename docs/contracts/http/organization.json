@@ -731,25 +731,36 @@
   "components": {
     "schemas": {
       "Sellevate.Organization.Features.DemoRequests.Models.CreateDemoRequestRequestDto": {
+        "required": [
+          "companyName",
+          "fullName",
+          "phone",
+          "workEmail"
+        ],
         "type": "object",
         "properties": {
           "fullName": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
           },
           "workEmail": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "phone": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 40,
+            "minLength": 1,
+            "type": "string"
           },
           "companyName": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "jobTitle": {
+            "maxLength": 120,
             "type": "string",
             "nullable": true
           },
@@ -757,6 +768,7 @@
             "$ref": "#/components/schemas/Sellevate.Organization.Features.DemoRequests.Models.SalesTeamSize"
           },
           "comment": {
+            "maxLength": 2000,
             "type": "string",
             "nullable": true
           },
@@ -767,6 +779,7 @@
             "type": "boolean"
           },
           "website": {
+            "maxLength": 200,
             "type": "string",
             "nullable": true
           }
@@ -916,13 +929,12 @@
       },
       "Sellevate.Organization.Features.DemoRequests.Models.DemoRequestStatus": {
         "enum": [
-          0,
-          1,
-          2,
-          3
+          "New",
+          "Contacted",
+          "Approved",
+          "Declined"
         ],
-        "type": "integer",
-        "format": "int32"
+        "type": "string"
       },
       "Sellevate.Organization.Features.DemoRequests.Models.ProvisionDemoRequestRequestDto": {
         "type": "object",
@@ -966,14 +978,13 @@
       },
       "Sellevate.Organization.Features.DemoRequests.Models.SalesTeamSize": {
         "enum": [
-          0,
-          1,
-          2,
-          3,
-          4
+          "UpToFive",
+          "SixToTwenty",
+          "TwentyOneToFifty",
+          "FiftyOneToTwoHundred",
+          "MoreThanTwoHundred"
         ],
-        "type": "integer",
-        "format": "int32"
+        "type": "string"
       },
       "Sellevate.Organization.Features.DemoRequests.Models.UpdateDemoRequestStatusRequestDto": {
         "type": "object",

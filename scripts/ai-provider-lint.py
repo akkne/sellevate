@@ -1,139 +1,97 @@
 #!/usr/bin/env python3
-"""ai-provider-lint — every LLM and speech call must go through ai-service's meter.
-
-Phase 40.33 makes ai-service the single point per-organization spend is enforced at. That claim is
-only worth something if it stays true, and the way it stopped being true last time was quiet: the
-monolith split left learning-service holding its own copy of `OpenAiChatService` and its own copy of
-`YandexTtsService`, nobody noticed for six blocks, and `docs/roadmap.md` had to carry the item
-from 40.27 until this block removed them.
-
-So the invariant is checked rather than remembered. Two rules:
-
-  1. Only ai-service may open an HTTP client named after a provider (`OpenAI`, `YandexTts`,
-     `Deepgram`, `Whisper`) or reference a provider host. Any other service doing so has a door
-     around the meter.
-
-  2. Inside ai-service, only the files listed in ``METERED_PROVIDER_CALLERS`` may open one. Each of
-     them is wired to ``IAiSpendMeter``; a sixth file appearing here is unmetered spend until it is
-     reviewed and added deliberately.
-
-Both lists are allow-lists on purpose. Adding to either is a decision about money, not a formality —
-the same posture ``tenancy-boundary-lint.py`` takes about its two request DTOs.
-
-Usage:  python3 scripts/ai-provider-lint.py [path ...]      (default: backend)
-Exit:   0 clean, 1 violations found.
-"""
-
+"""Check metering at the AI module's provider boundary, including the private Codex adapter."""
 from __future__ import annotations
 
 import re
 import sys
 from pathlib import Path
 
-REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
+from lib_csharp_source import enumerate_source_files, is_skipped, iterate_code_lines
 
-# The named HttpClients and provider hosts that mean "this code talks to a paid provider".
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+AI = "backend/modules/Ai"
 PROVIDER_CLIENT_PATTERN = re.compile(
-    r"""CreateClient\(\s*"(OpenAI|YandexTts|FishAudio|Deepgram|Whisper)"\s*\)"""
+    r'\b(?:CreateClient|AddHttpClient)\s*\(\s*(?:"(?:OpenAI|YandexTts|FishAudio|Deepgram|Whisper|Codex)"'
+    r'|(?:\w+\.)*(?:OpenAi|YandexTts|FishAudio|Deepgram|Whisper|Codex)ClientName\b)'
+    r'|\bPromptProviderClient\s*\.\s*Create\s*\(',
+    re.IGNORECASE,
 )
 PROVIDER_HOST_PATTERN = re.compile(
-    r"""(api\.openai\.com|tts\.api\.cloud\.yandex\.net|api\.fish\.audio|api\.deepgram\.com|api\.f5ai\.ru)"""
+    r"\b(?:api\.openai\.com|tts\.api\.cloud\.yandex\.net|api\.fish\.audio|api\.deepgram\.com|api\.f5ai\.ru)\b",
+    re.IGNORECASE,
 )
-
-# The only files in the whole backend allowed to reach a provider. Every one of them holds an
-# IAiSpendMeter and gates or charges the call.
 METERED_PROVIDER_CALLERS = {
-    "backend/ai-service/Ai/Features/Dialog/Services/Implementation/OpenAiChatService.cs",
-    "backend/ai-service/Ai/Features/Evaluation/Services/Implementation/AiEvaluationStrategyBase.cs",
-    "backend/ai-service/Ai/Features/Transcription/Services/Implementation/WhisperTranscriptionService.cs",
-    "backend/ai-service/Ai/Features/Voice/Services/Implementation/YandexTtsService.cs",
-    "backend/ai-service/Ai/Features/Voice/Services/Implementation/FishAudioTtsService.cs",
-    # Registers the named clients and their Polly stacks; makes no call of its own.
-    "backend/ai-service/Ai/Program.cs",
-    # Warms the TCP+TLS handshake with a HEAD ping. No completion, no tokens, no charge.
-    "backend/ai-service/Ai/Infrastructure/Http/UpstreamConnectionWarmupService.cs",
+    f"{AI}/Features/Dialog/Services/Implementation/OpenAiChatService.cs": "Llm",
+    f"{AI}/Features/Evaluation/Services/Implementation/AiEvaluationStrategyBase.cs": "Llm",
+    f"{AI}/Features/Transcription/Services/Implementation/WhisperTranscriptionService.cs": "Speech",
+    f"{AI}/Features/Voice/Services/Implementation/YandexTtsService.cs": "Speech",
+    f"{AI}/Features/Voice/Services/Implementation/FishAudioTtsService.cs": "Speech",
 }
+# Only the adapter chooses a named text client. Sending requests belongs to the metered callers.
+TRANSPORT = f"{AI}/Infrastructure/Http/PromptProviderClient.cs"
+REGISTRATION = f"{AI}/Infrastructure/Http/UpstreamHttpClientServiceCollectionExtensions.cs"
+WARMUP = f"{AI}/Infrastructure/Http/UpstreamConnectionWarmup.cs"
+DEMO_REGISTRATION = "backend/demo-preview/Infrastructure/Providers.cs"
 
-SKIPPED_PATH_PARTS = ("/obj/", "/bin/", "/Migrations/")
-SKIPPED_SUFFIXES = (".g.cs", ".designer.cs")
 
+def check_source(relative: str, text: str):
+    code = "\n".join(line for _, line in iterate_code_lines(text))
+    if kind := METERED_PROVIDER_CALLERS.get(relative):
+        required = ["IAiSpendMeter", f"Record{kind}UsageAsync"]
+        if kind == "Llm":
+            required.append("EnsureLlmAllowanceAsync")
+        for identifier in required:
+            if not re.search(rf"\b{identifier}\b", code):
+                yield f"{relative}: пропущена проверка или запись расхода {identifier}"
+        return
 
-def is_skipped(path: Path) -> bool:
-    posix = path.as_posix()
-    if any(part in posix for part in SKIPPED_PATH_PARTS):
-        return True
-    lowered = posix.lower()
-    if lowered.endswith(SKIPPED_SUFFIXES):
-        return True
-    # Tests stub the provider rather than calling it; they hold no key and cost nothing.
-    return ".Tests/" in posix or ".Tests\\" in posix
+    if relative in {TRANSPORT, REGISTRATION}:
+        if re.search(r"\.(?:Send|Get|Post|Put|Patch|Delete)(?:AsJson)?Async\s*\(", code):
+            yield f"{relative}: транспорт не должен сам выполнять платные запросы"
+        return
+    if relative == WARMUP:
+        if "HttpMethod.Head" not in code or re.search(r"HttpMethod\.(?!Head\b)|\.\w*Post\w*Async\s*\(", code):
+            yield f"{relative}: прогрев допускает только HEAD"
+        return
+
+    # Inspect literals for provider names and domains. A newline cannot hide a split call.
+    source = "\n".join("" if line.lstrip().startswith("//") else line for line in text.splitlines())
+    if relative == DEMO_REGISTRATION:
+        # The isolated preview registers a local handler. A direct provider call is still forbidden.
+        if "AddScoped<IAiSpendMeter>" not in code or "new InProcessCodex(" not in code:
+            yield f"{relative}: демонстрация должна регистрировать учёт расхода и локальный адаптер"
+        source = source.replace('AddHttpClient("Codex",', '', 1)
+    patterns = [PROVIDER_CLIENT_PATTERN]
+    if not relative.startswith(f"{AI}/Infrastructure/Configuration/"):
+        patterns.append(PROVIDER_HOST_PATTERN)
+    for pattern in patterns:
+        for match in pattern.finditer(source):
+            line = source.count("\n", 0, match.start()) + 1
+            yield f"{relative}:{line}: обращение к провайдеру в обход модуля AI и IAiSpendMeter"
 
 
 def scan(paths: list[Path]) -> list[str]:
     violations: list[str] = []
-
     for root in paths:
-        for path in sorted(root.rglob("*.cs")):
-            if is_skipped(path):
+        for path in enumerate_source_files(root):
+            if is_skipped(path) or any(part.endswith(".Tests") for part in path.parts):
                 continue
+            relative = (path.relative_to(REPOSITORY_ROOT) if path.is_relative_to(REPOSITORY_ROOT) else path).as_posix()
+            violations.extend(check_source(relative, path.read_text(encoding="utf-8-sig")))
 
-            relative = path.relative_to(REPOSITORY_ROOT).as_posix()
-            if relative in METERED_PROVIDER_CALLERS:
-                continue
-
-            try:
-                lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
-            except OSError as error:  # pragma: no cover - unreadable file
-                violations.append(f"{relative}: could not be read ({error})")
-                continue
-
-            # Inside ai-service a provider host in a configuration default is expected — that is
-            # where the keys and base URLs belong. What must not appear outside the allow-list is a
-            # *call*: a named provider HttpClient. Outside ai-service, either is a finding.
-            inside_ai_service = relative.startswith("backend/ai-service/")
-
-            for number, line in enumerate(lines, start=1):
-                reaches_provider = PROVIDER_CLIENT_PATTERN.search(line) or (
-                    not inside_ai_service and PROVIDER_HOST_PATTERN.search(line))
-
-                if reaches_provider:
-                    violations.append(
-                        f"{relative}:{number}: reaches an LLM/speech provider outside the metered "
-                        f"call sites — every provider call must go through ai-service's "
-                        f"IAiSpendMeter (docs/AI_SERVICE.md, roadmap 40.33)\n    {line.strip()}"
-                    )
-
-    # An allow-list entry that no longer exists is the same bug in the other direction: the file was
-    # renamed or deleted and the list stopped describing anything.
-    for allowed in sorted(METERED_PROVIDER_CALLERS):
-        if not (REPOSITORY_ROOT / allowed).exists():
-            violations.append(
-                f"{allowed}: listed in METERED_PROVIDER_CALLERS but does not exist — "
-                f"remove the entry or fix the path"
-            )
-
+    for allowed in sorted(set(METERED_PROVIDER_CALLERS) | {TRANSPORT, REGISTRATION, WARMUP, DEMO_REGISTRATION}):
+        if not (REPOSITORY_ROOT / allowed).is_file():
+            violations.append(f"{allowed}: путь в списке обработчиков AI устарел")
     return violations
 
 
 def main() -> int:
-    arguments = sys.argv[1:]
-    roots = [Path(argument).resolve() for argument in arguments] or [REPOSITORY_ROOT / "backend"]
-
+    roots = [Path(argument).resolve() for argument in sys.argv[1:]] or [REPOSITORY_ROOT / "backend"]
     violations = scan(roots)
-    if not violations:
-        print("ai-provider-lint: clean.")
-        return 0
-
-    print(f"ai-provider-lint: {len(violations)} violation(s).\n")
     for violation in violations:
-        print(f"  {violation}")
-    print(
-        "\nA provider call outside ai-service is spend nobody's quota counts. Move the call behind "
-        "an internal ai-service route (POST /ai/chat, /ai/chat/stream, /ai/tts, /ai/evaluate, "
-        "/ai/content/*), or — if it genuinely belongs in ai-service — wire it to IAiSpendMeter and "
-        "add it to METERED_PROVIDER_CALLERS deliberately."
-    )
-    return 1
+        print(violation)
+    print(f"ai-provider-lint: {len(violations)} violation(s)." if violations else "ai-provider-lint: clean.")
+    return int(bool(violations))
 
 
 if __name__ == "__main__":

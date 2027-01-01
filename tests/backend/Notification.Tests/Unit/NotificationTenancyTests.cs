@@ -12,10 +12,10 @@ using Sellevate.Notification.Infrastructure.Configuration;
 namespace Sellevate.Notification.Tests.Unit;
 
 /// <summary>
-/// Phase 40.13 tripwires for notification-service. Fast, infrastructure-free, run on every build.
+/// Phase 40.13 tripwires for the Notification module. Fast, infrastructure-free, run on every build.
 ///
 /// <para>
-/// notification-service has no database and therefore no row-level security to fall back on: the
+/// the Notification module has no database and therefore no row-level security to fall back on: the
 /// Redis key <em>is</em> the boundary. These tests assert the key shape and the failure mode
 /// directly, because there is no second mechanism that would catch a mistake here.
 /// </para>
@@ -167,11 +167,7 @@ public class NotificationTenancyTests
     private sealed class NoOpEmailDispatcher : INotificationEmailDispatcher
     {
         public Task DispatchAsync(
-            Guid recipientUserId,
-            NotificationType notificationType,
-            string title,
-            string body,
-            string? actionUrl,
+            NotificationEmailRequest request,
             CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }

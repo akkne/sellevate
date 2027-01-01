@@ -226,6 +226,67 @@ internal sealed class BuyerServiceTests
         DialogCompletionDto.FromResult(second).Evidence.Should().Equal(second.Feedback.Evidence);
     }
 
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Completion_retries_only_the_saved_fact_after_a_failed_handler_or_lost_ack(bool handlerFailed)
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartCaseAsync("crm-archive");
+        await probe.SayAsync("Когда будет удобно обсудить условия?");
+        probe.Transport.Answer = """{"score":8,"confidence":80,"structure":80,"objection":80,"goal":80,"evidence":[0]}""";
+        var published = new List<DialogEvaluatedEvent>();
+        probe.Events.PublishEvaluatedAsync(Arg.Any<DialogEvaluatedEvent>(), Arg.Any<CancellationToken>())
+            .Returns(call =>
+            {
+                published.Add(call.Arg<DialogEvaluatedEvent>());
+                return handlerFailed && published.Count == 1
+                    ? Task.FromException(new InvalidOperationException("Failed to apply progress"))
+                    : Task.CompletedTask;
+            });
+        if (!handlerFailed)
+        {
+            probe.Sessions.MarkEvaluationAppliedAsync(probe.Session.Id, BuyerProbe.UserId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+                .Returns(Task.FromException<bool>(new InvalidOperationException("Lost acknowledgement")), Task.FromResult(true));
+        }
+
+        var first = () => probe.GradeAsync();
+        await first.Should().ThrowAsync<DialogEvaluationPendingException>();
+        var attempts = probe.Transport.Calls;
+        probe.Session.Status.Should().Be(DialogSessionStatus.Completed);
+        probe.Session.Feedback!.PendingEvaluation.Should().NotBeNull();
+        var score = probe.Session.Feedback.Score;
+
+        probe.Transport.FailRequest = true;
+        var retry = (await probe.GradeAsync())!;
+        retry.Feedback.Score.Should().Be(score);
+        retry.Feedback.PendingEvaluation.Should().BeNull();
+        (await probe.GradeAsync())!.Feedback.Score.Should().Be(score);
+
+        probe.Transport.Calls.Should().Be(attempts);
+        published.Should().HaveCount(2);
+        published[1].Should().Be(published[0]);
+        published[1].SessionId.Should().Be(probe.Session.Id);
+        published[1].QualityScore.Should().Be(score * 10);
+        published[1].EvaluatedAt.Should().Be(probe.Session.Feedback.GeneratedAt);
+        await probe.Sessions.ReceivedWithAnyArgs(1).TryCompleteAsync(default!, default, default!, default, default, default);
+    }
+
+    [Test]
+    public async Task Opening_an_existing_legacy_grade_never_reissues_its_reward()
+    {
+        await using var probe = new BuyerProbe();
+        await probe.StartAsync();
+        probe.Session.Status = DialogSessionStatus.Completed;
+        probe.Session.Feedback = new DialogFeedback { Score = 7, ScoreConfirmed = true };
+        probe.Session.XpEarned = 17;
+
+        var result = await probe.GradeAsync();
+
+        result!.XpEarned.Should().Be(17);
+        probe.Transport.Calls.Should().Be(0);
+        await probe.Events.DidNotReceiveWithAnyArgs().PublishEvaluatedAsync(default!, default);
+    }
+
     [Test]
     public async Task BothChannelsRepairExactEchoBeforeShowingOrPlayingIt()
     {

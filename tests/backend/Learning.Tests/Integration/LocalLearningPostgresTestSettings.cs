@@ -34,6 +34,7 @@ internal static class LocalLearningPostgresTestSettings
             Username = SuperuserUsername,
             Password = SuperuserPassword,
             Database = databaseName,
+            SearchPath = "learning",
             Timeout = 3,
             CommandTimeout = 30,
         }.ConnectionString;
@@ -51,6 +52,7 @@ internal static class LocalLearningPostgresTestSettings
             Username = ApplicationRoleName,
             Password = ApplicationRolePassword,
             Database = TestDatabaseName,
+            SearchPath = "learning",
             Timeout = 3,
             CommandTimeout = 30,
         }.ConnectionString;

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sellevate.Api.Tests" />
+    <InternalsVisibleTo Include="Sellevate.Contracts" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="9.0.4" />
+    <PackageReference Include="MongoDB.Driver" Version="3.4.0" />
+    <PackageReference Include="prometheus-net.AspNetCore" Version="8.2.1" />
+    <PackageReference Include="Serilog.AspNetCore" Version="9.0.0" />
+    <PackageReference Include="Serilog.Sinks.Grafana.Loki" Version="8.3.0" />
+    <PackageReference Include="StackExchange.Redis" Version="2.8.16" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.3.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\building-blocks\BuildingBlocks\Sellevate.BuildingBlocks.csproj" />
+    <ProjectReference Include="..\..\modules\Identity\Sellevate.Identity.csproj" />
+    <ProjectReference Include="..\..\modules\Organization\Sellevate.Organization.csproj" />
+    <ProjectReference Include="..\..\modules\Ai\Sellevate.Ai.csproj" />
+    <ProjectReference Include="..\..\modules\Company\Sellevate.Company.csproj" />
+    <ProjectReference Include="..\..\modules\Learning\Sellevate.Learning.csproj" />
+    <ProjectReference Include="..\..\modules\Gamification\Sellevate.Gamification.csproj" />
+    <ProjectReference Include="..\..\modules\Social\Sellevate.Social.csproj" />
+    <ProjectReference Include="..\..\modules\Analytics\Sellevate.Analytics.csproj" />
+    <ProjectReference Include="..\..\modules\Notification\Sellevate.Notification.csproj" />
+  </ItemGroup>
+</Project>

@@ -13,7 +13,8 @@ public sealed class OutgoingEventContractTests
     public void ExerciseCompletedPayload_MatchesGamificationConsumerShape()
     {
         var userId = Guid.NewGuid();
-        var payload = new ExerciseCompletedEvent(userId, "choose_option", 100, true);
+        var attemptId = Guid.NewGuid();
+        var payload = new ExerciseCompletedEvent(userId, "choose_option", 100, true, attemptId);
 
         var json = JsonSerializer.Serialize(payload, EventEnvelope.JsonOptions);
         using var document = JsonDocument.Parse(json);
@@ -23,6 +24,7 @@ public sealed class OutgoingEventContractTests
         root.GetProperty("exerciseType").GetString().Should().Be("choose_option");
         root.GetProperty("score").GetInt32().Should().Be(100);
         root.GetProperty("isCorrect").GetBoolean().Should().BeTrue();
+        root.GetProperty("attemptId").GetGuid().Should().Be(attemptId);
     }
 
     [Test]

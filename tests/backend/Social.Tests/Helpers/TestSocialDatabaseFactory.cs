@@ -1,5 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Sellevate.BuildingBlocks.Contracts.Identity;
+using Sellevate.BuildingBlocks.Persistence;
 using Sellevate.BuildingBlocks.Tenancy;
+using Sellevate.Social.Eventing;
+using Sellevate.Social.Features.Chat.Services.Abstract;
+using Sellevate.Social.Features.Chat.Services.Implementation;
 using Sellevate.Social.Identity;
 using Sellevate.Social.Infrastructure.Data;
 
@@ -31,6 +38,20 @@ internal static class TestSocialDatabaseFactory
             .Options;
 
         return new SocialDbContext(options, tenantContext);
+    }
+
+    public static ChatNotificationDelivery ChatNotifications(
+        IChatConversationRepository repository, SocialDbContext database, ISocialEventPublisher notifications,
+        Guid organizationId, params Guid[] members)
+    {
+        var tenant = new TenantContext();
+        tenant.SetOrganization(organizationId);
+        var activation = Substitute.For<IMonolithActivation>();
+        activation.SinceUtc.Returns(DateTime.UnixEpoch);
+        var directory = Substitute.For<IIdentityDirectory>();
+        directory.GetRosterAsync(Arg.Any<CancellationToken>()).Returns(new IdentityRoster(members, []));
+        return new ChatNotificationDelivery(repository, database, notifications, tenant, activation, directory,
+            NullLogger<ChatNotificationDelivery>.Instance);
     }
 
     public static async Task<UserReplica> SeedUserAsync(

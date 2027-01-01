@@ -83,7 +83,18 @@ internal sealed class BuyerProbe : IAsyncDisposable
         var profile = new StubOrganizationProfileProvider(withOrganization
             ? OrganizationProfileSnapshot.Empty with { Product = "Склад-7", BannedClaims = ["окупится за час"] }
             : null);
-        _service = new DialogService(_database, _sessions, chat, Weights, Events,
+        _sessions.TryClaimEvaluationAsync(Arg.Any<string>(), UserId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(_ =>
+            {
+                var feedback = Session.Feedback!;
+                var pending = feedback.PendingEvaluation!;
+                return new ClaimedDialogEvaluation(Session.BundleId, Session.ModeId, pending.ModeKey,
+                    feedback.Score, pending.RawScore, Session.XpEarned, feedback.GeneratedAt);
+            });
+        _sessions.MarkEvaluationAppliedAsync(Arg.Any<string>(), UserId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(true);
+        var delivery = new DialogEvaluationDelivery(_sessions, Events, NullLogger<DialogEvaluationDelivery>.Instance);
+        _service = new DialogService(_database, _sessions, chat, Weights, delivery,
             Validation, profile, Assignments, NullLogger<DialogService>.Instance);
         var tts = Substitute.For<ITtsRouter>();
         var wav = new byte[96044];
@@ -111,6 +122,7 @@ internal sealed class BuyerProbe : IAsyncDisposable
             CustomScenarioModeSeeder.CustomScenarioModeId, null, context);
         Session.Id = "65b3af35d112290100000011";
         _sessions.FindForUserAsync(Session.Id, UserId, Arg.Any<CancellationToken>()).Returns(_ => Session);
+        _sessions.FindForCompletionAsync(Session.Id, UserId, Arg.Any<CancellationToken>()).Returns(_ => Session);
     }
 
     internal Task<DialogMessage> SayAsync(string line) => _service.SendMessageAsync(Session.Id, UserId, line);

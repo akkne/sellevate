@@ -5,14 +5,7 @@ using Sellevate.BuildingBlocks.Eventing;
 
 namespace Sellevate.BuildingBlocks.Tests;
 
-/// <summary>
-/// Cross-service Kafka schema contract tests covering the full event catalogue in
-/// docs/architecture.md §4.1. For every topic, the producer-shaped payload is serialized
-/// with the shared <see cref="EventEnvelope.JsonOptions"/> (camelCase) and asserted to
-/// expose exactly the field names + JSON types each consuming service deserializes. This is
-/// the wire contract between independently-deployed producers and consumers; per-service
-/// `OutgoingEventContractTests` remain the producer-side source of truth.
-/// </summary>
+/// <summary>Check field names and JSON types shared by local event producers and handlers.</summary>
 [TestFixture]
 public sealed class EventContractCatalogTests
 {
@@ -43,7 +36,7 @@ public sealed class EventContractCatalogTests
     }
 
     [Test]
-    public void Envelope_OrganizationId_IsNullOnTheWire_WhenNoProducerHasPopulatedItYet()
+    public void Envelope_OrganizationId_IsNullForGlobalEvents()
     {
         var envelope = EventEnvelope.Create(
             Topics.UserRegistered,

@@ -6,23 +6,10 @@ namespace Sellevate.BuildingBlocks.ContentTemplating;
 public sealed record OrganizationObjectionSnapshot(string Text, string? BestResponse);
 
 /// <summary>
-/// Phase 40.19. A read-only, already-parsed view of one organization's
-/// <c>organization_profile</c> row (docs/product/generation.md §3), in the shape the render
-/// path wants rather than the shape the table stores.
-///
-/// <para>
-/// <b>Why this lives in BuildingBlocks and not in organization-service.</b> Two other services —
-/// learning and ai — resolve placeholders out of this profile, and both keep their own replica of
-/// it (docs/operations/jobs.md). If each parsed the four jsonb columns its own way, the
-/// same base lesson would render differently in a lesson and in a persona prompt, which is exactly
-/// the drift the one-base-lesson-for-everyone design exists to prevent.
-/// </para>
-///
-/// <para>
-/// Every collection is non-null and every scalar is nullable. A profile nobody has filled in is a
-/// perfectly ordinary value here (<see cref="Empty"/>), not an error and not a missing object:
-/// rendering has to work on day one of a trial, before the РОП has opened the form.
-/// </para>
+/// Learning and AI parse their own SQL projections with this shared representation so
+/// a lesson and a persona prompt resolve the same profile placeholders. The four JSON
+/// collections are always present. Scalars may be absent, and <see cref="Empty"/> allows
+/// rendering before the organization has filled out its profile.
 /// </summary>
 public sealed record OrganizationProfileSnapshot(
     string? Product,

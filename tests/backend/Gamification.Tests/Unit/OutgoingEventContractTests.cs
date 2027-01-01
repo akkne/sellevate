@@ -29,7 +29,7 @@ public sealed class OutgoingEventContractTests
     public void ExperiencePointsGrantedPayload_ExposesUserIdAndAmountForAnalytics()
     {
         var userId = Guid.NewGuid();
-        var payload = new ExperiencePointsGrantedEvent(userId, 40, "exercise");
+        var payload = new ExperiencePointsGrantedEvent(userId, 40, "exercise", Guid.NewGuid());
 
         var json = JsonSerializer.Serialize(payload, EventEnvelope.JsonOptions);
         using var document = JsonDocument.Parse(json);
@@ -37,6 +37,7 @@ public sealed class OutgoingEventContractTests
 
         root.GetProperty("userId").GetGuid().Should().Be(userId);
         root.GetProperty("amount").GetInt32().Should().Be(40);
+        root.GetProperty("grantId").GetGuid().Should().Be(payload.GrantId);
         root.GetProperty("source").GetString().Should().Be("exercise");
     }
 
@@ -44,7 +45,7 @@ public sealed class OutgoingEventContractTests
     public void AchievementUnlockedPayload_MatchesNotificationServiceContract()
     {
         var userId = Guid.NewGuid();
-        var payload = new AchievementUnlockedEvent(userId, "first_lesson", "First step");
+        var payload = new AchievementUnlockedEvent(userId, "first_lesson", "First step", Guid.NewGuid());
 
         var json = JsonSerializer.Serialize(payload, EventEnvelope.JsonOptions);
         using var document = JsonDocument.Parse(json);
@@ -53,13 +54,14 @@ public sealed class OutgoingEventContractTests
         root.GetProperty("userId").GetGuid().Should().Be(userId);
         root.GetProperty("achievementKey").GetString().Should().Be("first_lesson");
         root.GetProperty("title").GetString().Should().Be("First step");
+        root.GetProperty("userAchievementId").GetGuid().Should().Be(payload.UserAchievementId);
     }
 
     [Test]
     public void StreakMilestonePayload_MatchesNotificationServiceContract()
     {
         var userId = Guid.NewGuid();
-        var payload = new StreakMilestoneEvent(userId, 7, 50);
+        var payload = new StreakMilestoneEvent(userId, 7, 50, new DateOnly(2027, 1, 1));
 
         var json = JsonSerializer.Serialize(payload, EventEnvelope.JsonOptions);
         using var document = JsonDocument.Parse(json);
@@ -68,6 +70,7 @@ public sealed class OutgoingEventContractTests
         root.GetProperty("userId").GetGuid().Should().Be(userId);
         root.GetProperty("dayCount").GetInt32().Should().Be(7);
         root.GetProperty("bonusXp").GetInt32().Should().Be(50);
+        root.GetProperty("achievedOn").GetString().Should().Be("2027-01-01");
     }
 
     [Test]

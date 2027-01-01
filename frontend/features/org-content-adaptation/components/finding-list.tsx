@@ -14,7 +14,7 @@ import type { ContentReviewFinding } from "@/features/org-content-adaptation/typ
  * What the review found about one exercise (O13, `quality_review`).
  *
  * <b>Seven codes, and the sentence is the server's.</b> `ContentReviewFindingCodes` is a closed
- * vocabulary: ai-service returns a code and at most the quoted fragment, learning-service resolves
+ * vocabulary: AI returns a code and at most the quoted fragment, Learning resolves
  * the severity and the fixed Russian sentence, and this list adds nothing but a short title so a
  * queue can be scanned. A model that phrased its own complaint would phrase it differently every
  * run, and nobody could ever count how many exercises share a defect.

@@ -24,14 +24,10 @@ public class NotificationServiceTests
         public List<(Guid Recipient, NotificationType Type, string Title, string Body, string? ActionUrl)> Dispatched { get; } = [];
 
         public Task DispatchAsync(
-            Guid recipientUserId,
-            NotificationType notificationType,
-            string title,
-            string body,
-            string? actionUrl,
+            NotificationEmailRequest request,
             CancellationToken cancellationToken = default)
         {
-            Dispatched.Add((recipientUserId, notificationType, title, body, actionUrl));
+            Dispatched.Add((request.Recipient, request.Type, request.Title, request.Body, request.ActionUrl));
             return Task.CompletedTask;
         }
     }
@@ -68,19 +64,20 @@ public class NotificationServiceTests
         new(RecipientUserId, type, "Title", "Body", "/profile", relatedEntityId);
 
     [Test]
-    public async Task Team_inbox_includes_only_own_personal_chat_and_friend_notifications()
+    public async Task Team_inbox_includes_only_personal_chat_friend_and_welcome_notices()
     {
         var store = new InMemoryNotificationStore();
         var team = CreateService(store);
         var personal = CreateService(store, organizationId: RecipientUserId);
         await personal.CreateAsync(BuildRequest(NotificationType.FriendRequestReceived));
         await personal.CreateAsync(BuildRequest(NotificationType.ChatMessageReceived));
+        await personal.CreateAsync(BuildRequest(NotificationType.UserWelcome));
         await personal.CreateAsync(BuildRequest(NotificationType.AssignmentIssued));
 
         var inbox = await team.GetRecentAsync(RecipientUserId, 20, false);
-        inbox.Should().HaveCount(2);
+        inbox.Should().HaveCount(3);
         await team.MarkAsReadAsync(RecipientUserId, inbox[0].Id);
-        (await team.GetUnreadCountAsync(RecipientUserId)).Should().Be(1);
+        (await team.GetUnreadCountAsync(RecipientUserId)).Should().Be(2);
         await team.MarkAllAsReadAsync(RecipientUserId);
         (await personal.GetRecentAsync(RecipientUserId, 20, false)).Should().ContainSingle()
             .Which.NotificationType.Should().Be(nameof(NotificationType.AssignmentIssued));
@@ -306,7 +303,7 @@ public class NotificationServiceTests
 
     /// <summary>
     /// Two calls with identical RecipientUserId + NotificationType + RelatedEntityId are the same
-    /// domain event being replayed — a Kafka redelivery — and the second must be ignored.
+    /// domain event being replayed — a retried local call — and the second must be ignored.
     /// </summary>
     [Test]
     public async Task CreateAsync_SameDomainEvent_DoesNotCreateDuplicateNotification()

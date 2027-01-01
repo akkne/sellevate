@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\backend\identity-service\Identity\Sellevate.Identity.csproj" />
+    <ProjectReference Include="..\..\..\backend\host\Sellevate.Api\Sellevate.Api.csproj" />
+    <ProjectReference Include="..\..\..\backend\modules\Identity\Sellevate.Identity.csproj" />
   </ItemGroup>
 </Project>

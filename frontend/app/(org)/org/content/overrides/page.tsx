@@ -30,10 +30,8 @@ const SUBTITLE =
 /**
  * O14 «Материалы команды» (docs/product/team.md O14).
  *
- * Two services, one table. Splitting lessons/техники/справки from dialog prompts into tabs was
- * refused in the design: to the customer it is one question — «что я поменял под себя и что из
- * этого отстало от базы» — and which service stores the row is our internal geography. The two
- * reads stay independent so an ai-service outage costs the prompt rows and nothing else.
+ * Material and dialog-mode overrides share a table. Load them independently to keep
+ * available rows on screen when one request fails.
  *
  * There is deliberately **no «создать копию» button here**. A copy is made only by pressing
  * «редактировать» on a specific material, which is the whole of docs/product/generation.md §1.

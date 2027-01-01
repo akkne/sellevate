@@ -10,16 +10,14 @@ internal sealed class RecordingSocialEventPublisher : ISocialEventPublisher
     public List<ChatMessageReadEvent> ChatMessageReadEvents { get; } = [];
     public List<DiscussReplyCreatedEvent> DiscussReplyCreatedEvents { get; } = [];
 
-    public Task PublishFriendRequestReceivedAsync(FriendRequestReceivedEvent payload, CancellationToken cancellationToken = default)
+    public void RaiseFriendRequestReceived(FriendRequestReceivedEvent payload)
     {
         FriendRequestReceivedEvents.Add(payload);
-        return Task.CompletedTask;
     }
 
-    public Task PublishFriendRequestAcceptedAsync(FriendRequestAcceptedEvent payload, CancellationToken cancellationToken = default)
+    public void RaiseFriendRequestAccepted(FriendRequestAcceptedEvent payload)
     {
         FriendRequestAcceptedEvents.Add(payload);
-        return Task.CompletedTask;
     }
 
     public Task PublishChatMessageSentAsync(ChatMessageSentEvent payload, CancellationToken cancellationToken = default)
@@ -34,9 +32,8 @@ internal sealed class RecordingSocialEventPublisher : ISocialEventPublisher
         return Task.CompletedTask;
     }
 
-    public Task PublishDiscussReplyCreatedAsync(DiscussReplyCreatedEvent payload, CancellationToken cancellationToken = default)
+    public void RaiseDiscussReplyCreated(DiscussReplyCreatedEvent payload)
     {
         DiscussReplyCreatedEvents.Add(payload);
-        return Task.CompletedTask;
     }
 }

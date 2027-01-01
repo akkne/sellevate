@@ -1,25 +1,19 @@
-# Запуск и выкладка
+# Запуск и эксплуатация Sellevate
 
-## Локальный Compose
+[Compose](../compose.yaml) запускает клиент, единый процесс `api` с девятью модулями и при необходимости адаптер `codex`. Семь схем находятся в новой базе PostgreSQL 17. Диалоги и чаты остаются в MongoDB 8, данные Redis, analytics-redis и файлы MinIO сохраняют прежние хранилища. Разовое задание `migrate` использует образ API. Схемы обновляются до старта приложения.
 
-Из корня скопируйте [.env.example](../.env.example) в `.env` и задайте свои значения. [Основной Compose](../compose.yaml) включает приложения, PostgreSQL, MongoDB, Redis, Kafka, MinIO и мониторинг. [Локальное наложение](../docker-compose.local.yml) публикует шлюз на порту 5001 и встраивает локальный адрес API в клиентскую сборку. `scripts/docker-local-up.sh` собирает сервисы последовательно. Откройте [интерфейс](http://localhost:3000) и [шлюз](http://localhost:5001/healthz).
+## Локальная разработка
 
-В режиме разработки `scripts/dev-infra.sh` запускает хранилища, `scripts/dev-frontend.sh` — Next.js, `scripts/dev-gateway.sh` и `scripts/dev-<сервис>.sh` запускают процессы .NET. Установите SDK .NET 9 и Node.js 22, выполните `npm ci` в клиенте. Переменные и порты определяет [общий скрипт окружения](../scripts/lib-local-env.sh). Локальное демонаполнение выполняется `python3 scripts/seed-demo-data.py`. Обновляя рабочий экземпляр, сначала посмотрите `docker compose ps --status running`, пересоберите затронутые сервисы, проверьте `/healthz`, `/readyz` и изменённый сценарий. Для остановленного экземпляра выкладка пропускается.
+Для отдельной чистой установки подготовьте `.env` по [примеру](../.env.example), локальные ключи и `frontend/.env.production`. Выполняйте команды из корня проекта. В локальных профилях API работает с правами владельца. Используйте изолированный проект Compose и собственные локальные данные.
 
-## Хранилища для перехода к монолиту
+| Режим | Первый запуск на пустой базе | Следующие запуски | Остановка |
+| --- | --- | --- | --- |
+| [Все процессы в Docker](../docker-compose.local.yml) | `scripts/docker-local-up.sh --initialize` | `scripts/docker-local-up.sh` | `scripts/docker-local-down.sh` |
+| [Хранилища в Docker](../docker-compose.infra.yml), приложения на хосте | `scripts/dev-up.sh --initialize` | `scripts/dev-up.sh` | `scripts/dev-down.sh` |
 
-[Профиль хранилищ](../docker-compose.monolith.yml) рассчитан на существующие тома после [проверенного переноса](../docs/migrations/monolith/database.md). Это отдельный набор из PostgreSQL 17, MongoDB 8, Redis, analytics-redis и MinIO. В нём нет Kafka, UI брокера, экспортёра и прикладных процессов. [Вариант для сайта](../docker-compose.monolith.site.yml) сохраняет ограничение памяти MongoDB и локальный образ MinIO. Оба файла проверяются отдельно от текущего запуска. Не добавляйте их поверх `compose.yaml` или `docker-compose.prod.yml`, иначе старые процессы останутся в конфигурации.
+Параметр `--initialize` разрешает создание и наполнение новой локальной базы. После переноса существующих данных он запрещён. Для запуска на хосте установите .NET SDK 9, Node.js 22 и выполните `npm ci` в `frontend/`. Для отдельных терминалов доступны [хранилища](../scripts/dev-infra.sh), [API](../scripts/dev-api.sh), [клиент](../scripts/dev-frontend.sh) и [Codex](../scripts/dev-codex.sh). При остановленном API примените EF через `scripts/dev-api.sh --migrate-only`.
 
-Сверить состав без запуска можно из корня проекта
-
-```sh
-docker compose --env-file .env.example -f docker-compose.monolith.yml config --services
-docker compose --env-file .env.example -f docker-compose.monolith.yml -f docker-compose.monolith.site.yml config --quiet
-```
-
-Используйте фактическое имя проекта Compose. По умолчанию ожидаются внешние тома `<проект>_postgres_data`, `<проект>_mongo_data`, `<проект>_redis_data`, `<проект>_analytics_redis_data` и `<проект>_minio_data`. Для отдельно названных томов предусмотрены `MONOLITH_POSTGRES_VOLUME`, `MONOLITH_MONGO_VOLUME`, `MONOLITH_REDIS_VOLUME`, `MONOLITH_ANALYTICS_REDIS_VOLUME` и `MONOLITH_MINIO_VOLUME`. Сверьте фактические монтирования по `docker inspect`. Если том отсутствует, Compose не создаёт новый. Для PostgreSQL дополнительно проверяется `PG_VERSION`. Готовность требует семь историй EF и отсутствие таблиц `OutboxMessages`.
-
-`SELLEVATE_MONOLITH_DB` по умолчанию равна `sellevate_monolith` и должна совпасть с `--target`. Старую `POSTGRES_DB` и прежнюю конфигурацию установки для переноса не меняйте. Запускать новый профиль можно только после остановки прежних владельцев тех же томов по [процедуре переключения](../docs/migrations/monolith/cutover.md). `scripts/deploy-prod.sh` и `scripts/dev-infra.sh` пока предназначены для микросервисов.
+Проверьте [клиент](http://localhost:3000), [состояние процесса](http://localhost:5001/healthz) и [готовность API](http://localhost:5001/readyz). Локальный порт API по умолчанию 5001, в серверной конфигурации 5000 на loopback.
 
 ## Авторизация Codex
 
@@ -29,15 +23,26 @@ docker compose --env-file .env.example -f docker-compose.monolith.yml -f docker-
 docker compose run --rm --build --entrypoint codex codex login --device-auth
 ```
 
-Compose сохраняет авторизацию в томе `codex_home`. Для входа по ключу заполните `CODEX_API_KEY` в `.env`. При запуске на хосте установите Codex CLI 0.172.0, выполните `codex login`, запустите [воркер](../scripts/dev-codex.sh) и [AI-сервис](../scripts/dev-ai.sh) в отдельных терминалах. По умолчанию воркер слушает `127.0.0.1:5010`.
+Compose сохраняет авторизацию в томе `codex_home`. Для входа по ключу заполните `CODEX_API_KEY` в `.env`. При запуске на хосте установите Codex CLI 0.172.0, выполните `codex login`, запустите [адаптер](../scripts/dev-codex.sh) и [API](../scripts/dev-api.sh) в отдельных терминалах. По умолчанию адаптер слушает `127.0.0.1:5010`.
 
-`CODEX_MODEL`, `CODEX_REASONING_EFFORT`, `CODEX_TIMEOUT_SECONDS` и `CODEX_EXECUTABLE` управляют запуском. Чтобы использовать HTTP, укажите `OPENAI_PROVIDER=OpenAi` или `F5Ai`, заполните прежние `OPENAI_API_KEY`, `OPENAI_BASE_URL` и параметры моделей. Пересоздайте сервисы после изменения окружения. Для существующей установки Codex включается после изменения явно заданного `OPENAI_PROVIDER`. [Пример окружения](../.env.example).
+`CODEX_MODEL`, `CODEX_REASONING_EFFORT`, `CODEX_TIMEOUT_SECONDS` и `CODEX_EXECUTABLE` управляют запуском. Чтобы использовать HTTP, укажите `OPENAI_PROVIDER=OpenAi` или `F5Ai`, заполните `OPENAI_API_KEY`, `OPENAI_BASE_URL` и параметры моделей. При F5Ai используйте локальное распознавание или отдельный `WHISPER_API_KEY` для облачного Whisper. Для отключения адаптера при работе через HTTP задайте `CODEX_REPLICAS=0`. После изменения [окружения](../.env.example) пересоздайте затронутые контейнеры.
 
-## Сервер
+## Переход действующей установки
 
-Для сервера используются `compose.yaml` и `docker-compose.prod.yml`. Traefik выпускает TLS для настроенного домена. DNS и порты 80/443 должны вести на сервер. Секреты, резервные копии PostgreSQL, MongoDB, MinIO и файлы сертификатов хранятся на стороне установки. При переходе со старой структуры Git сначала перенесите незакоммиченные изменения и согласуйте локальную базовую ревизию с переписанной `origin/main`.
+Перед первой активацией отключите автоматическую выкладку. Сохраните прежний checkout, `.env`, `JWT_KEY`, `POSTGRES_DB`, `COMPOSE_PROJECT_NAME`, данные авторизации, сертификаты и резервные копии хранилищ. Подробный порядок и критерии остановки даёт [инструкция переключения](../docs/migrations/monolith/cutover.md).
 
-Выкладка из Actions включается переменной репозитория `DEPLOY_PRODUCTION=true`. В окружении `production` нужны `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KEY`, `DEPLOY_KNOWN_HOSTS`. Последнее значение содержит заранее сверенный открытый ключ SSH-сервера. Репозиторий должен быть в `~/sellevate` на ветке main, пользователь должен иметь доступ к Git и Docker. После успешного verify задача проверяет актуальность SHA, обновляет сервер только fast-forward и вызывает [скрипт выкладки](../scripts/deploy-prod.sh). На чистой установке сначала подготовьте `.env`, роли, базы и тома. [Порядок миграции организаций](tenancy/README.md).
+1. Закройте запись и сохраните старую конфигурацию Compose для [копирования семи баз в новую и повторной сверки](../docs/migrations/monolith/database.md). Используйте `scripts/migrate-services-to-monolith.sh`. Каталог переноса с резервными копиями и проверками сохраните вне репозитория. Сверьте `SELLEVATE_MONOLITH_DB` с `--target`, по умолчанию это `sellevate_monolith`. Не удаляйте исходные базы и прежние тома.
+2. Для нового выпуска используйте [основной Compose](../compose.yaml) с [серверным профилем](../docker-compose.prod.yml). Сверьте монтирования по `docker inspect`. Нужны существующие внешние тома `<проект>_postgres_data`, `<проект>_mongo_data`, `<проект>_redis_data`, `<проект>_analytics_redis_data` и `<проект>_minio_data`. Для нестандартных имён задайте `MONOLITH_POSTGRES_VOLUME`, `MONOLITH_MONGO_VOLUME`, `MONOLITH_REDIS_VOLUME`, `MONOLITH_ANALYTICS_REDIS_VOLUME` и `MONOLITH_MINIO_VOLUME`. Запускайте только один набор процессов на этих томах.
+3. [Проверьте конфигурацию и подготовьте роли](../docs/migrations/monolith/access.md). До `scripts/prepare-monolith-access.sh --migrate --from-transfer "$RUN"` укажите `SELLEVATE_REVISION`, равную проверенному SHA, и соберите `docker compose build api`. Только после успешного обновления схем выполните `scripts/prepare-monolith-access.sh --apply --from-transfer "$RUN"` с каталогом проверенного запуска, затем `scripts/tenancy-verify.sh --check-data` для проверки прав, политик, индексов и связей организаций. API использует раздельные роли запросов и системных задач. Роль владельца остаётся у задания миграции.
+4. После проверки данных и решения о переключении выполните `scripts/deploy-prod.sh --activate --checked-revision "$SELLEVATE_REVISION" --from-transfer "$RUN"`. `$RUN` указывает на каталог с исходными архивами и `verified.json`. При первой активации повторно проверяются контрольные суммы, отсутствие записи и принадлежность строк организациям. С момента запуска API фоновые задания уже могут писать в новую базу. При сбое сохраните запрет трафика и оцените новые записи перед возвратом к прежней установке. Автоматический откат к семи базам опасен потерей изменений.
+
+Для отдельной проверки только хранилищ есть [самостоятельный Compose](../docker-compose.monolith.yml) и [его профиль сайта](../docker-compose.monolith.site.yml). Используйте их отдельно от конфигурации приложений. Никогда не запускайте два экземпляра PostgreSQL на одном томе.
+
+## Последующие обновления
+
+Traefik выпускает TLS для настроенных доменов через порты 80/443. Задайте домен, адрес ACME и направьте DNS на сервер. В [скрипте выкладки](../scripts/deploy-prod.sh) можно выбрать `api`, `frontend` и включённый `codex`. При изменении серверного модуля обновляется весь `api`. Для обновления API скрипт останавливает трафик, применяет EF и проверяет права перед запуском. Проверьте публичные `/healthz`, `/readyz` и изменённый пользовательский сценарий.
+
+Выкладка из Actions требует `DEPLOY_PRODUCTION=true`, секретов `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_KEY`, `DEPLOY_KNOWN_HOSTS` окружения `production` и созданной первой активацией отметки `.local-run/monolith-active.json`. После проверки SHA обновляется ветка `main` в `~/sellevate` в режиме fast-forward. Не создавайте отметку вручную.
 
 ### Профиль работающего сайта
 
@@ -61,15 +66,12 @@ docker build -f infra/site/whisper.Dockerfile -t sellevate-live/whisper:20261204
 
 Сервер Whisper читает многоязычную модель `ggml-base.bin` по пути `WHISPER_MODEL_FILE`. По умолчанию это `.local-run/release/ggml-base.bin` из существующей установки. SHA-256 файла — `60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe`. Для установки на новом хосте скачайте [модель](https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin) и сверьте хеш.
 
-После успешной проверки коммита запускайте `scripts/deploy-prod.sh` из серверного checkout. Для частичной выкладки перечислите имена изменённых сервисов, например `scripts/deploy-prod.sh ai learning`. Общую библиотеку используют несколько сервисов, поэтому при её изменении нужна полная выкладка. Скрипт читает профили из `.env`, собирает образы приложений из текущего Git-коммита и добавляет им метку `org.opencontainers.image.revision`. Версию исполняемого сервиса можно проверить на сервере.
-
-```sh
-docker image inspect "$(docker inspect --format '{{.Image}}' "$(docker compose ps -q ai)")" \
-  --format '{{index .Config.Labels "org.opencontainers.image.revision"}}'
-```
-
 ## Наблюдаемость
 
-[Prometheus](prometheus) собирает метрики, [Grafana](grafana) загружает панели и источники, [Loki](loki) принимает журналы. Для диагностики сверьте статус контейнеров, готовность шлюза, зависимые хранилища и ошибки конкретного сервиса. Helm-профиль и его доступные values описаны в [инструкции Kubernetes](helm/README.md).
+[Prometheus](prometheus) каждые 15 секунд собирает `/metrics` с одной цели `job="sellevate-api"`. В сети Compose адрес `api:9091`. На хосте разработки используется `host.docker.internal:9091` через [локальную конфигурацию](prometheus/prometheus.local.yml). По умолчанию API хоста слушает метрики на `localhost`. Если Docker не видит этот адрес, в доверенной изолированной сети запустите `LOCAL_METRICS_HOSTNAME=+ scripts/dev-up.sh` с доступом к 9091 только для локального Prometheus. Символ `+` расширяет привязку на все интерфейсы. Оставьте порт закрытым из внешней сети. Адаптер Codex предоставляет только проверки `/healthz` и `/readyz`.
 
-У шлюза отдельный порт для Prometheus. В сети Compose цель сбора — `gateway:9091`, в режиме разработки на хосте — `host.docker.internal:9091`. На [странице целей](http://localhost:9090/targets) проверьте шлюз, AI, Analytics и экспортёр Kafka. Обзорная панель Grafana показывает HTTP-метрики шлюза и журналы сервисов из Loki.
+На [странице целей](http://localhost:9090/targets) проверьте состояние `UP`. Отдельно проверьте `/readyz`, включая доступ API к PostgreSQL, MongoDB и обоим Redis. Состояние `UP` подтверждает только сбор метрик. [Loki](loki) принимает события API с меткой `service="sellevate-api"`. Не открывайте его HTTP-порт в интернет. В [общем журнале API](../backend/host/Sellevate.Api/ApiLogging.cs) поле `RequestPath` содержит шаблон маршрута или `unmatched`. При ошибке Identity используйте имя операции, тип исключения, код статуса и идентификатор запроса. Для диагностики не запрашивайте у клиента ссылку приглашения целиком. Проверьте правила записи URL на внешних прокси и сроки хранения старых журналов отдельно.
+
+[Grafana](http://localhost:3001) загружает [панели](grafana/dashboards) в папку Sellevate. Обзор показывает запросы HTTP и журнал. Панель состояния API отслеживает готовность, процесс, вызовы обработчиков и сообщения фоновых задач. Счётчик `sellevate_module_events_total` учитывает попытки вызова, включая повторные и откатившиеся транзакции. Проверьте у почтового провайдера неподтверждённые отправки до повторной попытки. Пустая панель может означать отсутствие зарегистрированных событий или недоступность источника. Продуктовая аналитика и расход ИИ агрегируются по всей платформе.
+
+Профили API, разового задания и Codex для Kubernetes описаны в [инструкции Helm](helm/README.md).

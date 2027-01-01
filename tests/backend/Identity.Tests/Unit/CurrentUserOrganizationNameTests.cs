@@ -3,6 +3,7 @@ using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NUnit.Framework;
+using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Identity.Common.Constants;
 using Sellevate.Identity.Features.Auth;
 using Sellevate.Identity.Features.Membership.Models;

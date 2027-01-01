@@ -1,9 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { AssignmentFunnel } from "@/features/org-assignments/components/assignment-funnel";
 import { AssignmentFunnelBar } from "@/features/org-assignments/components/assignment-funnel-bar";
 import { RemindDialog } from "@/features/org-assignments/components/remind-dialog";
+import { AudiencePicker } from "@/features/org-assignments/components/audience-picker";
 import { CompletionRuleEditor } from "@/features/org-assignments/components/completion-rule-editor";
 import { EMPTY_COMPLETION_RULE_DRAFT } from "@/features/org-assignments/utils/completion-rule-draft";
 import type {
@@ -138,6 +140,30 @@ describe("AssignmentFunnel", () => {
         );
 
         expect(screen.getByText("Выдано 12 · пока никто не начал.")).toBeInTheDocument();
+    });
+});
+
+describe("AudiencePicker", () => {
+    it.each([true, false])("describes activity-only results exactly when the roster is unknown (known=%s)", async (rosterKnown) => {
+        const client = new QueryClient();
+        const select = vi.fn();
+        client.setQueryData(["org", "team", "skill-map", null], {
+            rosterKnown,
+            members: [{ userId: "user-1", displayName: "Арина", isActiveMember: rosterKnown || null }],
+        });
+        render(
+            <QueryClientProvider client={client}>
+                <AudiencePicker
+                    audienceKind="users"
+                    selectedUserIds={[]}
+                    onAudienceKindChange={() => {}}
+                    onSelectedUserIdsChange={select}
+                />
+            </QueryClientProvider>
+        );
+        expect(Boolean(screen.queryByText(/Не удалось проверить состав команды/))).toBe(!rosterKnown);
+        await userEvent.click(screen.getByRole("checkbox", { name: "Арина" }));
+        expect(select).toHaveBeenCalledWith(["user-1"]);
     });
 });
 

@@ -8,7 +8,7 @@ import shlex
 import sys
 
 from .commands import Compose, MigrationError, ROOT
-from .migration import Migration
+from .migration import Migration, verify_transfer
 
 
 @contextmanager
@@ -46,10 +46,11 @@ def main():
         project = args.project_dir.expanduser().resolve(strict=True)
         with project_lock(project):
             print(f"Исходный проект Compose — {project}", flush=True)
-            migration = Migration(Compose(project))
             if args.verify:
-                migration.verify(args.verify.expanduser().resolve())
-            elif args.apply:
+                verify_transfer(args.verify.expanduser(), lambda: Migration(Compose(project)))
+                return 0
+            migration = Migration(Compose(project))
+            if args.apply:
                 folder = migration.prepare(target, root.expanduser().resolve())
                 print("До переключения выполните повторную сверку")
                 print(shlex.join([str(ROOT / "scripts/migrate-services-to-monolith.sh"),

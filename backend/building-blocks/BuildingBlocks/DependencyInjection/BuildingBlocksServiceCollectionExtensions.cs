@@ -1,59 +1,67 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Sellevate.BuildingBlocks.Idempotency;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sellevate.BuildingBlocks.Messaging;
-using Sellevate.BuildingBlocks.Outbox;
 using Sellevate.BuildingBlocks.Tenancy;
 
 namespace Sellevate.BuildingBlocks.DependencyInjection;
 
-/// <summary>
-/// Registration helpers so each service wires the shared platform building blocks
-/// (Kafka publisher + idempotency store) with one call.
-/// </summary>
 public static class BuildingBlocksServiceCollectionExtensions
 {
-    /// <summary>
-    /// Binds <see cref="KafkaSettings"/> (<c>Kafka</c>), <see cref="ConsumerResilienceSettings"/>
-    /// (<c>Kafka:ConsumerResilience</c>) and <see cref="OutboxSettings"/> (<c>Outbox</c>) from
-    /// configuration and registers the singleton <see cref="IEventPublisher"/> and
-    /// <see cref="IIdempotencyStore"/>.
-    ///
-    /// <para>
-    /// Requires the host to have already registered an
-    /// <see cref="StackExchange.Redis.IConnectionMultiplexer"/> (used by the idempotency
-    /// store). Kafka consumers are registered per service by adding the concrete
-    /// <see cref="KafkaConsumerBackgroundService"/> subclasses as hosted services.
-    /// </para>
-    ///
-    /// <para>
-    /// Also registers the tenancy primitives (<see cref="AddSellevateTenancy"/>):
-    /// <see cref="KafkaConsumerBackgroundService"/> resolves the scoped <see cref="TenantContext"/>
-    /// per message to enforce the tenant-context rule from the envelope, and outbox writers
-    /// resolve <see cref="ITenantContext"/> to stamp the current organization onto every
-    /// enqueued event.
-    /// </para>
-    ///
-    /// <para>
-    /// <see cref="KafkaTopicProvisioner"/> is registered <b>first</b> so its <c>StartAsync</c>
-    /// creates all topics before any consumer subscribes — otherwise a broker with auto-create
-    /// disabled fails the consume loop with "Unknown topic or partition" and no events are ever
-    /// delivered. Do not reorder these registrations.
-    /// </para>
-    /// </summary>
+    /// <summary>Register once per host alongside AddSellevateTenancy.</summary>
     public static IServiceCollection AddSellevateEventing(this IServiceCollection services, IConfiguration configuration)
     {
-        services.Configure<KafkaSettings>(configuration.GetSection(KafkaSettings.SectionName));
-        services.Configure<ConsumerResilienceSettings>(configuration.GetSection(ConsumerResilienceSettings.SectionName));
-        services.Configure<OutboxSettings>(configuration.GetSection(OutboxSettings.SectionName));
+        services.TryAddSingleton(configuration);
+        services.AddLogging();
+        services.AddSingleton<LocalEventDispatcher>();
+        services.AddScoped<ModuleEvents>();
+        services.AddScoped(typeof(IModuleQueries<>), typeof(ModuleQueries<>));
+        services.AddScoped<IModuleEvents>(provider => provider.GetRequiredService<ModuleEvents>());
+        services.AddScoped<IEventPublisher>(provider => provider.GetRequiredService<ModuleEvents>());
+        services.AddScoped<ModuleEventInterceptor>();
+        return services;
+    }
 
-        services.AddHostedService<KafkaTopicProvisioner>();
-        services.AddSingleton<KafkaEventPublisher>();
-        services.AddSingleton<IEventPublisher>(serviceProvider => serviceProvider.GetRequiredService<KafkaEventPublisher>());
-        services.AddSingleton<IDeadLetterPublisher>(serviceProvider => serviceProvider.GetRequiredService<KafkaEventPublisher>());
-        services.AddSingleton<IOutboxEventForwarder>(serviceProvider => serviceProvider.GetRequiredService<KafkaEventPublisher>());
-        services.AddSingleton<IIdempotencyStore, RedisIdempotencyStore>();
-        services.AddSellevateTenancy();
+    /// <summary>
+    /// Adds the module's normal EF options plus a scoped event interceptor. A handler
+    /// borrows the originating connection and transaction before its first query.
+    /// </summary>
+    /// <remarks>
+    /// Even a single INSERT needs a transaction for the RLS interceptor's SET LOCAL.
+    /// </remarks>
+    public static IServiceCollection AddModuleDbContext<TContext>(
+        this IServiceCollection services, Action<IServiceProvider, DbContextOptionsBuilder> configure)
+        where TContext : DbContext
+    {
+        services.AddDbContext<TContext>((provider, options) =>
+        {
+            var interceptor = provider.GetRequiredService<ModuleEventInterceptor>();
+            options.AddInterceptors(interceptor.Capture);
+            configure(provider, options);
+            options.ReplaceService<IRelationalTransactionFactory, RelationalTransactionFactory, ModuleTransactionFactory>();
+            options.AddInterceptors(interceptor);
+        });
+        services.Replace(ServiceDescriptor.Scoped<TContext>(provider =>
+        {
+            var context = ActivatorUtilities.CreateInstance<TContext>(provider);
+            if (context.Database.IsRelational())
+            {
+                context.Database.AutoTransactionBehavior = AutoTransactionBehavior.Always;
+            }
+
+            if (provider.GetRequiredService<ModuleEvents>().Joined is { } owner)
+            {
+                owner.EnsureValid();
+                var connection = owner.Transaction.Connection
+                    ?? throw new InvalidOperationException("The originating transaction is no longer active.");
+                context.Database.SetDbConnection(connection, contextOwnsConnection: false);
+                context.Database.UseTransaction(owner.Transaction);
+            }
+
+            return context;
+        }));
         return services;
     }
 

@@ -26,14 +26,4 @@ public sealed class SellevateHealthChecksBuilder
             tags: [HealthCheckConstants.ReadinessTag]);
         return this;
     }
-
-    /// <summary>Adds the Kafka broker readiness probe (uses the bound <c>KafkaSettings</c>).</summary>
-    public SellevateHealthChecksBuilder AddKafka()
-    {
-        _healthChecksBuilder.AddCheck<KafkaHealthCheck>(
-            HealthCheckConstants.KafkaCheckName,
-            failureStatus: HealthStatus.Unhealthy,
-            tags: [HealthCheckConstants.ReadinessTag]);
-        return this;
-    }
 }

@@ -1,15 +1,8 @@
 namespace Sellevate.BuildingBlocks.Identity;
 
 /// <summary>
-/// The small local read-model copy of a user that every non-Identity service keeps,
-/// kept in sync via <c>user.*</c> Kafka events. This is how database-per-service is
-/// achieved without cross-service joins into Identity's tables: a service stores just
-/// the fields it needs to render (name, avatar) and never reaches into Identity's DB.
-///
-/// <para>
-/// Identity owns the source of truth for <see cref="UserId"/>; downstream services own
-/// their own copies of this row and treat it as read-only projection state.
-/// </para>
+/// A module-local read model of Identity display fields. SQL projections update within
+/// the transaction that changes the user. Other modules never write to Identity's tables.
 /// </summary>
 public class UserReplica
 {

@@ -10,5 +10,11 @@ namespace Sellevate.BuildingBlocks.Email.Abstract;
 /// </summary>
 public interface IEmailSender
 {
+    /// <summary>
+    /// False when this sender intentionally skips delivery, for example in local development.
+    /// Check before reserving an external attempt. This does not predict provider acceptance.
+    /// </summary>
+    bool IsConfigured => true;
+
     Task SendEmailAsync(EmailMessage message, CancellationToken cancellationToken = default);
 }

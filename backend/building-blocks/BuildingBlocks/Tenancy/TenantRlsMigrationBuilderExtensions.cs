@@ -5,10 +5,8 @@ using Microsoft.EntityFrameworkCore.Migrations.Operations.Builders;
 namespace Sellevate.BuildingBlocks.Tenancy;
 
 /// <summary>
-/// Migration-time helper that turns on Postgres row-level security for a tenant-scoped table, per
-/// docs/operations/tenancy.md §1.5. Called from a service's own EF migration once that service starts
-/// adding <c>OrganizationId</c> to a table (Stage C, 40.10+) — this building block only ships the
-/// mechanism, it enables RLS on nothing by itself.
+/// Module migrations use these helpers to manage PostgreSQL row-level security
+/// for tenant-scoped tables in their own schema. See docs/operations/tenancy.md.
 /// </summary>
 public static class TenantRlsMigrationBuilderExtensions
 {
@@ -63,11 +61,8 @@ public static class TenantRlsMigrationBuilderExtensions
     }
 
     /// <summary>
-    /// Reverses either of the two helpers above, for a migration's <c>Down</c>. Needed from 40.10
-    /// on: identity's first RLS table (<c>Invites</c>, 40.7) was created by the same migration that
-    /// enabled RLS, so dropping the table was enough; a service that adds <c>OrganizationId</c> to
-    /// tables that already existed has to be able to hand them back unprotected. <c>IF EXISTS</c>
-    /// keeps the rollback idempotent.
+    /// Removes the policy when a migration rolls back tenant isolation on an existing
+    /// table. <c>IF EXISTS</c> makes the policy removal safe to repeat.
     /// </summary>
     public static OperationBuilder<SqlOperation> DisableTenantRls(
         this MigrationBuilder migrationBuilder,

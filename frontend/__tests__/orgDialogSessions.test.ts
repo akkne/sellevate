@@ -24,11 +24,11 @@ import {
 
 /**
  * Block 40.20, screen O5. The two scales of one grade are the thing most likely to be broken by a
- * later change here: ai-service grades 0–10 and filters on that, learning-service records the same
+ * later change here: AI grades 0–10 and filters on that, Learning records the same
  * grade ×10 and every dispute argues about *that* number.
  */
 describe("the panel's grade scale", () => {
-    it("shows an ai-service grade on learning-service's scale", () => {
+    it("shows an AI grade on Learning's scale", () => {
         expect(toPanelScore(4)).toBe(40);
         expect(toPanelScore(10)).toBe(100);
         expect(toPanelScore(0)).toBe(0);

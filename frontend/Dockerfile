@@ -7,10 +7,9 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-# NEXT_PUBLIC_API_URL comes from .env.production (copied with the source).
-# docker-compose.local.yml overrides it to the host gateway so a locally built
-# image does not point at the production API. The file is only written when the
-# build arg is non-empty, so the deploy build is untouched.
+# Next.js embeds the public API origin in the browser bundle at build time.
+# Local and production Compose profiles supply their own origin.
+# A standalone build falls back to .env.production.
 ARG NEXT_PUBLIC_API_URL=""
 RUN if [ -n "$NEXT_PUBLIC_API_URL" ]; then \
         echo "NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL" > .env.production.local; \

@@ -83,9 +83,8 @@ export interface ProgramDiff {
 }
 
 /**
- * One learner's pin. `userId` is the only identity the endpoint carries — learning-service holds no
- * replica of a person's name, so the screen resolves names elsewhere and shows an id fragment for
- * anybody it cannot resolve.
+ * The enrollment DTO identifies the learner by `userId`. Resolve names from the roster
+ * and use an id fragment for missing names.
  */
 export interface ProgramEnrollment {
     userId: string;

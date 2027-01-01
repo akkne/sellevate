@@ -30,6 +30,11 @@ jobs:
       redis:
         image: redis:7-alpine
         ports: ['6379:6379']
+      analytics-redis:
+        image: redis:7-alpine
+        ports: ['6380:6379']
+    env:
+      LOCAL_ANALYTICS_REDIS_PORT: '6380'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -38,6 +43,12 @@ jobs:
       - run: scripts/verify-backend.sh
       - name: Проверить перенос семи баз в отдельном PostgreSQL 17
         run: python3 -B -m unittest discover -s tests/backend/MonolithMigration -v
+      - name: Проверить выдачу прав на новую базу
+        run: python3 -B -m unittest discover -s tests/backend/MonolithAccess -v
+      - name: Проверить переключение и последующие обновления
+        run: python3 -B -m unittest discover -s tests/backend/MonolithDeployment -v
+      - name: Проверить единый HTTP API с реальными хранилищами
+        run: python3 -B -m unittest discover -s tests/backend/MonolithSystem -v
       - name: Сверить контракты с кодом
         run: |
           scripts/refresh-contracts.sh "$RUNNER_TEMP/contracts"
@@ -114,4 +125,4 @@ jobs:
           chmod 600 ~/.ssh/deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
           ssh -i ~/.ssh/deploy -o BatchMode=yes -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" "cd sellevate && git fetch origin main && test \$(git rev-parse origin/main) = $GITHUB_SHA && git merge --ff-only $GITHUB_SHA && ./scripts/deploy-prod.sh --checked-revision $GITHUB_SHA"
+            "$DEPLOY_USER@$DEPLOY_HOST" "cd sellevate && test -s .local-run/monolith-active.json && git fetch origin main && test \$(git rev-parse origin/main) = $GITHUB_SHA && git merge --ff-only $GITHUB_SHA && ./scripts/deploy-prod.sh --checked-revision $GITHUB_SHA"

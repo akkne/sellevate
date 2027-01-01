@@ -361,7 +361,7 @@ describe("CallLogForm", () => {
         });
 
         it("shows a graceful error and keeps raw notes editable when transcription fails", async () => {
-            mockPostFile.mockRejectedValue(new Error("ai-service unavailable"));
+            mockPostFile.mockRejectedValue(new Error("AI unavailable"));
 
             renderWithClient(<CallLogForm companyId="c1" onSubmit={onSubmit} onCancel={onCancel} />);
             fireEvent.click(screen.getByText("Вставить заметки"));
@@ -370,7 +370,7 @@ describe("CallLogForm", () => {
             await waitFor(() => expect(screen.getByLabelText("Остановить запись")).toBeTruthy());
             fireEvent.click(screen.getByLabelText("Остановить запись"));
 
-            await waitFor(() => expect(screen.getByText(/ai-service unavailable/)).toBeTruthy());
+            await waitFor(() => expect(screen.getByText(/AI unavailable/)).toBeTruthy());
 
             fireEvent.change(screen.getByPlaceholderText(/AI распознает/), { target: { value: "заметка вручную после ошибки" } });
             expect(screen.getByDisplayValue("заметка вручную после ошибки")).toBeTruthy();

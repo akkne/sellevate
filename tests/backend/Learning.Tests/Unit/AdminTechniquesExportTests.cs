@@ -69,7 +69,7 @@ public sealed class AdminTechniquesExportTests
         var payload = (result.Result as OkObjectResult)!.Value as IReadOnlyList<AdminTechniqueWriteRequestDto>;
         payload.Should().NotBeNull();
         payload!.Should().HaveCount(2);
-        payload[0].Slug.Should().Be("anchoring");
+        payload![0].Slug.Should().Be("anchoring");
         payload[1].Slug.Should().Be("mirroring");
 
         var mirroring = payload[1];
@@ -110,8 +110,9 @@ public sealed class AdminTechniquesExportTests
         var result = await CreateController(databaseContext).Export(CancellationToken.None);
 
         var payload = (result.Result as OkObjectResult)!.Value as IReadOnlyList<AdminTechniqueWriteRequestDto>;
-        payload!.Single().Coach.Should().NotBeNull();
-        payload.Single().Coach!.Name.Should().Be("Coach");
-        payload.Single().Coach!.Challenges.Should().NotBeNull();
+        var coach = payload!.Single().Coach;
+        coach.Should().NotBeNull();
+        coach!.Name.Should().Be("Coach");
+        coach.Challenges.Should().NotBeNull();
     }
 }

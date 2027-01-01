@@ -2,14 +2,8 @@ import { UNNAMED_MEMBER_LABEL } from "@/features/org-dialogs/constants/dialog-re
 import type { TeamMemberName } from "@/features/org-shell/hooks/use-team-directory";
 
 /**
- * O5 and O6 list conversations across a team, and ai-service holds no user replica — the summary
- * DTO carries a `userId` and deliberately no name (`AdminDialogSessionSummaryDto`). The names come
- * from the heat map the panel has already read, through `useTeamMemberNames`
- * (docs/product/team.md O5).
- *
- * Somebody the directory does not know still gets a row. The heat map only knows people who have
- * attempted something, so «no name» is an ordinary case here, not an error — and it must stay
- * distinguishable per person, which is why the identifier's head is part of the label.
+ * `AdminDialogSessionSummaryDto` includes `userId`. Use the skill map to resolve each name
+ * and keep an id fragment for any team member missing from the map.
  */
 
 const UNNAMED_IDENTIFIER_LENGTH = 8;
@@ -29,7 +23,7 @@ export function resolveMemberLabel(
 
 /**
  * The name a note thread shows for one side of it. A note's own DTO carries the display names
- * learning-service resolved, so the directory is only a fallback here — and «Вы» wins over both,
+ * Learning resolved, so the directory is only a fallback here — and «Вы» wins over both,
  * because the point of the label is telling the two sides of the argument apart.
  */
 export function resolveNoteParticipantLabel(

@@ -23,9 +23,9 @@ public sealed class StreakServiceTests
     {
         _databaseContext = GamificationDbContextFactory.CreateInMemory();
         _eventPublisher = Substitute.For<IGamificationEventPublisher>();
-        var settingsService = new GamificationSettingsService(_databaseContext);
+        var settingsService = new GamificationSettingsService(_databaseContext, _eventPublisher);
         var grantService = new ExperiencePointsGrantService(
-            _databaseContext, _eventPublisher, NullLogger<ExperiencePointsGrantService>.Instance);
+            _databaseContext, _eventPublisher, new ActivityRecorder(_databaseContext), NullLogger<ExperiencePointsGrantService>.Instance);
         _streakService = new StreakService(_databaseContext, settingsService, grantService, _eventPublisher, new FixedStreakClock());
     }
 

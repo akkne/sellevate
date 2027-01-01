@@ -12,12 +12,23 @@ from .commands import MigrationError
 # Срез исходных моделей и историй EF. После удаления прежних проектов перенос
 # должен по-прежнему проверять именно их, независимо от новых моделей монолита.
 MODULES = json.loads(Path(__file__).with_name("source.json").read_text())
+LEARNING_TRIGGERS = json.loads(Path(__file__).with_name("learning_triggers.json").read_text())
 OUTBOX_MODULES = {"identity", "gamification", "learning"}
 HISTORY = "__EFMigrationsHistory"
 OUTBOX = "OutboxMessages"
-FINGERPRINT = Path(__file__).with_name("fingerprint.sql").read_text()
 TARGET = re.compile(r"sellevate_monolith(?:_[a-z0-9_]{1,30})?")
 SOURCES = ", ".join(f"'{db}'" for db in MODULES)
+
+
+def with_row_digest(path):
+    """Keep the original v1 digest identical before transfer and after EF migration."""
+    statement = path.read_text()
+    if statement.count("{{ROW_DIGEST}}") != 1:
+        raise MigrationError("В SQL отсутствует однозначная точка расчёта контрольной суммы строк.")
+    return statement.replace("{{ROW_DIGEST}}", Path(__file__).with_name("row_digest.sql").read_text())
+
+
+FINGERPRINT = with_row_digest(Path(__file__).with_name("fingerprint.sql"))
 
 
 class Postgres:
@@ -91,7 +102,8 @@ class Postgres:
         return rows[0]
 
     def inspect_source(self, db):
-        schemas, tables, unsupported = self.read(db, """
+        schemas, tables, unsupported, routines = self.read(db, """
+            SET search_path = pg_catalog, public;
             SELECT json_agg(nspname) FROM pg_namespace
             WHERE left(nspname, 3) <> 'pg_' AND nspname <> 'information_schema';
             SELECT coalesce(json_agg(relname), '[]') FROM pg_class
@@ -108,10 +120,24 @@ class Postgres:
                     SELECT oid FROM pg_database WHERE datname=current_database())),
                 'relations', EXISTS(SELECT FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
                     WHERE n.nspname IN ('public', 'hangfire') AND c.relkind IN ('p','v','m','f')),
+                'inheritance', EXISTS(SELECT FROM pg_inherits i JOIN pg_class c ON c.oid=i.inhrelid
+                    JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('public','hangfire')),
                 'references', EXISTS(SELECT FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
                     WHERE n.nspname IN ('public','hangfire') AND (p.prosrc ~* '("?public"?)[[:space:]]*\\.'
                          OR (n.nspname='public' AND p.proconfig::text ILIKE '%search_path%'))));
+            SELECT json_build_object(
+               'functions', coalesce((SELECT json_agg(json_build_array(p.proname, l.lanname, p.pronargs, p.prorettype::regtype, p.prosecdef,
+                   encode(sha256(convert_to(replace(p.prosrc, chr(13), ''), 'UTF8')), 'hex')) ORDER BY p.proname COLLATE "C")
+                   FROM pg_proc p JOIN pg_language l ON l.oid=p.prolang WHERE p.pronamespace='public'::regnamespace), '[]'),
+               'triggers', coalesce((SELECT json_agg(json_build_array(t.tgenabled, pg_get_triggerdef(t.oid)) ORDER BY t.tgname COLLATE "C")
+                   FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
+                   WHERE c.relnamespace='public'::regnamespace AND NOT t.tgisinternal), '[]'));
         """)
+        # A custom trigger can resolve unqualified names in a different schema after the move.
+        # Match the five learning definitions from PostgreSQL 17 on the legacy migration fixture.
+        expected = LEARNING_TRIGGERS if db == "learning" else {"functions": [], "triggers": []}
+        if routines != expected:
+            raise MigrationError(f"{db} — неизвестные или изменённые функции и триггеры в public.")
         allowed = {"public", "hangfire"} if db == "gamification" else {"public"}
         if set(schemas) - allowed or any(unsupported.values()):
             reasons = sorted(set(schemas) - allowed) + [key for key, value in unsupported.items() if value]
@@ -183,6 +209,12 @@ class Postgres:
             CREATE DATABASE {self.stage} TEMPLATE template0 CONNECTION LIMIT 0;
             REVOKE ALL ON DATABASE {self.stage} FROM PUBLIC;
         """)
+
+    def analyze_stage(self):
+        # Импорт меняет и служебные каталоги. Автоанализ во время сверки меняет
+        # pg_stat_database даже без клиентской записи. Обслуживаем только новую
+        # временную базу до снятия счётчиков, не исключая ни одну запись из проверки.
+        self._write(self.stage, "VACUUM (ANALYZE);")
 
     def import_schema(self, db, archive):
         if db not in MODULES:

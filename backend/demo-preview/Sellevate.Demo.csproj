@@ -6,7 +6,7 @@
     <EnableDefaultContentItems>false</EnableDefaultContentItems>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../ai-service/Ai/Sellevate.Ai.csproj" />
-    <ProjectReference Include="../codex-service/Codex/Sellevate.Codex.csproj" />
+    <ProjectReference Include="../modules/Ai/Sellevate.Ai.csproj" />
+    <ProjectReference Include="../adapters/Codex/Sellevate.Codex.csproj" />
   </ItemGroup>
 </Project>

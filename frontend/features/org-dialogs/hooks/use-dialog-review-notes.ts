@@ -12,7 +12,7 @@ import type {
 const REVIEW_NOTES_STALE_TIME_MILLISECONDS = 30_000;
 
 /**
- * `DialogReviewNoteDto` (learning-service). The manager's half of the product mirrors the same DTO
+ * `DialogReviewNoteDto` (Learning). The manager's half of the product mirrors the same DTO
  * in `features/dialog-reviews/hooks/use-dialog-reviews.ts`; both are copies of one server record
  * seen from opposite ends, and the panel keeps its own so a slice of block 40.20 never reaches
  * into the manager app's feature folder.
@@ -34,7 +34,7 @@ export interface DialogReviewNote {
     quotedText: string | null;
     messageComments: DialogMessageComment[];
     comment: string;
-    /** The contested grade, frozen at write time, on learning-service's 0–100 scale. */
+    /** The contested grade, frozen at write time, on Learning's 0–100 scale. */
     disputedScore: number | null;
     resolution: string | null;
     /** Recorded, never applied to the conversation's grade — see `ADJUSTED_SCORE_DISCLAIMER`. */

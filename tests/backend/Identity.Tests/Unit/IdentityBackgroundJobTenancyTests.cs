@@ -5,7 +5,7 @@ using NUnit.Framework;
 namespace Sellevate.Identity.Tests.Unit;
 
 /// <summary>
-/// Phase 40.13. identity-service's two cleanup jobs run on a timer, outside any request, and both
+/// Phase 40.13. Identity's two cleanup jobs run on a timer, outside any request, and both
 /// touch <c>IdentityDbContext</c> — the context that carries the <c>Invites</c> query filter and
 /// sits over a database where <c>Invites</c> has an RLS policy. Before 40.13 they ran on a freshly
 /// created scope whose <c>TenantContext</c> simply happened to be blank.
@@ -38,15 +38,15 @@ public class IdentityBackgroundJobTenancyTests
     [TestCase("ExpiredEmailVerificationCleanupService.cs")]
     public void Cleanup_jobs_declare_an_explicit_tenant_mode(string jobFileName)
     {
-        var serviceRoot = FindIdentityServiceSourceRoot();
-        if (serviceRoot is null)
+        var moduleRoot = FindIdentityModuleSourceRoot();
+        if (moduleRoot is null)
         {
-            Assert.Ignore("identity-service sources are not next to the test assembly; nothing to scan.");
+            Assert.Ignore("Identity sources are not next to the test assembly; nothing to scan.");
             return;
         }
 
         var jobFilePath = Directory
-            .EnumerateFiles(serviceRoot, jobFileName, SearchOption.AllDirectories)
+            .EnumerateFiles(moduleRoot, jobFileName, SearchOption.AllDirectories)
             .FirstOrDefault(path => !IsBuildOutput(path));
 
         jobFilePath.Should().NotBeNull("{0} is the job under audit and must exist", jobFileName);
@@ -70,15 +70,15 @@ public class IdentityBackgroundJobTenancyTests
     [TestCase("ExpiredEmailVerificationCleanupService.cs")]
     public void The_tenant_mode_is_declared_before_the_database_context_is_resolved(string jobFileName)
     {
-        var serviceRoot = FindIdentityServiceSourceRoot();
-        if (serviceRoot is null)
+        var moduleRoot = FindIdentityModuleSourceRoot();
+        if (moduleRoot is null)
         {
-            Assert.Ignore("identity-service sources are not next to the test assembly; nothing to scan.");
+            Assert.Ignore("Identity sources are not next to the test assembly; nothing to scan.");
             return;
         }
 
         var jobFilePath = Directory
-            .EnumerateFiles(serviceRoot, jobFileName, SearchOption.AllDirectories)
+            .EnumerateFiles(moduleRoot, jobFileName, SearchOption.AllDirectories)
             .First(path => !IsBuildOutput(path));
 
         var source = File.ReadAllText(jobFilePath);
@@ -98,20 +98,20 @@ public class IdentityBackgroundJobTenancyTests
         || path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal);
 
     /// <summary>
-    /// Walks up from this file's compile-time path to the identity-service source root, mirroring
-    /// the ai-service tripwire from 40.11. Compile-time, not runtime, because the test binary lives
+    /// Walks up from this file's compile-time path to the Identity source root, mirroring
+    /// the AI module tripwire from 40.11. Compile-time, not runtime, because the test binary lives
     /// under bin/ and knows nothing about the tree.
     /// </summary>
-    private static string? FindIdentityServiceSourceRoot([CallerFilePath] string thisFilePath = "")
+    private static string? FindIdentityModuleSourceRoot([CallerFilePath] string thisFilePath = "")
     {
         var directory = new DirectoryInfo(Path.GetDirectoryName(thisFilePath)!);
 
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "compose.yaml")))
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "backend", "modules", "Identity", "IdentityModule.cs")))
         {
             directory = directory.Parent;
         }
 
-        var serviceRoot = directory is null ? null : Path.Combine(directory.FullName, "backend", "identity-service", "Identity");
-        return serviceRoot is not null && Directory.Exists(serviceRoot) ? serviceRoot : null;
+        var moduleRoot = directory is null ? null : Path.Combine(directory.FullName, "backend", "modules", "Identity");
+        return moduleRoot is not null && Directory.Exists(moduleRoot) ? moduleRoot : null;
     }
 }

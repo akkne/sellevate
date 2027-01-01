@@ -55,7 +55,7 @@ internal static class Providers
     }
 }
 
-/// <summary>Routes metered requests from ai-service directly to the Codex worker in this process.</summary>
+/// <summary>Routes metered requests from the AI module directly to the Codex worker in this process.</summary>
 internal sealed class InProcessCodex(CodexCompletionService worker, IHttpContextAccessor current) : HttpMessageHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken token)

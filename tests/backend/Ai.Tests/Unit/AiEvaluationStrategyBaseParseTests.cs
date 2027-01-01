@@ -1,6 +1,7 @@
 using FluentAssertions;
 using NUnit.Framework;
 using Sellevate.Ai.Features.Evaluation.Services.Implementation;
+using Sellevate.BuildingBlocks.Contracts.Ai;
 
 namespace Sellevate.Ai.Tests.Unit;
 
@@ -19,7 +20,7 @@ public class AiEvaluationStrategyBaseParseTests
     {
         public Exposed() : base(null!, null!, null!, null!) { }
 
-        public static global::Sellevate.Ai.Features.Evaluation.Models.ExerciseEvaluationResult Parse(string json)
+        public static ExerciseEvaluationResult Parse(string json)
             => ParseAiResponse(json);
     }
 

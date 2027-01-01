@@ -12,8 +12,8 @@ using Sellevate.Company.Features.Companies;
 using Sellevate.Company.Features.Companies.FollowUpReminders;
 using Sellevate.Company.Features.Companies.Models;
 using Sellevate.Company.Features.Companies.Services.Implementation;
-using Sellevate.Company.Infrastructure.Ai;
 using Sellevate.Company.Tests.Helpers;
+using AiContracts = Sellevate.BuildingBlocks.Contracts.Ai;
 using CompanyEntity = Sellevate.Company.Features.Companies.Models.Company;
 
 namespace Sellevate.Company.Tests.Unit;
@@ -235,6 +235,17 @@ public class CompanyTenancyModelTests
             .WithMessage("*requires an organization*");
     }
 
+    [Test]
+    public async Task The_follow_up_reminder_service_rejects_platform_mode_even_with_a_selected_organization()
+    {
+        var tenant = TestCompanyDatabaseFactory.BuildTenantContext();
+        tenant.EnterPlatformMode();
+        await using var database = TestCompanyDatabaseFactory.CreateInMemory(tenant);
+        var poll = () => CreateReminderService(database, tenant).ProcessDueFollowUpsAsync();
+
+        (await poll.Should().ThrowAsync<InvalidOperationException>()).WithMessage("*platform mode*");
+    }
+
     /// <summary>System mode is not the same as "no tenant", and it is refused just as firmly.</summary>
     [Test]
     public async Task The_follow_up_reminder_service_refuses_to_run_in_system_mode()
@@ -281,9 +292,7 @@ public class CompanyTenancyModelTests
         publishedCount.Should().Be(1, "only organization A's follow-up is in scope for this tick");
         await eventPublisher.Received(1).PublishAsync(
             Topics.CompanyFollowUpDue,
-            FirstUserId.ToString(),
-            Topics.CompanyFollowUpDue,
-            Arg.Is<CompanyFollowUpDueEvent>(payload => payload.CompanyName == "Org A prospect"),
+            Arg.Is<CompanyFollowUpDueEvent>(payload => payload.UserId == FirstUserId && payload.CompanyName == "Org A prospect"),
             1,
             OrganizationAId,
             Arg.Any<CancellationToken>());
@@ -309,7 +318,7 @@ public class CompanyTenancyModelTests
         await reminderService.ProcessDueFollowUpsAsync();
 
         await eventPublisher.Received(1).PublishAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
+            Topics.CompanyFollowUpDue,
             Arg.Any<CompanyFollowUpDueEvent>(), Arg.Any<int>(),
             OrganizationAId,
             Arg.Any<CancellationToken>());
@@ -317,10 +326,7 @@ public class CompanyTenancyModelTests
 
     private static CompanyService CreateCompanyService(Infrastructure.Data.CompanyDbContext databaseContext) =>
         new(databaseContext,
-            Substitute.For<IBriefingAiClient>(),
-            Substitute.For<IParseLogAiClient>(),
-            Substitute.For<IPersonaAiClient>(),
-            Substitute.For<IReadinessAiClient>(),
+            Substitute.For<AiContracts.ICompanyAi>(),
             Options.Create(new CompanyServiceOptions()));
 
     private static FollowUpReminderService CreateReminderService(

@@ -1,149 +1,96 @@
-using System.Net;
-using System.Text;
 using FluentAssertions;
-using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
+using NSubstitute;
 using NUnit.Framework;
-using Sellevate.BuildingBlocks.Tenancy;
+using Sellevate.BuildingBlocks.Contracts.Ai;
 using Sellevate.Learning.Infrastructure.Ai;
-using Sellevate.Learning.Infrastructure.Configuration;
 
 namespace Sellevate.Learning.Tests.Unit;
 
-/// <summary>
-/// Mirrors the ai-service contract: a rejected LLM call surfaces as a typed
-/// <see cref="OpenAiException"/> the controllers can map to a status code, and the
-/// provider's response body never travels back to the caller in an exception message.
-///
-/// <para>
-/// Phase 40.33 moved the provider call itself into ai-service — learning-service no longer holds a
-/// key, an HttpClient to OpenAI, or the translation of a provider status. What it holds now is the
-/// translation of ai-service's <b>named</b> failure back into the same exception hierarchy, so
-/// <c>ExerciseController</c> and <c>ExerciseDialogService</c> keep catching exactly what they caught
-/// before. These tests moved with it: same properties, one hop further out.
-/// </para>
-/// </summary>
 [TestFixture]
-public class OpenAiProviderErrorTests
+public sealed class OpenAiProviderErrorTests
 {
-    private sealed class StubHandler(HttpStatusCode statusCode, string body, string mediaType = "application/json")
-        : HttpMessageHandler
+    private static AiChatClient RejectingClient(AiFailure failure, int? statusCode = null)
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(new HttpResponseMessage(statusCode)
-            {
-                Content = new StringContent(body, Encoding.UTF8, mediaType)
-            });
+        var ai = Substitute.For<ILearningAi>();
+        ai.SendChatMessageAsync(Arg.Any<string>(), Arg.Any<IReadOnlyList<AiChatMessage>>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException<AiChatReply>(new AiOperationException(failure, statusCode)));
+        return new AiChatClient(ai);
     }
-
-    private static AiChatClient CreateService(
-        HttpStatusCode statusCode,
-        string body,
-        string mediaType = "application/json")
-    {
-        var httpClient = new HttpClient(new StubHandler(statusCode, body, mediaType));
-        var options = Options.Create(new AiServiceConfiguration { BaseUrl = "http://ai:8080" });
-        var tenantContext = new TenantContext();
-        tenantContext.SetOrganization(Guid.NewGuid());
-
-        return new AiChatClient(httpClient, options, tenantContext, NullLogger<AiChatClient>.Instance);
-    }
-
-    private static Task<ChatMessageResult> CallAsync(AiChatClient service) =>
-        service.SendChatMessageAsync("system", []);
 
     [Test]
-    public async Task InvalidRequest_ThrowsTypedRequestException_NotAnUnhandledFailure()
+    public async Task InvalidRequest_PreservesStatusAndRedactsProviderDetail()
     {
-        var service = CreateService(
-            HttpStatusCode.ServiceUnavailable,
-            """{"code":"provider_rejected","upstreamStatusCode":400}""");
-
-        var act = async () => await CallAsync(service);
+        var service = RejectingClient(AiFailure.InvalidRequest, 400);
+        var act = () => service.SendChatMessageAsync("secret system prompt", []);
 
         var exception = (await act.Should().ThrowAsync<OpenAiRequestException>()).Which;
         exception.StatusCode.Should().Be(400);
-        exception.Should().BeAssignableTo<OpenAiException>();
-    }
-
-    /// <summary>
-    /// ai-service redacts and drops the provider body before it answers; the failure it names carries a code
-    /// and a status and nothing a key could hide in. This asserts the far end of that promise — whatever
-    /// arrives, the exception message stays the generic one.
-    /// </summary>
-    [Test]
-    public async Task InvalidRequest_DoesNotLeakTheProviderBody()
-    {
-        var service = CreateService(
-            HttpStatusCode.ServiceUnavailable,
-            """{"code":"provider_rejected","upstreamStatusCode":400,"detail":"sk-secret-key-leak"}""");
-
-        var act = async () => await CallAsync(service);
-
-        var exception = (await act.Should().ThrowAsync<OpenAiRequestException>()).Which;
         exception.Message.Should().Be("AI provider error");
-        exception.Message.Should().NotContain("sk-secret");
+        exception.InnerException.Should().BeNull();
     }
 
-    [TestCase("payment_required", HttpStatusCode.PaymentRequired, typeof(OpenAiPaymentRequiredException))]
-    [TestCase("rate_limited", HttpStatusCode.TooManyRequests, typeof(OpenAiRateLimitException))]
-    [TestCase("provider_auth", HttpStatusCode.ServiceUnavailable, typeof(OpenAiAuthenticationException))]
-    [TestCase("provider_failed", HttpStatusCode.ServiceUnavailable, typeof(OpenAiRequestException))]
-    [TestCase("provider_unreachable", HttpStatusCode.ServiceUnavailable, typeof(OpenAiRequestException))]
-    public async Task ProviderFailureCode_MapsOntoItsTypedException(
-        string failureCode,
-        HttpStatusCode statusCode,
-        Type expectedException)
+    [TestCase(AiFailure.PaymentRequired, typeof(OpenAiPaymentRequiredException))]
+    [TestCase(AiFailure.RateLimited, typeof(OpenAiRateLimitException))]
+    [TestCase(AiFailure.Authentication, typeof(OpenAiAuthenticationException))]
+    [TestCase(AiFailure.Provider, typeof(OpenAiRequestException))]
+    [TestCase(AiFailure.QuotaExceeded, typeof(OpenAiRateLimitException))]
+    [TestCase(AiFailure.AccessDenied, typeof(OpenAiRequestException))]
+    [TestCase((AiFailure)999, typeof(OpenAiRequestException))]
+    public async Task ProviderFailureCode_MapsOntoItsTypedException(AiFailure failure, Type exceptionType)
     {
-        var service = CreateService(statusCode, $$"""{"code":"{{failureCode}}"}""");
-
-        var act = async () => await CallAsync(service);
-
-        (await act.Should().ThrowAsync<Exception>()).Which.Should().BeOfType(expectedException);
+        var service = RejectingClient(failure);
+        var act = () => service.SendChatMessageAsync("system", []);
+        (await act.Should().ThrowAsync<OpenAiException>()).Which.Should().BeOfType(exceptionType);
     }
 
-    /// <summary>
-    /// Phase 40.33. The organization spent its allowance. It is not a provider failure and it has no failure
-    /// code, but the exercise chat must degrade the same way rather than 500 — so it arrives as the
-    /// rate-limit exception, which <c>GenerateAiResponseAsync</c> already answers with a neutral reply
-    /// instead of a broken screen.
-    /// </summary>
     [Test]
-    public async Task OrganizationQuotaRefusal_DegradesAsARateLimit()
+    public async Task Chat_MapsTurnAndSignalsAcrossTheModuleBoundary()
     {
-        var service = CreateService(
-            HttpStatusCode.TooManyRequests,
-            """{"error":"Organization AI quota reached","resource":"llm_tokens"}""");
+        var ai = Substitute.For<ILearningAi>();
+        using var lifetime = new CancellationTokenSource();
+        ai.SendChatMessageAsync("system", Arg.Is<IReadOnlyList<AiChatMessage>>(history =>
+                history.Count == 1 && history[0] == new AiChatMessage("user", "answer")), lifetime.Token)
+            .Returns(new AiChatReply("reply", true));
+        var service = new AiChatClient(ai);
 
-        var act = async () => await CallAsync(service);
+        var result = await service.SendChatMessageAsync(
+            "system", [new DialogMessage { Role = "user", Content = "answer" }], lifetime.Token);
 
-        await act.Should().ThrowAsync<OpenAiRateLimitException>();
+        result.Content.Should().Be("reply");
+        result.IsStopSignal.Should().BeTrue();
     }
 
-    /// <summary>
-    /// A proxy that answers 200 with an HTML error page must not crash the request.
-    /// </summary>
     [Test]
-    public async Task NonJsonBodyOnSuccess_ThrowsTypedRequestException()
+    public async Task Streaming_TranslatesFailureAfterAnInitialFrame()
     {
-        var service = CreateService(HttpStatusCode.OK, "<html><body>502 Bad Gateway</body></html>", "text/html");
+        var ai = Substitute.For<ILearningAi>();
+        ai.StreamChatMessageAsync("system", Arg.Any<IReadOnlyList<AiChatMessage>>(), Arg.Any<CancellationToken>())
+            .Returns(PartialStream());
+        var service = new AiChatClient(ai);
 
-        var act = async () => await CallAsync(service);
+        await using var iterator = service.StreamChatMessageAsync("system", []).GetAsyncEnumerator();
+        (await iterator.MoveNextAsync()).Should().BeTrue();
+        iterator.Current.Should().Be("first");
+        var next = () => iterator.MoveNextAsync().AsTask();
+        await next.Should().ThrowAsync<OpenAiRateLimitException>();
 
-        await act.Should().ThrowAsync<OpenAiRequestException>();
+        static async IAsyncEnumerable<string> PartialStream()
+        {
+            yield return "first";
+            await Task.Yield();
+            throw new AiOperationException(AiFailure.QuotaExceeded);
+        }
     }
 
-    /// <summary>
-    /// Controllers catch <see cref="OpenAiException"/>; a new failure mode must never bypass them —
-    /// including one ai-service adds later and this client has never heard of.
-    /// </summary>
     [Test]
-    public async Task EveryProviderFailure_IsCatchableAsTheSharedBaseType()
+    public async Task Cancellation_PropagatesToGenerationWithoutTranslation()
     {
-        var service = CreateService(HttpStatusCode.BadGateway, """{"code":"something_new"}""");
-
-        var act = async () => await CallAsync(service);
-
-        await act.Should().ThrowAsync<OpenAiException>();
+        using var lifetime = new CancellationTokenSource();
+        lifetime.Cancel();
+        var ai = Substitute.For<ILearningAi>();
+        ai.GenerateTextAsync("system", "question", lifetime.Token).Returns(Task.FromCanceled<string>(lifetime.Token));
+        var service = new AiChatClient(ai);
+        var act = () => service.GenerateTextAsync("system", "question", lifetime.Token);
+        (await act.Should().ThrowAsync<OperationCanceledException>()).Which.CancellationToken.Should().Be(lifetime.Token);
     }
 }

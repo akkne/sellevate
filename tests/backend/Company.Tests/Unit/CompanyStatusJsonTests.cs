@@ -2,6 +2,12 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FluentAssertions;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Abstractions;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Validation;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Sellevate.Company.Features.Companies.Models;
 
@@ -58,6 +64,23 @@ public sealed class CompanyStatusJsonTests
             "{\"status\":\"Bogus\"}", ApiJsonSerializerOptions);
 
         deserialize.Should().Throw<JsonException>();
+    }
+
+    [TestCase(CompanyStatus.Contacted, true)]
+    [TestCase(null, false)]
+    public void Status_update_passes_through_the_host_MVC_validator(CompanyStatus? status, bool valid)
+    {
+        var services = new ServiceCollection().AddLogging();
+        services.AddControllers();
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        var context = new ActionContext(new DefaultHttpContext { RequestServices = scope.ServiceProvider },
+            new RouteData(), new ActionDescriptor());
+        var validator = scope.ServiceProvider.GetRequiredService<IObjectModelValidator>();
+
+        validator.Validate(context, null, string.Empty, new UpdateCompanyStatusRequestDto(status));
+
+        context.ModelState.IsValid.Should().Be(valid);
     }
 
     [Test]

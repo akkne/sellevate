@@ -97,6 +97,17 @@ public class DialogControllerProviderFailureTests
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(502);
     }
 
+    [Test]
+    public async Task CompleteSession_returns_a_safe_retry_message_when_submission_fails_after_grading()
+    {
+        _dialogService.CompleteSessionAsync(Arg.Any<string>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
+            .Returns<DialogFeedbackResult?>(_ => throw new DialogEvaluationPendingException(new InvalidOperationException("private")));
+
+        var result = (await _controller.CompleteSession("session-1")).Should().BeOfType<ObjectResult>().Which;
+        result.StatusCode.Should().Be(503);
+        result.Value!.ToString().Should().Contain("Оценка сохранена").And.NotContain("private");
+    }
+
     [TestCase("crm-archive")]
     [TestCase(null)]
     public async Task StartSession_PreservesThePersonaChoiceForServiceValidation(string? scenarioId)

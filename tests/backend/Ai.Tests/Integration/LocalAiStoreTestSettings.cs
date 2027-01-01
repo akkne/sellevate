@@ -1,5 +1,6 @@
 using MongoDB.Driver;
 using Npgsql;
+using Sellevate.Ai.Infrastructure.Data;
 using StackExchange.Redis;
 
 namespace Sellevate.Ai.Tests.Integration;
@@ -37,18 +38,19 @@ internal static class LocalAiStoreTestSettings
     private static readonly string RedisHost = Environment.GetEnvironmentVariable("TENANCY_TEST_REDIS_HOST") ?? "localhost";
     private static readonly string RedisPort = Environment.GetEnvironmentVariable("LOCAL_REDIS_PORT") ?? "6379";
 
-    public const string TestDatabaseName = "ai_tenancy_integration_test";
-    public const string ApplicationRoleName = "sellevate_ai_app_test";
+    private static readonly string RunId = Guid.NewGuid().ToString("N");
+    public static readonly string TestDatabaseName = $"ai_tenancy_test_{RunId}";
+    public static readonly string ApplicationRoleName = $"sellevate_ai_app_test_{RunId}";
     public const string ApplicationRolePassword = "ai_tenancy_test_only_password";
 
     /// <summary>Its own Mongo database, dropped at the start and end of the run.</summary>
-    public const string MongoDatabaseName = "ai_tenancy_integration_test";
+    public static readonly string MongoDatabaseName = TestDatabaseName;
 
     /// <summary>
     /// Every Redis key the fixture writes starts with this, and the teardown deletes exactly those.
     /// No FLUSHDB anywhere: the local Redis is shared with the developer's running stack.
     /// </summary>
-    public const string RedisKeyPrefix = "ai-tenancy-test:";
+    public static readonly string RedisKeyPrefix = $"ai-tenancy-test:{RunId}:";
 
     public static string AdminConnectionString(string databaseName = "postgres")
         => new NpgsqlConnectionStringBuilder
@@ -58,6 +60,7 @@ internal static class LocalAiStoreTestSettings
             Username = SuperuserUsername,
             Password = SuperuserPassword,
             Database = databaseName,
+            SearchPath = AiDbContext.Schema,
             Timeout = 3,
             CommandTimeout = 30,
         }.ConnectionString;
@@ -75,6 +78,7 @@ internal static class LocalAiStoreTestSettings
             Username = ApplicationRoleName,
             Password = ApplicationRolePassword,
             Database = TestDatabaseName,
+            SearchPath = AiDbContext.Schema,
             Timeout = 3,
             CommandTimeout = 30,
         }.ConnectionString;

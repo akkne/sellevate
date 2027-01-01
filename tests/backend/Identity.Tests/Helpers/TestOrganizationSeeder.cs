@@ -4,11 +4,7 @@ using Sellevate.Identity.Infrastructure.Data;
 
 namespace Sellevate.Identity.Tests.Helpers;
 
-/// <summary>
-/// Seeds rows into identity-service's projection of the tenant registry. In production the rows
-/// arrive over Kafka from organization-service; the integration tests run without a broker, so
-/// they write what the consumer would have written.
-/// </summary>
+/// <summary>Seeds the organization projection when only Identity is loaded.</summary>
 public static class TestOrganizationSeeder
 {
     public static async Task<OrganizationReplica> SeedOrganizationAsync(

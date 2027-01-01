@@ -1,0 +1,65 @@
+{
+  "ai-service": [
+    "gamification.dialog-weights.updated",
+    "organization.profile.updated",
+    "user.deleted",
+    "user.registered",
+    "user.updated"
+  ],
+  "analytics-service": [
+    "assignment.issued",
+    "assignment.progress.changed",
+    "exercise.completed",
+    "user.registered",
+    "xp.granted"
+  ],
+  "gamification-service": [
+    "dialog.evaluated",
+    "exercise.completed",
+    "lesson.completed",
+    "skill.completed",
+    "user.avatar.changed",
+    "user.deleted",
+    "user.registered",
+    "user.updated"
+  ],
+  "identity-service": [
+    "organization.created",
+    "organization.suspended",
+    "organization.updated"
+  ],
+  "learning-service": [
+    "dialog.evaluated",
+    "exercise.completed",
+    "organization.profile.updated",
+    "user.avatar.changed",
+    "user.deleted",
+    "user.registered",
+    "user.updated"
+  ],
+  "notification-service": [
+    "achievement.unlocked",
+    "assignment.deadline.approaching",
+    "assignment.deadline.digest",
+    "assignment.issued",
+    "assignment.reminder",
+    "chat.message.read",
+    "chat.message.sent",
+    "company.followup.due",
+    "dialog.review.commented",
+    "dialog.review.disputed",
+    "dialog.review.resolved",
+    "discuss.reply.created",
+    "friend.request.accepted",
+    "friend.request.received",
+    "streak.milestone",
+    "user.deleted",
+    "user.registered",
+    "user.updated"
+  ],
+  "social-service": [
+    "user.deleted",
+    "user.registered",
+    "user.updated"
+  ]
+}

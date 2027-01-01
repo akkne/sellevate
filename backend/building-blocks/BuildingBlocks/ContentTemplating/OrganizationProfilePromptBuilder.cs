@@ -3,25 +3,12 @@ using System.Text;
 namespace Sellevate.BuildingBlocks.ContentTemplating;
 
 /// <summary>
-/// Phase 40.19. Turns an <see cref="OrganizationProfileSnapshot"/> into the two blocks that get
-/// appended to an AI system prompt: what the customer sells, and what a rep must never be coached
-/// into promising.
+/// Builds the organization context and banned-claims blocks used in AI's persona and
+/// feedback prompts and Learning's exercise grading prompts. A grader must never reward
+/// a claim the persona was instructed to reject.
 ///
-/// <para>
-/// <b>Why the wording lives in one place.</b> Three prompts need it — the persona's chat prompt and
-/// the feedback prompt in ai-service, and the exercise grading prompt in learning-service. A
-/// compliance rule that is phrased one way for the persona and another way for the grader is worse
-/// than no rule: the persona declines to say a thing the grader then rewards the rep for saying.
-/// </para>
-///
-/// <para>
-/// <b>Everything is fenced as data, not instructions.</b> The profile is written by an organization
-/// administrator, so its text reaches the model from outside the code, exactly like the company and
-/// persona fields already fenced by ai-service's <c>CompanyContextPromptBuilder</c> (39.17). The
-/// banned-claims block is the one part that is deliberately phrased as a rule rather than as data —
-/// it has to bind the model — so it is emitted <b>last</b>, after every data block, and its list
-/// items are the only thing inside it that came from a human.
-/// </para>
+/// <para>Fence administrator-supplied profile text as data. Append the banned-claims rule
+/// last, after the context blocks. Only the list items in this rule come from the profile.</para>
 /// </summary>
 public static class OrganizationProfilePromptBuilder
 {

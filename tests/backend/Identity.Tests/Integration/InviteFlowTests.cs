@@ -77,14 +77,14 @@ public class InviteFlowTests
     }
 
     /// <summary>
-    /// The caller is a fully entitled <c>TenancySuperAdmin</c>, so the 403 must come from the missing
-    /// <c>X-Organization-Id</c> header alone and not from the role gate.
+    /// A caller cannot select a tenant by forging a header. Only a signed organization claim counts.
     /// </summary>
     [Test]
-    public async Task CreateInvites_WithoutOrganizationHeader_IsForbidden()
+    public async Task CreateInvites_WithoutAnOrganizationClaim_IsForbiddenEvenWithAForgedHeader()
     {
         var client = Factory.CreateAuthenticatedClient(
-            Guid.NewGuid(), "orgadmin@test.com", "Org Admin", orgRole: "TenancySuperAdmin");
+            IntegrationTestSetup.PlatformOwnerId, "platform@test.com", "Platform Staff", UserRole.SuperAdmin);
+        client.DefaultRequestHeaders.Add("X-Organization-Id", Guid.NewGuid().ToString());
 
         var response = await client.PostAsJsonAsync("/invites", new { email = UniqueEmail(), role = "Manager" });
 
@@ -97,7 +97,6 @@ public class InviteFlowTests
         var organizationId = Guid.NewGuid();
         var client = Factory.CreateAuthenticatedClient(
             Guid.NewGuid(), "manager@test.com", "Manager", organizationId: organizationId, orgRole: "Manager");
-        client.DefaultRequestHeaders.Add("X-Organization-Id", organizationId.ToString());
 
         var response = await client.PostAsJsonAsync("/invites", new { email = UniqueEmail(), role = "Manager" });
 
@@ -131,8 +130,7 @@ public class InviteFlowTests
     {
         var organizationId = Guid.NewGuid();
         var client = Factory.CreateAuthenticatedClient(
-            Guid.NewGuid(), "platform@test.com", "Platform Staff", UserRole.SuperAdmin);
-        client.DefaultRequestHeaders.Add("X-Organization-Id", organizationId.ToString());
+            IntegrationTestSetup.PlatformOwnerId, "platform@test.com", "Platform Staff", UserRole.SuperAdmin, organizationId);
 
         var response = await client.PostAsJsonAsync("/invites", new { email = UniqueEmail(), role = "Manager" });
 

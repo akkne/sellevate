@@ -3,27 +3,11 @@ using System.Security.Claims;
 namespace Sellevate.BuildingBlocks.Tenancy;
 
 /// <summary>
-/// The single source for the two `role` claim values that identify Sellevate's own staff, and for the
-/// question "is this caller platform staff".
-///
-/// <para>
-/// These two strings decide who reads across every organization: <see cref="IsPlatformStaff"/> is what
-/// <see cref="TenantContextMiddleware"/> uses to put a request into platform-wide mode, which in turn
-/// widens every EF global query filter and sets the <c>app.platform_mode</c> GUC the row-level security
-/// policies read. Before this class existed the same two literals were written independently in the
-/// middleware and in six services' <c>AuthorizationPolicies</c>, and the "Admin or SuperAdmin"
-/// predicate was hand-rolled at three more call sites. All of them agreed, but nothing made them
-/// agree — a rename in one place would have silently widened or narrowed tenant visibility at a
-/// security boundary, in whichever direction the surviving copy pointed.
-/// </para>
-///
-/// <para>
-/// These are platform roles from the `role` claim, <b>never</b> an organization's own `org_role`. The
-/// organization-scoped vocabulary (<c>TenancyAdmin</c>, <c>TenancySuperAdmin</c>) is a separate
-/// concept introduced by the 2026-08-16 role split; see <c>docs/decisions/README.md</c>. Each service's
-/// <c>AuthorizationPolicies</c> still declares its own policy <i>names</i>, because those are
-/// per-service registrations, and aliases the two role <i>values</i> to here.
-/// </para>
+/// Platform staff roles from the validated JWT <c>role</c> claim.
+/// <see cref="AuthorizationPolicies"/> and <see cref="TenantContextMiddleware"/> use
+/// the same values to authorize staff and set platform-wide visibility for EF and
+/// PostgreSQL RLS. Organization roles such as <c>TenancyAdmin</c> and
+/// <c>TenancySuperAdmin</c> come from <c>org_role</c> and never grant platform access.
 /// </summary>
 public static class PlatformRoles
 {

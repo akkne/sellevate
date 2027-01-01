@@ -4,23 +4,15 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using NUnit.Framework;
+using Sellevate.Company.Common.Constants;
 using Sellevate.Company.Features.Companies.Endpoints;
 using Sellevate.Company.Features.Companies.Exceptions;
 using Sellevate.Company.Features.Companies.Models;
 using Sellevate.Company.Features.Companies.Services.Abstract;
+using AiContracts = Sellevate.BuildingBlocks.Contracts.Ai;
 
 namespace Sellevate.Company.Tests.Unit;
 
-/// <summary>
-/// Controller-level coverage that doesn't fit CompanyServiceTests: the AI-failure -> 503
-/// propagation path (when the underlying service throws, mirroring an ai-service failure
-/// surfaced through IBriefingAiClient/IReadinessAiClient as InvalidOperationException, or a raw
-/// HttpRequestException on transport failure, the endpoint must map it to 503, not 500 or an
-/// unhandled exception — cache-unchanged behavior for the same failure path is covered at the
-/// service layer in CompanyServiceTests), and the ContactId-hardening 400 mapping (39.17 PR #19/
-/// #28 carry-over: ContactNotFoundInCompanyException -> 400 on the call-log create/update
-/// endpoints).
-/// </summary>
 [TestFixture]
 public sealed class CompanyControllerTests
 {
@@ -55,13 +47,13 @@ public sealed class CompanyControllerTests
         new("Иван", "pitch", "ok", DateTime.UtcNow, contactId);
 
     [Test]
-    public async Task GenerateBriefing_returns_503_when_service_throws_InvalidOperationException()
+    public async Task GenerateBriefing_returns_503_when_provider_fails()
     {
         var companyId = Guid.NewGuid();
         _companyService
             .GenerateBriefingAsync(UserId, companyId, Arg.Any<CancellationToken>())
             .Returns<CompanyBriefingDto?>(
-                _ => throw new InvalidOperationException("AI briefing service returned 503."));
+                _ => throw new AiContracts.AiOperationException(AiContracts.AiFailure.Provider));
 
         var result = await _controller.GenerateBriefing(companyId, CancellationToken.None);
 
@@ -70,13 +62,13 @@ public sealed class CompanyControllerTests
     }
 
     [Test]
-    public async Task GetReadiness_returns_503_when_service_throws_InvalidOperationException()
+    public async Task GetReadiness_returns_503_when_provider_fails()
     {
         var companyId = Guid.NewGuid();
         _companyService
             .GetReadinessAsync(UserId, companyId, Arg.Any<CancellationToken>())
             .Returns<CompanyReadinessDto?>(
-                _ => throw new InvalidOperationException("AI readiness service returned 503."));
+                _ => throw new AiContracts.AiOperationException(AiContracts.AiFailure.Provider));
 
         var result = await _controller.GetReadiness(companyId, CancellationToken.None);
 
@@ -85,33 +77,29 @@ public sealed class CompanyControllerTests
     }
 
     [Test]
-    public async Task GenerateBriefing_returns_503_on_transport_failure()
+    public async Task GenerateBriefing_reports_quota_exhaustion_without_provider_details()
     {
-        var companyId = Guid.NewGuid();
         _companyService
-            .GenerateBriefingAsync(UserId, companyId, Arg.Any<CancellationToken>())
-            .Returns<CompanyBriefingDto?>(
-                _ => throw new HttpRequestException("Connection refused"));
+            .GenerateBriefingAsync(UserId, CompanyId, Arg.Any<CancellationToken>())
+            .Returns<CompanyBriefingDto?>(_ => throw new AiContracts.AiOperationException(AiContracts.AiFailure.QuotaExceeded));
 
-        var result = await _controller.GenerateBriefing(companyId, CancellationToken.None);
+        var result = await _controller.GenerateBriefing(CompanyId, CancellationToken.None);
 
-        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
-        objectResult.StatusCode.Should().Be(503);
+        var response = result.Should().BeOfType<ObjectResult>().Subject;
+        response.StatusCode.Should().Be(503);
+        response.Value.Should().BeEquivalentTo(new { message = CompanyErrorMessages.AiQuotaReached });
     }
 
     [Test]
-    public async Task GetReadiness_returns_503_on_transport_failure()
+    public async Task GetReadiness_returns_forbidden_when_AI_rejects_the_caller()
     {
-        var companyId = Guid.NewGuid();
         _companyService
-            .GetReadinessAsync(UserId, companyId, Arg.Any<CancellationToken>())
-            .Returns<CompanyReadinessDto?>(
-                _ => throw new HttpRequestException("Connection refused"));
+            .GetReadinessAsync(UserId, CompanyId, Arg.Any<CancellationToken>())
+            .Returns<CompanyReadinessDto?>(_ => throw new AiContracts.AiOperationException(AiContracts.AiFailure.AccessDenied));
 
-        var result = await _controller.GetReadiness(companyId, CancellationToken.None);
+        var result = await _controller.GetReadiness(CompanyId, CancellationToken.None);
 
-        var objectResult = result.Should().BeOfType<ObjectResult>().Subject;
-        objectResult.StatusCode.Should().Be(503);
+        result.Should().BeOfType<ForbidResult>();
     }
 
     [Test]

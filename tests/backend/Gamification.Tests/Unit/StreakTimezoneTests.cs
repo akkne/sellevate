@@ -34,9 +34,9 @@ public sealed class StreakTimezoneTests
 
     private StreakService CreateService(DateOnly today)
     {
-        var settingsService = new GamificationSettingsService(_databaseContext);
+        var settingsService = new GamificationSettingsService(_databaseContext, _eventPublisher);
         var grantService = new ExperiencePointsGrantService(
-            _databaseContext, _eventPublisher, NullLogger<ExperiencePointsGrantService>.Instance);
+            _databaseContext, _eventPublisher, new ActivityRecorder(_databaseContext), NullLogger<ExperiencePointsGrantService>.Instance);
         return new StreakService(_databaseContext, settingsService, grantService, _eventPublisher, new FixedStreakClock(today));
     }
 

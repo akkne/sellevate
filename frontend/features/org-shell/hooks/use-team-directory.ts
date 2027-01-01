@@ -41,17 +41,9 @@ export interface TeamSkillMapSkill {
 
 export interface TeamSkillMapMember {
     userId: string;
-    /**
-     * Null for anybody without a row yet in identity-service's replicated `UserReplicas` table
-     * (ordinary replication lag, not an error) — see
-     * `TeamSkillMapMemberDto.DisplayName` on the backend. Never read this directly for display;
-     * go through `useTeamMemberNames`, which resolves it to `UNNAMED_MEMBER_LABEL`.
-     */
+    /** May be absent from Learning's user projection. Use `useTeamMemberNames` for display. */
     displayName: string | null;
-    /// `null` means «не смогли проверить» (identity-service unreachable when the roster was read),
-    /// which is a different statement from «работает» and must never be drawn as one — see
-    /// `TeamSkillMapMemberDto.IsActiveMember` on the backend and `org-team/utils/team-roster.ts`,
-    /// which normalizes the same field the same way.
+    /** Null when the skill map could not verify membership. */
     isActiveMember: boolean | null;
     attemptCount: number;
     accuracyPercent: number | null;
@@ -70,7 +62,7 @@ export interface TeamSkillMap {
     members: TeamSkillMapMember[];
     unattributedAttemptCount: number;
     minimumAttemptsForAccuracy: number;
-    /** False while identity-service has no roster endpoint (ADMIN_UI_DESIGN.md §6.1). */
+    /** False when the skill map only contains people with recorded activity. */
     rosterKnown: boolean;
 }
 
@@ -105,9 +97,8 @@ export function useTeamSkillMap(windowDays?: number) {
 /**
  * The team's names, alphabetical, active members first.
  *
- * Until identity-service grows `GET /memberships` this is the only roster the panel has, and it
- * only knows the people who have attempted something — `rosterKnown` on the response says so, and
- * every screen that lists people has to repeat that caveat rather than present this as complete.
+ * When Learning can load the roster from Identity the skill map includes all active members.
+ * Otherwise it lists only people with recorded attempts or dialog scores in the selected window.
  */
 export function useTeamMemberNames(windowDays?: number) {
     const skillMapQuery = useTeamSkillMap(windowDays);

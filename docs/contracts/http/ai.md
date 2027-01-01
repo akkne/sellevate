@@ -27,20 +27,6 @@
 | POST | `/admin/dialog/overrides/modes/{overrideId}/accept-base` | RequireOrgAdmin |
 | POST | `/admin/dialog/overrides/modes/{overrideId}/keep-override` | RequireOrgAdmin |
 | GET | `/admin/voice/usage` | RequirePlatformAdmin |
-| POST | `/ai/chat` | Межсервисный ключ |
-| POST | `/ai/chat/stream` | Межсервисный ключ |
-| POST | `/ai/chat/text` | Межсервисный ключ |
-| POST | `/ai/companies/briefing` | Межсервисный ключ |
-| POST | `/ai/companies/parse-log` | Межсервисный ключ |
-| POST | `/ai/companies/persona` | Межсервисный ключ |
-| POST | `/ai/companies/readiness` | Межсервисный ключ |
-| POST | `/ai/content/generate` | Межсервисный ключ |
-| POST | `/ai/content/review` | Межсервисный ключ |
-| POST | `/ai/content/rewrite` | Межсервисный ключ |
-| POST | `/ai/content/structure` | Межсервисный ключ |
-| POST | `/ai/evaluate` | Межсервисный ключ |
-| GET | `/ai/quota/preflight` | Межсервисный ключ |
-| POST | `/ai/tts` | Межсервисный ключ |
 | GET | `/dialog/bundles` | JWT, Контекст организации |
 | GET | `/dialog/bundles/{bundleId}/modes` | JWT, Контекст организации |
 | GET | `/dialog/buyer-scenarios` | JWT, Контекст организации |

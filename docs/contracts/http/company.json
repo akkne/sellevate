@@ -1356,14 +1356,13 @@
       },
       "Sellevate.Company.Features.Companies.Models.CompanyStatus": {
         "enum": [
-          0,
-          1,
-          2,
-          3,
-          4
+          "Lead",
+          "Contacted",
+          "MeetingScheduled",
+          "DealWon",
+          "DealLost"
         ],
-        "type": "integer",
-        "format": "int32"
+        "type": "string"
       },
       "Sellevate.Company.Features.Companies.Models.CompanySummaryDto": {
         "type": "object",
@@ -1412,17 +1411,23 @@
         "additionalProperties": false
       },
       "Sellevate.Company.Features.Companies.Models.CreateCallLogEntryRequestDto": {
+        "required": [
+          "contactName"
+        ],
         "type": "object",
         "properties": {
           "contactName": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "subject": {
+            "maxLength": 4000,
             "type": "string",
             "nullable": true
           },
           "outcome": {
+            "maxLength": 4000,
             "type": "string",
             "nullable": true
           },
@@ -1439,17 +1444,23 @@
         "additionalProperties": false
       },
       "Sellevate.Company.Features.Companies.Models.CreateCompanyContactRequestDto": {
+        "required": [
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "position": {
+            "maxLength": 200,
             "type": "string",
             "nullable": true
           },
           "notes": {
+            "maxLength": 2000,
             "type": "string",
             "nullable": true
           }
@@ -1457,19 +1468,27 @@
         "additionalProperties": false
       },
       "Sellevate.Company.Features.Companies.Models.CreateCompanyPersonaRequestDto": {
+        "required": [
+          "name",
+          "personality",
+          "position"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "position": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "personality": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
           },
           "difficulty": {
             "$ref": "#/components/schemas/Sellevate.Company.Features.Companies.Models.PersonaDifficulty"
@@ -1478,13 +1497,18 @@
         "additionalProperties": false
       },
       "Sellevate.Company.Features.Companies.Models.CreateCompanyRequestDto": {
+        "required": [
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "description": {
+            "maxLength": 8000,
             "type": "string",
             "nullable": true
           }
@@ -1492,13 +1516,18 @@
         "additionalProperties": false
       },
       "Sellevate.Company.Features.Companies.Models.CreatePracticeCallRequestDto": {
+        "required": [
+          "dialogSessionId"
+        ],
         "type": "object",
         "properties": {
           "dialogSessionId": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
           },
           "goal": {
+            "maxLength": 1000,
             "type": "string",
             "nullable": true
           }
@@ -1509,10 +1538,12 @@
         "type": "object",
         "properties": {
           "contactName": {
+            "maxLength": 200,
             "type": "string",
             "nullable": true
           },
           "contactPosition": {
+            "maxLength": 200,
             "type": "string",
             "nullable": true
           },
@@ -1534,12 +1565,11 @@
       },
       "Sellevate.Company.Features.Companies.Models.PersonaDifficulty": {
         "enum": [
-          0,
-          1,
-          2
+          "Easy",
+          "Medium",
+          "Hard"
         ],
-        "type": "integer",
-        "format": "int32"
+        "type": "string"
       },
       "Sellevate.Company.Features.Companies.Models.PracticeCallDto": {
         "type": "object",
@@ -1568,17 +1598,23 @@
         "additionalProperties": false
       },
       "Sellevate.Company.Features.Companies.Models.UpdateCallLogEntryRequestDto": {
+        "required": [
+          "contactName"
+        ],
         "type": "object",
         "properties": {
           "contactName": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "subject": {
+            "maxLength": 4000,
             "type": "string",
             "nullable": true
           },
           "outcome": {
+            "maxLength": 4000,
             "type": "string",
             "nullable": true
           },
@@ -1595,17 +1631,23 @@
         "additionalProperties": false
       },
       "Sellevate.Company.Features.Companies.Models.UpdateCompanyContactRequestDto": {
+        "required": [
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "position": {
+            "maxLength": 200,
             "type": "string",
             "nullable": true
           },
           "notes": {
+            "maxLength": 2000,
             "type": "string",
             "nullable": true
           }
@@ -1629,13 +1671,18 @@
         "additionalProperties": false
       },
       "Sellevate.Company.Features.Companies.Models.UpdateCompanyRequestDto": {
+        "required": [
+          "name"
+        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string"
           },
           "description": {
+            "maxLength": 8000,
             "type": "string",
             "nullable": true
           }

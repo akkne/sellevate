@@ -1,16 +1,6 @@
 namespace Sellevate.BuildingBlocks.Eventing;
 
-/// <summary>
-/// The single source of truth for Kafka topic names, mirroring the event catalogue
-/// in <c>docs/architecture.md §4.1</c>. Convention: <c>&lt;aggregate&gt;.&lt;event&gt;</c>,
-/// partition key = <c>userId</c> (per-user ordering), at-least-once delivery
-/// (consumers dedupe on <see cref="EventEnvelope.EventId"/>).
-///
-/// <para>
-/// Producers/consumers must reference these constants rather than string literals so a
-/// rename is a single edit and the compiler catches typos across services.
-/// </para>
-/// </summary>
+/// <summary>Stable event names shared by all modules.</summary>
 public static class Topics
 {
     public const string UserRegistered = "user.registered";
@@ -23,9 +13,7 @@ public static class Topics
     public const string SkillCompleted = "skill.completed";
 
     /// <summary>
-    /// Phase 40.23. An assignment was issued to one named person — one event per resolved
-    /// recipient, published in the same transaction that writes their progress row, so "this
-    /// person was asked" and "this person was told" cannot diverge.
+    /// An assignment was issued to one person. Notifications run after the progress row commits.
     /// </summary>
     public const string AssignmentIssued = "assignment.issued";
 
@@ -59,14 +47,13 @@ public static class Topics
     public const string AssignmentDeadlineDigest = "assignment.deadline.digest";
 
     /// <summary>
-    /// Phase 40.25. One person's standing on one assignment moved between the four funnel states
-    /// (docs/product/team.md §4). Published by the threshold evaluator in the transaction that
-    /// writes the row, so a transition cannot exist without its notice.
+    /// One person’s standing on an assignment moved between the four funnel states
+    /// (docs/product/team.md §4). The threshold evaluator raises this when writing the row.
     ///
     /// <para>
     /// <b>The per-organization funnel is not built from this topic and must not be.</b> The РОП's
-    /// screen counts progress rows in learning-db, where the rows are; this event exists so
-    /// analytics-service can keep a platform-wide operational counter without holding attempts,
+    /// screen counts progress rows in the Learning schema, where the rows are; this event exists so
+    /// the Analytics module can keep a platform-wide operational counter without holding attempts,
     /// scores or a customer id — see docs/ANALYTICS_SERVICE.md.
     /// </para>
     /// </summary>
@@ -86,10 +73,8 @@ public static class Topics
     public const string DialogReviewResolved = "dialog.review.resolved";
 
     /// <summary>
-    /// Phase 40.26. A manager has disputed an AI score and it is waiting for a verdict. Addressed to
-    /// the organization's administrators — the half of the two-way loop 40.25 built the queue for and
-    /// could not push, because nothing in the platform could enumerate an organization's
-    /// administrators until this block widened <c>GET /internal/memberships/active</c>.
+    /// A manager disputed an AI score. Learning addresses the notice to the current
+    /// organization's administrators from <c>IIdentityDirectory.GetRosterAsync</c>.
     /// </summary>
     public const string DialogReviewDisputed = "dialog.review.disputed";
 
@@ -120,32 +105,10 @@ public static class Topics
     /// </summary>
     public const string OrganizationProfileUpdated = "organization.profile.updated";
 
-    /// <summary>
-    /// Suffix appended to a source topic to form its dead-letter topic. A message that
-    /// still fails after the configured retries is published to <c>&lt;topic&gt;.dlt</c>
-    /// so it can be inspected/replayed without blocking the partition.
-    /// </summary>
-    public const string DeadLetterSuffix = ".dlt";
-
-    /// <summary>Builds the dead-letter topic name for <paramref name="sourceTopic"/>.</summary>
-    public static string DeadLetterFor(string sourceTopic) => sourceTopic + DeadLetterSuffix;
-
-    /// <summary>
-    /// All declared base topic names (excludes the <see cref="DeadLetterSuffix"/> helper and any
-    /// dead-letter companions). Reflected once from the <c>const string</c> fields so a newly
-    /// added topic is automatically picked up by the startup provisioner.
-    ///
-    /// <para>
-    /// The leading-dot filter is what excludes <see cref="DeadLetterSuffix"/> itself: a real topic
-    /// name never starts with a dot, so any future suffix constant declared here is skipped for
-    /// free rather than having to be listed by name.
-    /// </para>
-    /// </summary>
+    /// <summary>The full catalogue of event types emitted by modules.</summary>
     public static IReadOnlyCollection<string> All { get; } = typeof(Topics)
         .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
         .Where(field => field.IsLiteral && field.FieldType == typeof(string))
         .Select(field => (string)field.GetRawConstantValue()!)
-        .Where(value => !value.StartsWith('.'))
-        .Distinct()
         .ToArray();
 }

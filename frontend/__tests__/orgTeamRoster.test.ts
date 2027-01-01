@@ -70,11 +70,7 @@ function buildMembership(overrides: Partial<OrganizationMembership>): Organizati
 /**
  * The roster merge behind O1's rows.
  *
- * `GET /admin/team/skill-map` cannot produce the design's «уже не работает» mark on its own: when
- * it reaches identity-service its member list *is* the active roster, so every `isActiveMember` it
- * returns is `true`, and when it cannot reach it every one is `null`. `GET /memberships?status=all`
- * — a route that landed after ADMIN_UI_DESIGN.md §6.1 was written — is what restores both the
- * departed people who still have history and the hired people who have practised nothing.
+ * `GET /memberships?status=all` can verify membership independently of the skill map.
  */
 describe("team roster merge", () => {
     it("marks somebody who has history but no longer works here", () => {
@@ -136,7 +132,7 @@ describe("team roster merge", () => {
         expect(merged.isRosterKnown).toBe(false);
     });
 
-    it("keeps the map's own answer trustworthy when only learning-service knew the roster", () => {
+    it("keeps the map's own answer trustworthy when only Learning knew the roster", () => {
         const merged = mergeTeamRoster(
             buildSkillMap({ rosterKnown: true, members: [buildMember({})] }),
             null

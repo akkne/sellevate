@@ -1,0 +1,227 @@
+{
+  "title": "Sellevate · Состояние API и обработчиков",
+  "uid": "sellevate-api-health",
+  "schemaVersion": 38,
+  "version": 2,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "description": "Проверки процесса, обработчиков событий и фоновых задач. Пропуски в указанных временных рядах возможны до первого вызова. Для полной проверки доступности используйте /readyz и состояние цели Prometheus.",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Сбор метрик API",
+      "gridPos": { "h": 6, "w": 6, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Доступность внутреннего порта 9091 для Prometheus.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "up{job=\"sellevate-api\"}",
+          "legendFormat": "Сбор метрик API",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": { "colorMode": "value", "graphMode": "none" },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "Нет данных",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "red", "value": null },
+              { "color": "green", "value": 1 }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": { "text": "Недоступен", "color": "red" },
+                "1": { "text": "Доступен", "color": "green" }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Сбои готовности за 15 минут",
+      "gridPos": { "h": 6, "w": 6, "x": 6, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Ответы /readyz с кодом, отличным от 200. Если процесс остановлен, ответов не будет.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(http_requests_received_total{job=\"sellevate-api\",endpoint=\"/readyz\",code!=\"200\"}[15m])) or (0 * sum(increase(http_requests_received_total{job=\"sellevate-api\",endpoint=\"/readyz\"}[15m])))",
+          "legendFormat": "Сбои готовности за 15 минут",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": { "colorMode": "value", "graphMode": "none" },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "Нет данных",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Время работы процесса",
+      "gridPos": { "h": 6, "w": 6, "x": 12, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "time() - process_start_time_seconds{job=\"sellevate-api\"}",
+          "legendFormat": "Время работы процесса",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "s", "decimals": 0, "noValue": "Нет данных" },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Сбои обработчиков за час",
+      "gridPos": { "h": 6, "w": 6, "x": 18, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Каждая попытка вызова учитывается отдельно, в том числе при откате транзакции.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(sellevate_module_events_total{job=\"sellevate-api\",result=\"failure\"}[1h])) or (0 * sum(increase(sellevate_module_events_total{job=\"sellevate-api\"}[1h])))",
+          "legendFormat": "Сбои обработчиков за час",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": { "colorMode": "value", "graphMode": "none" },
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "Нет данных",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "green", "value": null },
+              { "color": "red", "value": 1 }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Рабочая память процесса",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "process_working_set_bytes{job=\"sellevate-api\"}",
+          "legendFormat": "Память"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": { "unit": "bytes" },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Загрузка процессора в ядрах",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 6 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "rate(process_cpu_seconds_total{job=\"sellevate-api\"}[5m])",
+          "legendFormat": "Ядра"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Вызовы обработчиков в секунду",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Каждая попытка вызова внутри транзакции (transactional) или после фиксации (after_commit). Успешный вызов до фиксации может сопровождаться откатом.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (phase, result) (rate(sellevate_module_events_total{job=\"sellevate-api\"}[5m]))",
+          "legendFormat": "{{phase}} / {{result}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Сбои за час по событиям и обработчикам",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (event_type, handler, phase) (increase(sellevate_module_events_total{job=\"sellevate-api\",result=\"failure\"}[1h]))",
+          "legendFormat": "{{event_type}} · {{handler}} · {{phase}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Сообщения о сбоях фоновых задач за 15 минут",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 22 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "description": "Совпадения в журнале Loki. Если сообщений нет, график остаётся пустым.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({service=\"sellevate-api\"} |~ \"(?i)(sweep failed|recovery failed|follow-up reminder poll failed|unread-chat email flush failed)\" [15m]))",
+          "legendFormat": "Ошибки"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Сообщения для ручной сверки за 15 минут",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 22 },
+      "datasource": { "type": "loki", "uid": "loki" },
+      "description": "Перед повторной отправкой проверьте результат у провайдера. Проверьте также журнал напоминаний о заданиях.",
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(count_over_time({service=\"sellevate-api\"} |~ \"(Verify provider status before manual retry|needs reconciliation)\" [15m]))",
+          "legendFormat": "Требуют проверки"
+        }
+      ]
+    }
+  ]
+}

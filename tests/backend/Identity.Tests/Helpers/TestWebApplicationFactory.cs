@@ -3,42 +3,32 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using NSubstitute;
 using Sellevate.BuildingBlocks.Email.Abstract;
-using Sellevate.BuildingBlocks.Identity;
+using Sellevate.Identity.Contracts.Storage;
 using Sellevate.Identity.Eventing;
 using Sellevate.Identity.Features.Auth.Models;
 
 namespace Sellevate.Identity.Tests.Helpers;
 
 /// <summary>
-/// Hosts the real identity-service in-process for the integration suite, with the email sender and
-/// the user-event publisher swapped for recording doubles.
+/// Starts the monolith with the Identity module, a disposable PostgreSQL database and test adapters.
 /// </summary>
-public sealed class TestWebApplicationFactory(string connectionString) : WebApplicationFactory<Program>
+public sealed class TestWebApplicationFactory(string connectionString) : WebApplicationFactory<global::Program>
 {
     public RecordingEmailSender EmailSender { get; } = new();
     public RecordingUserEventPublisher UserEventPublisher { get; } = new();
 
-    /// <summary>
-    /// Program.cs uses the minimal hosting model, so its top-level statements read
-    /// <c>builder.Configuration</c> while the host is still being constructed — before
-    /// <see cref="WebApplicationFactory{TEntryPoint}"/> gets to apply
-    /// <c>ConfigureAppConfiguration</c>. Anything Program.cs validates eagerly (<c>Jwt:Key</c>) must
-    /// therefore already be in the environment by the time the host is built, which is why
-    /// <see cref="ExportSettingsToEnvironment"/> publishes the same dictionary as environment
-    /// variables: the default configuration sources pick those up first.
-    /// </summary>
-    /// <summary>The shared secret <see cref="CreateInternalServiceClient"/> attaches, standing in for
-    /// organization-service's <c>InternalAuth:ServiceSecret</c> in production.</summary>
-    public const string InternalServiceSecret = "identity-internal-service-test-secret";
-
-    private const string InternalServiceSecretHeaderName = "X-Internal-Service-Secret";
-
     private static Dictionary<string, string?> BuildSettings(string connectionString) => new()
     {
         ["ConnectionStrings:Postgres"] = connectionString,
-        ["Kafka:ProvisionTopics"] = "false",
-        ["Kafka:BootstrapServers"] = "localhost:9092",
+        ["ConnectionStrings:PostgresMigrations"] = connectionString,
+        ["ConnectionStrings:PostgresSystem"] = connectionString,
+        ["Testing:Module"] = "Identity",
+        ["Database:Initialize"] = "true",
+        ["Database:AllowCreate"] = "true",
+        ["Database:Seed"] = "true",
+        ["BackgroundJobs:Enabled"] = "false",
         ["Jwt:Key"] = JwtTestHelper.JwtKey,
         ["Jwt:Issuer"] = JwtTestHelper.JwtIssuer,
         ["Jwt:Audience"] = JwtTestHelper.JwtAudience,
@@ -48,12 +38,10 @@ public sealed class TestWebApplicationFactory(string connectionString) : WebAppl
         ["SuperAdmin:Email"] = "superadmin@test.com",
         ["SuperAdmin:Password"] = "SuperAdmin123!",
         ["SuperAdmin:DisplayName"] = "Test SuperAdmin",
-        ["Storage:S3:Endpoint"] = "http://localhost:9000",
-        ["Storage:S3:Bucket"] = "identity-tests",
-        ["Storage:S3:AccessKey"] = "minioadmin",
-        ["Storage:S3:SecretKey"] = "minioadmin",
-        ["Logging:Loki:Url"] = "http://localhost:1/loki",
-        ["InternalAuth:ServiceSecret"] = InternalServiceSecret
+        ["Storage:Avatars:Endpoint"] = "http://localhost:9000",
+        ["Storage:Avatars:Bucket"] = "identity-tests",
+        ["Storage:Avatars:AccessKey"] = "minioadmin",
+        ["Storage:Avatars:SecretKey"] = "minioadmin",
     };
 
     public static void ExportSettingsToEnvironment(string connectionString)
@@ -65,14 +53,6 @@ public sealed class TestWebApplicationFactory(string connectionString) : WebAppl
         }
     }
 
-    /// <summary>
-    /// Phase 40.9: <see cref="OrganizationReplicaConsumer"/> resolves the Redis-backed idempotency
-    /// store the moment the host starts, and there is no Redis in the test environment, so it is
-    /// removed here. Removed by exact implementation type rather than with
-    /// <c>RemoveAll&lt;IHostedService&gt;()</c> so the outbox relay keeps running. The tests seed
-    /// <c>OrganizationReplicas</c> directly through <see cref="TestOrganizationSeeder"/>. The consumer projection
-    /// is covered by <c>OrganizationReplicaProjectorTests</c>.
-    /// </summary>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
@@ -90,13 +70,10 @@ public sealed class TestWebApplicationFactory(string connectionString) : WebAppl
             services.RemoveAll<IUserEventPublisher>();
             services.AddSingleton<IUserEventPublisher>(UserEventPublisher);
 
-            var organizationReplicaConsumerDescriptors = services
-                .Where(descriptor => descriptor.ImplementationType == typeof(OrganizationReplicaConsumer))
-                .ToList();
-            foreach (var descriptor in organizationReplicaConsumerDescriptors)
-            {
-                services.Remove(descriptor);
-            }
+            services.RemoveAll<IObjectStorage>();
+            var storage = Substitute.For<IObjectStorage>();
+            storage.ExistsAsync(Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(true);
+            services.AddSingleton(storage);
         });
     }
 
@@ -110,43 +87,10 @@ public sealed class TestWebApplicationFactory(string connectionString) : WebAppl
         return client;
     }
 
-    /// <summary>
-    /// Stands in for the gateway, which is the only thing allowed to set <c>X-Organization-Id</c> and
-    /// always derives it from the validated token (docs/operations/tenancy.md §1.1). Calling the service
-    /// directly in a test means setting it by hand.
-    ///
-    /// <para>
-    /// <paramref name="organizationRole"/> defaults to <c>TenancySuperAdmin</c> rather than
-    /// <c>TenancyAdmin</c> because most callers use this client to invite or offboard someone, and
-    /// after the 2026-08-16 role split that is the one thing only a superadmin may do
-    /// (docs/decisions/README.md). Pass it explicitly to assert the negative case.
-    /// </para>
-    /// </summary>
-    /// <summary>
-    /// Stands in for organization-service calling an <c>internal/*</c> route: no JWT, just the shared
-    /// secret header. Pass an explicit <paramref name="serviceSecret"/> to assert the wrong/missing-
-    /// secret case.
-    /// </summary>
-    public HttpClient CreateInternalServiceClient(string? serviceSecret = InternalServiceSecret)
-    {
-        var client = CreateClient();
-        if (serviceSecret is not null)
-        {
-            client.DefaultRequestHeaders.Add(InternalServiceSecretHeaderName, serviceSecret);
-        }
-
-        return client;
-    }
-
     public HttpClient CreateOrganizationAdminClient(
         Guid userId,
         Guid organizationId,
         string email = "orgadmin@test.com",
         string organizationRole = "TenancySuperAdmin")
-    {
-        var client = CreateAuthenticatedClient(
-            userId, email, "Org Admin", UserRole.User, organizationId, organizationRole);
-        client.DefaultRequestHeaders.Add(IdentityHeaders.OrganizationId, organizationId.ToString());
-        return client;
-    }
+        => CreateAuthenticatedClient(userId, email, "Org Admin", UserRole.User, organizationId, organizationRole);
 }

@@ -1,4 +1,16 @@
-﻿CREATE TABLE "DefaultAvatars" (
+-- Sellevate.Api / identity. Снимок для сверки, без записи в базу.
+-- При установке используйте Sellevate.Api --migrate-only и инструкцию переноса.
+BEGIN;
+SET LOCAL search_path = "identity";
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'identity') THEN
+        CREATE SCHEMA identity;
+    END IF;
+END $EF$;
+
+
+CREATE TABLE identity."DefaultAvatars" (
     "Id" uuid NOT NULL,
     "Index" integer NOT NULL,
     "ObjectKey" text NOT NULL,
@@ -7,7 +19,7 @@
 );
 
 
-CREATE TABLE "EmailVerificationCodes" (
+CREATE TABLE identity."EmailVerificationCodes" (
     "Id" uuid NOT NULL,
     "Email" text NOT NULL,
     "CodeHash" text NOT NULL,
@@ -18,7 +30,7 @@ CREATE TABLE "EmailVerificationCodes" (
 );
 
 
-CREATE TABLE "ImpersonationAuditEntries" (
+CREATE TABLE identity."ImpersonationAuditEntries" (
     "Id" uuid NOT NULL,
     "ActorUserId" uuid NOT NULL,
     "ActorEmail" character varying(320) NOT NULL,
@@ -31,7 +43,7 @@ CREATE TABLE "ImpersonationAuditEntries" (
 );
 
 
-CREATE TABLE "Invites" (
+CREATE TABLE identity."Invites" (
     "Id" uuid NOT NULL,
     "OrganizationId" uuid NOT NULL,
     "Email" character varying(320) NOT NULL,
@@ -46,7 +58,7 @@ CREATE TABLE "Invites" (
 );
 
 
-CREATE TABLE "OrganizationAuthConfigurations" (
+CREATE TABLE identity."OrganizationAuthConfigurations" (
     "OrganizationId" uuid NOT NULL,
     "Method" character varying(32) NOT NULL,
     "ProviderSettings" jsonb,
@@ -59,7 +71,7 @@ CREATE TABLE "OrganizationAuthConfigurations" (
 );
 
 
-CREATE TABLE "OrganizationReplicas" (
+CREATE TABLE identity."OrganizationReplicas" (
     "OrganizationId" uuid NOT NULL,
     "Name" character varying(200) NOT NULL,
     "Slug" character varying(100) NOT NULL,
@@ -69,19 +81,7 @@ CREATE TABLE "OrganizationReplicas" (
 );
 
 
-CREATE TABLE "OutboxMessages" (
-    "Id" uuid NOT NULL,
-    "OrganizationId" uuid,
-    "Topic" character varying(200) NOT NULL,
-    "PartitionKey" character varying(200) NOT NULL,
-    "Payload" text NOT NULL,
-    "OccurredAt" timestamp with time zone NOT NULL,
-    "DispatchedAt" timestamp with time zone,
-    CONSTRAINT "PK_OutboxMessages" PRIMARY KEY ("Id")
-);
-
-
-CREATE TABLE "UserProfiles" (
+CREATE TABLE identity."UserProfiles" (
     "Id" uuid NOT NULL,
     "UserId" uuid NOT NULL,
     "SalesType" text NOT NULL,
@@ -93,7 +93,7 @@ CREATE TABLE "UserProfiles" (
 );
 
 
-CREATE TABLE "Users" (
+CREATE TABLE identity."Users" (
     "Id" uuid NOT NULL,
     "Nickname" character varying(32),
     "Email" text NOT NULL,
@@ -110,7 +110,7 @@ CREATE TABLE "Users" (
 );
 
 
-CREATE TABLE "Memberships" (
+CREATE TABLE identity."Memberships" (
     "UserId" uuid NOT NULL,
     "OrganizationId" uuid NOT NULL,
     "Role" integer NOT NULL,
@@ -119,58 +119,90 @@ CREATE TABLE "Memberships" (
     "JoinedAt" timestamp with time zone NOT NULL,
     "DeactivatedAt" timestamp with time zone,
     CONSTRAINT "PK_Memberships" PRIMARY KEY ("UserId", "OrganizationId"),
-    CONSTRAINT "FK_Memberships_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+    CONSTRAINT "FK_Memberships_Users_UserId" FOREIGN KEY ("UserId") REFERENCES identity."Users" ("Id") ON DELETE CASCADE
 );
 
 
-CREATE TABLE "RefreshTokens" (
+CREATE TABLE identity."RefreshTokens" (
     "Id" uuid NOT NULL,
     "UserId" uuid NOT NULL,
     "Token" text NOT NULL,
     "ExpiresAt" timestamp with time zone NOT NULL,
     "IsRevoked" boolean NOT NULL,
     CONSTRAINT "PK_RefreshTokens" PRIMARY KEY ("Id"),
-    CONSTRAINT "FK_RefreshTokens_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+    CONSTRAINT "FK_RefreshTokens_Users_UserId" FOREIGN KEY ("UserId") REFERENCES identity."Users" ("Id") ON DELETE CASCADE
 );
 
 
-CREATE UNIQUE INDEX "IX_DefaultAvatars_Index" ON "DefaultAvatars" ("Index");
+CREATE UNIQUE INDEX "IX_DefaultAvatars_Index" ON identity."DefaultAvatars" ("Index");
 
 
-CREATE INDEX "IX_EmailVerificationCodes_Email" ON "EmailVerificationCodes" ("Email");
+CREATE INDEX "IX_EmailVerificationCodes_Email" ON identity."EmailVerificationCodes" ("Email");
 
 
-CREATE INDEX "IX_ImpersonationAuditEntries_IssuedAt" ON "ImpersonationAuditEntries" ("IssuedAt" DESC);
+CREATE INDEX "IX_ImpersonationAuditEntries_IssuedAt" ON identity."ImpersonationAuditEntries" ("IssuedAt" DESC);
 
 
-CREATE INDEX "IX_ImpersonationAuditEntries_OrganizationId_IssuedAt" ON "ImpersonationAuditEntries" ("OrganizationId", "IssuedAt" DESC);
+CREATE INDEX "IX_ImpersonationAuditEntries_OrganizationId_IssuedAt" ON identity."ImpersonationAuditEntries" ("OrganizationId", "IssuedAt" DESC);
 
 
-CREATE INDEX "IX_Invites_OrganizationId_Email" ON "Invites" ("OrganizationId", "Email");
+CREATE INDEX "IX_Invites_OrganizationId_Email" ON identity."Invites" ("OrganizationId", "Email");
 
 
-CREATE UNIQUE INDEX "IX_Invites_TokenHash" ON "Invites" ("TokenHash");
+CREATE UNIQUE INDEX "IX_Invites_TokenHash" ON identity."Invites" ("TokenHash");
 
 
-CREATE INDEX "IX_Memberships_OrganizationId" ON "Memberships" ("OrganizationId");
+CREATE INDEX "IX_Memberships_OrganizationId" ON identity."Memberships" ("OrganizationId");
 
 
-CREATE INDEX "IX_OrganizationAuthConfigurations_AllowedEmailDomains" ON "OrganizationAuthConfigurations" USING gin ("AllowedEmailDomains");
+CREATE INDEX "IX_OrganizationAuthConfigurations_AllowedEmailDomains" ON identity."OrganizationAuthConfigurations" USING gin ("AllowedEmailDomains");
 
 
-CREATE INDEX "IX_OutboxMessages_DispatchedAt" ON "OutboxMessages" ("DispatchedAt");
+CREATE UNIQUE INDEX "IX_RefreshTokens_Token" ON identity."RefreshTokens" ("Token");
 
 
-CREATE UNIQUE INDEX "IX_RefreshTokens_Token" ON "RefreshTokens" ("Token");
+CREATE INDEX "IX_RefreshTokens_UserId" ON identity."RefreshTokens" ("UserId");
 
 
-CREATE INDEX "IX_RefreshTokens_UserId" ON "RefreshTokens" ("UserId");
+CREATE UNIQUE INDEX "IX_UserProfiles_UserId" ON identity."UserProfiles" ("UserId");
 
 
-CREATE UNIQUE INDEX "IX_UserProfiles_UserId" ON "UserProfiles" ("UserId");
+CREATE UNIQUE INDEX "IX_Users_Email" ON identity."Users" ("Email");
 
 
-CREATE UNIQUE INDEX "IX_Users_Email" ON "Users" ("Email");
+CREATE UNIQUE INDEX "IX_Users_Nickname" ON identity."Users" ("Nickname");
 
+-- История EF в этой схеме
+DO $EF$
+BEGIN
+    IF NOT EXISTS(SELECT 1 FROM pg_namespace WHERE nspname = 'identity') THEN
+        CREATE SCHEMA identity;
+    END IF;
+END $EF$;
+CREATE TABLE identity."__EFMigrationsHistory" (
+    "MigrationId" character varying(150) NOT NULL,
+    "ProductVersion" character varying(32) NOT NULL,
+    CONSTRAINT "PK___EFMigrationsHistory" PRIMARY KEY ("MigrationId")
+);
+-- 20260620194554_InitialIdentitySchema
+-- 20260621000000_AddUniqueUserEmailIndex
+-- 20260621000001_AddUniqueRefreshTokenIndex
+-- 20260621103902_AddOutboxMessages
+-- 20260814200718_AddOutboxMessageOrganizationId
+-- 20260814214315_AddMembership
+-- 20260815072851_AddInvite
+-- 20260815124030_AddOrganizationAuthConfiguration
+-- 20260815130936_AddOrganizationReplicaAndImpersonationAudit
+-- 20260816113617_RefreshTenantPoliciesForPlatformStaff
+-- 20261204193325_AddFriendNickname
+-- 20270101131100_ModuleSchema
 
-CREATE UNIQUE INDEX "IX_Users_Nickname" ON "Users" ("Nickname");
+ALTER TABLE "Invites" ENABLE ROW LEVEL SECURITY;
+ALTER TABLE "Invites" FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Invites_tenant_isolation" ON "Invites";
+
+CREATE POLICY "Invites_tenant_isolation" ON "Invites"
+    USING (COALESCE(NULLIF(current_setting('app.platform_mode', true), ''), 'off') = 'on' OR "OrganizationId" = NULLIF(current_setting('app.organization_id', true), '')::uuid)
+    WITH CHECK ("OrganizationId" = NULLIF(current_setting('app.organization_id', true), '')::uuid);
+ROLLBACK;

@@ -24,7 +24,7 @@ export function useCompanyReadiness(companyId: string | null) {
         queryKey: readinessKey(companyId ?? ""),
         queryFn: async () => {
             // GET self-generates and caches on the backend; it returns 204 (no body) when the
-            // company has no practice sessions yet (or ai-service found no usable feedback). The
+            // company has no practice sessions yet (or AI found no usable feedback). The
             // api client resolves a 204 to `undefined` — normalize to an explicit empty readiness.
             const result = await apiClient.get<CompanyReadiness | undefined>(`/companies/${companyId}/readiness`);
             return result ?? EMPTY_READINESS;

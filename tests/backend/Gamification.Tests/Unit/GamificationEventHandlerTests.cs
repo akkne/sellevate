@@ -26,11 +26,11 @@ public sealed class GamificationEventHandlerTests
         _databaseContext = GamificationDbContextFactory.CreateInMemory();
         _eventPublisher = Substitute.For<IGamificationEventPublisher>();
 
-        var settingsService = new GamificationSettingsService(_databaseContext);
+        var settingsService = new GamificationSettingsService(_databaseContext, _eventPublisher);
         var grantService = new ExperiencePointsGrantService(
-            _databaseContext, _eventPublisher, NullLogger<ExperiencePointsGrantService>.Instance);
+            _databaseContext, _eventPublisher, new ActivityRecorder(_databaseContext), NullLogger<ExperiencePointsGrantService>.Instance);
         var streakService = new StreakService(_databaseContext, settingsService, grantService, _eventPublisher, new FixedStreakClock());
-        var achievementService = new AchievementService(_databaseContext, _eventPublisher);
+        var achievementService = new AchievementService(_databaseContext, _eventPublisher, new ActivityRecorder(_databaseContext));
         var learningProgressService = new LearningProgressService(_databaseContext);
 
         _eventHandler = new GamificationEventHandler(

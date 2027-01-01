@@ -210,14 +210,7 @@ export function UserDetailModal({ userId, canManageUser, isSelf, onClose }: User
                             )}
                         </section>
 
-                        {/*
-                          * Only fields identity-service actually knows. The XP, streak, skill and
-                          * average-score fields on this DTO are hard-coded zeros — identity stopped
-                          * owning learning data at the microservices split, and gamification was
-                          * removed from the product entirely. Rendering them showed every user as
-                          * "0 XP, 0/0 skills, avg score 0" regardless of what they had done. Team
-                          * progress lives on the org dashboard (/org), which reads learning-service.
-                          */}
+                        {/* Identity returns placeholder progress values. The team dashboard reads actual progress. */}
                         <section className="mb-2">
                             <h3 className="mb-2 text-xs font-medium text-ink-3">{t.account}</h3>
                             <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">

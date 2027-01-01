@@ -1472,11 +1472,15 @@
         "additionalProperties": false
       },
       "Sellevate.Social.Features.Chat.Models.SendChatMessageRequestDto": {
+        "required": [
+          "content"
+        ],
         "type": "object",
         "properties": {
           "content": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "additionalProperties": false

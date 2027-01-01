@@ -1,9 +1,9 @@
 using System.Reflection;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using NUnit.Framework;
+using Sellevate.BuildingBlocks.Contracts.Identity;
 using Sellevate.BuildingBlocks.Email.Abstract;
 using Sellevate.BuildingBlocks.Eventing;
 using Sellevate.BuildingBlocks.Messaging;
@@ -13,9 +13,8 @@ using Sellevate.Organization.Features.DemoRequests.Models;
 using Sellevate.Organization.Features.DemoRequests.Services.Abstract;
 using Sellevate.Organization.Features.DemoRequests.Services.Implementation;
 using Sellevate.Organization.Features.Organizations.Exceptions;
+using Sellevate.Organization.Features.Organizations.Services.Abstract;
 using Sellevate.Organization.Infrastructure.Data;
-using Sellevate.Organization.Infrastructure.Identity;
-using Sellevate.Organization.Infrastructure.Identity.Exceptions;
 using Sellevate.Organization.Tests.Helpers;
 using DemoRequestEntity = Sellevate.Organization.Features.DemoRequests.Models.DemoRequest;
 
@@ -27,27 +26,36 @@ public sealed class DemoRequestProvisioningTests
     private static readonly Guid ActorUserId = Guid.Parse("aaaaaaaa-0000-4000-8000-000000000001");
 
     private OrganizationDbContext _databaseContext = null!;
-    private IIdentityOrganizationBootstrapClient _identityOrganizationBootstrapClient = null!;
-    private IEventPublisher _eventPublisher = null!;
+    private DemoRequestLog<DemoRequestProvisioningService> _log = null!;
+    private IIdentityBootstrap _bootstrap = null!;
+    private IModuleEvents _events = null!;
     private DemoRequestProvisioningService _provisioningService = null!;
+
+    private sealed class UncontendedLock : IDemoRequestProvisioningLock
+    {
+        public Task<T> RunAsync<T>(Guid leadId, Func<Task<T>> provision, CancellationToken cancellationToken) => provision();
+    }
 
     [SetUp]
     public void SetUp()
     {
         _databaseContext = TestOrganizationDatabaseFactory.CreateInMemory();
-        _identityOrganizationBootstrapClient = Substitute.For<IIdentityOrganizationBootstrapClient>();
-        _eventPublisher = Substitute.For<IEventPublisher>();
+        _log = new DemoRequestLog<DemoRequestProvisioningService>();
+        _bootstrap = Substitute.For<IIdentityBootstrap>();
+        _events = Substitute.For<IModuleEvents>();
         _provisioningService = new DemoRequestProvisioningService(
             _databaseContext,
-            _identityOrganizationBootstrapClient,
-            _eventPublisher,
-            NullLogger<DemoRequestProvisioningService>.Instance);
+            _bootstrap,
+            _events,
+            Substitute.For<IOrganizationAccess>(),
+            new UncontendedLock(),
+            _log);
 
-        _identityOrganizationBootstrapClient
+        _bootstrap
             .BootstrapAdministratorAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new IdentityBootstrapAdminResult(Guid.NewGuid(), "admin@example.com", DateTime.UtcNow.AddDays(7)));
+            .Returns(new IdentityBootstrapInvite(Guid.NewGuid(), "admin@example.com", DateTime.UtcNow.AddDays(7)));
     }
 
     [TearDown]
@@ -112,12 +120,9 @@ public sealed class DemoRequestProvisioningTests
 
         await _provisioningService.ProvisionAsync(demoRequest.Id, EmptyRequest(), ActorUserId);
 
-        await _eventPublisher.Received(1).PublishAsync(
+        _events.Received(1).Raise(
             Topics.OrganizationCreated,
-            Arg.Any<string>(),
-            Topics.OrganizationCreated,
-            Arg.Any<OrganizationCreatedEvent>(),
-            cancellationToken: Arg.Any<CancellationToken>());
+            Arg.Any<OrganizationCreatedEvent>());
     }
 
     [Test]
@@ -127,7 +132,7 @@ public sealed class DemoRequestProvisioningTests
 
         await _provisioningService.ProvisionAsync(demoRequest.Id, EmptyRequest(), ActorUserId);
 
-        await _identityOrganizationBootstrapClient.Received(1).BootstrapAdministratorAsync(
+        await _bootstrap.Received(1).BootstrapAdministratorAsync(
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), "defaulted@example.com",
             Arg.Any<string?>(), ActorUserId, Arg.Any<CancellationToken>());
     }
@@ -140,7 +145,7 @@ public sealed class DemoRequestProvisioningTests
         await _provisioningService.ProvisionAsync(
             demoRequest.Id, new ProvisionDemoRequestRequestDto(null, null, "  Chosen@Example.com  ", null), ActorUserId);
 
-        await _identityOrganizationBootstrapClient.Received(1).BootstrapAdministratorAsync(
+        await _bootstrap.Received(1).BootstrapAdministratorAsync(
             Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), "chosen@example.com",
             Arg.Any<string?>(), ActorUserId, Arg.Any<CancellationToken>());
     }
@@ -177,7 +182,7 @@ public sealed class DemoRequestProvisioningTests
         var stored = await _databaseContext.DemoRequests.FindAsync(demoRequest.Id);
         stored!.OrganizationId.Should().BeNull();
         stored.ProvisioningState.Should().Be(DemoRequestProvisioningState.NotProvisioned);
-        await _identityOrganizationBootstrapClient.DidNotReceiveWithAnyArgs().BootstrapAdministratorAsync(
+        await _bootstrap.DidNotReceiveWithAnyArgs().BootstrapAdministratorAsync(
             default, default!, default!, default!, default, default, default);
     }
 
@@ -207,33 +212,36 @@ public sealed class DemoRequestProvisioningTests
     [Test]
     public async Task ProvisionAsync_when_identity_call_throws_leaves_the_lead_at_OrganizationCreated_and_never_a_500()
     {
-        _identityOrganizationBootstrapClient
+        _bootstrap
             .BootstrapAdministratorAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns<IdentityBootstrapAdminResult>(_ => throw new InvalidOperationException("identity-service is unreachable"));
+            .Returns<IdentityBootstrapInvite>(_ => throw new InvalidOperationException("Failed to invite jane@example.com"));
 
         var demoRequest = await SeedDemoRequestAsync();
 
         var act = async () => await _provisioningService.ProvisionAsync(demoRequest.Id, EmptyRequest(), ActorUserId);
 
-        await act.Should().ThrowAsync<DemoRequestInviteFailedException>();
+        var failure = await act.Should().ThrowAsync<DemoRequestInviteFailedException>();
 
         (await _databaseContext.Organizations.CountAsync()).Should().Be(1);
         var stored = await _databaseContext.DemoRequests.FindAsync(demoRequest.Id);
         stored!.OrganizationId.Should().NotBeNull();
         stored.ProvisioningState.Should().Be(DemoRequestProvisioningState.OrganizationCreated);
         stored.Status.Should().Be(DemoRequestStatus.Approved);
+        _log.Entries.Should().ContainSingle().Which.Should().Contain(demoRequest.Id.ToString())
+            .And.Contain(failure.Which.OrganizationId.ToString()).And.Contain(nameof(InvalidOperationException))
+            .And.NotContain("@");
     }
 
     [Test]
     public async Task ProvisionAsync_retry_after_an_invite_failure_converges_without_a_second_organization()
     {
-        _identityOrganizationBootstrapClient
+        _bootstrap
             .BootstrapAdministratorAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns<IdentityBootstrapAdminResult>(_ => throw new InvalidOperationException("identity-service is unreachable"));
+            .Returns<IdentityBootstrapInvite>(_ => throw new InvalidOperationException("Identity is unavailable"));
 
         var demoRequest = await SeedDemoRequestAsync();
 
@@ -242,11 +250,11 @@ public sealed class DemoRequestProvisioningTests
 
         var firstAttemptOrganizationId = (await _databaseContext.DemoRequests.FindAsync(demoRequest.Id))!.OrganizationId;
 
-        _identityOrganizationBootstrapClient
+        _bootstrap
             .BootstrapAdministratorAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new IdentityBootstrapAdminResult(Guid.NewGuid(), "admin@example.com", DateTime.UtcNow.AddDays(7)));
+            .Returns(new IdentityBootstrapInvite(Guid.NewGuid(), "admin@example.com", DateTime.UtcNow.AddDays(7)));
 
         var result = await _provisioningService.ProvisionAsync(demoRequest.Id, EmptyRequest(), ActorUserId);
 
@@ -255,12 +263,9 @@ public sealed class DemoRequestProvisioningTests
         result.ProvisioningState.Should().Be(nameof(DemoRequestProvisioningState.AdminInvited));
         (await _databaseContext.Organizations.CountAsync()).Should().Be(1);
 
-        await _eventPublisher.Received(1).PublishAsync(
+        _events.Received(1).Raise(
             Topics.OrganizationCreated,
-            Arg.Any<string>(),
-            Topics.OrganizationCreated,
-            Arg.Any<OrganizationCreatedEvent>(),
-            cancellationToken: Arg.Any<CancellationToken>());
+            Arg.Any<OrganizationCreatedEvent>());
     }
 
     [Test]
@@ -268,7 +273,7 @@ public sealed class DemoRequestProvisioningTests
     {
         var demoRequest = await SeedDemoRequestAsync();
         var firstResult = await _provisioningService.ProvisionAsync(demoRequest.Id, EmptyRequest(), ActorUserId);
-        _identityOrganizationBootstrapClient.ClearReceivedCalls();
+        _bootstrap.ClearReceivedCalls();
 
         var secondResult = await _provisioningService.ProvisionAsync(demoRequest.Id, EmptyRequest(), ActorUserId);
 
@@ -279,7 +284,7 @@ public sealed class DemoRequestProvisioningTests
         secondResult.InviteExpiresAt.Should().BeNull();
 
         (await _databaseContext.Organizations.CountAsync()).Should().Be(1);
-        await _identityOrganizationBootstrapClient.DidNotReceiveWithAnyArgs().BootstrapAdministratorAsync(
+        await _bootstrap.DidNotReceiveWithAnyArgs().BootstrapAdministratorAsync(
             default, default!, default!, default!, default, default, default);
     }
 
@@ -287,11 +292,11 @@ public sealed class DemoRequestProvisioningTests
     public async Task ProvisionAsync_reports_the_invite_identity_service_says_is_already_pending()
     {
         var existingInviteId = Guid.NewGuid();
-        _identityOrganizationBootstrapClient
+        _bootstrap
             .BootstrapAdministratorAsync(
                 Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
                 Arg.Any<string?>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>())
-            .Returns(new IdentityBootstrapAdminResult(existingInviteId, "already-invited@example.com", DateTime.UtcNow.AddDays(3)));
+            .Returns(new IdentityBootstrapInvite(existingInviteId, "already-invited@example.com", DateTime.UtcNow.AddDays(3)));
 
         var demoRequest = await SeedDemoRequestAsync();
 

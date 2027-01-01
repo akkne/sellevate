@@ -2,9 +2,7 @@
  * Wire shapes for the two override families the organization panel shows in one table
  * (docs/product/team.md O14/O15, docs/product/generation.md §2.6).
  *
- * Three of the four kinds live in learning-service (`ContentOverrideDto`), the fourth in ai-service
- * (`DialogModeOverrideDto`). They are separate services and separate DTOs on purpose; the screen
- * merges them because from the customer's side it is one question.
+ * Learning provides `ContentOverrideDto` and AI provides `DialogModeOverrideDto`.
  */
 
 /** `Sellevate.Learning.Features.Content.Models.ContentOverrideKinds`. */
@@ -12,7 +10,7 @@ export const LEARNING_OVERRIDE_KINDS = ["lessons", "techniques", "reference-mate
 
 export type LearningOverrideKind = (typeof LEARNING_OVERRIDE_KINDS)[number];
 
-/** The fourth kind is not a learning-service kind at all — it is the ai-service dialog mode. */
+/** Dialog modes have their own override contract in AI. */
 export const DIALOG_MODE_OVERRIDE_KIND = "modes";
 
 export const OVERRIDE_KINDS = [...LEARNING_OVERRIDE_KINDS, DIALOG_MODE_OVERRIDE_KIND] as const;
@@ -55,7 +53,7 @@ export interface ContentOverrideReview {
     baseCurrent: unknown;
 }
 
-/** `DialogModeOverrideDto` (ai-service). */
+/** `DialogModeOverrideDto` (AI). */
 export interface DialogModeOverrideSummary {
     overrideId: string;
     baseModeId: string;
@@ -67,7 +65,7 @@ export interface DialogModeOverrideSummary {
     baseCurrentHash: string | null;
 }
 
-/** `DialogModeOverrideReviewDto` (ai-service). Two prompts per side, unmerged. */
+/** `DialogModeOverrideReviewDto` (AI). Two prompts per side, unmerged. */
 export interface DialogModeOverrideReview {
     summary: DialogModeOverrideSummary;
     overrideChatSystemPrompt: string;

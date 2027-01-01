@@ -1,4 +1,4 @@
-import curriculum from "../../backend/learning-service/Learning/Infrastructure/Data/Migrations/SellevateCourse.json";
+import curriculum from "../../backend/modules/Learning/Infrastructure/Data/Migrations/SellevateCourse.json";
 import type { Activity, Company, Question } from "./domain";
 
 export const courseName = "Обучение by Sellevate";

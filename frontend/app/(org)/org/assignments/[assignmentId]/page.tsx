@@ -1,7 +1,7 @@
 "use client";
 
 import { useOrganizationWorkspace } from "@/features/org-shell/hooks/use-organization-workspace";
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/shared/components/button";
 import { Card, CardContent } from "@/shared/components/card";
@@ -93,11 +93,11 @@ function AssignmentDetailContent() {
     );
     const [isCloseDialogOpen, setIsCloseDialogOpen] = useState(false);
     const [showRawProgress, setShowRawProgress] = useState(false);
-    const [reminderFailure, setReminderFailure] = useState<string | null>(null);
+    const reminderKey = useRef<{ assignmentId: string; key: string } | null>(null);
     const [reminderReceipt, setReminderReceipt] = useState<string | null>(null);
     const [writeFailure, setWriteFailure] = useState<string | null>(null);
 
-    const remindAssignmentMutation = useRemindAssignment(assignmentId);
+    const remindAssignmentMutation = useRemindAssignment();
     const closeAssignmentMutation = useCloseAssignment(assignmentId);
     const activateAssignmentMutation = useActivateAssignment();
     const rawProgressQuery = useAssignmentRawProgress(assignmentId, showRawProgress);
@@ -140,7 +140,7 @@ function AssignmentDetailContent() {
                 <PageHeader title="Задание" backHref={`${workspace}/assignments`} backLabel="Задания" />
                 <ErrorState
                     title="Не удалось загрузить карточку задания"
-                    message="Воронка и имена читаются вместе с сервисом пользователей — он мог не ответить."
+                    message="Попробуйте ещё раз или посмотрите прогресс без имён участников."
                     onRetry={() => void dashboardQuery.refetch()}
                 />
                 <div className="mt-4 text-center">
@@ -162,18 +162,27 @@ function AssignmentDetailContent() {
     const isActive = summary.status === "active";
     const waveComparison = describeWaveComparison(dashboard.series);
 
-    const sendReminder = async () => {
-        setReminderFailure(null);
-        setReminderReceipt(null);
-        try {
-            const result = await remindAssignmentMutation.mutateAsync(reminderScope);
-            setReminderReceipt(
-                `Напоминание отправлено: ${result.notifiedCount} ${pluralizePeople(result.notifiedCount)}.`
-            );
-            setIsRemindDialogOpen(false);
-        } catch (failure) {
-            setReminderFailure(describeAssignmentWriteFailure(failure, "remind"));
+    const resetReminder = () => {
+        reminderKey.current = null;
+        remindAssignmentMutation.reset();
+    };
+
+    const sendReminder = () => {
+        if (reminderKey.current?.assignmentId !== assignmentId) {
+            reminderKey.current = { assignmentId, key: crypto.randomUUID() };
         }
+        remindAssignmentMutation.mutate(
+            { assignmentId, scope: reminderScope, idempotencyKey: reminderKey.current.key },
+            {
+                onSuccess: ({ notifiedCount }) => {
+                    setReminderReceipt(
+                        `Запрос на отправку принят. Получатели — ${notifiedCount} ${pluralizePeople(notifiedCount)}.`
+                    );
+                    resetReminder();
+                    setIsRemindDialogOpen(false);
+                },
+            }
+        );
     };
 
     const rowColumns: Column<AssignmentDashboardRow>[] = [
@@ -406,13 +415,22 @@ function AssignmentDetailContent() {
             <RemindDialog
                 open={isRemindDialogOpen}
                 scope={reminderScope}
-                onScopeChange={setReminderScope}
+                onScopeChange={(scope) => {
+                    resetReminder();
+                    setReminderScope(scope);
+                }}
                 funnel={dashboard.funnel}
                 rows={dashboard.rows}
-                onClose={() => setIsRemindDialogOpen(false)}
-                onConfirm={() => void sendReminder()}
+                onClose={() => {
+                    if (remindAssignmentMutation.isPending) return;
+                    resetReminder();
+                    setIsRemindDialogOpen(false);
+                }}
+                onConfirm={sendReminder}
                 isPending={remindAssignmentMutation.isPending}
-                error={reminderFailure}
+                error={remindAssignmentMutation.isError
+                    ? describeAssignmentWriteFailure(remindAssignmentMutation.error, "remind")
+                    : null}
             />
 
             <ConfirmDialog
@@ -438,10 +456,7 @@ function AssignmentDetailContent() {
     );
 }
 
-/**
- * The fallback the design allows exactly here: `GET …/progress` has no identity-service dependency,
- * so it answers when the dashboard cannot. No names, and that is the honest trade.
- */
+/** `GET …/progress` only needs the stored assignment progress. */
 function RawProgressTable({ rows }: { rows: AssignmentProgressRecord[] }) {
     if (rows.length === 0) {
         return <p className="mt-4 text-sm text-ink-3">Сырых строк тоже нет.</p>;
@@ -450,7 +465,7 @@ function RawProgressTable({ rows }: { rows: AssignmentProgressRecord[] }) {
     return (
         <div className="mt-4">
             <p className="mb-2 text-xs text-ink-4">
-                Сырые строки без имён — их отдаёт ручка, не зависящая от сервиса пользователей.
+                Прогресс по идентификаторам участников без сверки с текущим составом команды.
             </p>
             <DataTable
                 columns={[

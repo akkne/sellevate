@@ -1,9 +1,9 @@
 using System.Text.Json;
 using FluentAssertions;
 using NUnit.Framework;
-using Sellevate.Ai.Features.Evaluation.Models;
 using Sellevate.Ai.Features.Evaluation.Services.Abstract;
 using Sellevate.Ai.Features.Evaluation.Services.Implementation;
+using Sellevate.BuildingBlocks.Contracts.Ai;
 
 namespace Sellevate.Ai.Tests.Unit;
 

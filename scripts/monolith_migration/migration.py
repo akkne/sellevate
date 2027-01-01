@@ -1,15 +1,23 @@
 """Подготовка проверенной копии. Перевод трафика и запуск приложений сюда не входят."""
+from contextlib import contextmanager
 from datetime import datetime, timezone
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import tempfile
 
 from .broker import check_broker
 from .commands import MigrationError, ROOT
-from .postgres import MODULES, OUTBOX, OUTBOX_MODULES, Postgres
+from .postgres import MODULES, OUTBOX, OUTBOX_MODULES, TARGET, Postgres
+
+
+RECEIPT_KIND = "sellevate.monolith.verified.v1"
+RECEIPT_FIELDS = {"kind", "target", "system", "database_oid", "manifest_sha256",
+                  "source_writes", "verified_at_utc"}
 
 
 def digest(path):
@@ -40,6 +48,93 @@ def check_archives(folder, hashes):
         path = folder / f"{db}.dump"
         if not path.is_file() or path.is_symlink() or digest(path) != expected:
             raise MigrationError(f"Контрольная сумма архива {db} не совпадает или архив отсутствует.")
+
+
+@contextmanager
+def locked_run(folder):
+    """The verifier and the role installer must agree on one private, immutable set of backups."""
+    fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(fd)
+        if info.st_uid != os.geteuid() or info.st_mode & 0o077:
+            raise MigrationError("Ожидается закрытый каталог запуска своего пользователя (0700).")
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise MigrationError("Уже идёт проверка этого запуска или выдача прав.") from exc
+        yield fd
+    finally:
+        os.close(fd)
+
+
+def read_record(path):
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, encoding="utf-8") as stream:
+        info = os.fstat(fd)
+        if (not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+                or info.st_uid != os.geteuid() or info.st_mode & 0o022):
+            raise MigrationError("Ожидается собственный защищённый файл запуска без ссылок.")
+        record = json.load(stream)
+        if not isinstance(record, dict):
+            raise MigrationError("Неверный формат файла запуска.")
+        return record
+
+
+def completed_run(folder):
+    complete = read_record(folder / "complete.json")
+    report = read_record(folder / "manifest.json")
+    run = read_record(folder / "run.json")
+    if digest(folder / "manifest.json") != complete["manifest_sha256"]:
+        raise MigrationError("Контрольная сумма описи изменилась.")
+    if (report["version"] != 1 or not TARGET.fullmatch(report["target"])
+            or run["target"] != report["target"] or run["system"] != report["system"]
+            or set(report["source"]) - {"hangfire"} != set(MODULES)):
+        raise MigrationError("Версия или содержимое описи не соответствует запуску.")
+    return report, {
+        "kind": RECEIPT_KIND, "target": report["target"], "system": report["system"],
+        "database_oid": complete["database_oid"], "manifest_sha256": complete["manifest_sha256"],
+    }
+
+
+def verified_run(folder):
+    """Call under locked_run before granting the very first CONNECT."""
+    report, expected = completed_run(folder)
+    receipt = read_record(folder / "verified.json")
+    if (set(receipt) != RECEIPT_FIELDS or any(receipt.get(key) != value for key, value in expected.items())
+            or not isinstance(receipt["source_writes"], dict)
+            or set(receipt["source_writes"]) != set(MODULES)):
+        raise MigrationError("Квитанция сверки не соответствует запуску.")
+    check_archives(folder, report["sha256"])
+    return receipt
+
+
+def verify_transfer(folder, load_migration):
+    # Invalidate a previous success before looking up the containers. Even an interrupted
+    # retry or an unavailable broker must leave no usable receipt for a stale snapshot.
+    with locked_run(folder) as directory:
+        path = folder / "verified.json"
+        if path.is_symlink() or path.exists():
+            previous = read_record(path)
+            run = read_record(folder / "run.json")
+            if (previous.get("kind") != RECEIPT_KIND or set(previous) != RECEIPT_FIELDS
+                    or previous["target"] != run["target"] or previous["system"] != run["system"]):
+                raise MigrationError("Посторонний файл verified.json. Не изменён.")
+            path.unlink()
+            os.fsync(directory)
+
+        report, receipt = completed_run(folder)
+        source_writes = load_migration().verify_snapshot(folder, report, receipt)
+        if completed_run(folder) != (report, receipt):
+            raise MigrationError("Во время сверки изменилась опись.")
+        receipt["source_writes"] = source_writes
+        receipt["verified_at_utc"] = datetime.now(timezone.utc).isoformat()
+        # A fully flushed file is linked without replacing an existing filesystem entry.
+        with tempfile.TemporaryDirectory(dir=folder) as temp:
+            staged = Path(temp) / "verified.json"
+            save(staged, receipt)
+            os.link(staged, path)
+        os.fsync(directory)
+        print("Сверка пройдена. Источники, архивы и новая база совпадают с описью. Сохранена verified.json.")
 
 
 def expected_target(source):
@@ -155,6 +250,8 @@ class Migration:
                     archive = Path(temp) / f"{db}.dump"
                     self.pg.dump(db, archive, omit_outbox=True)
                 self.pg.import_schema(db, archive)
+        print("Обновление статистики временной базы перед сверкой", flush=True)
+        self.pg.analyze_stage()
         print("Сверка таблиц, данных, последовательностей, политик и очередей", flush=True)
         state = self.pg.destination_state(self.pg.stage)
         compare(expected_target(source), self.pg.snapshot(self.pg.stage), "Новая база")
@@ -171,21 +268,19 @@ class Migration:
         return folder
 
     def verify(self, folder):
-        manifest = folder / "manifest.json"
-        complete = json.loads((folder / "complete.json").read_text())
-        if digest(manifest) != complete["manifest_sha256"]:
-            raise MigrationError("Контрольная сумма описи изменилась.")
-        report = json.loads(manifest.read_text())
+        verify_transfer(folder, lambda: self)
+
+    def verify_snapshot(self, folder, report, receipt):
         status = self.pg.cluster(report["target"])
-        if report["version"] != 1 or not status["exists"]:
+        if not status["exists"]:
             raise MigrationError("Версия описи не поддерживается или нет подготовленной базы.")
         self.check_offline(report, status["writes"])
         state = self.pg.destination_state(report["target"])
-        if state["oid"] != complete["database_oid"]:
+        if state["oid"] != receipt["database_oid"]:
             raise MigrationError("Под именем цели обнаружена другая база.")
         check_archives(folder, report["sha256"])
         compare(expected_target(report["source"]), self.pg.snapshot(report["target"]), "Новая база")
         self.stable_sources(report, status["writes"])
         if self.pg.destination_state(report["target"]) != state:
             raise MigrationError("Новая база изменилась во время повторной сверки.")
-        print("Сверка пройдена. Источники, архивы и новая база совпадают с описью.")
+        return status["writes"]

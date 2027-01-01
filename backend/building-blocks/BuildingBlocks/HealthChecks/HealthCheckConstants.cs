@@ -1,9 +1,7 @@
 namespace Sellevate.BuildingBlocks.HealthChecks;
 
 /// <summary>
-/// Shared, consistently-named health-check building blocks so every service exposes
-/// the same two endpoints and the same readiness tag, letting one Grafana/Prometheus
-/// scrape config treat all services uniformly.
+/// Paths and tags for the API host's liveness and dependency checks.
 /// </summary>
 public static class HealthCheckConstants
 {
@@ -18,9 +16,6 @@ public static class HealthCheckConstants
 
     /// <summary>Registered name of the Redis readiness check.</summary>
     public const string RedisCheckName = "redis";
-
-    /// <summary>Registered name of the Kafka readiness check.</summary>
-    public const string KafkaCheckName = "kafka";
 
     /// <summary>Registered name of the PostgreSQL readiness check.</summary>
     public const string PostgresCheckName = "postgres";

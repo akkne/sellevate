@@ -49,7 +49,7 @@ describe("platform organization hooks", () => {
         vi.clearAllMocks();
     });
 
-    it("reads the tenant registry from organization-service", async () => {
+    it("reads the tenant registry from the Organization module", async () => {
         const organizations: PlatformOrganization[] = [
             {
                 id: ORGANIZATION_ID,

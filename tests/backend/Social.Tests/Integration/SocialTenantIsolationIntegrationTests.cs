@@ -7,6 +7,7 @@ using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 using Npgsql;
 using NUnit.Framework;
+using Sellevate.BuildingBlocks.Persistence;
 using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Social.Features.Chat.Models;
 using Sellevate.Social.Features.Chat.Services.Abstract;
@@ -20,33 +21,12 @@ using Sellevate.Social.Infrastructure.Mongo;
 namespace Sellevate.Social.Tests.Integration;
 
 /// <summary>
-/// Phase 40.13 — the acceptance criteria of the social half of the block, against real stores.
-/// social-service's tenant boundary spans two of them and they fail differently: Postgres has
-/// row-level security, Mongo has nothing but <see cref="ChatConversationRepository"/>. Both are
-/// checked here, with two organizations, and neither seeing the other's anything.
-///
-/// <para>
-/// The Postgres schema is built by running social-service's own EF migrations, not by a hand-written
-/// CREATE TABLE script: what is under test is the RLS that migration
-/// <c>20260816081204_AddOrganizationId</c> actually emits, not a restatement of it. Reads run as a
-/// throwaway NOBYPASSRLS login role, because isolation tested as the superuser proves nothing.
-/// </para>
-///
-/// <para>
-/// Runs against the local Docker stack <c>scripts/dev-infra.sh</c> starts (Postgres 5433, Mongo
-/// 27017 by default — see <see cref="LocalSocialStoreTestSettings"/>), inside a throwaway Postgres
-/// database and role and a throwaway Mongo database. it must
-/// never hang or fail the build when the infrastructure is not running: every probe is bounded and
-/// every test then skips in seconds. See docs/testing/tenancy.md for the one command that runs it.
-/// </para>
-///
-/// <para>
-/// Written but deliberately NOT run by the agent — Правило №2 in docs/roadmap.md.
-/// </para>
+/// Exercises the actual module migrations under a NOBYPASSRLS application role and the
+/// scoped MongoDB repository in separate disposable test databases.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
-public class SocialTenantIsolationIntegrationTests
+public partial class SocialTenantIsolationIntegrationTests
 {
     private static readonly Guid OrganizationAId = new("a0000000-0000-4000-8000-0000000000a1");
     private static readonly Guid OrganizationBId = new("b0000000-0000-4000-8000-0000000000b2");
@@ -292,7 +272,7 @@ public class SocialTenantIsolationIntegrationTests
 
     /// <summary>
     /// Platform mode widens; it does not disable the fail-closed rule. A request with neither an
-    /// organization nor platform mode is a misconfigured gateway, and must still throw rather than
+    /// organization nor platform mode is a misconfigured host, and must still throw rather than
     /// quietly return every customer's chat history.
     /// </summary>
     [Test]
@@ -428,10 +408,11 @@ public class SocialTenantIsolationIntegrationTests
         await testDatabaseConnection.OpenAsync();
 
         await ExecuteAsync(testDatabaseConnection, $"""
-            GRANT USAGE ON SCHEMA public TO {LocalSocialStoreTestSettings.ApplicationRoleName};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
+            REVOKE USAGE ON SCHEMA public FROM PUBLIC;
+            GRANT USAGE ON SCHEMA social TO {LocalSocialStoreTestSettings.ApplicationRoleName};
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA social
                 TO {LocalSocialStoreTestSettings.ApplicationRoleName};
-            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public
+            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA social
                 TO {LocalSocialStoreTestSettings.ApplicationRoleName};
             """);
 
@@ -565,11 +546,10 @@ public class SocialTenantIsolationIntegrationTests
         var tenantContext = new TenantContext();
         tenantContext.EnterSystemMode();
 
-        var options = new DbContextOptionsBuilder<SocialDbContext>()
-            .UseNpgsql(LocalSocialStoreTestSettings.AdminConnectionString(LocalSocialStoreTestSettings.TestDatabaseName))
-            .Options;
+        var options = new DbContextOptionsBuilder<SocialDbContext>();
+        options.UseModulePostgres<SocialDbContext>(LocalSocialStoreTestSettings.AdminConnectionString(LocalSocialStoreTestSettings.TestDatabaseName));
 
-        return new SocialDbContext(options, tenantContext);
+        return new SocialDbContext(options.Options, tenantContext);
     }
 
     private static SocialDbContext CreateApplicationContext(Guid organizationId)
@@ -577,14 +557,13 @@ public class SocialTenantIsolationIntegrationTests
         var tenantContext = new TenantContext();
         tenantContext.SetOrganization(organizationId);
 
-        var options = new DbContextOptionsBuilder<SocialDbContext>()
-            .UseNpgsql(LocalSocialStoreTestSettings.ApplicationRoleConnectionString())
+        var options = new DbContextOptionsBuilder<SocialDbContext>();
+        options.UseModulePostgres<SocialDbContext>(LocalSocialStoreTestSettings.ApplicationRoleConnectionString())
             .AddInterceptors(
                 new TenantSaveChangesInterceptor(tenantContext),
-                new TenantConnectionInterceptor(tenantContext))
-            .Options;
+                new TenantConnectionInterceptor(tenantContext));
 
-        return new SocialDbContext(options, tenantContext);
+        return new SocialDbContext(options.Options, tenantContext);
     }
 
     private static MongoDbContext CreateMongoContext()
@@ -663,7 +642,7 @@ public class SocialTenantIsolationIntegrationTests
     {
         if (!_isPostgresReachable)
         {
-            Assert.Ignore("No local Postgres on the dev-infra port; skipping the social-service RLS isolation checks.");
+            Assert.Ignore("No local Postgres on the dev-infra port; skipping the Social RLS isolation checks.");
         }
     }
 

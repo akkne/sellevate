@@ -1,0 +1,7 @@
+component: api
+nameOverride: api
+image:
+  repository: ghcr.io/sellevate/api
+envFromConfigMap: api-config
+envFromSecret: api-secrets
+backgroundJobsEnabled: true

@@ -149,7 +149,8 @@ public sealed class BuyerMongoLoad
         weights.Current.Returns(DialogScoringWeights.Default);
         var validation = Substitute.For<IScenarioValidationService>();
         validation.ValidateAsync(manager, Arg.Any<string>(), Arg.Any<CancellationToken>()).Returns(ScenarioValidationResult.Valid("female"));
-        var service = new DialogService(database, sessions, chat, weights, Substitute.For<IDialogEventPublisher>(),
+        var service = new DialogService(database, sessions, chat, weights,
+            new DialogEvaluationDelivery(sessions, Substitute.For<IDialogEventPublisher>(), NullLogger<DialogEvaluationDelivery>.Instance),
             validation, new StubOrganizationProfileProvider(null), Substitute.For<IAssignmentPracticeContextClient>(), NullLogger<DialogService>.Instance);
 
         for (var call = 0; call < (warm ? 1 : CallsPerManager); call++)

@@ -28,9 +28,7 @@ interface IdentifiedRecord {
  * does not exist. `refetchOnWindowFocus` is what makes the counters catch up after the РОП closes
  * an assignment in another tab.
  *
- * A failing request contributes nothing rather than a zero or a dot: ai-service being down must
- * not light «Контент», because a dot that means "we could not ask" sends somebody looking for
- * work that is not there.
+ * A failed content request must not produce a stale-content badge.
  */
 export function useOrganizationNavigationBadges(
     isEnabled: boolean

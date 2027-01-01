@@ -1,0 +1,47 @@
+{{- if eq .Values.component "migrate" }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ include "sellevate-service.name" . }}
+  labels:
+    {{- include "sellevate-service.labels" . | nindent 4 }}
+spec:
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        {{- include "sellevate-service.labels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: {{ include "sellevate-service.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["--migrate-only"]
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: ASPNETCORE_ENVIRONMENT
+              value: Production
+            - name: Database__AllowCreate
+              value: "false"
+            - name: Database__Seed
+              value: "false"
+            - name: BackgroundJobs__Enabled
+              value: "false"
+            - name: Logging__Loki__Url
+              value: ""
+            {{- range $key := list "ConnectionStrings__Postgres" "ConnectionStrings__PostgresPassword" }}
+            - name: {{ $key }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ required "Нужен migrationSecret" $.Values.migrationSecret }}
+                  key: {{ $key }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+{{- end }}

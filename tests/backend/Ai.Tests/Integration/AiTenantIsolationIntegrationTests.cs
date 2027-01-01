@@ -1,47 +1,30 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using MongoDB.Driver;
 using Npgsql;
 using NUnit.Framework;
+using Sellevate.Ai.Eventing;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
 using Sellevate.Ai.Features.Dialog.Services.Implementation;
+using Sellevate.Ai.Features.Quotas.Services.Implementation;
 using Sellevate.Ai.Infrastructure.Data;
 using Sellevate.Ai.Infrastructure.Mongo;
+using Sellevate.Ai.Tests.Helpers;
+using Sellevate.BuildingBlocks.Eventing;
+using Sellevate.BuildingBlocks.Messaging;
+using Sellevate.BuildingBlocks.Persistence;
 using Sellevate.BuildingBlocks.Tenancy;
 using StackExchange.Redis;
 
 namespace Sellevate.Ai.Tests.Integration;
 
 /// <summary>
-/// Phase 40.11 — the acceptance criteria of the block, against real stores. ai-service is the first
-/// service whose tenant boundary spans three of them, and each fails differently: Postgres has
-/// row-level security, Mongo has nothing but <see cref="DialogSessionRepository"/>, and Redis has
-/// nothing but the key name. So all three are checked here, with two organizations, and neither
-/// seeing the other's anything.
-///
-/// <para>
-/// The Postgres schema is built by running ai-service's own EF migrations, not by a hand-written
-/// CREATE TABLE script: what is under test is the RLS that migration
-/// <c>20260815154837_AddOrganizationId</c> actually emits, not a restatement of it. Reads run as a
-/// throwaway NOBYPASSRLS login role, because isolation tested as the superuser proves nothing.
-/// </para>
-///
-/// <para>
-/// Runs against the local Docker stack <c>scripts/dev-infra.sh</c> starts (Postgres 5433, Mongo
-/// 27017, Redis 6379 by default — see <see cref="LocalAiStoreTestSettings"/>), inside a throwaway
-/// Postgres database and role, a throwaway Mongo database, and Redis keys under one prefix that
-/// teardown deletes by name. It never touches the real <c>ai</c> database, the real
-/// <c>sallevate</c> Mongo database, and it never calls FLUSHDB. and
-/// docs/roadmap.md it must never hang or fail the build when the infrastructure is not
-/// running: every probe is bounded and every test then skips in seconds. See
-/// docs/testing/tenancy.md for the one command that runs it.
-/// </para>
-///
-/// <para>
-/// Written but deliberately NOT run by the agent — Правило №2 in docs/roadmap.md.
-/// </para>
+/// Exercise the AI schema using a NOBYPASSRLS role, tenant-scoped Mongo sessions and Redis key prefixes.
+/// Each run owns a uniquely named database and role and never resets an existing store.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
@@ -126,7 +109,7 @@ public class AiTenantIsolationIntegrationTests
                 foreach (var organizationId in new[] { OrganizationAId, OrganizationBId })
                 {
                     await database.KeyDeleteAsync(VerdictKey(organizationId));
-                    await database.KeyDeleteAsync(IdempotencyKey(organizationId));
+                    await database.KeyDeleteAsync(VoiceQuotaKey(organizationId));
                 }
             }
             catch
@@ -136,6 +119,152 @@ public class AiTenantIsolationIntegrationTests
             await _redis.CloseAsync();
             _redis.Dispose();
         }
+    }
+
+    /// <summary>A minimal SQL subscriber in this fixture's disposable database.</summary>
+    private sealed class GradeSubscriber : LocalEventHandler
+    {
+        public int Attempts { get; private set; }
+
+        protected override IReadOnlyCollection<string> Topics => [BuildingBlocks.Eventing.Topics.DialogEvaluated];
+
+        protected override async Task HandleAsync(EventEnvelope envelope, IServiceProvider scopedServices,
+            CancellationToken cancellationToken)
+        {
+            var grade = envelope.DataAs<DialogEvaluatedEvent>()!;
+            var database = scopedServices.GetRequiredService<AiDbContext>();
+            var organization = scopedServices.GetRequiredService<ITenantContext>().OrganizationId;
+            await database.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO ai.test_dialog_grades (organization_id, user_id, session_id, xp)
+                VALUES (current_setting('app.organization_id')::uuid, {grade.UserId}, {grade.SessionId}, {grade.XpEarned})
+                ON CONFLICT DO NOTHING
+                """, cancellationToken);
+            if (organization != envelope.OrganizationId || ++Attempts == 1)
+            {
+                throw new TimeoutException("Rollback after the subscriber write");
+            }
+        }
+    }
+
+    private sealed class LostAcknowledgement(DialogEventPublisher publisher, GradeSubscriber subscriber) : IDialogEventPublisher
+    {
+        public async Task PublishEvaluatedAsync(DialogEvaluatedEvent payload, CancellationToken cancellationToken = default)
+        {
+            await publisher.PublishEvaluatedAsync(payload, cancellationToken);
+            if (subscriber.Attempts == 2)
+            {
+                throw new TimeoutException("Committed but unacknowledged");
+            }
+        }
+    }
+
+    [Test]
+    public async Task Recovery_retries_failed_and_ambiguous_SQL_commits_with_the_same_tenant_user_and_session()
+    {
+        SkipIfPostgresIsNotReachable();
+        SkipIfMongoIsNotReachable();
+        await using var connection = new NpgsqlConnection(
+            LocalAiStoreTestSettings.AdminConnectionString(LocalAiStoreTestSettings.TestDatabaseName));
+        await connection.OpenAsync();
+        await ExecuteAsync(connection, $"""
+            CREATE TABLE ai.test_dialog_grades (
+                organization_id uuid NOT NULL, user_id uuid NOT NULL, session_id text NOT NULL, xp integer NOT NULL,
+                PRIMARY KEY (organization_id, user_id, session_id));
+            GRANT INSERT, SELECT ON ai.test_dialog_grades TO {LocalAiStoreTestSettings.ApplicationRoleName};
+            """);
+
+        var repository = CreateSessionRepository(OrganizationAId);
+        var session = new DialogSession
+        {
+            UserId = Guid.NewGuid(),
+            BundleId = OrganizationABundleId,
+            ModeId = OrganizationAModeId,
+            Status = DialogSessionStatus.Completed,
+            XpEarned = 21,
+            Feedback = new DialogFeedback { ScoreConfirmed = true, Score = 7, PendingEvaluation = new("test-mode", 30) }
+        };
+        await repository.InsertAsync(session);
+        var subscriber = new GradeSubscriber();
+        await using var host = AiTestHost.Build(true, LocalAiStoreTestSettings.ApplicationRoleConnectionString(), services =>
+        {
+            services.AddSingleton(CreateMongoContext());
+            services.AddSingleton<LocalEventHandler>(subscriber);
+            services.AddSingleton(subscriber);
+            services.AddScoped<DialogEventPublisher>();
+            services.AddScoped<IDialogEventPublisher, LostAcknowledgement>();
+        });
+        var recovery = host.GetServices<IHostedService>().OfType<DialogEvaluationRecovery>().Single();
+
+        await using var query = new NpgsqlCommand("""
+            SELECT COALESCE(SUM(xp), 0) FROM ai.test_dialog_grades
+            WHERE organization_id = @organization AND user_id = @user AND session_id = @session
+            """, connection);
+        query.Parameters.AddWithValue("organization", OrganizationAId);
+        query.Parameters.AddWithValue("user", session.UserId);
+        query.Parameters.AddWithValue("session", session.Id);
+
+        await recovery.ReconcileAsync(default);
+        (await query.ExecuteScalarAsync()).Should().Be(0L);
+        (await repository.FindForCompletionAsync(session.Id, session.UserId))!.Feedback!.PendingEvaluation.Should().NotBeNull();
+        await recovery.ReconcileAsync(default);
+        (await query.ExecuteScalarAsync()).Should().Be(21L);
+        (await repository.FindForCompletionAsync(session.Id, session.UserId))!.Feedback!.PendingEvaluation.Should().NotBeNull();
+        await recovery.ReconcileAsync(default);
+        await recovery.ReconcileAsync(default);
+        (await query.ExecuteScalarAsync()).Should().Be(21L);
+        (await repository.FindForCompletionAsync(session.Id, session.UserId))!.Feedback!.PendingEvaluation.Should().BeNull();
+        subscriber.Attempts.Should().Be(3);
+    }
+
+    [Test]
+    public async Task Local_handlers_write_into_the_originating_transaction_and_publish_weights_only_after_commit()
+    {
+        SkipIfPostgresIsNotReachable();
+        await using var host = AiTestHost.Build(postgres: LocalAiStoreTestSettings.ApplicationRoleConnectionString());
+        await using var scope = host.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        services.GetRequiredService<TenantContext>().SetOrganization(OrganizationAId);
+        var database = services.GetRequiredService<AiDbContext>();
+        var publisher = services.GetRequiredService<IEventPublisher>();
+        var weights = services.GetRequiredService<IDialogScoringWeightsProvider>();
+        var user = new UserRegisteredEvent(Guid.NewGuid(), "ai@example.test", "Пользователь", null);
+        var profile = new OrganizationProfileUpdatedEvent(OrganizationAId, "Продукт", null, null,
+            "[]", "[]", "{}", "[]", DateTime.UtcNow);
+        var updated = new GamificationDialogWeightsUpdatedEvent(10, 20, 30, 40, 1.5);
+        var initial = weights.Current;
+
+        async Task PublishAllAsync()
+        {
+            await publisher.PublishAsync(Topics.UserRegistered, user);
+            await publisher.PublishAsync(Topics.OrganizationProfileUpdated, profile, organizationId: OrganizationAId);
+            await publisher.PublishAsync(Topics.GamificationDialogWeightsUpdated, updated);
+        }
+
+        await using (var transaction = await database.Database.BeginTransactionAsync())
+        {
+            await PublishAllAsync();
+            weights.Current.Should().Be(initial);
+            (await database.UserReplicas.AnyAsync(item => item.UserId == user.UserId)).Should().BeTrue();
+            (await database.OrganizationProfileReplicas.AnyAsync(item => item.Product == profile.Product)).Should().BeTrue();
+            await transaction.RollbackAsync();
+        }
+
+        weights.Current.Should().Be(initial);
+        await using (var transaction = await database.Database.BeginTransactionAsync())
+        {
+            (await database.UserReplicas.AnyAsync(item => item.UserId == user.UserId)).Should().BeFalse();
+            (await database.OrganizationProfileReplicas.AnyAsync(item => item.Product == profile.Product)).Should().BeFalse();
+            await PublishAllAsync();
+            weights.Current.Should().Be(initial);
+            await transaction.CommitAsync();
+        }
+
+        weights.Current.Should().Be(new DialogScoringWeights(10, 20, 30, 40, 1.5));
+        await using var other = CreateApplicationContext(OrganizationBId);
+        await using var read = await other.Database.BeginTransactionAsync();
+        (await other.OrganizationProfileReplicas.IgnoreQueryFilters().AnyAsync(item => item.OrganizationId == OrganizationAId))
+            .Should().BeFalse();
+        await read.CommitAsync();
     }
 
     [Test]
@@ -170,6 +299,22 @@ public class AiTenantIsolationIntegrationTests
         bundleIds.Should().NotContain(OrganizationBBundleId);
 
         await transaction.CommitAsync();
+    }
+
+    [Test]
+    public async Task Application_role_uses_only_the_AI_schema_for_application_tables()
+    {
+        SkipIfPostgresIsNotReachable();
+        await using var connection = new NpgsqlConnection(LocalAiStoreTestSettings.ApplicationRoleConnectionString());
+        await connection.OpenAsync();
+        await using var query = new NpgsqlCommand("""
+            SELECT current_schema() = 'ai'
+                AND current_setting('search_path') = 'ai'
+                AND to_regclass('ai."__EFMigrationsHistory"') IS NOT NULL
+                AND NOT has_schema_privilege('public', 'USAGE')
+            """, connection);
+
+        (await query.ExecuteScalarAsync()).Should().Be(true);
     }
 
     [Test]
@@ -314,17 +459,17 @@ public class AiTenantIsolationIntegrationTests
     }
 
     [Test]
-    public async Task Idempotency_keys_do_not_collide_across_organizations()
+    public async Task Voice_quota_keys_do_not_collide_across_organizations()
     {
         SkipIfRedisIsNotReachable();
 
         var database = _redis!.GetDatabase();
-        await database.StringSetAsync(IdempotencyKey(OrganizationAId), "1", TimeSpan.FromMinutes(5));
+        await database.StringSetAsync(VoiceQuotaKey(OrganizationAId), "1", TimeSpan.FromMinutes(5));
 
-        var seenByB = await database.KeyExistsAsync(IdempotencyKey(OrganizationBId));
+        var seenByB = await database.KeyExistsAsync(VoiceQuotaKey(OrganizationBId));
 
         seenByB.Should().BeFalse(
-            "one organization marking an event processed must not suppress the other organization's copy of it");
+            "one organization using its voice allowance must not count against another organization");
     }
 
     private static async Task SetUpPostgresAsync()
@@ -332,12 +477,6 @@ public class AiTenantIsolationIntegrationTests
         await using (var maintenanceConnection = new NpgsqlConnection(LocalAiStoreTestSettings.AdminConnectionString()))
         {
             await maintenanceConnection.OpenAsync();
-            await ExecuteAsync(maintenanceConnection, $"""
-                SELECT pg_terminate_backend(pid) FROM pg_stat_activity
-                WHERE datname = '{LocalAiStoreTestSettings.TestDatabaseName}' AND pid <> pg_backend_pid();
-                """);
-            await ExecuteAsync(maintenanceConnection, $"DROP DATABASE IF EXISTS {LocalAiStoreTestSettings.TestDatabaseName};");
-            await ExecuteAsync(maintenanceConnection, $"DROP ROLE IF EXISTS {LocalAiStoreTestSettings.ApplicationRoleName};");
             await ExecuteAsync(maintenanceConnection, $"CREATE DATABASE {LocalAiStoreTestSettings.TestDatabaseName};");
             await ExecuteAsync(maintenanceConnection, $"""
                 CREATE ROLE {LocalAiStoreTestSettings.ApplicationRoleName}
@@ -360,10 +499,11 @@ public class AiTenantIsolationIntegrationTests
         await testDatabaseConnection.OpenAsync();
 
         await ExecuteAsync(testDatabaseConnection, $"""
-            GRANT USAGE ON SCHEMA public TO {LocalAiStoreTestSettings.ApplicationRoleName};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
+            REVOKE ALL ON SCHEMA public FROM PUBLIC;
+            GRANT USAGE ON SCHEMA ai TO {LocalAiStoreTestSettings.ApplicationRoleName};
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA ai
                 TO {LocalAiStoreTestSettings.ApplicationRoleName};
-            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public
+            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA ai
                 TO {LocalAiStoreTestSettings.ApplicationRoleName};
             """);
 
@@ -443,9 +583,6 @@ public class AiTenantIsolationIntegrationTests
     /// </summary>
     private async Task SetUpMongoAsync()
     {
-        await new MongoClient(LocalAiStoreTestSettings.MongoConnectionString())
-            .DropDatabaseAsync(LocalAiStoreTestSettings.MongoDatabaseName);
-
         var organizationASession = new DialogSession
         {
             UserId = OrganizationAUserId,
@@ -470,11 +607,10 @@ public class AiTenantIsolationIntegrationTests
         var tenantContext = new TenantContext();
         tenantContext.EnterSystemMode();
 
-        var options = new DbContextOptionsBuilder<AiDbContext>()
-            .UseNpgsql(LocalAiStoreTestSettings.AdminConnectionString(LocalAiStoreTestSettings.TestDatabaseName))
-            .Options;
+        var options = new DbContextOptionsBuilder<AiDbContext>();
+        options.UseModulePostgres<AiDbContext>(LocalAiStoreTestSettings.AdminConnectionString(LocalAiStoreTestSettings.TestDatabaseName));
 
-        return new AiDbContext(options, tenantContext);
+        return new AiDbContext(options.Options, tenantContext);
     }
 
     private static AiDbContext CreateApplicationContext(Guid organizationId)
@@ -482,14 +618,13 @@ public class AiTenantIsolationIntegrationTests
         var tenantContext = new TenantContext();
         tenantContext.SetOrganization(organizationId);
 
-        var options = new DbContextOptionsBuilder<AiDbContext>()
-            .UseNpgsql(LocalAiStoreTestSettings.ApplicationRoleConnectionString())
+        var options = new DbContextOptionsBuilder<AiDbContext>();
+        options.UseModulePostgres<AiDbContext>(LocalAiStoreTestSettings.ApplicationRoleConnectionString())
             .AddInterceptors(
                 new TenantSaveChangesInterceptor(tenantContext),
-                new TenantConnectionInterceptor(tenantContext))
-            .Options;
+                new TenantConnectionInterceptor(tenantContext));
 
-        return new AiDbContext(options, tenantContext);
+        return new AiDbContext(options.Options, tenantContext);
     }
 
     private static MongoDbContext CreateMongoContext()
@@ -530,8 +665,8 @@ public class AiTenantIsolationIntegrationTests
     private static string VerdictKey(Guid organizationId)
         => $"{LocalAiStoreTestSettings.RedisKeyPrefix}org:{organizationId}:dialog:scenario-validation:v1:deadbeef";
 
-    private static string IdempotencyKey(Guid organizationId)
-        => $"{LocalAiStoreTestSettings.RedisKeyPrefix}org:{organizationId}:idem:ai-test:00000000000000000000000000000001";
+    private static string VoiceQuotaKey(Guid organizationId)
+        => LocalAiStoreTestSettings.RedisKeyPrefix + AiVoiceQuotaKeys.Month(organizationId, DateTime.UnixEpoch);
 
     private static async Task ExecuteAsync(NpgsqlConnection connection, string commandText)
     {
@@ -544,7 +679,7 @@ public class AiTenantIsolationIntegrationTests
     {
         if (!_isPostgresReachable)
         {
-            Assert.Ignore("No local Postgres on the dev-infra port; skipping the ai-service RLS isolation checks.");
+            Assert.Ignore("No local Postgres on the dev-infra port; skipping the AI schema RLS isolation checks.");
         }
     }
 

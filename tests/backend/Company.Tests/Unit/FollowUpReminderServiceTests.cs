@@ -28,7 +28,7 @@ public sealed class FollowUpReminderServiceTests
         var tenantContext = TestCompanyDatabaseFactory.BuildTenantContext();
         _databaseContext = TestCompanyDatabaseFactory.CreateInMemory(tenantContext);
         _eventPublisher = Substitute.For<IEventPublisher>();
-        var options = Options.Create(new FollowUpReminderOptions { BatchSize = 100 });
+        var options = Options.Create(new FollowUpReminderOptions { BatchSize = 100, PublishRetryBaseDelayMilliseconds = 0 });
         _reminderService = new FollowUpReminderService(
             _databaseContext, tenantContext, _eventPublisher, options, NullLogger<FollowUpReminderService>.Instance);
     }
@@ -47,8 +47,6 @@ public sealed class FollowUpReminderServiceTests
 
         publishedCount.Should().Be(1);
         await _eventPublisher.Received(1).PublishAsync(
-            Topics.CompanyFollowUpDue,
-            company.UserId.ToString(),
             Topics.CompanyFollowUpDue,
             Arg.Is<CompanyFollowUpDueEvent>(payload =>
                 payload.CompanyId == company.Id
@@ -70,7 +68,7 @@ public sealed class FollowUpReminderServiceTests
 
         publishedCount.Should().Be(0);
         await _eventPublisher.DidNotReceiveWithAnyArgs().PublishAsync<CompanyFollowUpDueEvent>(
-            default!, default!, default!, default!, default, default, default);
+            default!, default!);
     }
 
     [Test]
@@ -95,7 +93,7 @@ public sealed class FollowUpReminderServiceTests
 
         publishedCount.Should().Be(0);
         await _eventPublisher.DidNotReceiveWithAnyArgs().PublishAsync<CompanyFollowUpDueEvent>(
-            default!, default!, default!, default!, default, default, default);
+            default!, default!);
     }
 
     [Test]
@@ -110,7 +108,7 @@ public sealed class FollowUpReminderServiceTests
         firstRunCount.Should().Be(1);
         secondRunCount.Should().Be(0);
         await _eventPublisher.Received(1).PublishAsync(
-            Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
+            Topics.CompanyFollowUpDue,
             Arg.Any<CompanyFollowUpDueEvent>(), Arg.Any<int>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>());
     }
 
@@ -139,6 +137,43 @@ public sealed class FollowUpReminderServiceTests
     }
 
     [Test]
+    public async Task An_interrupted_delivery_is_recovered_after_the_lease_expires()
+    {
+        var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(
+            _databaseContext, UserId, "Клиент", nextActionAt: DateTime.UtcNow.AddMinutes(-5));
+        using var stopping = new CancellationTokenSource();
+        var attempts = 0;
+        _eventPublisher
+            .PublishAsync(
+                Topics.CompanyFollowUpDue,
+                Arg.Any<CompanyFollowUpDueEvent>(), Arg.Any<int>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
+            .Returns(info =>
+            {
+                if (++attempts == 1)
+                {
+                    stopping.Cancel();
+                    return Task.FromCanceled(info.Arg<CancellationToken>());
+                }
+
+                return Task.CompletedTask;
+            });
+
+        var tick = () => _reminderService.ProcessDueFollowUpsAsync(stopping.Token);
+        await tick.Should().ThrowAsync<OperationCanceledException>();
+        var pending = await _databaseContext.Companies.FindAsync(company.Id);
+        pending!.FollowUpClaimId.Should().NotBeNull();
+        pending.FollowUpClaimUntil.Should().BeAfter(DateTime.UtcNow);
+        pending.FollowUpNotifiedAt.Should().BeNull();
+        (await _reminderService.ProcessDueFollowUpsAsync()).Should().Be(0);
+
+        pending.FollowUpClaimUntil = DateTime.UtcNow.AddSeconds(-1);
+        await _databaseContext.SaveChangesAsync();
+        (await _reminderService.ProcessDueFollowUpsAsync()).Should().Be(1);
+        (await _reminderService.ProcessDueFollowUpsAsync()).Should().Be(0);
+        attempts.Should().Be(2);
+    }
+
+    [Test]
     public async Task ProcessDueFollowUpsAsync_retries_a_transient_publish_failure_and_still_succeeds()
     {
         await TestCompanyDatabaseFactory.SeedCompanyAsync(
@@ -147,14 +182,14 @@ public sealed class FollowUpReminderServiceTests
         var callCount = 0;
         _eventPublisher
             .PublishAsync(
-                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
+                Topics.CompanyFollowUpDue,
                 Arg.Any<CompanyFollowUpDueEvent>(), Arg.Any<int>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns(_ =>
             {
                 callCount++;
                 if (callCount < 2)
                 {
-                    throw new InvalidOperationException("transient broker blip");
+                    throw new InvalidOperationException("temporary notification failure");
                 }
 
                 return Task.CompletedTask;
@@ -166,13 +201,8 @@ public sealed class FollowUpReminderServiceTests
         callCount.Should().Be(2);
     }
 
-    /// <summary>
-    /// Gives up after <c>PublishMaxAttempts</c> tries (so two retries at the default), and the
-    /// company stays claimed rather than being retried next tick — the at-most-once contract:
-    /// dropping one reminder is preferred to risking a duplicate notification.
-    /// </summary>
     [Test]
-    public async Task ProcessDueFollowUpsAsync_gives_up_after_exhausting_retries_on_a_persistent_publish_failure()
+    public async Task ProcessDueFollowUpsAsync_retries_on_the_next_tick_when_notification_recovers()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(
             _databaseContext, UserId, "Acme", nextActionAt: DateTime.UtcNow.AddMinutes(-5));
@@ -180,12 +210,14 @@ public sealed class FollowUpReminderServiceTests
         var callCount = 0;
         _eventPublisher
             .PublishAsync(
-                Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string>(),
+                Topics.CompanyFollowUpDue,
                 Arg.Any<CompanyFollowUpDueEvent>(), Arg.Any<int>(), Arg.Any<Guid?>(), Arg.Any<CancellationToken>())
             .Returns<Task>(_ =>
             {
                 callCount++;
-                throw new InvalidOperationException("broker is down");
+                return callCount <= 3
+                    ? Task.FromException(new InvalidOperationException("notification unavailable"))
+                    : Task.CompletedTask;
             });
 
         var publishedCount = await _reminderService.ProcessDueFollowUpsAsync();
@@ -194,6 +226,12 @@ public sealed class FollowUpReminderServiceTests
         callCount.Should().Be(3);
 
         var persisted = await _databaseContext.Companies.FindAsync(company.Id);
-        persisted!.FollowUpNotifiedAt.Should().NotBeNull();
+        persisted!.FollowUpNotifiedAt.Should().BeNull();
+        persisted.FollowUpClaimId.Should().BeNull();
+        persisted.FollowUpClaimUntil.Should().BeNull();
+
+        (await _reminderService.ProcessDueFollowUpsAsync()).Should().Be(1);
+        (await _reminderService.ProcessDueFollowUpsAsync()).Should().Be(0);
+        callCount.Should().Be(4);
     }
 }

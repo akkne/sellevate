@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using NSubstitute;
 using NUnit.Framework;
@@ -9,6 +8,7 @@ using Sellevate.BuildingBlocks.Email.Models;
 using Sellevate.Organization.Features.DemoRequests.Exceptions;
 using Sellevate.Organization.Features.DemoRequests.Models;
 using Sellevate.Organization.Features.DemoRequests.Services.Implementation;
+using Sellevate.Organization.Features.Organizations.Services.Abstract;
 using Sellevate.Organization.Infrastructure.Configuration;
 using Sellevate.Organization.Infrastructure.Data;
 using Sellevate.Organization.Tests.Helpers;
@@ -23,6 +23,7 @@ public sealed class DemoRequestServiceTests
     private const string ConfiguredNotificationEmail = "sales@sellevate.example";
 
     private OrganizationDbContext _databaseContext = null!;
+    private DemoRequestLog<DemoRequestService> _log = null!;
     private IEmailSender _emailSender = null!;
     private DemoRequestService _demoRequestService = null!;
 
@@ -30,6 +31,7 @@ public sealed class DemoRequestServiceTests
     public void SetUp()
     {
         _databaseContext = TestOrganizationDatabaseFactory.CreateInMemory();
+        _log = new DemoRequestLog<DemoRequestService>();
         _emailSender = Substitute.For<IEmailSender>();
         _demoRequestService = BuildService(new DemoRequestConfiguration
         {
@@ -43,10 +45,11 @@ public sealed class DemoRequestServiceTests
 
     private DemoRequestService BuildService(DemoRequestConfiguration configuration) => new(
         _databaseContext,
+        Substitute.For<IOrganizationAccess>(),
         _emailSender,
         new DemoRequestNotificationComposer(),
         Options.Create(configuration),
-        NullLogger<DemoRequestService>.Instance);
+        _log);
 
     private static CreateDemoRequestRequestDto SampleRequest(
         string? workEmail = null, string? website = null, bool marketingConsentGiven = false) => new(
@@ -179,24 +182,46 @@ public sealed class DemoRequestServiceTests
     }
 
     [Test]
+    public async Task Email_failures_keep_request_id_and_failure_type_without_recipient_or_provider_details()
+    {
+        _emailSender.SendEmailAsync(Arg.Any<EmailMessage>(), Arg.Any<CancellationToken>())
+            .Returns<Task>(call => throw new InvalidOperationException(
+                $"Delivery failed for {call.Arg<EmailMessage>().RecipientEmail}", new Exception("private provider details")));
+
+        var request = await _demoRequestService.SubmitAsync(SampleRequest());
+        await _demoRequestService.UpdateStatusAsync(request.Id, DemoRequestStatus.Approved);
+
+        _log.Entries.Should().HaveCount(3);
+        foreach (var entry in _log.Entries)
+        {
+            entry.Should().Contain(request.Id.ToString()).And.Contain(nameof(InvalidOperationException))
+                .And.NotContain("@").And.NotContain("private provider details");
+        }
+    }
+
+    [Test]
     public async Task SubmitAsync_honeypot_submission_persists_nothing_and_sends_nothing_but_returns_an_id()
     {
         var result = await _demoRequestService.SubmitAsync(SampleRequest(website: "https://spam.example"));
 
         result.Id.Should().NotBeEmpty();
         (await _databaseContext.DemoRequests.AnyAsync()).Should().BeFalse();
+        _log.Entries.Should().ContainSingle().Which.Should().Contain("honeypot")
+            .And.NotContain("@").And.NotContain("spam.example");
         await _emailSender.DidNotReceiveWithAnyArgs().SendEmailAsync(default!, cancellationToken: default);
     }
 
     [Test]
     public async Task SubmitAsync_throws_DemoRequestCooldownException_for_a_second_submission_within_the_cooldown()
     {
-        await _demoRequestService.SubmitAsync(SampleRequest(workEmail: "repeat@example.com"));
+        var first = await _demoRequestService.SubmitAsync(SampleRequest(workEmail: "repeat@example.com"));
 
         var act = async () => await _demoRequestService.SubmitAsync(SampleRequest(workEmail: "repeat@example.com"));
 
         var thrown = await act.Should().ThrowAsync<DemoRequestCooldownException>();
         thrown.Which.RetryAfterSeconds.Should().BeGreaterThan(0).And.BeLessThanOrEqualTo(300);
+        _log.Entries.Should().ContainSingle().Which.Should().Contain("cooldown").And.Contain(first.Id.ToString())
+            .And.Contain($"RetryAfterSeconds={thrown.Which.RetryAfterSeconds}").And.NotContain("@");
     }
 
     [Test]

@@ -55,9 +55,7 @@ interface ProvisionedDetails {
     organizationName: string;
     organizationSlug: string;
     inviteEmail: string;
-    /// `null` when this call landed on the `alreadyProvisioned` fast path — the backend never
-    /// re-asks identity-service for an already-issued invite's expiry (docs/AUDIT_CONTRACTS.md
-    /// finding C-6).
+    /// An already provisioned request does not include the invitation expiry.
     inviteExpiresAt: string | null;
 }
 
@@ -85,11 +83,8 @@ export default function AdminDemoRequestsPage() {
     // Provisioning's inline confirmation (never `window.confirm` — browser modals break this
     // repo's automation). Only one row's draft is open at a time.
     const [provisionDraft, setProvisionDraft] = useState<ProvisionDraft | null>(null);
-    // The organization's name and slug come from `DemoRequestDto` itself — organization-service owns
-    // both the lead and the registry, so it resolves them in one join and they survive a reload.
-    // This cache exists only for the invite's expiry, which identity-service owns and the list DTO
-    // therefore cannot report; the provision response carries it once, right after the call that
-    // produced it. A reload loses the expiry and the row says so rather than guessing.
+    // The list includes the organization name and slug. The invite expiry is only
+    // present in the initial provisioning response, so a page reload loses it.
     const [provisionedDetailsById, setProvisionedDetailsById] = useState<
         Record<string, ProvisionedDetails>
     >({});

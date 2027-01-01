@@ -108,13 +108,7 @@ export default function PublicProfilePage() {
 
             {/* Body */}
             <div className="frd-profile-body">
-                {/*
-                  * No statistics block. `averageExerciseScore` on this DTO is a hard-coded zero:
-                  * social-service owns friendships, not lesson scores, so the tile read "Средний
-                  * балл 0%" for every person on the platform. Publishing another learner's real
-                  * score is a product and privacy decision nobody has taken, so the tile is gone
-                  * rather than wired up.
-                  */}
+                {/* Social returns a placeholder average. This profile does not expose another learner's scores. */}
                 <p className="frd-profile-section">Действия</p>
                 <div className="frd-profile-actions">
                     <FriendshipButton

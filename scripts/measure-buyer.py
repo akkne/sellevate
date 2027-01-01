@@ -15,7 +15,9 @@ RESEARCH = TESTS / "Research"
 
 def baseline(folder):
     archive = folder / "base.tar"
-    subprocess.run(["git", "archive", "-o", archive, BASELINE, "backend/ai-service", "backend/building-blocks", TESTS, ".editorconfig"],
+    tree = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", BASELINE, "backend"], cwd=ROOT, text=True)
+    project, = [Path(path) for path in tree.splitlines() if Path(path).name == "Sellevate.Ai.csproj"]
+    subprocess.run(["git", "archive", "-o", archive, BASELINE, project.parent, "backend/building-blocks", TESTS, ".editorconfig"],
                    cwd=ROOT, check=True)
     subprocess.run(["tar", "-xf", archive], cwd=folder, check=True)
     directory = folder / RESEARCH

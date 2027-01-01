@@ -74,6 +74,7 @@ internal sealed class BuyerPersistenceTests
                 Content = "Разбор",
                 Score = 4,
                 ScoreConfirmed = true,
+                PendingEvaluation = new PendingDialogEvaluation("mode", 7),
                 Evidence = [new CoachingPoint("risk", "Риск", 0, line, "Уточните последствия.", false)],
                 TrainingPlan = [new TrainingPlanStep("risk", "Риск", "Спросите", "Что помешало?", "Назван риск", 3, false,
                     new PracticeScenario("bakery-route", "Хлеб к открытию"))]
@@ -90,6 +91,31 @@ internal sealed class BuyerPersistenceTests
             saved.XpEarned.Should().Be(5);
             saved.Feedback!.Evidence.Should().Equal(feedback.Evidence);
             saved.Feedback.TrainingPlan.Should().Equal(feedback.TrainingPlan);
+            saved.Feedback.PendingEvaluation.Should().Be(feedback.PendingEvaluation);
+            (await other.FindForCompletionAsync(session.Id, manager)).Should().BeNull();
+            (await own.FindForCompletionAsync(session.Id, colleague)).Should().BeNull();
+            var staff = new TenantContext();
+            staff.EnterPlatformMode();
+            staff.SetOrganization(Guid.NewGuid());
+            var platform = new DialogSessionRepository(database, staff);
+            (await platform.FindForUserAsync(session.Id, manager)).Should().NotBeNull();
+            (await platform.FindForCompletionAsync(session.Id, manager)).Should().BeNull();
+            (await platform.TryClaimEvaluationAsync(session.Id, manager, "platform")).Should().BeNull();
+            (await other.TryClaimEvaluationAsync(session.Id, manager, "other")).Should().BeNull();
+            (await own.TryClaimEvaluationAsync(session.Id, colleague, "colleague")).Should().BeNull();
+            var claim = await own.TryClaimEvaluationAsync(session.Id, manager, "owner");
+            claim.Should().Be(new ClaimedDialogEvaluation(session.BundleId, session.ModeId, "mode", 4, 7, 5, saved.Feedback.GeneratedAt));
+            (await own.DeleteForUserAsync(session.Id, manager)).Should().BeFalse();
+            (await platform.MarkEvaluationAppliedAsync(session.Id, manager, "owner")).Should().BeFalse();
+            (await other.MarkEvaluationAppliedAsync(session.Id, manager, "owner")).Should().BeFalse();
+            (await own.MarkEvaluationAppliedAsync(session.Id, colleague, "owner")).Should().BeFalse();
+            (await own.MarkEvaluationAppliedAsync(session.Id, manager, "stale")).Should().BeFalse();
+            (await own.FindForCompletionAsync(session.Id, manager))!.Feedback!.PendingEvaluation!.ClaimId.Should().Be("owner");
+            (await own.MarkEvaluationAppliedAsync(session.Id, manager, "owner")).Should().BeTrue();
+            var applied = (await own.FindForCompletionAsync(session.Id, manager))!;
+            applied.Feedback!.PendingEvaluation.Should().BeNull();
+            applied.Feedback.Score.Should().Be(4);
+            applied.XpEarned.Should().Be(5);
             (await own.RecentSkillsAsync(manager)).Should().Equal("risk");
             var summary = (await own.ListForUserAsync(manager)).Single();
             summary.Id.Should().Be(session.Id);

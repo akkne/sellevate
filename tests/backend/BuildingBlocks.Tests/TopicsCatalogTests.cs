@@ -4,11 +4,7 @@ using Sellevate.BuildingBlocks.Eventing;
 
 namespace Sellevate.BuildingBlocks.Tests;
 
-/// <summary>
-/// Guards the reflected <see cref="Topics.All"/> set that the startup
-/// <c>KafkaTopicProvisioner</c> uses to create topics — a topic missing from this set would
-/// never be provisioned and (on an auto-create-disabled broker) would silently break delivery.
-/// </summary>
+/// <summary>Checks the reflected module event catalogue.</summary>
 [TestFixture]
 public sealed class TopicsCatalogTests
 {
@@ -33,9 +29,8 @@ public sealed class TopicsCatalogTests
     }
 
     [Test]
-    public void All_ExcludesTheDeadLetterSuffixHelper()
+    public void All_AreDomainEventNames()
     {
-        Topics.All.Should().NotContain(Topics.DeadLetterSuffix);
         Topics.All.Should().OnlyContain(topic => !topic.StartsWith('.'));
     }
 

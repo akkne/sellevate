@@ -34,6 +34,7 @@ internal static class LocalCompanyPostgresTestSettings
             Username = SuperuserUsername,
             Password = SuperuserPassword,
             Database = databaseName,
+            SearchPath = databaseName == TestDatabaseName ? "company" : null,
             Timeout = 3,
             CommandTimeout = 30,
         }.ConnectionString;
@@ -51,6 +52,7 @@ internal static class LocalCompanyPostgresTestSettings
             Username = ApplicationRoleName,
             Password = ApplicationRolePassword,
             Database = TestDatabaseName,
+            SearchPath = "company",
             Timeout = 3,
             CommandTimeout = 30,
         }.ConnectionString;

@@ -78,7 +78,7 @@ export const REMINDER_SCOPE_LABELS: Record<AssignmentReminderScope, string> = {
     unfinished: "всем, кто не закончил",
 };
 
-/** The persona difficulty vocabulary ai-service renders; anything else reads as the middle. */
+/** The persona difficulty vocabulary AI renders; anything else reads as the middle. */
 export const PERSONA_DIFFICULTY_OPTIONS: { value: string; label: string }[] = [
     { value: "Easy", label: "Простая" },
     { value: "", label: "Средняя" },

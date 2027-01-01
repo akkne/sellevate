@@ -3,6 +3,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using NUnit.Framework;
+using Sellevate.BuildingBlocks.Persistence;
 using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Learning.Features.DialogReviews.Models;
 using Sellevate.Learning.Features.SkillTree.Services.Implementation;
@@ -19,7 +20,7 @@ namespace Sellevate.Learning.Tests.Integration;
 /// <c>ExecuteUpdate</c> / <c>ExecuteDelete</c>, none of which the in-memory provider can model.
 ///
 /// <para>
-/// The schema is built by running learning-service's own EF migrations, not by a hand-written
+/// The schema is built by running Learning's own EF migrations, not by a hand-written
 /// CREATE TABLE script: what is under test is the row-level security that migration
 /// <c>20260815152225_AddOrganizationId</c> actually emits, not a re-statement of it.
 /// </para>
@@ -37,7 +38,7 @@ namespace Sellevate.Learning.Tests.Integration;
 /// </summary>
 [TestFixture]
 [Category("Integration")]
-public class LearningTenantIsolationIntegrationTests
+public partial class LearningTenantIsolationIntegrationTests
 {
     private const string EmptyJsonObject = "{}";
 
@@ -124,10 +125,10 @@ public class LearningTenantIsolationIntegrationTests
         await testDatabaseConnection.OpenAsync();
 
         await ExecuteAsync(testDatabaseConnection, $"""
-            GRANT USAGE ON SCHEMA public TO {LocalLearningPostgresTestSettings.ApplicationRoleName};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
+            GRANT USAGE ON SCHEMA learning TO {LocalLearningPostgresTestSettings.ApplicationRoleName};
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA learning
                 TO {LocalLearningPostgresTestSettings.ApplicationRoleName};
-            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public
+            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA learning
                 TO {LocalLearningPostgresTestSettings.ApplicationRoleName};
             """);
 
@@ -492,7 +493,7 @@ public class LearningTenantIsolationIntegrationTests
 
         visibleAttempts.Should().BeEmpty(
             "SET LOCAL has no effect outside a transaction, so the RLS policy filters everything — "
-            + "this is why every learning-service read path opens a TenantTransactionScope");
+            + "this is why every Learning read path opens a TenantTransactionScope");
     }
 
     /// <summary>
@@ -614,7 +615,7 @@ public class LearningTenantIsolationIntegrationTests
         {
             Assert.Ignore(
                 "Local Postgres is not reachable at localhost:5433 (or LOCAL_POSTGRES_PORT) — "
-                + "start it with scripts/dev-infra.sh. Skipping the learning-service tenant-isolation test.");
+                + "start it with scripts/dev-infra.sh. Skipping the Learning tenant-isolation test.");
         }
     }
 
@@ -623,11 +624,10 @@ public class LearningTenantIsolationIntegrationTests
         var systemTenantContext = new TenantContext();
         systemTenantContext.EnterSystemMode();
 
-        var options = new DbContextOptionsBuilder<LearningDbContext>()
-            .UseNpgsql(LocalLearningPostgresTestSettings.AdminConnectionString(LocalLearningPostgresTestSettings.TestDatabaseName))
-            .Options;
-
-        return new LearningDbContext(options, systemTenantContext);
+        var options = new DbContextOptionsBuilder<LearningDbContext>();
+        options.UseModulePostgres<LearningDbContext>(
+            LocalLearningPostgresTestSettings.AdminConnectionString(LocalLearningPostgresTestSettings.TestDatabaseName));
+        return new LearningDbContext(options.Options, systemTenantContext);
     }
 
     private static LearningDbContext CreateApplicationContext(Guid organizationId)
@@ -635,14 +635,13 @@ public class LearningTenantIsolationIntegrationTests
         var tenantContext = new TenantContext();
         tenantContext.SetOrganization(organizationId);
 
-        var options = new DbContextOptionsBuilder<LearningDbContext>()
-            .UseNpgsql(LocalLearningPostgresTestSettings.ApplicationRoleConnectionString())
+        var options = new DbContextOptionsBuilder<LearningDbContext>();
+        options.UseModulePostgres<LearningDbContext>(LocalLearningPostgresTestSettings.ApplicationRoleConnectionString())
             .AddInterceptors(
                 new TenantSaveChangesInterceptor(tenantContext),
-                new TenantConnectionInterceptor(tenantContext))
-            .Options;
+                new TenantConnectionInterceptor(tenantContext));
 
-        return new LearningDbContext(options, tenantContext);
+        return new LearningDbContext(options.Options, tenantContext);
     }
 
     /// <summary>
@@ -655,14 +654,13 @@ public class LearningTenantIsolationIntegrationTests
         var tenantContext = new TenantContext();
         tenantContext.EnterPlatformMode();
 
-        var options = new DbContextOptionsBuilder<LearningDbContext>()
-            .UseNpgsql(LocalLearningPostgresTestSettings.ApplicationRoleConnectionString())
+        var options = new DbContextOptionsBuilder<LearningDbContext>();
+        options.UseModulePostgres<LearningDbContext>(LocalLearningPostgresTestSettings.ApplicationRoleConnectionString())
             .AddInterceptors(
                 new TenantSaveChangesInterceptor(tenantContext),
-                new TenantConnectionInterceptor(tenantContext))
-            .Options;
+                new TenantConnectionInterceptor(tenantContext));
 
-        return new LearningDbContext(options, tenantContext);
+        return new LearningDbContext(options.Options, tenantContext);
     }
 
     /// <summary>
@@ -732,6 +730,7 @@ public class LearningTenantIsolationIntegrationTests
             },
         };
         startInfo.Environment["PGPASSWORD"] = settings.Password;
+        startInfo.Environment["PGOPTIONS"] = "-c search_path=learning";
         using var process = Process.Start(startInfo)!;
         var errors = await process.StandardError.ReadToEndAsync();
         await process.WaitForExitAsync();

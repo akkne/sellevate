@@ -35,10 +35,8 @@ const TRANSCRIPT_SKELETON_ROW_COUNT = 8;
 /**
  * O6 «Транскрипт и разбор» (docs/product/team.md O6).
  *
- * Two services, two columns, two independent failures. The transcript is ai-service's and the
- * notes are learning-service's, so a dead ai-service leaves the left column in an error and the
- * right one still listing what was already sent — telling the reader both halves are broken
- * because one is would be a lie the screen is in a position to avoid.
+ * The transcript and notes use separate queries, so either column can remain usable
+ * when the other request fails.
  */
 export default function OrganizationDialogTranscriptPage() {
     const params = useParams<{ sessionId: string }>();
@@ -121,7 +119,7 @@ function DialogTranscriptPage({ sessionId }: { sessionId: string }) {
                         {transcriptQuery.isError && (
                             <ErrorState
                                 title="Не удалось загрузить транскрипт"
-                                message="Разговоры хранит отдельный сервис. Уже отправленные заметки справа при этом видны."
+                                message="Повторите загрузку разговора. Заметки загружаются отдельно."
                                 onRetry={() => transcriptQuery.refetch()}
                             />
                         )}

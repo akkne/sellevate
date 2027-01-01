@@ -3,22 +3,7 @@ using Npgsql;
 
 namespace Sellevate.BuildingBlocks.Persistence;
 
-/// <summary>
-/// Creates a service's own Postgres database on first boot, before EF migrations run — migrations can
-/// create tables but not the database that holds them.
-///
-/// <para>
-/// Connects to the <c>postgres</c> maintenance database to do it, and treats a
-/// <c>DuplicateDatabase</c> error as success: several services boot at once against the same server,
-/// so two of them racing on <c>CREATE DATABASE</c> is the expected case rather than a fault.
-/// </para>
-///
-/// <para>
-/// Seven byte-identical copies of this used to live one per service. It moved here when the migration
-/// connection string was split out from the runtime one, because that change had to be made in every
-/// copy at once — the class of duplication where the next edit is the one that gets it wrong.
-/// </para>
-/// </summary>
+/// <summary>Creates the shared database only on explicit initial installation.</summary>
 public static class DatabaseBootstrapper
 {
     private const string MaintenanceDatabaseName = "postgres";

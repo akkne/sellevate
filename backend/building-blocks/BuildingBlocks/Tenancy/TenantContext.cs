@@ -3,7 +3,7 @@ namespace Sellevate.BuildingBlocks.Tenancy;
 /// <summary>
 /// The scoped, write-once implementation of <see cref="ITenantContext"/>. Registered per request (or
 /// per background unit of work) and populated exactly once by <see cref="TenantContextMiddleware"/>,
-/// by the consumer base class from the event envelope, or by a background job declaring system mode.
+/// by a local event handler from the event envelope, or by a background job declaring system mode.
 ///
 /// <para>
 /// Every mutator is <b>idempotent but not re-assignable</b>: re-stating the mode a scope is already
@@ -27,7 +27,7 @@ public sealed class TenantContext : ITenantContext
 
     /// <summary>
     /// Binds this scope to <paramref name="organizationId"/>. Setting the same organization again is
-    /// a no-op — which is what lets a consumer re-apply the envelope's tenant on a handler retry —
+    /// a no-op — which is what lets a handler re-apply the envelope's tenant on a handler retry —
     /// but a different organization, an empty <see cref="Guid"/>, or a scope already in system mode
     /// throws rather than silently rebinding.
     /// </summary>
@@ -73,8 +73,8 @@ public sealed class TenantContext : ITenantContext
     }
 
     /// <summary>
-    /// Declares that this scope belongs to a background job with no principal at all — the outbox
-    /// relay, a replica consumer, a cleanup service. Re-entering is a no-op, so a retried unit of
+    /// Declares that this scope belongs to a background job with no principal, such as a
+    /// scheduled cleanup or a global projection. Re-entering is a no-op, so a retried unit of
     /// work is safe.
     ///
     /// <para>

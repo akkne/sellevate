@@ -1,11 +1,11 @@
-/** Phase 40.23. Mirrors learning-service's `AssignmentProgressStatuses`. */
+/** Phase 40.23. Mirrors Learning's `AssignmentProgressStatuses`. */
 export type AssignmentProgressStatus =
     | "not_started"
     | "in_progress"
     | "completed"
     | "failed_threshold";
 
-/** Phase 40.23. Mirrors learning-service's `AssignmentContentItemKinds`. */
+/** Phase 40.23. Mirrors Learning's `AssignmentContentItemKinds`. */
 export type AssignmentContentKind = "lesson_version" | "dialog_scenario" | "reference_material";
 
 /**

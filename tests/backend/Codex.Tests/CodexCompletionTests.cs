@@ -11,23 +11,15 @@ namespace Sellevate.Codex.Tests;
 [Platform(Exclude = "Win")]
 public class CodexCompletionTests
 {
-    private DirectoryInfo _directory = null!;
-
-    [SetUp]
-    public void SetUp() => _directory = Directory.CreateTempSubdirectory("codex-test-");
+    private StubWorker? _worker;
 
     [TearDown]
-    public void TearDown() => _directory.Delete(recursive: true);
+    public void TearDown() => _worker?.Dispose();
 
     private CodexCompletionService CreateService(string script)
     {
-        var executable = Path.Combine(_directory.FullName, "codex");
-        File.WriteAllText(executable, "#!/bin/sh\nset -eu\n" + script);
-        if (!OperatingSystem.IsWindows())
-        {
-            File.SetUnixFileMode(executable, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
-        }
-        return new CodexCompletionService(Options.Create(new CodexConfiguration { Executable = executable, TimeoutSeconds = 4 }),
+        _worker = new StubWorker(script);
+        return new CodexCompletionService(Options.Create(new CodexConfiguration { Executable = _worker.Executable, TimeoutSeconds = 4 }),
             NullLogger<CodexCompletionService>.Instance);
     }
 

@@ -3,7 +3,9 @@ using NSubstitute;
 using NUnit.Framework;
 using Sellevate.BuildingBlocks.Messaging;
 using Sellevate.BuildingBlocks.Tenancy;
+using Sellevate.Organization.Features.Organizations.Exceptions;
 using Sellevate.Organization.Features.Organizations.Models;
+using Sellevate.Organization.Features.Organizations.Services.Abstract;
 using Sellevate.Organization.Features.Organizations.Services.Implementation;
 using Sellevate.Organization.Infrastructure.Data;
 using Sellevate.Organization.Tests.Helpers;
@@ -22,7 +24,7 @@ public sealed class OrganizationProfileServiceTests
 {
     private OrganizationDbContext _databaseContext = null!;
     private TenantContext _tenantContext = null!;
-    private IEventPublisher _eventPublisher = null!;
+    private IModuleEvents _events = null!;
     private OrganizationProfileService _organizationProfileService = null!;
     private string _databaseName = null!;
 
@@ -31,9 +33,9 @@ public sealed class OrganizationProfileServiceTests
     {
         _databaseName = $"organization-profile-tests-{Guid.NewGuid()}";
         _tenantContext = new TenantContext();
-        _eventPublisher = Substitute.For<IEventPublisher>();
+        _events = Substitute.For<IModuleEvents>();
         _databaseContext = TestOrganizationDatabaseFactory.CreateInMemory(_tenantContext, _databaseName);
-        _organizationProfileService = new OrganizationProfileService(_databaseContext, _tenantContext, _eventPublisher);
+        _organizationProfileService = new OrganizationProfileService(_databaseContext, _tenantContext, _events, Substitute.For<IOrganizationAccess>());
     }
 
     [TearDown]
@@ -50,11 +52,11 @@ public sealed class OrganizationProfileServiceTests
     }
 
     [Test]
-    public void GetProfileAsync_throws_when_the_tenant_context_is_not_set()
+    public async Task GetProfileAsync_throws_when_the_tenant_context_is_not_set()
     {
         var act = async () => await _organizationProfileService.GetProfileAsync();
 
-        act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<OrganizationAccessDeniedException>();
     }
 
     [Test]
@@ -93,14 +95,14 @@ public sealed class OrganizationProfileServiceTests
 
         await using (var secondContext = TestOrganizationDatabaseFactory.CreateInMemory(_tenantContext, _databaseName))
         {
-            var secondService = new OrganizationProfileService(secondContext, _tenantContext, _eventPublisher);
+            var secondService = new OrganizationProfileService(secondContext, _tenantContext, _events, Substitute.For<IOrganizationAccess>());
             await secondService.UpsertProfileAsync(
                 new UpdateOrganizationProfileRequestDto("Second version", null, null, null, null, null, null));
         }
 
         await using var verifyContext = TestOrganizationDatabaseFactory.CreateInMemory(_tenantContext, _databaseName);
         verifyContext.OrganizationProfiles.Count().Should().Be(1);
-        (await new OrganizationProfileService(verifyContext, _tenantContext, _eventPublisher).GetProfileAsync())!
+        (await new OrganizationProfileService(verifyContext, _tenantContext, _events, Substitute.For<IOrganizationAccess>()).GetProfileAsync())!
             .Product.Should().Be("Second version");
     }
 
@@ -117,7 +119,7 @@ public sealed class OrganizationProfileServiceTests
         var tenantContextB = new TenantContext();
         tenantContextB.SetOrganization(organizationBId);
         await using var contextForB = TestOrganizationDatabaseFactory.CreateInMemory(tenantContextB, _databaseName);
-        var serviceForB = new OrganizationProfileService(contextForB, tenantContextB, _eventPublisher);
+        var serviceForB = new OrganizationProfileService(contextForB, tenantContextB, _events, Substitute.For<IOrganizationAccess>());
 
         var profileForB = await serviceForB.GetProfileAsync();
 

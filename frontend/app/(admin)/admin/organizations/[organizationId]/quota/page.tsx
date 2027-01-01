@@ -263,7 +263,7 @@ function TwoCeilings({
     if (!hasConfiguredLimit(monthlyTokenLimit)) {
         return (
             <p className="text-sm text-warn" role="note">
-                {tr("The monthly token limit is")} {formatWholeNumber(monthlyTokenLimit)}{tr(", and ai-service refuses nothing at or below zero. Both ceilings are off: background and interactive work run without a token gate.")}
+                {tr("The monthly token limit is")} {formatWholeNumber(monthlyTokenLimit)}{tr(". A zero limit leaves background and interactive work uncapped.")}
             </p>
         );
     }
@@ -418,10 +418,8 @@ function SpendPanel({
  * `/admin/organizations/[organizationId]/quota` — docs/product/team.md §3.2, the block's
  * one addition to the platform panel.
  *
- * Two different kinds of edit meet here and the copy keeps them apart: the token limit is what
- * ai-service refuses calls against, while the money beside it is derived from a price table in
- * ai-service configuration that no endpoint exposes — editing that table re-renders history and
- * moves no limit (docs/integrations/README.md §3).
+ * The token quota controls admission. Estimated spend is calculated separately from the
+ * configured price table, including for previous months.
  */
 export default function AdminOrganizationQuotaPage({
     params,
@@ -481,11 +479,11 @@ export default function AdminOrganizationQuotaPage({
 
             <section className="rounded-2xl border border-line bg-bg-2 px-4 py-3 mb-6 text-sm text-ink-3">
                 <p>
-                    <span className="text-ink font-medium">{tr("The token limit gates calls.")}</span> {tr("Lowering it makes ai-service refuse work — background pipelines first, conversations last.")}
+                    <span className="text-ink font-medium">{tr("The token limit gates calls.")}</span> {tr("Lowering the limit first restricts background work, then conversations.")}
                 </p>
                 <p className="mt-2">
                     <span className="text-ink font-medium">{tr("The price table only changes reports.")}</span>{" "}
-                    {tr("Money on this page is derived from")} <code>AiQuotas:PricePerMillionTokens</code> {tr("in ai-service configuration. It is not editable here and no endpoint exposes it; changing it re-renders history and moves no limit.")}
+                    {tr("Money on this page is derived from")} <code>AiQuotas:PricePerMillionTokens</code> {tr("in the AI module settings. Price changes recalculate past reports without changing the quota.")}
                 </p>
             </section>
 

@@ -4,6 +4,7 @@ using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using Npgsql;
 using NSubstitute;
 using NUnit.Framework;
 using Sellevate.Identity.Eventing;
@@ -293,6 +294,24 @@ public class AuthenticationServiceSecurityTests
         (await databaseContext.Memberships.CountAsync()).Should().Be(0);
         registrationResult.TokenPair!.OrgId.Should().Be(registered.Id.ToString());
         registrationResult.TokenPair.IsOnboardingCompleted.Should().BeFalse();
+    }
+
+    [TestCase("identity", "IX_Users_Email", PostgresErrorCodes.UniqueViolation, typeof(EmailAlreadyRegisteredException))]
+    [TestCase("social", "PK_UserReplicas", PostgresErrorCodes.UniqueViolation, typeof(DbUpdateException))]
+    [TestCase("identity", "IX_Users_Email", PostgresErrorCodes.InsufficientPrivilege, typeof(DbUpdateException))]
+    public async Task Registration_reports_only_a_race_on_the_identity_email_index_as_a_conflict(
+        string schema, string constraint, string errorCode, Type errorType)
+    {
+        await using var database = InMemoryDbContextFactory.Create();
+        database.SavingChanges += (_, _) => throw new DbUpdateException("Write failed",
+            new PostgresException("Failed", "ERROR", "ERROR", errorCode,
+                schemaName: schema, constraintName: constraint));
+        var service = BuildService(database);
+
+        var error = Assert.CatchAsync(async () =>
+            await service.RegisterWithEmailAsync("new@example.test", "Password1!", "Newcomer"));
+
+        error.Should().BeOfType(errorType);
     }
 
     /// <summary>

@@ -10,7 +10,7 @@ using Sellevate.Gamification.Identity;
 namespace Sellevate.Gamification.Tests.Unit;
 
 /// <summary>
-/// The model-walking tripwires 40.13 shipped gamification-service without — <c>GamificationDbContext</c>
+/// The model-walking checks for the Gamification module. <c>GamificationDbContext</c>
 /// already names this fixture in a comment, so its absence was a gap rather than a decision. They
 /// answer the two questions a reviewer cannot answer by reading the context file top to bottom: has
 /// every tenant-owned entity got its own filter, and does every filter still admit platform staff.
@@ -29,12 +29,6 @@ public class GamificationTenancyModelTests
     /// EF does not inherit a query filter through a navigation, so listing entities once in
     /// <c>OnModelCreating</c> is not enough — each needs its own. This walks the built model rather
     /// than the source, so an entity added later is covered without anyone remembering to.
-    ///
-    /// <para>
-    /// <c>OutboxMessage</c> is the one deliberate exception, the same call learning (40.10) and company
-    /// (40.12) made: it carries the organization as payload for the system-mode relay to republish, and
-    /// has no RLS policy (docs/operations/tenancy.md §1.7).
-    /// </para>
     /// </summary>
     [Test]
     public void Every_entity_with_an_organization_id_has_its_own_query_filter()
@@ -48,7 +42,7 @@ public class GamificationTenancyModelTests
             .OrderBy(name => name)
             .ToList();
 
-        entitiesMissingAFilter.Should().BeEquivalentTo(["OutboxMessage"]);
+        entitiesMissingAFilter.Should().BeEmpty();
     }
 
     /// <summary>
@@ -75,6 +69,7 @@ public class GamificationTenancyModelTests
     [Test]
     public void Per_user_records_and_leagues_are_tenant_scoped()
     {
+        typeof(CompletedActivity).Should().BeAssignableTo<ITenantScoped>();
         typeof(UserExperiencePointsRecord).Should().BeAssignableTo<ITenantScoped>();
         typeof(UserStreak).Should().BeAssignableTo<ITenantScoped>();
         typeof(UserAchievement).Should().BeAssignableTo<ITenantScoped>();

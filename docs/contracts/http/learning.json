@@ -366,6 +366,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -5260,90 +5267,6 @@
         }
       }
     },
-    "/internal/assignments/practice-context": {
-      "get": {
-        "tags": [
-          "InternalAssignments"
-        ],
-        "parameters": [
-          {
-            "name": "userId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "modeKey",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Sellevate.Learning.Features.Assignments.Models.AssignmentPracticeContextDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Sellevate.Learning.Features.Assignments.Models.AssignmentPracticeContextDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Sellevate.Learning.Features.Assignments.Models.AssignmentPracticeContextDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/internal/skills/lookup": {
-      "get": {
-        "tags": [
-          "InternalSkills"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Sellevate.Learning.Features.SkillTree.Models.SkillLookupDto"
-                  }
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Sellevate.Learning.Features.SkillTree.Models.SkillLookupDto"
-                  }
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Sellevate.Learning.Features.SkillTree.Models.SkillLookupDto"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/program": {
       "get": {
         "tags": [
@@ -7467,40 +7390,6 @@
         },
         "additionalProperties": false
       },
-      "Sellevate.Learning.Features.Assignments.Models.AssignmentPracticeContextDto": {
-        "type": "object",
-        "properties": {
-          "assignmentId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "title": {
-            "type": "string",
-            "nullable": true
-          },
-          "goal": {
-            "type": "string",
-            "nullable": true
-          },
-          "personaName": {
-            "type": "string",
-            "nullable": true
-          },
-          "personaPosition": {
-            "type": "string",
-            "nullable": true
-          },
-          "personaPersonality": {
-            "type": "string",
-            "nullable": true
-          },
-          "personaDifficulty": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "Sellevate.Learning.Features.Assignments.Models.AssignmentProgressDto": {
         "type": "object",
         "properties": {
@@ -9371,24 +9260,6 @@
         },
         "additionalProperties": false
       },
-      "Sellevate.Learning.Features.SkillTree.Models.SkillLookupDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "iconicName": {
-            "type": "string",
-            "nullable": true
-          },
-          "title": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "Sellevate.Learning.Features.SkillTree.Models.SkillStageDto": {
         "type": "object",
         "properties": {
@@ -10118,15 +9989,20 @@
         "additionalProperties": false
       },
       "Sellevate.Learning.Features.Techniques.Models.TechniqueRecommendationRequest": {
+        "required": [
+          "goal",
+          "language"
+        ],
         "type": "object",
         "properties": {
           "goal": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
           },
           "language": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           },
           "tags": {
             "type": "array",

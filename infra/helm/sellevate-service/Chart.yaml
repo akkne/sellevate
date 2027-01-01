@@ -1,6 +1,5 @@
 apiVersion: v2
 name: sellevate-service
-description: Generic Helm chart for a single Sellevate microservice (Deployment + Service + health probes + config/secrets refs). One release per service, parameterized via values-<service>.yaml.
+description: Единый API Sellevate, разовое применение схем или адаптер Codex.
 type: application
-version: 0.1.0
-appVersion: "1.0.0"
+version: 1.0.0

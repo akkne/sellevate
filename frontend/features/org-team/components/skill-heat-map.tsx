@@ -76,7 +76,7 @@ function HeatMapCell({
 interface SkillHeatMapProps {
     skillMap: TeamSkillMap;
     rows: TeamHeatMapRow[];
-    /// False only when neither learning-service nor identity-service could say who works here.
+    /// False only when neither Learning nor Identity could say who works here.
     isRosterKnown: boolean;
     axis: HeatMapAxis;
     onAxisChange: (axis: HeatMapAxis) => void;

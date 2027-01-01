@@ -4,16 +4,16 @@ import type {
     AssignmentProgressStatus,
 } from "@/features/assignments/utils/completion-rule";
 
-/** Mirrors learning-service's `AssignmentStatuses`. */
+/** Mirrors Learning's `AssignmentStatuses`. */
 export type AssignmentStatus = "draft" | "active" | "closed";
 
-/** Mirrors learning-service's `AssignmentSourceTypes`. */
+/** Mirrors Learning's `AssignmentSourceTypes`. */
 export type AssignmentSourceType = "training" | "manual" | "gap_detected";
 
-/** Mirrors learning-service's `AssignmentAudienceKinds`. */
+/** Mirrors Learning's `AssignmentAudienceKinds`. */
 export type AssignmentAudienceKind = "whole_team" | "users" | "group";
 
-/** Mirrors learning-service's `AssignmentReminderScopes`. */
+/** Mirrors Learning's `AssignmentReminderScopes`. */
 export type AssignmentReminderScope = "unfinished" | "not_started";
 
 export interface AssignmentPersona {
@@ -92,8 +92,7 @@ export interface Assignment {
 }
 
 /**
- * The five-stage funnel of `AssignmentFunnelDto`. The roster counts are null — never zero — when
- * identity-service could not be asked who still works here.
+ * The roster counts in `AssignmentFunnelDto` are null if Learning could not verify membership.
  */
 export interface AssignmentFunnel {
     assignedCount: number;
@@ -134,7 +133,7 @@ export interface AssignmentDashboard {
     rosterKnown: boolean;
 }
 
-/** `GET /admin/assignments/{id}/progress` — the name-free fallback that cannot need identity-service. */
+/** `GET /admin/assignments/{id}/progress` — progress without a roster lookup. */
 export interface AssignmentProgressRecord {
     userId: string;
     status: AssignmentProgressStatus | string;

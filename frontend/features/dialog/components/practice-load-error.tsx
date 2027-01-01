@@ -6,7 +6,7 @@ export function PracticeLoadError({ error, onRetry }: { error: Error; onRetry: (
         <ErrorState
             title="Не удалось загрузить практики"
             message={isPracticeServiceUnavailable(error)
-                ? "Ждём ответа сервиса практик. Страница повторит запрос автоматически."
+                ? "Ждём ответа сервера. Страница повторит запрос автоматически."
                 : error.message}
             retryLabel="Повторить"
             onRetry={onRetry}

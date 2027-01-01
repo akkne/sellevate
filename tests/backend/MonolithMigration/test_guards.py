@@ -1,5 +1,4 @@
 """Контракт старой установки и проверки, которые должны останавливать перенос."""
-from collections import defaultdict
 import json
 from pathlib import Path
 import re
@@ -8,6 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
+from legacy_snapshot import FIXTURES, module_migrations
 from scripts.monolith_migration.__main__ import project_lock
 from scripts.monolith_migration.broker import SUBSCRIPTIONS, TOPICS, parse_offsets, pending_consumers
 from scripts.monolith_migration.commands import Compose, MigrationError, ROOT
@@ -17,32 +17,30 @@ from scripts.monolith_migration.postgres import MODULES, OUTBOX_MODULES, Postgre
 
 class ContractTests(unittest.TestCase):
     def test_source_matches_ef_and_migrations(self):
+        self.assertEqual({sql.stem for sql in FIXTURES.glob("*.sql")}, set(MODULES))
+        self.assertEqual(len(MODULES), 7)
+        self.assertEqual(sum(len(module["tables"]) for module in MODULES.values()), 78)
+        self.assertEqual(sum(len(module["migrations"]) for module in MODULES.values()), 71)
         for db, baseline in MODULES.items():
-            sql = (ROOT / f"docs/contracts/database/{db}.sql").read_text(encoding="utf-8-sig")
-            tables = re.findall('^CREATE TABLE "(\\w+)"', sql, re.MULTILINE)
+            sql = (FIXTURES / f"{db}.sql").read_text()
+            tables = re.findall(r'^CREATE TABLE "(\w+)"', sql, re.MULTILINE)
             self.assertEqual(sorted(tables), baseline["tables"], db)
             self.assertEqual(db in OUTBOX_MODULES, "OutboxMessages" in tables)
-            files = (ROOT / f"backend/{db}-service").glob("*/Infrastructure/Data/Migrations/*.cs")
-            ids = [name for f in files for name in re.findall(r'\[Migration\("([^"]+)"\)\]', f.read_text())]
-            self.assertEqual(sorted(ids), baseline["migrations"], db)
+            ids = re.findall(r"""INSERT INTO "__EFMigrationsHistory" [^\n]+\nVALUES \('([^']+)'""", sql)
+            self.assertEqual(ids, baseline["migrations"], db)
+            current = module_migrations(ROOT, db)
+            self.assertEqual(current[:len(ids)], ids, db)
+            self.assertGreater(len(current), len(ids), db)
+            self.assertTrue(current[len(ids)].endswith("_ModuleSchema"), db)
 
     def test_every_consumer_is_checked(self):
+        groups = json.loads((FIXTURES / "subscriptions.json").read_text())
+        self.assertEqual({name: sorted(topics) for name, topics in SUBSCRIPTIONS.items()}, groups)
+        self.assertEqual(sum(map(len, groups.values())), 49)
+        self.assertEqual(len(TOPICS), 30)
         source = (ROOT / "backend/building-blocks/BuildingBlocks/Eventing/Topics.cs").read_text()
         names = dict(re.findall(r'public const string (\w+) = "([^"]+)"', source))
-        self.assertEqual(names.pop("DeadLetterSuffix"), ".dlt")
         self.assertEqual(set(names.values()), TOPICS)
-        actual = defaultdict(set)
-        for path in (ROOT / "backend").glob("*-service/*/**/*Consumer.cs"):
-            code = path.read_text()
-            if ": KafkaConsumerBackgroundService" not in code:
-                continue
-            project = path.relative_to(ROOT).parts[:3]
-            group = json.loads(ROOT.joinpath(*project, "appsettings.json").read_text())["Kafka"]["ConsumerGroupId"]
-            declared = code.split(" Topics =>", 1)[1].split(";", 1)[0]
-            topics = re.findall(r"\bTopics\.(\w+)", declared)
-            self.assertTrue(topics, path)
-            actual[group].update(names[t] for t in topics)
-        self.assertEqual(actual, SUBSCRIPTIONS)
 
     def test_target_is_only_existing_stores(self):
         for site in (False, True):

@@ -6,6 +6,7 @@ using Sellevate.BuildingBlocks.Messaging;
 using Sellevate.Organization.Eventing;
 using Sellevate.Organization.Features.Organizations.Exceptions;
 using Sellevate.Organization.Features.Organizations.Models;
+using Sellevate.Organization.Features.Organizations.Services.Abstract;
 using Sellevate.Organization.Features.Organizations.Services.Implementation;
 using Sellevate.Organization.Infrastructure.Data;
 using Sellevate.Organization.Tests.Helpers;
@@ -16,15 +17,15 @@ namespace Sellevate.Organization.Tests.Unit;
 public sealed class OrganizationServiceTests
 {
     private OrganizationDbContext _databaseContext = null!;
-    private IEventPublisher _eventPublisher = null!;
+    private IModuleEvents _events = null!;
     private OrganizationService _organizationService = null!;
 
     [SetUp]
     public void SetUp()
     {
         _databaseContext = TestOrganizationDatabaseFactory.CreateInMemory();
-        _eventPublisher = Substitute.For<IEventPublisher>();
-        _organizationService = new OrganizationService(_databaseContext, _eventPublisher);
+        _events = Substitute.For<IModuleEvents>();
+        _organizationService = new OrganizationService(_databaseContext, _events, Substitute.For<IOrganizationAccess>());
     }
 
     [TearDown]
@@ -42,14 +43,10 @@ public sealed class OrganizationServiceTests
 
         (await _databaseContext.Organizations.FindAsync(result.Id)).Should().NotBeNull();
 
-        await _eventPublisher.Received(1).PublishAsync(
-            Topics.OrganizationCreated,
-            result.Id.ToString(),
+        _events.Received(1).Raise(
             Topics.OrganizationCreated,
             Arg.Is<OrganizationCreatedEvent>(created =>
-                created.OrganizationId == result.Id && created.Name == "Acme Sales" && created.Slug == "acme-sales"),
-            version: 1,
-            cancellationToken: Arg.Any<CancellationToken>());
+                created.OrganizationId == result.Id && created.Name == "Acme Sales" && created.Slug == "acme-sales"));
     }
 
     [Test]
@@ -65,23 +62,22 @@ public sealed class OrganizationServiceTests
     public async Task CreateOrganizationAsync_throws_OrganizationSlugConflictException_when_slug_already_taken()
     {
         await _organizationService.CreateOrganizationAsync(new CreateOrganizationRequestDto("Acme Sales", "acme"));
-        _eventPublisher.ClearReceivedCalls();
+        _events.ClearReceivedCalls();
 
         var act = async () => await _organizationService.CreateOrganizationAsync(
             new CreateOrganizationRequestDto("Acme Sales Two", "acme"));
 
         await act.Should().ThrowAsync<OrganizationSlugConflictException>();
-        await _eventPublisher.DidNotReceiveWithAnyArgs().PublishAsync<OrganizationCreatedEvent>(
-            default!, default!, default!, default!, cancellationToken: default);
+        _events.DidNotReceiveWithAnyArgs().Raise<OrganizationCreatedEvent>(default!, default!);
     }
 
     [Test]
-    public void CreateOrganizationAsync_throws_ArgumentException_when_name_is_blank()
+    public async Task CreateOrganizationAsync_throws_ArgumentException_when_name_is_blank()
     {
         var act = async () => await _organizationService.CreateOrganizationAsync(
             new CreateOrganizationRequestDto("   ", null));
 
-        act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<ArgumentException>();
     }
 
     [Test]
@@ -115,13 +111,9 @@ public sealed class OrganizationServiceTests
         updated!.Name.Should().Be("Acme Renamed");
         updated.Slug.Should().Be("acme-renamed");
 
-        await _eventPublisher.Received(1).PublishAsync(
+        _events.Received(1).Raise(
             Topics.OrganizationUpdated,
-            created.Id.ToString(),
-            Topics.OrganizationUpdated,
-            Arg.Is<OrganizationUpdatedEvent>(updatedEvent => updatedEvent.OrganizationId == created.Id && updatedEvent.Name == "Acme Renamed"),
-            version: 1,
-            cancellationToken: Arg.Any<CancellationToken>());
+            Arg.Is<OrganizationUpdatedEvent>(updatedEvent => updatedEvent.OrganizationId == created.Id && updatedEvent.Name == "Acme Renamed"));
     }
 
     [Test]
@@ -142,13 +134,9 @@ public sealed class OrganizationServiceTests
 
         suspended!.Status.Should().Be(nameof(OrganizationStatus.Suspended));
 
-        await _eventPublisher.Received(1).PublishAsync(
+        _events.Received(1).Raise(
             Topics.OrganizationSuspended,
-            created.Id.ToString(),
-            Topics.OrganizationSuspended,
-            Arg.Is<OrganizationSuspendedEvent>(suspendedEvent => suspendedEvent.OrganizationId == created.Id),
-            version: 1,
-            cancellationToken: Arg.Any<CancellationToken>());
+            Arg.Is<OrganizationSuspendedEvent>(suspendedEvent => suspendedEvent.OrganizationId == created.Id));
     }
 
     [Test]
@@ -156,18 +144,14 @@ public sealed class OrganizationServiceTests
     {
         var created = await _organizationService.CreateOrganizationAsync(new CreateOrganizationRequestDto("Acme", null));
         await _organizationService.SuspendOrganizationAsync(created.Id);
-        _eventPublisher.ClearReceivedCalls();
+        _events.ClearReceivedCalls();
 
         var reactivated = await _organizationService.ReactivateOrganizationAsync(created.Id);
 
         reactivated!.Status.Should().Be(nameof(OrganizationStatus.Active));
 
-        await _eventPublisher.Received(1).PublishAsync(
+        _events.Received(1).Raise(
             Topics.OrganizationUpdated,
-            created.Id.ToString(),
-            Topics.OrganizationUpdated,
-            Arg.Is<OrganizationUpdatedEvent>(updatedEvent => updatedEvent.Status == nameof(OrganizationStatus.Active)),
-            version: 1,
-            cancellationToken: Arg.Any<CancellationToken>());
+            Arg.Is<OrganizationUpdatedEvent>(updatedEvent => updatedEvent.Status == nameof(OrganizationStatus.Active)));
     }
 }

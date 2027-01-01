@@ -10,7 +10,7 @@ from statistics import median
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/research/buyer"
-BUYER = ROOT / "backend/ai-service/Ai/Features/Dialog/Buyer"
+BUYER = ROOT / "backend/modules/Ai/Features/Dialog/Buyer"
 DEMO = ROOT / "frontend/demos/buyer.html"
 
 
@@ -52,8 +52,8 @@ def catalog():
     index = ["# Сценарии и роли", "",
              "Пять уровней сложности применимы к каждой ситуации. В «Практике» менеджер видит только бриф и задачу. "
              "Ключи ниже пригодятся для повторения опыта через HTTP. Профили описывают особенности общения вымышленных персонажей.", "",
-             "Таблицы собраны из [сценариев](../../../backend/ai-service/Ai/Features/Dialog/Buyer/BuyerScenarios.cs) "
-             "и [профилей](../../../backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPersonas.cs).", ""]
+             "Таблицы собраны из [сценариев](../../../backend/modules/Ai/Features/Dialog/Buyer/BuyerScenarios.cs) "
+             "и [профилей](../../../backend/modules/Ai/Features/Dialog/Buyer/BuyerPersonas.cs).", ""]
     counts = Counter()
     seen = Counter()
     last = None
@@ -68,7 +68,7 @@ def catalog():
         counts[driver] += 1
         seen[persona] += 1
         index.append(f"| `{key}` | {title} | {goal} | {persona} |")
-        if counts.total() % 5 == 0:
+        if sum(counts.values()) % 5 == 0:
             index.append("")
         briefs.append(dict(id=key, industry=industry, title=title, brief=brief, goal=goal))
     require(len(seen) == 50 and set(seen.values()) == {2}, "Every profile needs two public cases")
@@ -105,7 +105,7 @@ def demo_file(showcase, library):
     data["logo"] = re.search(r'data:img/png;base64,([^"]+)', logo).group(1).replace("\n", "").strip()
     reviews = {(r["version"], r["name"], r["style"]): [v["note"] for v in r["reviews"]]
                for review in ("blind-review", "transfer-review") for r in read(OUT / (review + ".json"))}
-    prices = read(ROOT / "backend/ai-service/Ai/appsettings.json")["AiQuotas"]["PricePerMillionTokens"]
+    prices = read(ROOT / "backend/host/Sellevate.Api/appsettings.json")["AiQuotas"]["PricePerMillionTokens"]
     data["cost"] = {"ttsRate": prices["yandex-tts"]}
     for version in ("before", "after"):
         voice = read(OUT / version / "server.json")["voice"]
@@ -217,7 +217,7 @@ def matched_ratings(reviews):
             if None not in votes:
                 pairs[row["name"], row["style"]][row["version"]] = all(votes)
         counts = Counter((p["before"], p["after"]) for p in pairs.values() if len(p) == 2)
-        results[key] = dict(comparable=counts.total(), improved=counts[False, True], worse=counts[True, False],
+        results[key] = dict(comparable=sum(counts.values()), improved=counts[False, True], worse=counts[True, False],
                             bothPass=counts[True, True], bothFail=counts[False, False])
     return results
 

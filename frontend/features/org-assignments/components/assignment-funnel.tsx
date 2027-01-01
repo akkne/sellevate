@@ -7,7 +7,7 @@ import { pluralizePeople } from "@/features/org-assignments/utils/audience-rule"
 
 interface AssignmentFunnelProps {
     funnel: AssignmentFunnelData;
-    /** False when identity-service could not be asked who still works here. */
+    /** False when the current roster could not be verified. */
     isRosterKnown: boolean;
     action?: ReactNode;
 }

@@ -17,7 +17,7 @@ namespace Sellevate.Ai.Tests.Unit;
 
 /// <summary>
 /// Phase 40.11. Fast, infrastructure-free guards for the tenancy mistakes that are easiest to make
-/// in ai-service and hardest to notice. The real isolation boundary is Postgres row-level security
+/// in AI module and hardest to notice. The real isolation boundary is Postgres row-level security
 /// (for the dialog library) and <see cref="DialogSessionRepository"/> (for Mongo, which has no
 /// RLS); both are exercised against real stores by
 /// <c>Integration/AiTenantIsolationIntegrationTests</c>. These are the cheap tripwires that run on
@@ -179,10 +179,10 @@ public class AiTenancyModelTests
     [Test]
     public void Only_the_repository_reaches_the_dialog_sessions_collection()
     {
-        var serviceRoot = FindAiServiceSourceRoot();
+        var serviceRoot = FindAiModuleSourceRoot();
         if (serviceRoot is null)
         {
-            Assert.Ignore("ai-service sources are not next to the test assembly; nothing to scan.");
+            Assert.Ignore("AI module sources are not next to the test assembly; nothing to scan.");
             return;
         }
 
@@ -257,19 +257,19 @@ public class AiTenancyModelTests
     }
 
     /// <summary>
-    /// Walks up from this file's compile-time path to the ai-service source root. Compile-time,
+    /// Walks up from this file's compile-time path to the AI module source root. Compile-time,
     /// not runtime, because the test binary lives under bin/ and knows nothing about the tree.
     /// </summary>
-    private static string? FindAiServiceSourceRoot([CallerFilePath] string thisFilePath = "")
+    private static string? FindAiModuleSourceRoot([CallerFilePath] string thisFilePath = "")
     {
         var directory = new DirectoryInfo(Path.GetDirectoryName(thisFilePath)!);
 
-        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "compose.yaml")))
+        while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "backend", "modules", "Ai")))
         {
             directory = directory.Parent;
         }
 
-        var serviceRoot = directory is null ? null : Path.Combine(directory.FullName, "backend", "ai-service", "Ai");
+        var serviceRoot = directory is null ? null : Path.Combine(directory.FullName, "backend", "modules", "Ai");
         return serviceRoot is not null && Directory.Exists(serviceRoot) ? serviceRoot : null;
     }
 }

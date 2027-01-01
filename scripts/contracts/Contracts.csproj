@@ -1,11 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>Sellevate.Contracts</AssemblyName>
     <RunWorkingDirectory>$(MSBuildProjectDirectory)/../..</RunWorkingDirectory>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../../backend/*-service/*/*.csproj" />
+    <ProjectReference Include="../../backend/host/Sellevate.Api/Sellevate.Api.csproj" />
+    <ProjectReference Include="../../backend/adapters/Codex/Sellevate.Codex.csproj" />
   </ItemGroup>
 </Project>

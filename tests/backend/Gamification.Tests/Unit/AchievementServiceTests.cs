@@ -7,6 +7,7 @@ using Sellevate.Gamification.Eventing;
 using Sellevate.Gamification.Features.Achievements.Models;
 using Sellevate.Gamification.Features.Achievements.Services.Implementation;
 using Sellevate.Gamification.Features.Gamification.Models;
+using Sellevate.Gamification.Features.Gamification.Services.Implementation;
 using Sellevate.Gamification.Infrastructure.Data;
 
 namespace Sellevate.Gamification.Tests.Unit;
@@ -23,7 +24,7 @@ public sealed class AchievementServiceTests
     {
         _databaseContext = GamificationDbContextFactory.CreateInMemory();
         _eventPublisher = Substitute.For<IGamificationEventPublisher>();
-        _achievementService = new AchievementService(_databaseContext, _eventPublisher);
+        _achievementService = new AchievementService(_databaseContext, _eventPublisher, new ActivityRecorder(_databaseContext));
     }
 
     [TearDown]

@@ -1,5 +1,5 @@
 /**
- * The wire shapes of the 40.27/40.28 pipeline, mirroring learning-service's
+ * The wire shapes of the 40.27/40.28 pipeline, mirroring Learning's
  * `Sellevate.Learning.Features.ContentGeneration.Models` record for record
  * (docs/product/generation.md §3). Nothing here is invented: a field that is not on the DTO is a
  * field this screen may not render.

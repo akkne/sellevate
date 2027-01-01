@@ -59,21 +59,9 @@ SELECT format('SELECT json_build_array(''sequence'', %L, last_value, is_called) 
 FROM pg_sequences WHERE schemaname=:'schema'
 \gexec
 
--- Порядок вставки после COPY может измениться. Сортируем дайджесты с повторами,
--- затем объединяем их блоками, чтобы string_agg не собирал целую таблицу в памяти.
 SELECT format($statement$
-    WITH digests AS (
-        SELECT sha256(convert_to(row_to_json(r)::text, 'UTF8')) AS h FROM %I.%I AS r
-    ), numbered AS (
-        SELECT h, (row_number() OVER (ORDER BY h) - 1) / 4096 AS block FROM digests
-    ), blocks AS (
-        SELECT block, count(*) AS n, sha256(string_agg(h, ''::bytea ORDER BY h)) AS hash
-        FROM numbered GROUP BY block
-    )
-    SELECT json_build_array('rows', %L, coalesce(sum(n), 0),
-        encode(sha256(coalesce(string_agg(hash, ''::bytea ORDER BY block), ''::bytea)), 'hex'))
-    FROM blocks
-$statement$, :'schema', relname, relname)
+{{ROW_DIGEST}}
+$statement$, format('SELECT * FROM %I.%I', :'schema', relname), relname)
 FROM pg_class WHERE relnamespace=:'schema'::regnamespace AND relkind='r' ORDER BY relname
 \gexec
 COMMIT;

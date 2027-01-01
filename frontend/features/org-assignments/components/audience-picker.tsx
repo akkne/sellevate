@@ -16,10 +16,8 @@ interface AudiencePickerProps {
  * Who the assignment is for, as the rule it is stored as: «вся команда» keeps covering people hired
  * next week, a list of names is a photograph of this afternoon.
  *
- * The names come from `GET /admin/team/skill-map`, which knows only the people who have attempted
- * something — identity-service has no roster endpoint yet (ADMIN_UI_DESIGN.md §6.1). The caveat is
- * printed under the list rather than hidden, because a picker that silently omits a new hire is
- * worse than one that says it does.
+ * The skill map includes the current roster when available. Show a warning for the
+ * activity-only fallback, which can omit new team members.
  */
 export function AudiencePicker({
     audienceKind,
@@ -75,8 +73,7 @@ export function AudiencePicker({
 
                     {!isLoading && !isError && memberNames.length === 0 && (
                         <p className="text-xs text-ink-3">
-                            Пока некого выбрать: ни у кого из команды нет решённых заданий.
-                            Используйте «вся команда».
+                            Список участников пуст. Можно выбрать «Вся команда».
                         </p>
                     )}
 
@@ -102,10 +99,13 @@ export function AudiencePicker({
                         ))}
                     </div>
 
-                    <p className="text-xs text-ink-4">
-                        Здесь только те, кто уже что-то решал. Новичка без единой попытки можно
-                        охватить через «вся команда».
-                    </p>
+                    {!isLoading && !isError && !isRosterKnown && (
+                        <p className="text-xs text-ink-4">
+                            Не удалось проверить состав команды. В списке только те, кто выполнял
+                            упражнения или получил оценку за диалог. Чтобы включить новичков,
+                            выберите «Вся команда».
+                        </p>
+                    )}
                 </div>
             )}
 

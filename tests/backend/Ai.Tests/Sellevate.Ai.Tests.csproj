@@ -21,6 +21,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\backend\ai-service\Ai\Sellevate.Ai.csproj" />
+    <ProjectReference Include="..\..\..\backend\modules\Ai\Sellevate.Ai.csproj" />
   </ItemGroup>
 </Project>

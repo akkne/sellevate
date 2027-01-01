@@ -1,6 +1,6 @@
 import type { AssignmentRepeatSchedule } from "@/features/org-assignments/types/assignment";
 
-/** learning-service's `AssignmentRepeatScheduleLimits`, mirrored so the screen refuses first. */
+/** Learning's `AssignmentRepeatScheduleLimits`, mirrored so the screen refuses first. */
 export const REPEAT_SCHEDULE_LIMITS = {
     maximumWaveCount: 4,
     minimumOffsetDays: 1,

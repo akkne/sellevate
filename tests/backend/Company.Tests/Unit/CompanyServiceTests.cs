@@ -9,8 +9,8 @@ using Sellevate.Company.Features.Companies;
 using Sellevate.Company.Features.Companies.Exceptions;
 using Sellevate.Company.Features.Companies.Models;
 using Sellevate.Company.Features.Companies.Services.Implementation;
-using Sellevate.Company.Infrastructure.Ai;
 using Sellevate.Company.Tests.Helpers;
+using AiContracts = Sellevate.BuildingBlocks.Contracts.Ai;
 
 namespace Sellevate.Company.Tests.Unit;
 
@@ -19,10 +19,7 @@ public sealed class CompanyServiceTests
 {
     private Infrastructure.Data.CompanyDbContext _databaseContext = null!;
     private string _databaseName = null!;
-    private IBriefingAiClient _briefingAiClient = null!;
-    private IParseLogAiClient _parseLogAiClient = null!;
-    private IPersonaAiClient _personaAiClient = null!;
-    private IReadinessAiClient _readinessAiClient = null!;
+    private AiContracts.ICompanyAi _ai = null!;
     private IOptions<CompanyServiceOptions> _serviceOptions = null!;
     private CompanyService _companyService = null!;
 
@@ -34,12 +31,9 @@ public sealed class CompanyServiceTests
     {
         _databaseName = $"company-tests-{Guid.NewGuid()}";
         _databaseContext = TestCompanyDatabaseFactory.CreateInMemory(_databaseName);
-        _briefingAiClient = Substitute.For<IBriefingAiClient>();
-        _parseLogAiClient = Substitute.For<IParseLogAiClient>();
-        _personaAiClient = Substitute.For<IPersonaAiClient>();
-        _readinessAiClient = Substitute.For<IReadinessAiClient>();
+        _ai = Substitute.For<AiContracts.ICompanyAi>();
         _serviceOptions = Options.Create(new CompanyServiceOptions());
-        _companyService = new CompanyService(_databaseContext, _briefingAiClient, _parseLogAiClient, _personaAiClient, _readinessAiClient, _serviceOptions);
+        _companyService = new CompanyService(_databaseContext, _ai, _serviceOptions);
     }
 
     [TearDown]
@@ -220,6 +214,25 @@ public sealed class CompanyServiceTests
 
         result.Should().NotBeNull();
         result!.Status.Should().Be(CompanyStatus.MeetingScheduled);
+    }
+
+    [Test]
+    public async Task Editing_a_note_preserves_its_active_reminder_lease_while_changing_status_releases_it()
+    {
+        var dueAt = DateTime.UtcNow.AddMinutes(-1);
+        var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(
+            _databaseContext, FirstUserId, "Клиент", nextActionAt: dueAt);
+        var claimId = Guid.NewGuid();
+        company.FollowUpClaimId = claimId;
+        company.FollowUpClaimUntil = DateTime.UtcNow.AddMinutes(5);
+        await _databaseContext.SaveChangesAsync();
+
+        await _companyService.UpdateCompanyFollowUpAsync(FirstUserId, company.Id, new(dueAt, "Исправленная заметка"));
+        company.FollowUpClaimId.Should().Be(claimId);
+
+        await _companyService.UpdateCompanyStatusAsync(FirstUserId, company.Id, new(CompanyStatus.Contacted));
+        company.FollowUpClaimId.Should().BeNull();
+        company.FollowUpClaimUntil.Should().BeNull();
     }
 
     [Test]
@@ -795,7 +808,7 @@ public sealed class CompanyServiceTests
 
         using var racingContext = TestCompanyDatabaseFactory.CreateInMemoryWithInterceptor(
             _databaseName, new ThrowOnCallLogContactIdInterceptor(contact!.Id));
-        var racingService = new CompanyService(racingContext, _briefingAiClient, _parseLogAiClient, _personaAiClient, _readinessAiClient, _serviceOptions);
+        var racingService = new CompanyService(racingContext, _ai, _serviceOptions);
         var request = new CreateCallLogEntryRequestDto("Иван", "pitch", "ok", DateTime.UtcNow, contact.Id);
 
         Func<Task> act = () => racingService.CreateCallLogEntryAsync(FirstUserId, company.Id, request);
@@ -815,7 +828,7 @@ public sealed class CompanyServiceTests
 
         using var racingContext = TestCompanyDatabaseFactory.CreateInMemoryWithInterceptor(_databaseName,
             new ThrowOnCallLogContactIdInterceptor(contact!.Id));
-        var racingService = new CompanyService(racingContext, _briefingAiClient, _parseLogAiClient, _personaAiClient, _readinessAiClient, _serviceOptions);
+        var racingService = new CompanyService(racingContext, _ai, _serviceOptions);
         var updateRequest = new UpdateCallLogEntryRequestDto("Иван", "pitch", "ok", DateTime.UtcNow, contact.Id);
 
         Func<Task> act = () => racingService.UpdateCallLogEntryAsync(FirstUserId, company.Id, entry!.Id, updateRequest);
@@ -839,7 +852,7 @@ public sealed class CompanyServiceTests
         using var racingContext = TestCompanyDatabaseFactory.CreateInMemoryWithInterceptor(
             _databaseName,
             new ThrowOnCallLogContactIdInterceptor(contact!.Id, SimulatedDbUpdateFailure.UnrelatedConstraintViolation));
-        var racingService = new CompanyService(racingContext, _briefingAiClient, _parseLogAiClient, _personaAiClient, _readinessAiClient, _serviceOptions);
+        var racingService = new CompanyService(racingContext, _ai, _serviceOptions);
         var request = new CreateCallLogEntryRequestDto("Иван", "pitch", "ok", DateTime.UtcNow, contact.Id);
 
         Func<Task> act = () => racingService.CreateCallLogEntryAsync(FirstUserId, company.Id, request);
@@ -865,6 +878,45 @@ public sealed class CompanyServiceTests
     }
 
     [Test]
+    public async Task An_AI_timeout_leaves_the_existing_briefing_intact()
+    {
+        var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Клиент");
+        company.BriefingContent = "Предыдущий результат";
+        await _databaseContext.SaveChangesAsync();
+        _serviceOptions.Value.AiTimeoutSeconds = 1;
+        _ai.GenerateBriefingAsync(Arg.Any<AiContracts.GenerateBriefingRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(async info =>
+            {
+                await Task.Delay(TimeSpan.FromSeconds(5), info.Arg<CancellationToken>());
+                return new AiContracts.BriefingResultDto("Слишком поздно", DateTime.UtcNow);
+            });
+
+        var generate = () => _companyService.GenerateBriefingAsync(FirstUserId, company.Id);
+
+        var error = await generate.Should().ThrowAsync<AiContracts.AiOperationException>();
+        error.Which.Failure.Should().Be(AiContracts.AiFailure.Provider);
+        var cached = await _companyService.GetBriefingAsync(FirstUserId, company.Id);
+        cached!.Content.Should().Be("Предыдущий результат");
+    }
+
+    [Test]
+    public async Task A_cancelled_HTTP_request_cancels_the_AI_operation_without_converting_it_to_a_provider_failure()
+    {
+        var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Клиент");
+        using var request = new CancellationTokenSource();
+        _ai.ParseLogAsync(Arg.Any<AiContracts.ParseCallLogRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(info =>
+            {
+                request.Cancel();
+                return Task.FromCanceled<AiContracts.ParsedCallLogDto>(info.Arg<CancellationToken>());
+            });
+
+        var parse = () => _companyService.ParseCallLogAsync(FirstUserId, company.Id, new("Заметка"), request.Token);
+
+        await parse.Should().ThrowAsync<OperationCanceledException>();
+    }
+
+    [Test]
     public async Task GenerateBriefingAsync_returns_null_for_wrong_owner()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
@@ -887,9 +939,9 @@ public sealed class CompanyServiceTests
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company", "Продаёт виджеты");
         var generatedAt = new DateTime(2026, 7, 10, 12, 0, 0, DateTimeKind.Utc);
-        _briefingAiClient
-            .GenerateBriefingAsync(Arg.Any<BriefingAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new BriefingAiResult("## Кто они\n- Продаёт виджеты", generatedAt));
+        _ai
+            .GenerateBriefingAsync(Arg.Any<AiContracts.GenerateBriefingRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.BriefingResultDto("## Кто они\n- Продаёт виджеты", generatedAt));
 
         var result = await _companyService.GenerateBriefingAsync(FirstUserId, company.Id);
 
@@ -899,38 +951,38 @@ public sealed class CompanyServiceTests
     }
 
     [Test]
-    public async Task GenerateBriefingAsync_passes_company_description_and_latest_goal_to_ai_client()
+    public async Task GenerateBriefingAsync_passes_company_description_and_latest_goal_to_ai_module()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company", "Продаёт виджеты");
         await TestCompanyDatabaseFactory.SeedPracticeCallAsync(_databaseContext, FirstUserId, company.Id, "Older goal", DateTime.UtcNow.AddDays(-2));
         await TestCompanyDatabaseFactory.SeedPracticeCallAsync(_databaseContext, FirstUserId, company.Id, "Newest goal", DateTime.UtcNow.AddDays(-1));
-        _briefingAiClient
-            .GenerateBriefingAsync(Arg.Any<BriefingAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new BriefingAiResult("content", DateTime.UtcNow));
+        _ai
+            .GenerateBriefingAsync(Arg.Any<AiContracts.GenerateBriefingRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.BriefingResultDto("content", DateTime.UtcNow));
 
         await _companyService.GenerateBriefingAsync(FirstUserId, company.Id);
 
-        await _briefingAiClient.Received(1).GenerateBriefingAsync(
-            Arg.Is<BriefingAiRequest>(request =>
+        await _ai.Received(1).GenerateBriefingAsync(
+            Arg.Is<AiContracts.GenerateBriefingRequestDto>(request =>
                 request.CompanyDescription == "Продаёт виджеты" &&
                 request.Goal == "Newest goal"),
             Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task GenerateBriefingAsync_passes_recent_call_logs_to_ai_client()
+    public async Task GenerateBriefingAsync_passes_recent_call_logs_to_ai_module()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
         await _companyService.CreateCallLogEntryAsync(FirstUserId, company.Id,
             new CreateCallLogEntryRequestDto("Иван", "Обсудили условия", "Взял паузу", DateTime.UtcNow));
-        _briefingAiClient
-            .GenerateBriefingAsync(Arg.Any<BriefingAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new BriefingAiResult("content", DateTime.UtcNow));
+        _ai
+            .GenerateBriefingAsync(Arg.Any<AiContracts.GenerateBriefingRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.BriefingResultDto("content", DateTime.UtcNow));
 
         await _companyService.GenerateBriefingAsync(FirstUserId, company.Id);
 
-        await _briefingAiClient.Received(1).GenerateBriefingAsync(
-            Arg.Is<BriefingAiRequest>(request =>
+        await _ai.Received(1).GenerateBriefingAsync(
+            Arg.Is<AiContracts.GenerateBriefingRequestDto>(request =>
                 request.RecentCalls.Count == 1 &&
                 request.RecentCalls[0].ContactName == "Иван" &&
                 request.RecentCalls[0].Subject == "Обсудили условия"),
@@ -945,13 +997,13 @@ public sealed class CompanyServiceTests
     public async Task GenerateBriefingAsync_propagates_ai_failure_and_leaves_cache_unchanged()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company", "Продаёт виджеты");
-        _briefingAiClient
-            .GenerateBriefingAsync(Arg.Any<BriefingAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns<BriefingAiResult>(_ => throw new InvalidOperationException("AI briefing service returned 503."));
+        _ai
+            .GenerateBriefingAsync(Arg.Any<AiContracts.GenerateBriefingRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns<AiContracts.BriefingResultDto>(_ => throw new AiContracts.AiOperationException(AiContracts.AiFailure.Provider));
 
         var act = () => _companyService.GenerateBriefingAsync(FirstUserId, company.Id);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<AiContracts.AiOperationException>();
 
         var cached = await _companyService.GetBriefingAsync(FirstUserId, company.Id);
         cached.Should().NotBeNull();
@@ -986,9 +1038,9 @@ public sealed class CompanyServiceTests
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
         var generatedAt = new DateTime(2026, 7, 10, 12, 0, 0, DateTimeKind.Utc);
-        _briefingAiClient
-            .GenerateBriefingAsync(Arg.Any<BriefingAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new BriefingAiResult("cached content", generatedAt));
+        _ai
+            .GenerateBriefingAsync(Arg.Any<AiContracts.GenerateBriefingRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.BriefingResultDto("cached content", generatedAt));
         await _companyService.GenerateBriefingAsync(FirstUserId, company.Id);
 
         var result = await _companyService.GetBriefingAsync(FirstUserId, company.Id);
@@ -1019,12 +1071,12 @@ public sealed class CompanyServiceTests
     }
 
     [Test]
-    public async Task ParseCallLogAsync_returns_parsed_fields_from_ai_client()
+    public async Task ParseCallLogAsync_returns_parsed_fields_from_ai_module()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
-        _parseLogAiClient
-            .ParseLogAsync(Arg.Any<ParseLogAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ParseLogAiResult("Иван Петров", "Обсудили условия", "Взял паузу подумать", new DateTime(2026, 7, 1)));
+        _ai
+            .ParseLogAsync(Arg.Any<AiContracts.ParseCallLogRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.ParsedCallLogDto("Иван Петров", "Обсудили условия", "Взял паузу подумать", new DateTime(2026, 7, 1)));
 
         var result = await _companyService.ParseCallLogAsync(
             FirstUserId, company.Id, new ParseCallLogRequestDto("сырые заметки"));
@@ -1037,18 +1089,18 @@ public sealed class CompanyServiceTests
     }
 
     [Test]
-    public async Task ParseCallLogAsync_passes_raw_text_to_ai_client()
+    public async Task ParseCallLogAsync_passes_raw_text_to_ai_module()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
-        _parseLogAiClient
-            .ParseLogAsync(Arg.Any<ParseLogAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ParseLogAiResult(null, "subject", "outcome", null));
+        _ai
+            .ParseLogAsync(Arg.Any<AiContracts.ParseCallLogRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.ParsedCallLogDto(null, "subject", "outcome", null));
 
         await _companyService.ParseCallLogAsync(
             FirstUserId, company.Id, new ParseCallLogRequestDto("расшифровка звонка"));
 
-        await _parseLogAiClient.Received(1).ParseLogAsync(
-            Arg.Is<ParseLogAiRequest>(request => request.RawText == "расшифровка звонка"),
+        await _ai.Received(1).ParseLogAsync(
+            Arg.Is<AiContracts.ParseCallLogRequestDto>(request => request.RawText == "расшифровка звонка"),
             Arg.Any<CancellationToken>());
     }
 
@@ -1056,14 +1108,14 @@ public sealed class CompanyServiceTests
     public async Task ParseCallLogAsync_propagates_ai_failure()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
-        _parseLogAiClient
-            .ParseLogAsync(Arg.Any<ParseLogAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns<ParseLogAiResult>(_ => throw new InvalidOperationException("AI parse-log service returned 503."));
+        _ai
+            .ParseLogAsync(Arg.Any<AiContracts.ParseCallLogRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns<AiContracts.ParsedCallLogDto>(_ => throw new AiContracts.AiOperationException(AiContracts.AiFailure.Provider));
 
         var act = () => _companyService.ParseCallLogAsync(
             FirstUserId, company.Id, new ParseCallLogRequestDto("сырые заметки"));
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<AiContracts.AiOperationException>();
     }
 
     [Test]
@@ -1173,12 +1225,12 @@ public sealed class CompanyServiceTests
     }
 
     [Test]
-    public async Task GeneratePersonaAsync_returns_fields_from_ai_client()
+    public async Task GeneratePersonaAsync_returns_fields_from_ai_module()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company", "Поставщик офисных принадлежностей");
-        _personaAiClient
-            .GeneratePersonaAsync(Arg.Any<PersonaAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new PersonaAiResult("Мария Соколова", "Руководитель закупок", "Прагматична."));
+        _ai
+            .GeneratePersonaAsync(Arg.Any<AiContracts.GeneratePersonaRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.GeneratedPersonaDto("Мария Соколова", "Руководитель закупок", "Прагматична."));
 
         var result = await _companyService.GeneratePersonaAsync(
             FirstUserId, company.Id, new GenerateCompanyPersonaRequestDto("Иван", "Закупщик", PersonaDifficulty.Hard));
@@ -1190,22 +1242,22 @@ public sealed class CompanyServiceTests
     }
 
     [Test]
-    public async Task GeneratePersonaAsync_passes_company_description_and_seed_contact_to_ai_client()
+    public async Task GeneratePersonaAsync_passes_company_description_and_seed_contact_to_ai_module()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company", "Поставщик офисных принадлежностей");
-        _personaAiClient
-            .GeneratePersonaAsync(Arg.Any<PersonaAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new PersonaAiResult("Name", "Pos", "Personality"));
+        _ai
+            .GeneratePersonaAsync(Arg.Any<AiContracts.GeneratePersonaRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.GeneratedPersonaDto("Name", "Pos", "Personality"));
 
         await _companyService.GeneratePersonaAsync(
             FirstUserId, company.Id, new GenerateCompanyPersonaRequestDto("Иван", "Закупщик", PersonaDifficulty.Hard));
 
-        await _personaAiClient.Received(1).GeneratePersonaAsync(
-            Arg.Is<PersonaAiRequest>(request =>
+        await _ai.Received(1).GeneratePersonaAsync(
+            Arg.Is<AiContracts.GeneratePersonaRequestDto>(request =>
                 request.CompanyDescription == "Поставщик офисных принадлежностей" &&
                 request.ContactName == "Иван" &&
                 request.ContactPosition == "Закупщик" &&
-                request.Difficulty == "Hard"),
+                request.Difficulty == AiContracts.PersonaDifficulty.Hard),
             Arg.Any<CancellationToken>());
     }
 
@@ -1213,14 +1265,14 @@ public sealed class CompanyServiceTests
     public async Task GeneratePersonaAsync_propagates_ai_failure()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company", "Описание");
-        _personaAiClient
-            .GeneratePersonaAsync(Arg.Any<PersonaAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns<PersonaAiResult>(_ => throw new InvalidOperationException("AI persona service returned 503."));
+        _ai
+            .GeneratePersonaAsync(Arg.Any<AiContracts.GeneratePersonaRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns<AiContracts.GeneratedPersonaDto>(_ => throw new AiContracts.AiOperationException(AiContracts.AiFailure.Provider));
 
         var act = () => _companyService.GeneratePersonaAsync(
             FirstUserId, company.Id, new GenerateCompanyPersonaRequestDto(null, null, PersonaDifficulty.Medium));
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<AiContracts.AiOperationException>();
     }
 
     [Test]
@@ -1254,8 +1306,8 @@ public sealed class CompanyServiceTests
         result.Gaps.Should().BeNull();
         result.Recommendation.Should().BeNull();
         result.GeneratedAt.Should().BeNull();
-        await _readinessAiClient.DidNotReceive().GenerateReadinessAsync(
-            Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>());
+        await _ai.DidNotReceive().GenerateReadinessAsync(
+            Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
@@ -1264,9 +1316,9 @@ public sealed class CompanyServiceTests
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
         await _companyService.CreatePracticeCallAsync(FirstUserId, company.Id,
             new CreatePracticeCallRequestDto("session-1", "goal"));
-        _readinessAiClient
-            .GenerateReadinessAsync(Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns((ReadinessAiResult?)null);
+        _ai
+            .GenerateReadinessAsync(Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns((AiContracts.ReadinessResultDto?)null);
 
         var result = await _companyService.GetReadinessAsync(FirstUserId, company.Id);
 
@@ -1275,14 +1327,14 @@ public sealed class CompanyServiceTests
     }
 
     [Test]
-    public async Task GetReadinessAsync_generates_and_caches_then_second_call_returns_cache_without_calling_ai_client_again()
+    public async Task GetReadinessAsync_generates_and_caches_then_second_call_returns_cache_without_calling_ai_module_again()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
         await _companyService.CreatePracticeCallAsync(FirstUserId, company.Id,
             new CreatePracticeCallRequestDto("session-1", "Close the deal"));
-        _readinessAiClient
-            .GenerateReadinessAsync(Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ReadinessAiResult(75, ["Уверенный тон"], ["Работа с ценой"], "Потренируйте возражения."));
+        _ai
+            .GenerateReadinessAsync(Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.ReadinessResultDto(75, ["Уверенный тон"], ["Работа с ценой"], "Потренируйте возражения."));
 
         var firstResult = await _companyService.GetReadinessAsync(FirstUserId, company.Id);
         var secondResult = await _companyService.GetReadinessAsync(FirstUserId, company.Id);
@@ -1293,24 +1345,24 @@ public sealed class CompanyServiceTests
         secondResult!.Score.Should().Be(75);
         secondResult.Strengths.Should().ContainSingle().Which.Should().Be("Уверенный тон");
         secondResult.Recommendation.Should().Be("Потренируйте возражения.");
-        await _readinessAiClient.Received(1).GenerateReadinessAsync(
-            Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>());
+        await _ai.Received(1).GenerateReadinessAsync(
+            Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>());
     }
 
     [Test]
-    public async Task GetReadinessAsync_passes_session_ids_and_latest_goal_to_ai_client()
+    public async Task GetReadinessAsync_passes_session_ids_and_latest_goal_to_ai_module()
     {
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
         await TestCompanyDatabaseFactory.SeedPracticeCallAsync(_databaseContext, FirstUserId, company.Id, "Older goal", DateTime.UtcNow.AddDays(-2));
         await TestCompanyDatabaseFactory.SeedPracticeCallAsync(_databaseContext, FirstUserId, company.Id, "Newest goal", DateTime.UtcNow.AddDays(-1));
-        _readinessAiClient
-            .GenerateReadinessAsync(Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ReadinessAiResult(50, [], [], "Ок."));
+        _ai
+            .GenerateReadinessAsync(Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.ReadinessResultDto(50, [], [], "Ок."));
 
         await _companyService.GetReadinessAsync(FirstUserId, company.Id);
 
-        await _readinessAiClient.Received(1).GenerateReadinessAsync(
-            Arg.Is<ReadinessAiRequest>(request =>
+        await _ai.Received(1).GenerateReadinessAsync(
+            Arg.Is<AiContracts.GenerateReadinessRequestDto>(request =>
                 request.Goal == "Newest goal" &&
                 request.SessionIds.Count == 2),
             Arg.Any<CancellationToken>());
@@ -1327,13 +1379,13 @@ public sealed class CompanyServiceTests
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
         await _companyService.CreatePracticeCallAsync(FirstUserId, company.Id,
             new CreatePracticeCallRequestDto("session-1", "goal"));
-        _readinessAiClient
-            .GenerateReadinessAsync(Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns<ReadinessAiResult?>(_ => throw new InvalidOperationException("AI readiness service returned 503."));
+        _ai
+            .GenerateReadinessAsync(Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns<AiContracts.ReadinessResultDto?>(_ => throw new AiContracts.AiOperationException(AiContracts.AiFailure.Provider));
 
         var act = () => _companyService.GetReadinessAsync(FirstUserId, company.Id);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<AiContracts.AiOperationException>();
 
         var persisted = await _databaseContext.Companies.FindAsync(company.Id);
         persisted!.ReadinessJson.Should().BeNull();
@@ -1347,9 +1399,9 @@ public sealed class CompanyServiceTests
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
         await _companyService.CreatePracticeCallAsync(FirstUserId, company.Id,
             new CreatePracticeCallRequestDto("session-1", "goal"));
-        _readinessAiClient
-            .GenerateReadinessAsync(Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns((ReadinessAiResult?)null);
+        _ai
+            .GenerateReadinessAsync(Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns((AiContracts.ReadinessResultDto?)null);
 
         var firstResult = await _companyService.GetReadinessAsync(FirstUserId, company.Id);
         var secondResult = await _companyService.GetReadinessAsync(FirstUserId, company.Id);
@@ -1359,8 +1411,8 @@ public sealed class CompanyServiceTests
         secondResult.Should().NotBeNull();
         secondResult!.Score.Should().BeNull();
 
-        await _readinessAiClient.Received(1).GenerateReadinessAsync(
-            Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>());
+        await _ai.Received(1).GenerateReadinessAsync(
+            Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>());
 
         var persisted = await _databaseContext.Companies.FindAsync(company.Id);
         persisted!.ReadinessNoFeedbackUntil.Should().NotBeNull();
@@ -1377,24 +1429,24 @@ public sealed class CompanyServiceTests
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
         await _companyService.CreatePracticeCallAsync(FirstUserId, company.Id,
             new CreatePracticeCallRequestDto("session-1", "goal"));
-        _readinessAiClient
-            .GenerateReadinessAsync(Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ReadinessAiResult(40, [], [], "Первая рекомендация."));
+        _ai
+            .GenerateReadinessAsync(Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.ReadinessResultDto(40, [], [], "Первая рекомендация."));
         await _companyService.GetReadinessAsync(FirstUserId, company.Id);
 
         await _companyService.CreatePracticeCallAsync(FirstUserId, company.Id,
             new CreatePracticeCallRequestDto("session-2", "goal 2"));
-        _readinessAiClient
-            .GenerateReadinessAsync(Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ReadinessAiResult(90, [], [], "Вторая рекомендация."));
+        _ai
+            .GenerateReadinessAsync(Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.ReadinessResultDto(90, [], [], "Вторая рекомендация."));
 
         var result = await _companyService.GetReadinessAsync(FirstUserId, company.Id);
 
         result.Should().NotBeNull();
         result!.Score.Should().Be(90);
         result.Recommendation.Should().Be("Вторая рекомендация.");
-        await _readinessAiClient.Received(2).GenerateReadinessAsync(
-            Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>());
+        await _ai.Received(2).GenerateReadinessAsync(
+            Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>());
     }
 
     /// <summary>
@@ -1408,23 +1460,23 @@ public sealed class CompanyServiceTests
         var company = await TestCompanyDatabaseFactory.SeedCompanyAsync(_databaseContext, FirstUserId, "Test Company");
         await _companyService.CreatePracticeCallAsync(FirstUserId, company.Id,
             new CreatePracticeCallRequestDto("session-1", "goal"));
-        _readinessAiClient
-            .GenerateReadinessAsync(Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns((ReadinessAiResult?)null);
+        _ai
+            .GenerateReadinessAsync(Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns((AiContracts.ReadinessResultDto?)null);
         await _companyService.GetReadinessAsync(FirstUserId, company.Id);
 
         await _companyService.CreatePracticeCallAsync(FirstUserId, company.Id,
             new CreatePracticeCallRequestDto("session-2", "goal 2"));
-        _readinessAiClient
-            .GenerateReadinessAsync(Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>())
-            .Returns(new ReadinessAiResult(60, [], [], "Готовность выросла."));
+        _ai
+            .GenerateReadinessAsync(Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>())
+            .Returns(new AiContracts.ReadinessResultDto(60, [], [], "Готовность выросла."));
 
         var result = await _companyService.GetReadinessAsync(FirstUserId, company.Id);
 
         result.Should().NotBeNull();
         result!.Score.Should().Be(60);
-        await _readinessAiClient.Received(2).GenerateReadinessAsync(
-            Arg.Any<ReadinessAiRequest>(), Arg.Any<CancellationToken>());
+        await _ai.Received(2).GenerateReadinessAsync(
+            Arg.Any<AiContracts.GenerateReadinessRequestDto>(), Arg.Any<CancellationToken>());
     }
 }
 

@@ -29,8 +29,7 @@ export interface TeamHeatMapRow {
 
 export interface MergedTeamRoster {
     rows: TeamHeatMapRow[];
-    /// Whether anybody — learning-service internally, or identity-service directly — could say who
-    /// still works here. Only when this is false does the screen disclaim its «уже не работает» marks.
+    /** Whether the skill map or the memberships endpoint verified the roster. */
     isRosterKnown: boolean;
     /// People on the roster who practised nothing in the window. They are the rows the РОП most
     /// wants and the ones a practice-derived list cannot contain.
@@ -53,18 +52,11 @@ function compareRows(left: TeamHeatMapRow, right: TeamHeatMapRow): number {
     return left.displayName.localeCompare(right.displayName, "ru");
 }
 
-/// The heat map's rows: everyone learning-service measured, plus everyone identity-service says
-/// works here, minus nobody.
-///
-/// `GET /admin/team/skill-map` cannot produce the design's «Кузьма О.† — уже не работает» row on
-/// its own. When it reaches identity-service its member list *is* the active roster, so every
-/// `isActiveMember` it returns is `true`; when it cannot, every one is `null`. Reading
-/// `GET /memberships?status=all` from the panel — a route that landed after ADMIN_UI_DESIGN.md §6.1
-/// was written — restores both halves: the departed people who still have history, and the hired
-/// people who have practised nothing yet.
-///
-/// A missing roster is not an error here. Pass `null` and the function degrades to exactly what the
-/// design specifies for the palliative case: whatever the map knew, with the honest `null`s intact.
+/**
+ * Combine measured activity with the current roster. The skill map may contain only people
+ * with activity when membership verification fails. `GET /memberships?status=all` can then
+ * distinguish former team members and add active members without practice.
+ */
 export function mergeTeamRoster(
     skillMap: TeamSkillMap,
     roster: OrganizationMembership[] | null

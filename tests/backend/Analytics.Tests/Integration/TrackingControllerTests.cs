@@ -1,22 +1,21 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Mvc.Controllers;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 using NUnit.Framework;
+using Sellevate.Analytics.Features.Tracking;
 using Sellevate.Analytics.Tests.Helpers;
+using StackExchange.Redis;
 
 namespace Sellevate.Analytics.Tests.Integration;
 
-/// <summary>
-/// Integration tests for <c>TrackingController</c> using <see cref="AnalyticsWebApplicationFactory"/>.
-/// Redis and Kafka are stubbed — no Docker required. Mark [Category("Integration")] so
-/// they can be filtered separately in CI if needed.
-/// </summary>
 [TestFixture]
 [Category("Integration")]
 public sealed class TrackingControllerTests
 {
-    /// <summary>The gateway-validated organization every ping in this fixture claims to come from.</summary>
     private static readonly Guid OrganizationId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 
     private AnalyticsWebApplicationFactory _factory = null!;
@@ -94,32 +93,29 @@ public sealed class TrackingControllerTests
         response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
     }
 
-    /// <summary>
-    /// Simulates the API gateway injecting <c>X-User-Id</c>; the presence tracker is stubbed.
-    /// </summary>
     [Test]
-    public async Task Ping_WithXUserIdHeader_Returns204()
+    public void TrackingController_ExposesExactlyTwoPostRoutes()
     {
-        var client = _factory.CreateAuthenticatedClient();
-        client.DefaultRequestHeaders.Add("X-User-Id", Guid.NewGuid().ToString());
-        client.DefaultRequestHeaders.Add("X-Organization-Id", OrganizationId.ToString());
-
-        var response = await client.PostAsync("/tracking/presence/ping", content: null);
-
-        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
-        await _factory.PresenceTracker.Received(1).MarkSeenAsync(
-            OrganizationId, Arg.Any<string>(), Arg.Any<CancellationToken>());
+        var endpoints = _factory.Services.GetRequiredService<EndpointDataSource>()
+            .Endpoints.OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>()?.ControllerTypeInfo.AsType()
+                == typeof(TrackingController))
+            .SelectMany(endpoint => endpoint.Metadata.GetRequiredMetadata<HttpMethodMetadata>().HttpMethods
+                .Select(method => $"{method} {endpoint.RoutePattern.RawText}"));
+        endpoints.Should().BeEquivalentTo(["POST tracking/events", "POST tracking/presence/ping"]);
     }
 
-    /// <summary>
-    /// No <c>X-User-Id</c> header — identity must be resolved from the validated JWT subject.
-    /// </summary>
-    [Test]
-    public async Task Ping_AuthenticatedViaJwt_Returns204()
+    [TestCase(true)]
+    [TestCase(false)]
+    public async Task Ping_UsesOnlySignedIdentityAndTenantClaims(bool spoofHeaders)
     {
         var userId = Guid.NewGuid();
-        var client = _factory.CreateAuthenticatedClient(userId);
-        client.DefaultRequestHeaders.Add("X-Organization-Id", OrganizationId.ToString());
+        var client = _factory.CreateAuthenticatedClient(userId, OrganizationId);
+        if (spoofHeaders)
+        {
+            client.DefaultRequestHeaders.Add("X-User-Id", Guid.NewGuid().ToString());
+            client.DefaultRequestHeaders.Add("X-Organization-Id", Guid.NewGuid().ToString());
+        }
 
         var response = await client.PostAsync("/tracking/presence/ping", content: null);
 
@@ -128,20 +124,42 @@ public sealed class TrackingControllerTests
             OrganizationId, userId.ToString(), Arg.Any<CancellationToken>());
     }
 
-    /// <summary>
-    /// Phase 40.13. Presence is stored per organization, so a ping with no organization header has
-    /// no correct destination. The route is [TenantScoped], so the tenant middleware rejects it
-    /// before the action runs — it must never fall back to a shared key.
-    /// </summary>
     [Test]
-    public async Task Ping_WithoutAnOrganizationHeader_IsRejectedAndRecordsNothing()
+    public async Task Ping_WithoutOrganizationClaim_RejectsForgedOrganizationAndRole()
     {
-        var client = _factory.CreateAuthenticatedClient(Guid.NewGuid());
+        var client = _factory.CreateAuthenticatedClient();
+        client.DefaultRequestHeaders.Add("X-Organization-Id", OrganizationId.ToString());
+        client.DefaultRequestHeaders.Add("X-User-Role", "SuperAdmin");
 
         var response = await client.PostAsync("/tracking/presence/ping", content: null);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
-        await _factory.PresenceTracker.DidNotReceive().MarkSeenAsync(
-            Arg.Any<Guid>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        await _factory.PresenceTracker.DidNotReceiveWithAnyArgs().MarkSeenAsync(default, default!);
+    }
+
+    [Test]
+    public async Task Ping_WithoutSubject_RejectsForgedUser()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization =
+            new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", JwtTestHelper.BuildToken(null, OrganizationId));
+        client.DefaultRequestHeaders.Add("X-User-Id", Guid.NewGuid().ToString());
+
+        var response = await client.PostAsync("/tracking/presence/ping", content: null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        await _factory.PresenceTracker.DidNotReceiveWithAnyArgs().MarkSeenAsync(default, default!);
+    }
+
+    [Test]
+    public async Task Ping_WhenRedisFails_RemainsBestEffort()
+    {
+        _factory.PresenceTracker.MarkSeenAsync(OrganizationId, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(Task.FromException(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "Unavailable")));
+        var client = _factory.CreateAuthenticatedClient(Guid.NewGuid(), OrganizationId);
+
+        var response = await client.PostAsync("/tracking/presence/ping", content: null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
 }

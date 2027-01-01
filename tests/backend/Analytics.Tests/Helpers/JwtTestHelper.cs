@@ -11,16 +11,23 @@ public static class JwtTestHelper
     public const string JwtIssuer = "sallevate";
     public const string JwtAudience = "sallevate";
 
-    public static string BuildToken(Guid userId)
+    public static string BuildToken(Guid? userId, Guid? organizationId)
     {
+        var claims = new ClaimsIdentity();
+        if (userId is { } subject)
+        {
+            claims.AddClaim(new Claim(JwtRegisteredClaimNames.Sub, subject.ToString()));
+        }
+
+        if (organizationId is { } tenant)
+        {
+            claims.AddClaim(new Claim("org_id", tenant.ToString()));
+        }
+
         var signingKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(JwtKey));
         var descriptor = new SecurityTokenDescriptor
         {
-            Subject = new ClaimsIdentity(
-            [
-                new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
-                new Claim(JwtRegisteredClaimNames.Email, "test@example.com"),
-            ]),
+            Subject = claims,
             Expires = DateTime.UtcNow.AddMinutes(30),
             Issuer = JwtIssuer,
             Audience = JwtAudience,

@@ -1,9 +1,6 @@
 using DotNet.Testcontainers.Builders;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
 using Sellevate.Identity.Features.Auth.Models;
-using Sellevate.Identity.Infrastructure.Data;
 using Sellevate.Identity.Tests.Helpers;
 using Testcontainers.PostgreSql;
 
@@ -18,12 +15,8 @@ public class IntegrationTestSetup
     public static Guid PlatformOwnerId { get; private set; }
 
     public static HttpClient CreateTeamStaffingClient(Guid organizationId)
-    {
-        var client = Factory.CreateAuthenticatedClient(PlatformOwnerId, "platform@test.com", "Platform",
+        => Factory.CreateAuthenticatedClient(PlatformOwnerId, "platform@test.com", "Platform",
             UserRole.SuperAdmin, organizationId);
-        client.DefaultRequestHeaders.Add("X-Organization-Id", organizationId.ToString());
-        return client;
-    }
 
     [OneTimeSetUp]
     public async Task StartAsync()
@@ -41,9 +34,6 @@ public class IntegrationTestSetup
         TestWebApplicationFactory.ExportSettingsToEnvironment(Postgres.GetConnectionString());
         Factory = new TestWebApplicationFactory(Postgres.GetConnectionString());
 
-        using var scope = Factory.Services.CreateScope();
-        var database = scope.ServiceProvider.GetRequiredService<IdentityDbContext>();
-        await database.Database.MigrateAsync();
         var owner = await TestUserSeeder.SeedUserAsync(Factory, "platform-owner@test.com", "Platform", platformRole: UserRole.SuperAdmin);
         PlatformOwnerId = owner.Id;
     }
@@ -51,7 +41,14 @@ public class IntegrationTestSetup
     [OneTimeTearDown]
     public async Task StopAsync()
     {
-        Factory.Dispose();
-        await Postgres.DisposeAsync();
+        if (Factory is not null)
+        {
+            await Factory.DisposeAsync();
+        }
+
+        if (Postgres is not null)
+        {
+            await Postgres.DisposeAsync();
+        }
     }
 }

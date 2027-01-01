@@ -1,172 +1,34 @@
-# Infrastructure-only stack.
-#
-# Use this when you want to run the backend (.NET) and frontend (Next.js)
-# LOCALLY on the host (no Docker rebuilds / image cache for app code), while
-# the stateful + observability services keep running in Docker.
-#
-# Services here publish the SAME host ports as compose.yaml, and they
-# share the SAME named volumes, so data is identical whichever stack you use.
-#
-#   Start:  scripts/dev-up.sh            (or: docker compose -f docker-compose.infra.yml up -d)
-#   Stop:   docker compose -f docker-compose.infra.yml down
-#
-# The full Docker stack (backend + frontend in containers) still lives in
-# compose.yaml and is untouched.
+# Только хранилища и мониторинг для запуска .NET и Next.js на хосте.
+# Чтобы использовать те же тома, сохраните имя проекта полного Compose.
 services:
   minio:
-    image: minio/minio
-    command: server /data --console-address ":9001"
-    ports:
-      - "9000:9000"
-      - "9001:9001"
-    environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
-    volumes:
-      - minio_data:/data
-    healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
+    extends: { file: compose.yaml, service: minio }
   postgres:
-    image: postgres:17-alpine
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB}
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5433:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
-
+    extends: { file: compose.yaml, service: postgres }
   mongo:
-    image: mongo:8
-    volumes:
-      - mongo_data:/data/db
-    ports:
-      - "27017:27017"
-
+    extends: { file: compose.yaml, service: mongo }
   redis:
-    image: redis:7-alpine
-    volumes:
-      - redis_data:/data
-    ports:
-      - "6379:6379"
-
+    extends: { file: compose.yaml, service: redis }
   analytics-redis:
-    image: redis:7-alpine
-    volumes:
-      - analytics_redis_data:/data
-    ports:
-      - "6380:6379"
-
-  # Single-broker Kafka in KRaft mode (no Zookeeper). Two listeners so both worlds
-  # can reach it: host-run apps (local dev profile) connect on localhost:9092, while
-  # other containers (Kafka UI, the full-Docker stack) connect on kafka:29092.
-  kafka:
-    image: apache/kafka:3.8.1
-    ports:
-      - "9092:9092"
-    environment:
-      KAFKA_NODE_ID: 1
-      KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
-      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
-      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
-      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
-      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
-      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
-      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-      KAFKA_LOG_DIRS: /var/lib/kafka/data
-    volumes:
-      - kafka_data:/var/lib/kafka/data
-    healthcheck:
-      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 || exit 1"]
-      interval: 10s
-      timeout: 10s
-      retries: 10
-
-  # Web UI for inspecting topics / consumer groups / messages during local dev.
-  kafka-ui:
-    image: provectuslabs/kafka-ui:latest
-    ports:
-      - "8085:8080"
-    environment:
-      KAFKA_CLUSTERS_0_NAME: sellevate-local
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
-      DYNAMIC_CONFIG_ENABLED: "true"
-    depends_on:
-      - kafka
-
-  kafka-exporter:
-    image: danielqsj/kafka-exporter:v1.8.0
-    command:
-      - '--kafka.server=kafka:29092'
-    ports:
-      - "9308:9308"
-    depends_on:
-      - kafka
-
+    extends: { file: compose.yaml, service: analytics-redis }
   loki:
-    image: grafana/loki:3.4.2
-    ports:
-      - "3100:3100"
-    volumes:
-      - ./infra/loki:/etc/loki
-      - loki_data:/loki
-    command: -config.file=/etc/loki/loki.yml
-
+    extends: { file: compose.yaml, service: loki }
   prometheus:
-    image: prom/prometheus:v3.2.1
-    ports:
-      - "9090:9090"
-    volumes:
-      # Local profile: backend runs on the host, so Prometheus scrapes it via
-      # host.docker.internal instead of the in-network "backend" service name.
-      - ./infra/prometheus/prometheus.local.yml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
+    extends: { file: compose.yaml, service: prometheus }
     command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.enable-lifecycle'
+      - --config.file=/etc/prometheus/prometheus.local.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
     extra_hosts:
       - "host.docker.internal:host-gateway"
-
   grafana:
-    image: grafana/grafana:11.6.0
-    ports:
-      - "3001:3000"
-    volumes:
-      - ./infra/grafana/provisioning:/etc/grafana/provisioning
-      - ./infra/grafana/dashboards:/etc/grafana/dashboards
-      - grafana_data:/var/lib/grafana
-    environment:
-      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER}
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
-      - GF_USERS_ALLOW_SIGN_UP=false
-      - GF_AUTH_ANONYMOUS_ENABLED=false
-    depends_on:
-      - loki
-      - prometheus
+    extends: { file: compose.yaml, service: grafana }
 
-# Shared with compose.yaml so data carries over between the two stacks.
 volumes:
   postgres_data:
   mongo_data:
   redis_data:
   analytics_redis_data:
-  kafka_data:
   loki_data:
   prometheus_data:
   grafana_data:

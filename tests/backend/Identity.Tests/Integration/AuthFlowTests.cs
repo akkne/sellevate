@@ -1,7 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using FluentAssertions;
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.Extensions.DependencyInjection;
 using NUnit.Framework;
+using Sellevate.Identity.Infrastructure;
 using Sellevate.Identity.Tests.Helpers;
 
 namespace Sellevate.Identity.Tests.Integration;
@@ -13,6 +16,13 @@ public class AuthFlowTests
     private TestWebApplicationFactory Factory => IntegrationTestSetup.Factory;
 
     private static string UniqueEmail() => $"user-{Guid.NewGuid():N}@test.com";
+
+    [Test]
+    public void Api_host_registers_the_identity_exception_handler_once()
+    {
+        Factory.Services.GetServices<IExceptionHandler>().OfType<IdentityExceptionHandler>()
+            .Should().ContainSingle();
+    }
 
     [Test]
     public async Task Health_ReturnsOk()

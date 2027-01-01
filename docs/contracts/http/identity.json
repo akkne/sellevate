@@ -720,173 +720,6 @@
         }
       }
     },
-    "/internal/memberships/active": {
-      "get": {
-        "tags": [
-          "InternalMemberships"
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Sellevate.Identity.Features.Membership.Models.OrganizationMemberIdsDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Sellevate.Identity.Features.Membership.Models.OrganizationMemberIdsDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Sellevate.Identity.Features.Membership.Models.OrganizationMemberIdsDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/internal/memberships/friend-directory": {
-      "get": {
-        "tags": [
-          "InternalMemberships"
-        ],
-        "parameters": [
-          {
-            "name": "callerId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "query",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "targetId",
-            "in": "query",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "personal",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": false
-            }
-          },
-          {
-            "name": "existingRequest",
-            "in": "query",
-            "schema": {
-              "type": "boolean",
-              "default": false
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Sellevate.Identity.Features.Membership.DirectoryPerson"
-                  }
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Sellevate.Identity.Features.Membership.DirectoryPerson"
-                  }
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Sellevate.Identity.Features.Membership.DirectoryPerson"
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/internal/organizations/{organizationId}/bootstrap-admin": {
-      "post": {
-        "tags": [
-          "InternalOrganizationBootstrap"
-        ],
-        "parameters": [
-          {
-            "name": "organizationId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Sellevate.Identity.Features.Organizations.Models.InternalBootstrapAdministratorRequestDto"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Sellevate.Identity.Features.Organizations.Models.InternalBootstrapAdministratorRequestDto"
-              }
-            },
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/Sellevate.Identity.Features.Organizations.Models.InternalBootstrapAdministratorRequestDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "text/plain": {
-                "schema": {
-                  "$ref": "#/components/schemas/Sellevate.Identity.Features.Organizations.Models.InternalBootstrapAdministratorResponseDto"
-                }
-              },
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Sellevate.Identity.Features.Organizations.Models.InternalBootstrapAdministratorResponseDto"
-                }
-              },
-              "text/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Sellevate.Identity.Features.Organizations.Models.InternalBootstrapAdministratorResponseDto"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/invites": {
       "get": {
         "tags": [
@@ -1636,35 +1469,45 @@
         "additionalProperties": false
       },
       "Sellevate.Identity.Features.Auth.Models.GoogleLoginRequestDto": {
+        "required": [
+          "idToken"
+        ],
         "type": "object",
         "properties": {
           "idToken": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           }
         },
         "additionalProperties": false
       },
       "Sellevate.Identity.Features.Auth.Models.LoginRequestDto": {
+        "required": [
+          "email",
+          "password"
+        ],
         "type": "object",
         "properties": {
           "email": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           },
           "password": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           }
         },
         "additionalProperties": false
       },
       "Sellevate.Identity.Features.Auth.Models.LoginStartRequestDto": {
+        "required": [
+          "email"
+        ],
         "type": "object",
         "properties": {
           "email": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -1680,43 +1523,57 @@
         "additionalProperties": false
       },
       "Sellevate.Identity.Features.Auth.Models.RegisterRequestDto": {
+        "required": [
+          "displayName",
+          "email",
+          "password"
+        ],
         "type": "object",
         "properties": {
           "email": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           },
           "password": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 128,
+            "minLength": 8,
+            "type": "string"
           },
           "displayName": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
           }
         },
         "additionalProperties": false
       },
       "Sellevate.Identity.Features.Auth.Models.ResendVerificationCodeRequestDto": {
+        "required": [
+          "email"
+        ],
         "type": "object",
         "properties": {
           "email": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           }
         },
         "additionalProperties": false
       },
       "Sellevate.Identity.Features.Auth.Models.VerifyEmailRequestDto": {
+        "required": [
+          "code",
+          "email"
+        ],
         "type": "object",
         "properties": {
           "email": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           },
           "code": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -1735,10 +1592,13 @@
         "type": "object",
         "properties": {
           "displayName": {
+            "maxLength": 100,
             "type": "string",
             "nullable": true
           },
           "password": {
+            "maxLength": 128,
+            "minLength": 8,
             "type": "string",
             "nullable": true
           }
@@ -1746,6 +1606,9 @@
         "additionalProperties": false
       },
       "Sellevate.Identity.Features.Invites.Models.CreateInvitesRequestDto": {
+        "required": [
+          "role"
+        ],
         "type": "object",
         "properties": {
           "email": {
@@ -1760,8 +1623,8 @@
             "nullable": true
           },
           "role": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -1869,24 +1732,6 @@
         },
         "additionalProperties": false
       },
-      "Sellevate.Identity.Features.Membership.DirectoryPerson": {
-        "type": "object",
-        "properties": {
-          "userId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "displayName": {
-            "type": "string",
-            "nullable": true
-          },
-          "nickname": {
-            "type": "string",
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "Sellevate.Identity.Features.Membership.Models.MembershipDto": {
         "type": "object",
         "properties": {
@@ -1931,28 +1776,6 @@
         "type": "integer",
         "format": "int32"
       },
-      "Sellevate.Identity.Features.Membership.Models.OrganizationMemberIdsDto": {
-        "type": "object",
-        "properties": {
-          "userIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "nullable": true
-          },
-          "administratorUserIds": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "nullable": true
-          }
-        },
-        "additionalProperties": false
-      },
       "Sellevate.Identity.Features.Membership.Models.TeamMemberDto": {
         "type": "object",
         "properties": {
@@ -1988,51 +1811,10 @@
         },
         "additionalProperties": false
       },
-      "Sellevate.Identity.Features.Organizations.Models.InternalBootstrapAdministratorRequestDto": {
-        "type": "object",
-        "properties": {
-          "organizationName": {
-            "type": "string",
-            "nullable": true
-          },
-          "organizationSlug": {
-            "type": "string",
-            "nullable": true
-          },
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
-          "role": {
-            "type": "string",
-            "nullable": true
-          },
-          "actorUserId": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "additionalProperties": false
-      },
-      "Sellevate.Identity.Features.Organizations.Models.InternalBootstrapAdministratorResponseDto": {
-        "type": "object",
-        "properties": {
-          "inviteId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string",
-            "nullable": true
-          },
-          "expiresAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "additionalProperties": false
-      },
       "Sellevate.Identity.Features.PlatformAdmin.Models.BootstrapOrganizationAdminRequestDto": {
+        "required": [
+          "email"
+        ],
         "type": "object",
         "properties": {
           "organizationId": {
@@ -2040,8 +1822,9 @@
             "format": "uuid"
           },
           "email": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 320,
+            "minLength": 1,
+            "type": "string"
           },
           "role": {
             "type": "string",
@@ -2076,6 +1859,9 @@
         "additionalProperties": false
       },
       "Sellevate.Identity.Features.PlatformAdmin.Models.CreateImpersonationRequestDto": {
+        "required": [
+          "reason"
+        ],
         "type": "object",
         "properties": {
           "organizationId": {
@@ -2083,8 +1869,9 @@
             "format": "uuid"
           },
           "reason": {
-            "type": "string",
-            "nullable": true
+            "maxLength": 500,
+            "minLength": 3,
+            "type": "string"
           }
         },
         "additionalProperties": false
@@ -2176,6 +1963,9 @@
         "additionalProperties": false
       },
       "Sellevate.Identity.Features.PlatformAdmin.Models.SetTeamMembershipRequestDto": {
+        "required": [
+          "role"
+        ],
         "type": "object",
         "properties": {
           "organizationId": {
@@ -2183,8 +1973,8 @@
             "format": "uuid"
           },
           "role": {
-            "type": "string",
-            "nullable": true
+            "minLength": 1,
+            "type": "string"
           }
         },
         "additionalProperties": false

@@ -1,0 +1,4 @@
+# Применяется поверх api.yaml в отдельном релизе с уникальным именем.
+component: migrate
+nameOverride: ""
+migrationSecret: api-migrations

@@ -25,7 +25,7 @@ namespace Sellevate.Social.Tests.Unit;
 
 /// <summary>
 /// Phase 40.13. Fast, infrastructure-free guards for the tenancy mistakes that are easiest to make
-/// in social-service and hardest to notice. The real isolation boundary is Postgres row-level
+/// in Social and hardest to notice. The real isolation boundary is Postgres row-level
 /// security (friendships, threads, replies, votes, thread-tags, photos) and
 /// <see cref="ChatConversationRepository"/> (Mongo, which has no RLS); both are exercised against
 /// real stores by <c>Integration/SocialTenantIsolationIntegrationTests</c>. These are the cheap
@@ -175,10 +175,11 @@ public class SocialTenancyModelTests
         }
 
         await using var organizationBContext = TestSocialDatabaseFactory.CreateInMemory(databaseName, OrganizationBId);
+        var repository = Substitute.For<IChatConversationRepository>();
         var chatService = new ChatService(
-            conversations: Substitute.For<IChatConversationRepository>(),
-            organizationBContext,
-            new RecordingSocialEventPublisher(), Substitute.For<ITeamChatAccess>());
+            repository, organizationBContext,
+            TestSocialDatabaseFactory.ChatNotifications(repository, organizationBContext, new RecordingSocialEventPublisher(), OrganizationBId),
+            Substitute.For<ITeamChatAccess>());
 
         var act = async () => await chatService.GetOrCreateConversationAsync(userId, friendUserId);
 
@@ -305,7 +306,7 @@ public class SocialTenancyModelTests
         var serviceRoot = FindSocialServiceSourceRoot();
         if (serviceRoot is null)
         {
-            Assert.Ignore("social-service sources are not next to the test assembly; nothing to scan.");
+            Assert.Ignore("Social sources are not next to the test assembly; nothing to scan.");
             return;
         }
 
@@ -323,9 +324,7 @@ public class SocialTenancyModelTests
     }
 
     /// <summary>
-    /// notification-service consumes all five of social's topics and requires the organization on
-    /// the envelope. An event published without one is a notification that dead-letters instead of
-    /// reaching anybody, so the publisher refuses rather than emitting it.
+    /// Each notification requires a destination organization, including personal inboxes.
     /// </summary>
     [Test]
     public async Task Published_events_carry_the_organization_and_refuse_an_unset_tenant()
@@ -334,14 +333,14 @@ public class SocialTenancyModelTests
 
         var tenantContext = new TenantContext();
         tenantContext.SetOrganization(OrganizationAId);
-        var publisher = new KafkaSocialEventPublisher(recordingPublisher, tenantContext);
+        var publisher = new SocialEventPublisher(recordingPublisher, recordingPublisher, tenantContext);
 
-        await publisher.PublishFriendRequestReceivedAsync(
+        publisher.RaiseFriendRequestReceived(
             new FriendRequestReceivedEvent(Guid.NewGuid(), "Requester", Guid.NewGuid(), Guid.NewGuid()));
 
         recordingPublisher.OrganizationIds.Should().BeEquivalentTo([OrganizationAId]);
 
-        var publisherWithoutTenant = new KafkaSocialEventPublisher(recordingPublisher, new TenantContext());
+        var publisherWithoutTenant = new SocialEventPublisher(recordingPublisher, recordingPublisher, new TenantContext());
         var act = async () => await publisherWithoutTenant.PublishChatMessageSentAsync(
             new ChatMessageSentEvent(Guid.NewGuid(), "Sender", "preview", Guid.NewGuid()));
 
@@ -424,7 +423,7 @@ public class SocialTenancyModelTests
     }
 
     /// <summary>
-    /// Walks up from this file's compile-time path to the social-service source root. Compile-time,
+    /// Walks up from this file's compile-time path to the Social source root. Compile-time,
     /// not runtime, because the test binary lives under bin/ and knows nothing about the tree.
     /// </summary>
     private static string? FindSocialServiceSourceRoot([CallerFilePath] string thisFilePath = "")
@@ -436,7 +435,7 @@ public class SocialTenancyModelTests
             directory = directory.Parent;
         }
 
-        var serviceRoot = directory is null ? null : Path.Combine(directory.FullName, "backend", "social-service", "Social");
+        var serviceRoot = directory is null ? null : Path.Combine(directory.FullName, "backend", "modules", "Social");
         return serviceRoot is not null && Directory.Exists(serviceRoot) ? serviceRoot : null;
     }
 
@@ -444,13 +443,14 @@ public class SocialTenancyModelTests
     private static readonly byte[] OnePixelPng = Convert.FromBase64String(
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==");
 
-    private sealed class RecordingEnvelopePublisher : IEventPublisher
+    private sealed class RecordingEnvelopePublisher : IEventPublisher, IModuleEvents
     {
         public List<Guid?> OrganizationIds { get; } = [];
 
+        public void Raise<T>(string type, T data, Guid? organizationId = null)
+            => OrganizationIds.Add(organizationId);
+
         public Task PublishAsync<TData>(
-            string topic,
-            string partitionKey,
             string eventType,
             TData data,
             int version = 1,

@@ -20,6 +20,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\backend\company-service\Company\Sellevate.Company.csproj" />
+    <ProjectReference Include="..\..\..\backend\modules\Company\Sellevate.Company.csproj" />
   </ItemGroup>
 </Project>

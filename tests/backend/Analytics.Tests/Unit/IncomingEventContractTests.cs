@@ -24,9 +24,10 @@ public sealed class IncomingEventContractTests
     public void ExerciseCompleted_LearningWirePayload_DeserializesWithAllFieldsPopulated()
     {
         var userId = Guid.NewGuid();
+        var attemptId = Guid.NewGuid();
         var envelope = EventEnvelope.Create(
             Topics.ExerciseCompleted,
-            new { userId, exerciseType = "spot_mistake", score = 80, isCorrect = true });
+            new { userId, exerciseType = "spot_mistake", score = 80, isCorrect = true, attemptId });
 
         var payload = envelope.DataAs<ExerciseCompletedEvent>();
 
@@ -35,6 +36,7 @@ public sealed class IncomingEventContractTests
         payload.ExerciseType.Should().Be("spot_mistake");
         payload.Score.Should().Be(80);
         payload.IsCorrect.Should().BeTrue();
+        payload.AttemptId.Should().Be(attemptId);
     }
 
     /// <summary>
@@ -45,9 +47,10 @@ public sealed class IncomingEventContractTests
     public void XpGranted_GamificationWirePayload_DeserializesWithAllFieldsPopulated()
     {
         var userId = Guid.NewGuid();
+        var grantId = Guid.NewGuid();
         var envelope = EventEnvelope.Create(
             Topics.XpGranted,
-            new { userId, amount = 40, source = "exercise" });
+            new { userId, amount = 40, source = "exercise", grantId });
 
         var payload = envelope.DataAs<ExperiencePointsGrantedEvent>();
 
@@ -55,6 +58,7 @@ public sealed class IncomingEventContractTests
         payload!.UserId.Should().Be(userId);
         payload.Amount.Should().Be(40);
         payload.Source.Should().Be("exercise");
+        payload.GrantId.Should().Be(grantId);
     }
 
     [Test]

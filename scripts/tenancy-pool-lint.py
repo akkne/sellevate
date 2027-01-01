@@ -24,9 +24,9 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-from lib_csharp_source import is_skipped, iterate_code_lines
+from lib_csharp_source import enumerate_source_files, is_skipped, iterate_code_lines
 
-ADD_DB_CONTEXT_POOL_PATTERN = re.compile(r"\bAddDbContextPool\b")
+ADD_DB_CONTEXT_POOL_PATTERN = re.compile(r"\b(?:AddDbContextPool|AddPooledDbContextFactory|PooledDbContextFactory)\b")
 
 
 def lint_file(path: pathlib.Path):
@@ -36,32 +36,15 @@ def lint_file(path: pathlib.Path):
         return violations
 
     for line_number, code in iterate_code_lines(text):
-        if ADD_DB_CONTEXT_POOL_PATTERN.search(code):
+        if match := ADD_DB_CONTEXT_POOL_PATTERN.search(code):
             violations.append((
                 line_number,
-                "AddDbContextPool is forbidden — it would silently leak one tenant's query "
+                f"{match.group()} is forbidden — it would silently leak one tenant's query "
                 "filter onto another's requests (docs/operations/tenancy.md section 1.4, "
-                "docs/code-style.md). Use AddDbContext instead.",
+                "docs/code-style.md). Use AddModuleDbContext.",
             ))
 
     return violations
-
-
-def enumerate_source_files(root: str):
-    """Yields the .cs files under `root`, or `root` itself when it is one.
-
-    A bare `rglob` over a file path yields nothing, so passing this script a single file used to
-    print "clean" while checking nothing at all — a check that silently checks nothing is worse than
-    no check, because it answers.
-    """
-    path = pathlib.Path(root)
-    if path.is_file():
-        if path.suffix == ".cs":
-            yield path
-        return
-    if not path.exists():
-        raise FileNotFoundError(f"codestyle-lint: '{root}' does not exist.")
-    yield from sorted(path.rglob("*.cs"))
 
 
 def main(argv):

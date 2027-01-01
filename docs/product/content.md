@@ -2,14 +2,15 @@
 
 > Этот документ описывает **модель контента** Sellevate и то, как наполнять её
 > данными. Если вы пишете контент или импортируете его через seeder/admin API —
-> читайте этот файл. Подробные JSON-схемы каждого типа упражнения — в
-> [NEW_EXERCISE_TYPES.md](exercises.md).
+> читайте этот файл. В [справочнике упражнений](exercises.md) описаны действия ученика и правила проверки.
 
 ## Обучение by Sellevate
 
-Единственный курс платформы состоит из четырёх блоков по пять уроков. Названия и порядок всех 20 уроков входят в [поставку Learning](../../backend/learning-service/Learning/Infrastructure/Data/Migrations/SellevateCourse.json).
+Единственный курс платформы состоит из четырёх блоков по пять уроков. Названия и порядок всех 20 уроков входят в [поставку Learning](../../backend/modules/Learning/Infrastructure/Data/Migrations/SellevateCourse.json).
 
-Упражнения и критерии оценки хранятся в Learning. Для новой установки администратор переносит файл действующего курса через экспорт и импорт в `/admin/import`. После загрузки упражнений ученикам становятся доступны соответствующие уроки.
+Упражнения и критерии оценки хранятся в схеме `learning` [единой базы PostgreSQL](../database-schema.md). Для новой установки администратор переносит файл действующего курса через экспорт и импорт в `/admin/import`. После загрузки упражнений ученикам становятся доступны соответствующие уроки.
+
+При [переносе семи баз](../migrations/monolith/database.md) упражнения, версии, попытки и прогресс копируются вместе. Повторно импортировать курс или запускать начальное заполнение не нужно. Перед переключением проверьте, что у ученика открываются прежний урок и результат, а задания сохранили свои версии.
 
 | Блок | Чему учится продавец |
 | --- | --- |
@@ -42,7 +43,7 @@ Skill (скил)
 
 Скил — это верхнеуровневый раздел обучения (для общей программы — «Обучение by Sellevate»).
 
-Сущность: `backend/learning-service/Learning/Features/SkillTree/Models/Skill.cs`
+[Модель Skill](../../backend/modules/Learning/Features/SkillTree/Models/Skill.cs)
 
 ### Поля скила
 
@@ -65,7 +66,7 @@ Skill (скил)
 
 Тема группирует уроки внутри скила.
 
-Сущность: `backend/learning-service/Learning/Features/SkillTree/Models/Topic.cs`
+[Модель Topic](../../backend/modules/Learning/Features/SkillTree/Models/Topic.cs)
 
 ### Поля темы
 
@@ -83,7 +84,7 @@ Skill (скил)
 
 Урок — контейнер для упражнений.
 
-Сущность: `backend/learning-service/Learning/Features/Lessons/Models/Lesson.cs`
+[Модель Lesson](../../backend/modules/Learning/Features/Lessons/Models/Lesson.cs)
 
 ### Поля урока
 
@@ -116,10 +117,9 @@ Skill (скил)
 как меру готовности команды — задним числом меняется**. Заметив это один раз, заказчик перестаёт
 верить дашборду, и будет прав.
 
-Отсюда версии. Полный проект модели — [TENANCY/CONTENT_MODEL.md](generation.md) §2;
-здесь — то, что уже работает.
+Принцип хранения описан в [решении о версиях урока](../decisions/0020.md).
 
-Сущность: `backend/learning-service/Learning/Features/Lessons/Models/LessonVersion.cs`
+[Модель LessonVersion](../../backend/modules/Learning/Features/Lessons/Models/LessonVersion.cs)
 
 **Единица версионирования — урок целиком вместе с упорядоченным набором упражнений.** Не строка
 `Lessons` (у неё нет тела — только заголовок) и не каждое упражнение по отдельности: версионировать
@@ -197,11 +197,9 @@ Skill (скил)
 исторические цифры остались при старой версии, а новая начинает свой отрезок графика. Опубликовали
 косметическую (`isBreaking: false`) — отрезок продолжается, ступеньки на графике не появляется.
 Сохранили упражнение и **не** опубликовали — продавцы уже видят новый текст, а попытки продолжают
-записываться на предыдущий снимок; так задумано (`docs/DECISIONS.md`), но помнить об этом надо.
+ссылаться на [предыдущую версию](../decisions/0019.md).
 
-Точность по версиям читается через `GET /admin/lessons/{lessonId}/accuracy`
-([API_CONTRACTS.md](../api-schema.md)); правила её интерпретации — в
-[ANALYTICS_SERVICE.md](../contracts/http/analytics.md).
+Точность по версиям возвращает [Learning](../contracts/http/learning.md) по запросу `GET /admin/lessons/{lessonId}/accuracy`.
 
 ---
 
@@ -225,7 +223,7 @@ ProgramEnrollment   userId, programVersionId
 2. **Структура — только ссылки.** Переставить скилы местами значит создать новую `ProgramVersion` с
    другими `orderIndex`. Ни один урок, ни одно упражнение и ни одна `LessonVersion` при этом не
    пишутся. Именно это отличает «настроить программу под заказчика» от «форкнуть библиотеку»
-   ([CONTENT_MODEL.md](generation.md) §1).
+   (см. [копии общих материалов](../decisions/0017.md)).
 3. **Опубликованная версия программы заморожена — вместе со структурой.** Заморозку держат два
    триггера в базе, и важнее тот, что на `ProgramItems`: правка задним числом переставила бы
    программу под человеком, который на 8-м уроке из 21, а это ровно то, ради чего блок и написан.
@@ -247,8 +245,7 @@ ProgramEnrollment   userId, programVersionId
 **Пока программы нет — ничего не меняется.** Организация, которая не опубликовала ни одной версии
 программы, работает ровно как раньше: люди читают живое дерево, зачисления ни у кого нет, доступ к
 урокам зачислением не закрыт. Миграция не создаёт «версию 1» и никого не зачисляет — в отличие от
-40.16, где «версию 1» урока создать было можно, потому что тело урока уже существовало. Программа —
-это решение, которого ещё никто не принял (`docs/DECISIONS.md`).
+40.16, где «версию 1» урока создать было можно, потому что тело урока уже существовало. Организация сама выбирает, когда опубликовать [версию программы](../decisions/0018.md).
 
 ---
 
@@ -267,7 +264,7 @@ Lesson             ParentLessonId  -> глобальный урок, форко�
 LessonVersion      BaseVersionId   -> конкретный замороженный снимок базы (40.15)
 Technique          ParentTechniqueId + BaseContentHash + IsArchived
 ReferenceMaterial  ParentMaterialId  + BaseContentHash + IsArchived
-DialogMode         ParentModeId      + BaseContentHash            (ai-service, другая БД)
+DialogMode         ParentModeId      + BaseContentHash            (модуль AI, схема ai)
 ```
 
 **Резолв на чтении.** Фильтр тенантности отдаёт «моё или глобальное», поэтому организация с тремя
@@ -297,7 +294,7 @@ override'ами видела бы эти три урока **дважды**. `Co
 
 | Действие | Что делает | Почему так |
 |---|---|---|
-| Принять базу | override **архивируется** (`IsArchived`, в ai-service — `IsActive = false`) | Удалять нельзя: попытки, прогресс и сессии диалогов ссылаются на строку без внешнего ключа |
+| Принять базу | override **архивируется** (`IsArchived`, в модуле AI — `IsActive = false`) | Удалять нельзя: попытки, прогресс и сессии диалогов ссылаются на строку без внешнего ключа |
 | Оставить override | точка форка перепривязывается к текущей базе, контент не трогается | Ровно для этого 40.15 оставил `BaseVersionId` изменяемым на замороженной строке |
 | Править | обычные админские маршруты правки | Публикация новой версии override'а перепривязывает базу сама, поэтому правка снимает запись из очереди без отдельного действия |
 
@@ -310,11 +307,8 @@ override'ами видела бы эти три урока **дважды**. `Co
 может писать в общую библиотеку». В БД зафиксирована та половина, которую БД выразить может: три
 CHECK-ограничения «у override всегда есть владелец».
 
-**Экрана ревью нет.** Фронт в блоке не трогался — админка РОПа это 40.20, и она ждёт дизайн от
-владельца. См. `docs/DONT_FORGET.md`.
-
-Проект модели целиком — [TENANCY/CONTENT_MODEL.md](generation.md) §1 и §2.6, решения и
-отвергнутые альтернативы — `docs/DECISIONS.md` (2026-08-18).
+Для проверки копий используйте маршруты `/admin/content/overrides` из [контракта Learning](../contracts/http/learning.md).
+См. [решение о копии общего материала](../decisions/0017.md) от 18 августа 2026 года.
 
 ---
 
@@ -322,7 +316,7 @@ CHECK-ограничения «у override всегда есть владеле�
 
 Упражнение — задание внутри урока.
 
-Сущность: `backend/learning-service/Learning/Features/Lessons/Models/Exercise.cs`
+[Модель Exercise](../../backend/modules/Learning/Features/Lessons/Models/Exercise.cs)
 
 ### Поля упражнения
 
@@ -330,16 +324,15 @@ CHECK-ограничения «у override всегда есть владеле�
 |------|-----|----------|
 | `Id` | GUID | Первичный ключ |
 | `LessonId` | GUID | К какому уроку относится |
-| `Type` | строка | Тип упражнения (см. [NEW_EXERCISE_TYPES.md](exercises.md)) |
+| `Type` | строка | Тип упражнения (см. [типы упражнений](exercises.md)) |
 | `OrderInLesson` | число | Порядок упражнения внутри урока |
 | `SerializedContent` | строка (JSON) | Содержимое упражнения. Структура зависит от типа. По умолчанию `"{}"` |
 | `CustomAiPrompt` | строка \| null | Доп. AI-промпт на уровне конкретного упражнения. Альтернативно можно положить `ai_prompt` прямо в `SerializedContent` |
 | `CreatedAt` / `UpdatedAt` | дата | Аудит |
 
-### 10 типов упражнений
+### Типы упражнений
 
-Полный список и JSON-схема content/answer каждого типа — в
-[NEW_EXERCISE_TYPES.md](exercises.md). Кратко:
+В [справочнике](exercises.md) описаны десять типов практики и карточка теории. Допустимые ключи перечислены в [ExerciseTypes](../../backend/modules/Learning/Common/Constants/ExerciseTypes.cs), поля `content` проверяет [ExerciseContentValidator](../../backend/modules/Learning/Features/Exercises/Services/ExerciseContentValidator.cs).
 
 | Тип | AI? | Кратко |
 |-----|-----|--------|
@@ -353,6 +346,7 @@ CHECK-ограничения «у override всегда есть владеле�
 | `ai_dialogue` | да | Многоходовый диалог с AI-клиентом (текст/голос) |
 | `evaluate_call` | да | Оценить транскрипт звонка |
 | `free_text` | да | Свободный ответ |
+| `theory_card` | нет | Прочтение карточки теории |
 
 ---
 
@@ -368,16 +362,13 @@ CHECK-ограничения «у override всегда есть владеле�
 
 ### AI-модель и формат ответа
 
-- Модель: `gpt-4.1-nano` (production) / `gpt-4.1-mini` (development).
-  Ключ конфигурации: `OpenAI:OpenQuestionModel`.
-- AI возвращает JSON: `{ "passed": bool, "rating": 1-10, "feedback": "текст" }`.
-- Правило прохождения для AI-типов: `isCorrect = passed || rating >= 8`
-  (порог `8` зашит в коде, см. `AiEvaluationStrategyBase`).
+Learning передаёт ответ и критерии модулю AI через [ILearningAi.EvaluateAsync](../../backend/building-blocks/BuildingBlocks/Contracts/Ai/ILearningAi.cs).
+При `OPENAI_PROVIDER=OPENAI_CODEX` оценку выполняет `CODEX_MODEL` (по умолчанию `gpt-6.2-astra`).
+Для `OpenAi` и `F5Ai` используется `OPENAI_OPEN_QUESTION_MODEL` (по умолчанию `gpt-4.1`).
+[Выбор модели](../../backend/modules/Ai/Infrastructure/Configuration/OpenAiConfiguration.cs) зависит от [настроек провайдера](../integrations/README.md).
 
-> ⚠️ Конфиг `ExerciseEvaluation:PassingScoreThreshold` (по умолчанию `7`)
-> присутствует в `appsettings.json`, но в текущей логике оценивания **не
-> используется** — AI-порог зашит как `rating >= 8`. Не полагайтесь на этот ключ
-> при настройке контента.
+[Оценщик](../../backend/modules/Ai/Features/Evaluation/Services/Implementation/AiEvaluationStrategyBase.cs) ожидает JSON с полями `passed`, `rating` (целое от 1 до 10) и непустой строкой `feedback`.
+Упражнение зачтено при `passed || rating >= 8`. Если модель вернула неполную или недопустимую оценку, Learning не сохраняет попытку.
 
 ### Промпты для AI-типов
 
@@ -438,9 +429,11 @@ status = completedLessons == 0          ? "available"
 
 ### Learner (для обучающегося)
 
+[Learning](../contracts/http/learning.md) принимает эти запросы через [единый API](../api-schema.md) с JWT и контекстом организации.
+
 | Метод | URL | Что делает |
 |-------|-----|------------|
-| `GET` | `/skills` | Все скилы (с прогрессом, если авторизован) |
+| `GET` | `/skills` | Скилы пользователя с прогрессом |
 | `GET` | `/skills/{skillSlug}/lessons` | Уроки скила по `IconicName` (через темы) |
 | `GET` | `/skills/{skillId}/topics` | Темы скила по GUID |
 | `GET` | `/topics/{topicId}/lessons` | Уроки темы |
@@ -455,7 +448,7 @@ status = completedLessons == 0          ? "available"
 
 ### Admin — управление контентом
 
-Все под префиксом `admin/`, требуют роль администратора.
+Префикс маршрутов — `/admin/`. Проверьте [политику конкретной операции](../contracts/http/learning.md). Управление скилами и темами, импорт общей библиотеки и настройка глобальных промптов требуют прав администратора платформы.
 
 **Скилы** (`AdminSkillsController`)
 
@@ -549,8 +542,7 @@ status = completedLessons == 0          ? "available"
 
 ### Seeder — массовое наполнение из JSON
 
-`AdminSeederController`. Файл загружается через `multipart/form-data`
-(лимит 10 МБ). Идемпотентный **upsert**, возвращает `{ created, updated, errors[] }`.
+[AdminSeederController](../../backend/modules/Learning/Features/Admin/AdminSeederController.cs) принимает `multipart/form-data` с файлом `file` и обязательным полем `target=global`. Импорт обновляет общую библиотеку. Лимит запроса для отдельного уровня — 10 МиБ, для всего дерева — 20 МиБ. Импорт материалов не переносит пользовательский прогресс и не заменяет [копирование баз действующей установки](../migrations/monolith/database.md).
 
 | Метод | URL | Ключ совпадения (upsert) |
 |-------|-----|--------------------------|
@@ -564,7 +556,7 @@ status = completedLessons == 0          ? "available"
 
 #### Bundle import — всё дерево одним файлом
 
-`POST admin/seeder/bundle` (лимит 20 МБ) принимает **весь контент-граф разом**:
+`POST /admin/seeder/bundle` (лимит 20 МиБ) принимает **весь контент-граф разом**:
 скил → темы → уроки → упражнения. Это самый удобный путь «посадить админа и
 залить контент». В UI — вкладка **Bundle Import** (`/admin/import`) с кнопкой
 Download Template.
@@ -584,9 +576,8 @@ Upsert-ключи те же, что у пошаговых сидеров (ски
 
 ## Пакетная адаптация тона и ИИ-ревью упражнений (Phase 40.32)
 
-Две операции над **уже существующими** упражнениями, обе — над целым этапом (`Skill.Stage`) сразу,
-обе — через одну и ту же машину. Полное описание: [CONTENT_PIPELINE.md §6a](generation.md),
-маршруты — [API_CONTRACTS.md](../api-schema.md).
+Обе операции [пакетной адаптации](generation.md) обрабатывают существующие упражнения на выбранном этапе (`Skill.Stage`).
+Маршруты приведены в [контракте Learning](../contracts/http/learning.md).
 
 | Режим | Вопрос | Что приезжает на упражнение | Можно применить |
 |---|---|---|---|
@@ -631,11 +622,11 @@ Upsert-ключи те же, что у пошаговых сидеров (ски
 
 ## Чеклист для автора контента
 
-1. Создать скил (`admin/skills` или `seeder/skills`) — задать `IconicName`, `Title`, `OrderInTree`, `Stage`.
-2. Создать темы скила (`seeder/topics`) — `IconicName`, `Title`, `OrderInSkill`, `SkillId`.
-3. Создать уроки + упражнения (`seeder/lessons`) — урок: `Title`, `OrderInTopic`; упражнения: `Type`, `OrderInLesson`, `Content` (JSON по схеме типа), опц. `CustomAiPrompt`.
-4. Для AI-типов при необходимости задать глобальный промпт типа (`admin/exercise-type-prompts/{type}`).
-5. Проверить `Content` каждого упражнения по схеме из [NEW_EXERCISE_TYPES.md](exercises.md).
+1. Создать скил (`/admin/skills` или `/admin/seeder/skills`) — задать `IconicName`, `Title`, `OrderInTree`, `Stage`.
+2. Создать темы скила (`/admin/seeder/topics`) — `IconicName`, `Title`, `OrderInSkill`, `SkillId`.
+3. Создать уроки + упражнения (`/admin/seeder/lessons`) — урок: `Title`, `OrderInTopic`; упражнения: `Type`, `OrderInLesson`, `Content` (JSON по схеме типа), опц. `CustomAiPrompt`.
+4. Для AI-типов при необходимости задать глобальный промпт типа (`/admin/exercise-type-prompts/{exerciseType}`).
+5. Проверить `Content` каждого упражнения по правилам [валидации](../../backend/modules/Learning/Features/Exercises/Services/ExerciseContentValidator.cs).
 
 Материалами владеет Learning. Проверку ответов с моделью выполняет AI по внутреннему контракту. [Маршруты обучения](../contracts/http/learning.md).
 

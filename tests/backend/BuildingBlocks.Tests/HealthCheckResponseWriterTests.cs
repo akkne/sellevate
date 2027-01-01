@@ -18,7 +18,7 @@ public sealed class HealthCheckResponseWriterTests
         {
             [HealthCheckConstants.RedisCheckName] = new HealthReportEntry(
                 HealthStatus.Healthy, description: null, duration: TimeSpan.Zero, exception: null, data: null),
-            [HealthCheckConstants.KafkaCheckName] = new HealthReportEntry(
+            [HealthCheckConstants.PostgresCheckName] = new HealthReportEntry(
                 HealthStatus.Unhealthy, description: null, duration: TimeSpan.Zero, exception: null, data: null),
         };
         var report = new HealthReport(entries, HealthStatus.Unhealthy, TimeSpan.Zero);
@@ -39,7 +39,7 @@ public sealed class HealthCheckResponseWriterTests
         checks.GetArrayLength().Should().Be(2);
         checks[0].GetProperty("name").GetString().Should().Be(HealthCheckConstants.RedisCheckName);
         checks[0].GetProperty("status").GetString().Should().Be("Healthy");
-        checks[1].GetProperty("name").GetString().Should().Be(HealthCheckConstants.KafkaCheckName);
+        checks[1].GetProperty("name").GetString().Should().Be(HealthCheckConstants.PostgresCheckName);
         checks[1].GetProperty("status").GetString().Should().Be("Unhealthy");
     }
 

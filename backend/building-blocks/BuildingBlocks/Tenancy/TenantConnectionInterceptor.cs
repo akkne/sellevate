@@ -11,14 +11,9 @@ namespace Sellevate.BuildingBlocks.Tenancy;
 /// docs/decisions/README.md ("SET LOCAL vs SET", 2026-08-15) for why this shape was chosen.
 ///
 /// <para>
-/// <c>SET LOCAL</c> only has an effect inside an active transaction. EF Core already wraps every
-/// <c>SaveChangesAsync</c> call in an implicit transaction, so hooking
-/// <see cref="TransactionStarted"/> / <see cref="TransactionStartedAsync"/> alone covers every
-/// write automatically. Tenant-scoped READ paths have no implicit transaction and must open one
-/// explicitly (<c>await using var transaction = await context.Database.BeginTransactionAsync();</c>)
-/// to get the same protection — this interceptor cannot retrofit a transaction around a bare
-/// <c>SELECT</c>. That requirement is the responsibility of the service that rolls tenant-scoped
-/// reads out (Stage C, 40.10+), not of this building block.
+/// The shared module configuration wraps even single-statement EF saves in a
+/// transaction. Tenant-scoped reads must open or join a transaction explicitly.
+/// The interceptor can set the local scope only when the transaction starts.
 /// </para>
 /// </summary>
 public sealed class TenantConnectionInterceptor(ITenantContext tenantContext) : IDbTransactionInterceptor

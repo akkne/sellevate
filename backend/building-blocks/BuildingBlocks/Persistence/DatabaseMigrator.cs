@@ -2,73 +2,66 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Npgsql;
 
 namespace Sellevate.BuildingBlocks.Persistence;
 
 /// <summary>
-/// Brings a service's database up to the current schema at process start, using the
-/// <b>migration</b> connection rather than the runtime one.
-///
-/// <para>
-/// The context it migrates with is built here instead of being resolved from the container, and that
-/// is the whole point: the container's context is bound to
-/// <see cref="PostgresConnectionNames.Runtime"/> and carries the tenant interceptors. A migration run
-/// through it would connect as the application role, which after the move to <c>sellevate_app</c>
-/// cannot run DDL at all — and would set <c>app.organization_id</c> on a connection that has no
-/// business having one.
-/// </para>
-///
-/// <para>
-/// The context is still constructed through <see cref="ActivatorUtilities"/> against the caller's
-/// scope, so its other constructor dependency (<c>ITenantContext</c>) resolves normally. Migrations
-/// are raw SQL and ignore query filters, so the tenant context's state does not affect them.
-/// </para>
+/// Applies a module's migrations on a DDL connection without request interceptors.
+/// The host has already opened and checked the target database. Never create it implicitly here.
 /// </summary>
 public static class DatabaseMigrator
 {
+    private const string TransferSystem = "Database:TransferSystemId";
+    private const string TransferOid = "Database:TransferDatabaseOid";
+
+    public static bool HasTransferTarget(IConfiguration configuration)
+        => configuration[TransferSystem] is not null || configuration[TransferOid] is not null;
+
     /// <summary>
-    /// Ensures the database exists, applies every pending migration, and hands the migrated context to
-    /// <paramref name="afterMigrationsAsync"/> if the caller has data work that must run on the same
-    /// privileged connection.
+    /// The transfer tool binds the first DDL to the checked cluster and database. Verify both on
+    /// the session holding the lock and on each physical connection that will apply migrations.
     /// </summary>
-    /// <param name="serviceProvider">A scoped provider — the caller owns the scope and its lifetime.</param>
+    public static async Task VerifyTransferTargetAsync(
+        NpgsqlConnection connection, IConfiguration configuration, CancellationToken cancellationToken)
+    {
+        if (!HasTransferTarget(configuration))
+        {
+            return;
+        }
+
+        await using var verify = new NpgsqlCommand("""
+            SELECT d.oid::text = @oid AND (pg_catalog.pg_control_system()).system_identifier::text = @system
+                AND pg_catalog.pg_get_userbyid(d.datdba) = current_user
+                AND NOT EXISTS (
+                    SELECT FROM pg_catalog.aclexplode(coalesce(d.datacl, pg_catalog.acldefault('d', d.datdba))) a
+                    WHERE a.grantee <> d.datdba AND a.privilege_type = 'CONNECT')
+            FROM pg_catalog.pg_database d WHERE d.datname = pg_catalog.current_database()
+            """, connection);
+        verify.Parameters.AddWithValue("oid", configuration[TransferOid] ?? string.Empty);
+        verify.Parameters.AddWithValue("system", configuration[TransferSystem] ?? string.Empty);
+        if (await verify.ExecuteScalarAsync(cancellationToken) is not true)
+        {
+            throw new InvalidOperationException("The migration connection does not match the verified transfer target or its access.");
+        }
+    }
+
     public static async Task MigrateAsync<TContext>(
-        IServiceProvider serviceProvider,
+        IServiceProvider services,
         IConfiguration configuration,
         ILogger logger,
-        Func<TContext, CancellationToken, Task>? afterMigrationsAsync = null,
         CancellationToken cancellationToken = default)
-        where TContext : DbContext
+        where TContext : DbContext, IModuleDbContext
     {
-        var migrationConnectionString = PostgresConnectionStrings.Migrations(configuration);
+        var connection = PostgresConnectionStrings.Migrations(configuration);
+        logger.LogInformation("Applying {Schema} migrations to {Target}",
+            TContext.Schema, PostgresConnectionStrings.Describe(connection));
 
-        if (PostgresConnectionStrings.IsSplitConfigured(configuration))
-        {
-            logger.LogInformation(
-                "Applying migrations on the dedicated migration connection {Connection}",
-                PostgresConnectionStrings.Describe(migrationConnectionString));
-        }
-        else
-        {
-            logger.LogInformation(
-                "ConnectionStrings:{Key} is not configured; applying migrations on the runtime connection {Connection}",
-                PostgresConnectionNames.Migrations,
-                PostgresConnectionStrings.Describe(migrationConnectionString));
-        }
-
-        await DatabaseBootstrapper.EnsureDatabaseExistsAsync(migrationConnectionString, logger, cancellationToken);
-
-        var options = new DbContextOptionsBuilder<TContext>()
-            .UseNpgsql(migrationConnectionString)
-            .Options;
-
-        await using var databaseContext = ActivatorUtilities.CreateInstance<TContext>(serviceProvider, options);
-
-        await databaseContext.Database.MigrateAsync(cancellationToken);
-
-        if (afterMigrationsAsync is not null)
-        {
-            await afterMigrationsAsync(databaseContext, cancellationToken);
-        }
+        var options = new DbContextOptionsBuilder<TContext>();
+        options.UseModulePostgres<TContext>(connection);
+        await using var context = ActivatorUtilities.CreateInstance<TContext>(services, options.Options);
+        await context.Database.OpenConnectionAsync(cancellationToken);
+        await VerifyTransferTargetAsync((NpgsqlConnection)context.Database.GetDbConnection(), configuration, cancellationToken);
+        await context.Database.MigrateAsync(cancellationToken);
     }
 }

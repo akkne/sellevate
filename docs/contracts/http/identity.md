@@ -13,24 +13,21 @@
 | PUT | `/admin/users/{id}` | RequirePlatformAdmin, RequireSuperAdmin |
 | DELETE | `/admin/users/{id}/avatar` | RequirePlatformAdmin, RequireSuperAdmin |
 | PUT | `/admin/users/{id}/role` | RequirePlatformAdmin, RequireSuperAdmin |
-| POST | `/auth/google` | По конфигурации сервиса |
+| POST | `/auth/google` | Публичный |
 | POST | `/auth/invites/{token}/accept` | Публичный |
 | GET | `/auth/invites/{token}/status` | Публичный |
-| POST | `/auth/login` | По конфигурации сервиса |
-| POST | `/auth/login/start` | По конфигурации сервиса |
-| POST | `/auth/logout` | По конфигурации сервиса |
+| POST | `/auth/login` | Публичный |
+| POST | `/auth/login/start` | Публичный |
+| POST | `/auth/logout` | Публичный |
 | GET | `/auth/me` | JWT |
-| POST | `/auth/refresh` | По конфигурации сервиса |
+| POST | `/auth/refresh` | Публичный |
 | POST | `/auth/register` | Публичный |
-| POST | `/auth/resend-code` | По конфигурации сервиса |
-| POST | `/auth/verify-email` | По конфигурации сервиса |
+| POST | `/auth/resend-code` | Публичный |
+| POST | `/auth/verify-email` | Публичный |
 | DELETE | `/avatars` | JWT |
 | POST | `/avatars` | JWT |
 | GET | `/avatars/{userId}` | Публичный |
-| POST | `/demo/token` | По конфигурации сервиса |
-| GET | `/internal/memberships/active` | Контекст организации, Межсервисный ключ |
-| GET | `/internal/memberships/friend-directory` | Контекст организации, Межсервисный ключ |
-| POST | `/internal/organizations/{organizationId}/bootstrap-admin` | Межсервисный ключ |
+| POST | `/demo/token` | Публичный |
 | GET | `/invites` | RequireOrgAdmin, Контекст организации |
 | POST | `/invites` | RequireOrgAdmin, RequireSuperAdmin, Контекст организации |
 | DELETE | `/invites/{inviteId}` | RequireOrgAdmin, RequireSuperAdmin, Контекст организации |

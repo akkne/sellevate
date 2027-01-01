@@ -7,64 +7,24 @@ using NSubstitute;
 using NUnit.Framework;
 using Sellevate.BuildingBlocks.Eventing;
 using Sellevate.BuildingBlocks.Messaging;
+using Sellevate.BuildingBlocks.Persistence;
 using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Company.Eventing;
 using Sellevate.Company.Features.Companies;
 using Sellevate.Company.Features.Companies.FollowUpReminders;
 using Sellevate.Company.Features.Companies.Services.Implementation;
-using Sellevate.Company.Infrastructure.Ai;
 using Sellevate.Company.Infrastructure.Data;
+using AiContracts = Sellevate.BuildingBlocks.Contracts.Ai;
 
 namespace Sellevate.Company.Tests.Integration;
 
 /// <summary>
-/// Phase 40.12 — the point of the whole block, and it has two halves rather than one.
-///
-/// <para>
-/// <b>Organization:</b> two organizations, and neither can reach the other's CRM through any door.
-/// <b>User:</b> two users inside the SAME organization, and neither can reach the other's pipeline.
-/// Getting either wrong is a bug in a different direction — the first leaks between customers, the
-/// second hands a salesperson a colleague's private prospect list — so both are asserted here, and
-/// the second is asserted through the service layer, because the database is deliberately not the
-/// thing that enforces it.
-/// </para>
-///
-/// <para>
-/// Verified against a real Postgres, because the doors that matter are the ones the EF query filter
-/// does not guard — a navigation property, raw SQL, and <c>ExecuteUpdate</c> / <c>ExecuteDelete</c>,
-/// none of which the in-memory provider can model. The schema is built by running company-service's
-/// own EF migrations, not by a hand-written CREATE TABLE script: what is under test is the
-/// row-level security migration <c>20260815203733_AddOrganizationId</c> actually emits, not a
-/// re-statement of it.
-/// </para>
-///
-/// <para>
-/// Runs against the same local Docker Postgres <c>scripts/dev-infra.sh</c> starts
-/// (<c>localhost:5433</c> by default — see <see cref="LocalCompanyPostgresTestSettings"/>), inside
-/// its own throwaway database and a throwaway NOBYPASSRLS login role, both dropped and recreated at
-/// the start of the run and dropped again at the end. It never touches the real <c>company</c>
-/// database. it must never hang or fail the build when no
-/// local Postgres is reachable: <see cref="OneTimeSetUpAsync"/> probes with a bounded timeout and
-/// every test then skips in seconds via <c>Assert.Ignore</c>. See docs/testing/tenancy.md for the
-/// one command that runs it and what to look for.
-/// </para>
-///
-/// <para>
-/// <b>NOBYPASSRLS on the login role is the whole point of the fixture.</b> <c>FORCE ROW LEVEL
-/// SECURITY</c> still lets a superuser — and, without <c>FORCE</c>, the table owner — read
-/// everything, so isolation tested through the admin role would pass no matter what the policies
-/// said. The schema itself is created by running company-service's real migrations as the owner,
-/// exactly how production gets its schema and its policies; nothing here writes DDL of its own.
-/// </para>
-///
-/// <para>
-/// <c>FirstUserId</c> and <c>ColleagueUserId</c> are two colleagues inside organization A — the pair
-/// the user half of the scope is about.
-/// </para>
+/// Runs the module's actual migrations inside a disposable database. Application queries run as
+/// a NOBYPASSRLS role. Two colleagues share one tenant, and another tenant owns its own CRM.
 /// </summary>
 [TestFixture]
 [Category("Integration")]
-public class CompanyTenantIsolationIntegrationTests
+public partial class CompanyTenantIsolationIntegrationTests
 {
     private bool _isPostgresReachable;
 
@@ -132,10 +92,11 @@ public class CompanyTenantIsolationIntegrationTests
         await testDatabaseConnection.OpenAsync();
 
         await ExecuteAsync(testDatabaseConnection, $"""
-            GRANT USAGE ON SCHEMA public TO {LocalCompanyPostgresTestSettings.ApplicationRoleName};
-            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public
+            REVOKE ALL ON SCHEMA public FROM PUBLIC;
+            GRANT USAGE ON SCHEMA company TO {LocalCompanyPostgresTestSettings.ApplicationRoleName};
+            GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA company
                 TO {LocalCompanyPostgresTestSettings.ApplicationRoleName};
-            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public
+            GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA company
                 TO {LocalCompanyPostgresTestSettings.ApplicationRoleName};
             """);
 
@@ -351,7 +312,7 @@ public class CompanyTenantIsolationIntegrationTests
 
         visibleCompanies.Should().BeEmpty(
             "SET LOCAL has no effect outside a transaction, so the RLS policy filters everything — "
-            + "this is why every company-service read path opens a TenantTransactionScope");
+            + "this is why every CRM read path opens a TenantTransactionScope");
     }
 
     /// <summary>
@@ -440,9 +401,7 @@ public class CompanyTenantIsolationIntegrationTests
 
         await eventPublisher.Received(1).PublishAsync(
             Topics.CompanyFollowUpDue,
-            FirstUserId.ToString(),
-            Topics.CompanyFollowUpDue,
-            Arg.Is<CompanyFollowUpDueEvent>(payload => payload.CompanyId == FirstUserCompanyId),
+            Arg.Is<CompanyFollowUpDueEvent>(payload => payload.UserId == FirstUserId && payload.CompanyId == FirstUserCompanyId),
             1,
             OrganizationAId,
             Arg.Any<CancellationToken>());
@@ -465,14 +424,13 @@ public class CompanyTenantIsolationIntegrationTests
         SkipIfPostgresIsNotReachable();
 
         var tenantContext = new TenantContext();
-        var options = new DbContextOptionsBuilder<CompanyDbContext>()
-            .UseNpgsql(LocalCompanyPostgresTestSettings.ApplicationRoleConnectionString())
+        var options = new DbContextOptionsBuilder<CompanyDbContext>();
+        options.UseModulePostgres<CompanyDbContext>(LocalCompanyPostgresTestSettings.ApplicationRoleConnectionString())
             .AddInterceptors(
                 new TenantSaveChangesInterceptor(tenantContext),
-                new TenantConnectionInterceptor(tenantContext))
-            .Options;
+                new TenantConnectionInterceptor(tenantContext));
 
-        await using var context = new CompanyDbContext(options, tenantContext);
+        await using var context = new CompanyDbContext(options.Options, tenantContext);
         var reminderService = new FollowUpReminderService(
             context,
             tenantContext,
@@ -492,16 +450,13 @@ public class CompanyTenantIsolationIntegrationTests
         {
             Assert.Ignore(
                 "Local Postgres is not reachable at localhost:5433 (or LOCAL_POSTGRES_PORT) — "
-                + "start it with scripts/dev-infra.sh. Skipping the company-service tenant-isolation test.");
+                + "start it with scripts/dev-infra.sh. Skipping the CRM tenant-isolation test.");
         }
     }
 
-    private static CompanyService CreateCompanyService(CompanyDbContext databaseContext) =>
+    private static CompanyService CreateCompanyService(CompanyDbContext databaseContext, AiContracts.ICompanyAi? ai = null) =>
         new(databaseContext,
-            Substitute.For<IBriefingAiClient>(),
-            Substitute.For<IParseLogAiClient>(),
-            Substitute.For<IPersonaAiClient>(),
-            Substitute.For<IReadinessAiClient>(),
+            ai ?? Substitute.For<AiContracts.ICompanyAi>(),
             Options.Create(new CompanyServiceOptions()));
 
     private static CompanyDbContext CreateAdminContext()
@@ -509,11 +464,10 @@ public class CompanyTenantIsolationIntegrationTests
         var systemTenantContext = new TenantContext();
         systemTenantContext.EnterSystemMode();
 
-        var options = new DbContextOptionsBuilder<CompanyDbContext>()
-            .UseNpgsql(LocalCompanyPostgresTestSettings.AdminConnectionString(LocalCompanyPostgresTestSettings.TestDatabaseName))
-            .Options;
+        var options = new DbContextOptionsBuilder<CompanyDbContext>();
+        options.UseModulePostgres<CompanyDbContext>(LocalCompanyPostgresTestSettings.AdminConnectionString(LocalCompanyPostgresTestSettings.TestDatabaseName));
 
-        return new CompanyDbContext(options, systemTenantContext);
+        return new CompanyDbContext(options.Options, systemTenantContext);
     }
 
     private static CompanyDbContext CreateApplicationContext(Guid organizationId)
@@ -524,14 +478,13 @@ public class CompanyTenantIsolationIntegrationTests
         tenantContext = new TenantContext();
         tenantContext.SetOrganization(organizationId);
 
-        var options = new DbContextOptionsBuilder<CompanyDbContext>()
-            .UseNpgsql(LocalCompanyPostgresTestSettings.ApplicationRoleConnectionString())
+        var options = new DbContextOptionsBuilder<CompanyDbContext>();
+        options.UseModulePostgres<CompanyDbContext>(LocalCompanyPostgresTestSettings.ApplicationRoleConnectionString())
             .AddInterceptors(
                 new TenantSaveChangesInterceptor(tenantContext),
-                new TenantConnectionInterceptor(tenantContext))
-            .Options;
+                new TenantConnectionInterceptor(tenantContext));
 
-        return new CompanyDbContext(options, tenantContext);
+        return new CompanyDbContext(options.Options, tenantContext);
     }
 
     private static async Task<IReadOnlyList<Guid>> ReadGuidsAsync(

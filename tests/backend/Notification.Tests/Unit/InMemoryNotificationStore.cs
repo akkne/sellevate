@@ -17,12 +17,13 @@ internal sealed class InMemoryNotificationStore : INotificationStore
     public int CapacityFor(Guid organizationId, Guid recipientUserId) =>
         _inboxes.TryGetValue((organizationId, recipientUserId), out var inbox) ? inbox.Count : 0;
 
-    public Task PrependAsync(
+    public Task<bool> PrependAsync(
         Guid organizationId,
         Guid recipientUserId,
         NotificationRecord notification,
         int inboxCapacity,
         TimeSpan retention,
+        bool sendEmail = false,
         CancellationToken cancellationToken = default)
     {
         LastRetention = retention;
@@ -33,6 +34,18 @@ internal sealed class InMemoryNotificationStore : INotificationStore
             _inboxes[(organizationId, recipientUserId)] = inbox;
         }
 
+        if (inbox.Any(item => item.NotificationType == notification.NotificationType
+            && item.DeliveryIdentity == notification.DeliveryIdentity))
+        {
+            return Task.FromResult(false);
+        }
+
+        if (notification.NotificationType == NotificationType.ChatMessageReceived && notification.RelatedEntityId is not null)
+        {
+            inbox.RemoveAll(item => item.NotificationType == notification.NotificationType
+                && item.RelatedEntityId == notification.RelatedEntityId);
+        }
+
         inbox.Insert(0, notification);
 
         var capacity = Math.Max(1, inboxCapacity);
@@ -41,7 +54,7 @@ internal sealed class InMemoryNotificationStore : INotificationStore
             inbox.RemoveRange(capacity, inbox.Count - capacity);
         }
 
-        return Task.CompletedTask;
+        return Task.FromResult(true);
     }
 
     public Task<IReadOnlyList<NotificationRecord>> GetAllAsync(
@@ -53,23 +66,6 @@ internal sealed class InMemoryNotificationStore : INotificationStore
             ? inbox.ToList()
             : [];
         return Task.FromResult(result);
-    }
-
-    public Task<bool> ExistsAsync(
-        Guid organizationId,
-        Guid recipientUserId,
-        NotificationType notificationType,
-        string? relatedEntityId,
-        CancellationToken cancellationToken = default)
-    {
-        if (!_inboxes.TryGetValue((organizationId, recipientUserId), out var inbox))
-        {
-            return Task.FromResult(false);
-        }
-
-        return Task.FromResult(inbox.Any(n =>
-            n.NotificationType == notificationType &&
-            n.RelatedEntityId == relatedEntityId));
     }
 
     public Task<bool> ReplaceAsync(

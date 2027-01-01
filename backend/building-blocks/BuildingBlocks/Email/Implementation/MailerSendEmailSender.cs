@@ -18,11 +18,10 @@ internal sealed class MailerSendEmailSender : IEmailSender
     public const string HttpClientName = "MailerSend";
     private const string SendEmailPath = "/v1/email";
     private const string AuthenticationScheme = "Bearer";
-    private const string EnvironmentInjectionPlaceholderPrefix = "INJECTED";
-    private const string SamplePlaceholderPrefix = "YOUR_";
 
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IOptions<MailerSendConfiguration> _mailerSendOptions;
+    private readonly MailerSendConfiguration _configuration;
+    private readonly string? _apiToken;
     private readonly ILogger<MailerSendEmailSender> _logger;
 
     public MailerSendEmailSender(
@@ -31,76 +30,47 @@ internal sealed class MailerSendEmailSender : IEmailSender
         ILogger<MailerSendEmailSender> logger)
     {
         _httpClientFactory = httpClientFactory;
-        _mailerSendOptions = mailerSendOptions;
+        _configuration = mailerSendOptions.Value;
+        _apiToken = _configuration.ApiToken?.Trim();
+        IsConfigured = !string.IsNullOrEmpty(_apiToken) && !IsPlaceholder(_apiToken) && !IsMalformed(_apiToken);
         _logger = logger;
     }
 
-    /// <summary>The API token, trimmed of stray surrounding whitespace/newlines from env injection.</summary>
-    private string? ApiToken => _mailerSendOptions.Value.ApiToken?.Trim();
+    /// <summary>Preflight and sending use the same credentials for this sender's entire scope.</summary>
+    public bool IsConfigured { get; }
 
     private static bool IsPlaceholder(string token) =>
-        token.StartsWith(EnvironmentInjectionPlaceholderPrefix, StringComparison.OrdinalIgnoreCase)
-        || token.StartsWith(SamplePlaceholderPrefix, StringComparison.OrdinalIgnoreCase);
+        token.StartsWith("INJECTED", StringComparison.OrdinalIgnoreCase)
+        || token.StartsWith("YOUR_", StringComparison.OrdinalIgnoreCase)
+        || token.StartsWith("CHANGE_ME", StringComparison.OrdinalIgnoreCase)
+        || token.StartsWith("REPLACE_WITH_", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A real MailerSend token is a single opaque string — internal whitespace means the
-    /// env value has extra content appended (e.g. from-email/name on the same line).</summary>
-    private static bool HasInternalWhitespace(string token) => token.Any(char.IsWhiteSpace);
-
-    private bool IsConfigured
-    {
-        get
-        {
-            var apiToken = ApiToken;
-            return !string.IsNullOrWhiteSpace(apiToken)
-                && !IsPlaceholder(apiToken)
-                && !HasInternalWhitespace(apiToken);
-        }
-    }
+    /// <summary>Reject whitespace, control characters and non-ASCII text before building the header.</summary>
+    private static bool IsMalformed(string token) => token.Any(character => character is < '!' or > '~');
 
     /// <summary>
-    /// Sends <paramref name="message"/>, or logs and returns when the API token is unusable.
-    ///
-    /// <para>
-    /// A genuinely-unset placeholder token (expected in local dev) logs a warning, while a
-    /// malformed one — a real misconfiguration that would otherwise silently 401 — logs an error.
-    /// Keeping the two distinct is what maps the production symptom "emails don't arrive" onto an
-    /// actionable log line instead of a shrug.
-    /// </para>
-    ///
-    /// <para>
-    /// A non-success HTTP response throws; only an unconfigured sender is silent.
-    /// </para>
+    /// Log configuration errors and HTTP status only. Email content and provider responses
+    /// may contain personal data, verification codes or single-use invitation links.
     /// </summary>
     public async Task SendEmailAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(message);
-        var configuration = _mailerSendOptions.Value;
-        var apiToken = ApiToken;
-
         if (!IsConfigured)
         {
-            if (!string.IsNullOrWhiteSpace(apiToken) && HasInternalWhitespace(apiToken) && !IsPlaceholder(apiToken))
+            if (!string.IsNullOrEmpty(_apiToken) && !IsPlaceholder(_apiToken))
             {
-                _logger.LogError(
-                    "MailerSend ApiToken contains whitespace — it likely has extra values appended " +
-                    "(e.g. the from-email/name on the same env line). Set MAILERSEND_API_TOKEN to the " +
-                    "token only. Skipping email to {RecipientEmail}.",
-                    message.RecipientEmail);
+                _logger.LogError("MailerSend ApiToken contains whitespace or invalid characters. Email skipped.");
             }
             else
             {
-                _logger.LogWarning(
-                    "MailerSend is not configured; skipping email to {RecipientEmail}. Subject: {Subject}. Body: {TextBody}",
-                    message.RecipientEmail,
-                    message.Subject,
-                    message.TextBody);
+                _logger.LogWarning("MailerSend is not configured. Email skipped.");
             }
             return;
         }
 
         var requestPayload = new
         {
-            from = new { email = configuration.FromEmail, name = configuration.FromName },
+            from = new { email = _configuration.FromEmail, name = _configuration.FromName },
             to = new[] { new { email = message.RecipientEmail, name = message.RecipientName } },
             subject = message.Subject,
             text = message.TextBody,
@@ -109,27 +79,22 @@ internal sealed class MailerSendEmailSender : IEmailSender
 
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
-            $"{configuration.BaseUrl.TrimEnd('/')}{SendEmailPath}")
+            $"{_configuration.BaseUrl.TrimEnd('/')}{SendEmailPath}")
         {
             Content = JsonContent.Create(requestPayload)
         };
-        request.Headers.Authorization = new AuthenticationHeaderValue(AuthenticationScheme, apiToken);
+        request.Headers.Authorization = new AuthenticationHeaderValue(AuthenticationScheme, _apiToken);
 
-        var response = await _httpClientFactory.CreateClient(HttpClientName)
-            .SendAsync(request, cancellationToken);
+        using var response = await _httpClientFactory.CreateClient(HttpClientName)
+            .SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
         if (!response.IsSuccessStatusCode)
         {
-            var errorContent = await response.Content.ReadAsStringAsync(cancellationToken);
-            _logger.LogError(
-                "MailerSend send failed with {StatusCode} for {RecipientEmail}: {ErrorContent}",
-                response.StatusCode,
-                message.RecipientEmail,
-                errorContent);
+            _logger.LogError("MailerSend rejected the email with HTTP status {StatusCode}", (int)response.StatusCode);
             throw new InvalidOperationException(
                 $"MailerSend returned {(int)response.StatusCode} while sending the email.");
         }
 
-        _logger.LogInformation("Email sent to {RecipientEmail} via MailerSend", message.RecipientEmail);
+        _logger.LogInformation("MailerSend accepted the email");
     }
 }

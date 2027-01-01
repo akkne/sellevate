@@ -1,0 +1,10 @@
+**
+!Sellevate.Codex.csproj
+!Program.cs
+!Features/
+Features/**
+!Features/**/*.cs
+!Infrastructure/
+Infrastructure/**
+!Infrastructure/**/*.cs
+!Infrastructure/run-codex.sh

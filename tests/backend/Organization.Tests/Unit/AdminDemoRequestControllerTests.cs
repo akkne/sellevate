@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using NSubstitute;
 using NUnit.Framework;
+using Sellevate.BuildingBlocks.Tenancy;
 using Sellevate.Organization.Common.Constants;
 using Sellevate.Organization.Features.DemoRequests.Constants;
 using Sellevate.Organization.Features.DemoRequests.Endpoints;
@@ -126,6 +127,29 @@ public sealed class AdminDemoRequestControllerTests
         var result = await _controller.ProvisionDemoRequest(demoRequestId, null, CancellationToken.None);
 
         result.Result.Should().BeOfType<OkObjectResult>().Which.Value.Should().Be(provisioningResult);
+    }
+
+    [Test]
+    public async Task ProvisionDemoRequest_uses_the_token_subject_even_when_the_legacy_header_disagrees()
+    {
+        var leadId = Guid.NewGuid();
+        _controller.HttpContext.User = new ClaimsPrincipal(
+            new ClaimsIdentity([new Claim("sub", ActorUserId.ToString())], "Bearer"));
+        _controller.Request.Headers["X-User-Id"] = Guid.NewGuid().ToString();
+        await _controller.ProvisionDemoRequest(leadId, null, CancellationToken.None);
+        await _demoRequestProvisioningService.Received(1).ProvisionAsync(
+            leadId, Arg.Any<ProvisionDemoRequestRequestDto>(), ActorUserId, Arg.Any<CancellationToken>());
+    }
+
+    [Test]
+    public async Task ProvisionDemoRequest_rejects_a_legacy_header_without_a_token_subject()
+    {
+        _controller.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity([], "Bearer"));
+        _controller.Request.Headers["X-User-Id"] = ActorUserId.ToString();
+        var result = await _controller.ProvisionDemoRequest(Guid.NewGuid(), null, CancellationToken.None);
+        result.Result.Should().BeOfType<UnauthorizedResult>();
+        await _demoRequestProvisioningService.DidNotReceiveWithAnyArgs().ProvisionAsync(
+            default, default!, default, default);
     }
 
     [Test]

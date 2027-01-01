@@ -10,7 +10,7 @@ import {
 const DIALOG_SESSIONS_STALE_TIME_MILLISECONDS = 30_000;
 
 /**
- * `AdminDialogSessionSummaryDto` (ai-service, `GET /admin/dialog-sessions`).
+ * `AdminDialogSessionSummaryDto` (AI, `GET /admin/dialog-sessions`).
  *
  * `id` is a Mongo identifier and therefore a string, not a guid — everything else that identifies
  * something here is a guid, which is exactly why it is worth saying once in the type.
@@ -25,7 +25,7 @@ export interface DialogSessionSummary {
     modeTitle: string | null;
     status: string;
     messageCount: number;
-    /** ai-service's 0–10 grade. Convert with `toPanelScore` before showing it. */
+    /** AI's 0–10 grade. Convert with `toPanelScore` before showing it. */
     score: number | null;
     feedbackSummary: string | null;
     assignmentId: string | null;

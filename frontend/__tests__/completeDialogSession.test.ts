@@ -101,7 +101,7 @@ describe("describeCompletionError", () => {
 
     it("explains a request that never reached the server", () => {
         // fetch rejects with a TypeError for a dropped connection or a response without CORS
-        // headers — a gateway timeout looks exactly like this from the browser.
+        // headers — a request timeout looks exactly like this from the browser.
         expect(describeCompletionError(new TypeError("Failed to fetch"))).toBe(
             "Сервер не ответил. Проверьте соединение и попробуйте ещё раз"
         );
