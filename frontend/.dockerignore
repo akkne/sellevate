@@ -18,3 +18,7 @@ out
 .DS_Store
 npm-debug.log*
 README.md
+
+# The offline demo has its own entry point and local-only server.
+showcase
+__tests__/showcase*

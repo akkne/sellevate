@@ -1,0 +1,181 @@
+.analytics-layout {
+    display: grid; align-items: stretch; grid-template-columns: minmax(0, 1.65fr) minmax(342px, 1fr);
+    gap: 16px;
+}
+.trend-card, .skill-card, .journal, .profile-actions { min-width: 0; display: flex; flex-direction: column; }
+.trend-card { min-height: 368px; }
+.trend-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.target-legend, .trend-delta {
+    display: inline-flex; gap: 6px; align-items: center; line-height: 1.3;
+    font-weight: 650; font-size: 12px; white-space: nowrap;
+}
+.target-legend { color: var(--ink-secondary); }
+.target-legend i { width: 20px; border-top: 1.5px dashed var(--ink-secondary); }
+.trend-metric { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.trend-metric strong {
+    min-width: 2.2em; font-weight: 620; font-size: clamp(44px, 3.9vw, 58px); letter-spacing: -.075em;
+    line-height: 1.04; font-variant-numeric: tabular-nums;
+}
+.trend-delta { border-radius: 20px; gap: 3px; padding: 6px 10px; background: var(--good-soft); color: var(--demo-positive); }
+.trend-delta svg { transform: rotate(45deg); stroke-width: 2; }
+.trend-delta.down { background: var(--bad-soft); color: var(--demo-negative); }
+.trend-delta.down svg { transform: rotate(135deg); }
+.trend-sub { font-size: 12px; color: var(--ink-secondary); margin-left: auto; font-weight: 600; }
+.trend-plot {
+    --trace-fill: #83e6ae; position: relative; flex: 1; min-height: 158px;
+    margin: 30px 7px 0 42px; cursor: crosshair; isolation: isolate;
+    touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+html[data-theme="dark"] .trend-plot { --trace-fill: #528e67; }
+.trend-plot > * { pointer-events: none; }
+.trend-tick { position: absolute; inset-inline: 0; border-top: 1px solid var(--line); }
+.trend-tick.goal { border-top: 1px dashed color-mix(in srgb,var(--ink-secondary) 55%,transparent); }
+.trend-tick span, .trend-dates {
+    font-size: 11px; color: var(--ink-secondary);
+    font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums;
+}
+.trend-tick span { position: absolute; left: -42px; transform: translateY(-50%); }
+.trend-dates { display: flex; justify-content: space-between; margin: 16px 0 0 34px; }
+.trace { position: absolute; height: 100%; width: 100%; overflow: visible; }
+.trend-cross-x, .trend-cross-y { position: absolute; opacity: .7; }
+.trend-cross-x { top: 0; bottom: 0; left: var(--cx); border-left: 1px dashed var(--ink); }
+.trend-cross-y { left: 0; right: 0; top: var(--cy); border-top: 1px dashed var(--ink); }
+.trend-tooltip {
+    position: absolute; display: grid; gap: 1px; border-radius: 13px;
+    top: clamp(0px, calc(var(--cy) - 42px), calc(100% - 65px));
+    left: calc(var(--cx) + 10px); white-space: nowrap; padding: 9px 13px; font-size: 11px;
+    color: var(--surface); background: var(--ink);
+}
+.trend-tooltip.before { left: auto; right: calc(100% - var(--cx) + 10px); }
+.trend-tooltip b { font-size: 17px; font-weight: 650; }
+.trace-dot {
+    position: absolute; top: var(--cy); left: var(--cx); border-radius: 100%; width: 13px; height: 13px;
+    background: var(--trace); box-shadow: 0 0 0 5px color-mix(in srgb, var(--trace) 16%, transparent);
+    transform: translate(-50%,-50%); border: 2.5px solid var(--surface);
+}
+.circle-action {
+    border: 1px solid var(--line-strong); color: var(--ink); border-radius: 100%;
+    display: inline-grid; place-items: center; width: 34px; height: 34px; flex-shrink: 0;
+}
+.circle-action svg { transform: rotate(45deg); }
+.circle-action:hover { background: var(--ink); color: var(--surface); }
+.skill-card { gap: 10px; }
+.arc-stage { position: relative; margin: auto; width: min(91%, 286px); }
+.arc-stage svg { width: 100%; overflow: visible; }
+.arc-stage g { transition: opacity .16s linear; }
+.arc-detail { position: absolute; bottom: 2%; inset-inline: 0; display: grid; text-align: center; pointer-events: none; }
+.arc-detail b { font-size: clamp(27px, 2.25vw, 34px); line-height: 1.13; font-weight: 650; letter-spacing: -.055em; }
+.arc-detail span { margin-top: 3px; font-size: 11px; color: var(--ink-secondary); font-weight: 600; }
+.skill-labels { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin-inline: -6px; }
+.skill-labels button {
+    display: flex; align-items: center; padding: 6px; gap: 6px; text-align: left;
+    font-size: 12px; font-weight: 550; letter-spacing: -.02em; border-radius: 9px; white-space: nowrap;
+}
+.skill-labels button:hover, .skill-labels button[aria-pressed=true] { background: var(--surface-3); }
+.skill-labels i { height: 9px; width: 9px; border-radius: 50%; }
+.skill-labels b { margin-left: auto; font-weight: 750; font-variant-numeric: tabular-nums; }
+.skill-next {
+    display: flex; width: 100%; align-items: center; justify-content: space-between;
+    font-size: 13px; font-weight: 700; border-top: 1px solid var(--line); padding-top: 13px;
+}
+.skill-next:hover { text-decoration: underline; }
+.skill-next svg { transition: translate .15s ease; }
+.skill-next:hover svg { translate: 3px; }
+.metric-list { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 14px; }
+.metric-tile {
+    position: relative; background: var(--tile); padding: 17px 20px 19px; line-height: 1.1;
+    color: #152524; border-radius: 22px; min-height: 108px; display: grid; align-content: space-between; gap: 13px;
+}
+.metric-tile:first-child { --tile: #d7f4a8; }
+.metric-tile:nth-child(2) { --tile: #ace6de; }
+.metric-tile:nth-child(3) { --tile: #ffceb9; }
+.metric-tile:last-child { --tile: #ced7fc; }
+html[data-theme=dark] .metric-tile { background: color-mix(in srgb,var(--tile) 14%,#142020); color: var(--tile); }
+.metric-tile dt { font-size: 13px; font-weight: 650; }
+.metric-tile dd { font-size: clamp(24px, 2.2vw, 36px); letter-spacing: -.06em; font-weight: 600; }
+.metric-people, .metric-spark { display: flex; align-items: flex-end; justify-content: flex-end; position: absolute; bottom: 20px; right: 18px; }
+.metric-people .demo-portrait { margin-left: -10px; border: 2px solid var(--tile); }
+.metric-spark { height: 33px; gap: 3px; width: min(32%, 76px); }
+.metric-spark i { flex: 1; border-radius: 8px; background: currentColor; opacity: .44; }
+.metric-spark i:nth-last-child(-n+2) { opacity: .8; }
+.heatmap tbody th button { display: block; min-width: 170px; }
+.journal { justify-content: flex-start; }
+.journal-list { margin-top: 6px; }
+.journal-list li + li { border-top: 1px solid var(--line); }
+.journal-row { min-height: 65px; width: 100%; display: flex; gap: 12px; padding: 12px 0; align-items: center; text-align: left; }
+.journal-row b { font-weight: 670; letter-spacing: -.015em; }
+button.journal-row:hover b { text-decoration: underline; }
+.journal-mark { display: grid; place-items: center; flex-shrink: 0; height: 37px; width: 37px; border-radius: 50%; }
+.mark-call { background: #d2f3e7; color: #18473e; }
+.mark-lesson { background: #e5e9ff; color: #303e6c; }
+.mark-exam { background: #ffe2cc; color: #673c1b; }
+.journal .demo-link { align-self: flex-start; margin-top: auto; }
+.count-badge { border-radius: 18px; background: var(--surface-3); font-size: 11px; padding: 1px 7px; }
+.profile-actions { gap: 16px; }
+.course-track { display: flex; margin-top: 12px; gap: 3px; }
+.course-track i { height: 12px; flex: 1; border-radius: 3px; background: var(--bg-2); }
+.course-track i:nth-child(5n):not(:last-child) { margin-right: 4px; }
+.course-track i.done { background: var(--trace); }
+.suggestion { flex: 1; }
+@media(max-width: 1240px) {
+    .metric-people > span:nth-child(-n+2) { display:none; }
+    .metric-tile { padding: 16px; }
+    .skill-labels { gap: 0 4px; }
+}
+@media(min-width: 1024px) and (max-width: 1120px), (min-width: 791px) and (max-width: 930px) {
+    .analytics-layout { grid-template-columns: minmax(0, 1fr) 325px; }
+    .trend-sub { margin-left: 0; }
+    .trend-metric strong { font-size: 40px; }
+    .skill-labels button { font-size: 11px; }
+    .metric-spark { width: 24%; }
+    .metric-people > span:nth-child(3) { display:none; }
+}
+@media(max-width: 790px) {
+    .analytics-layout { grid-template-columns: 1fr; gap: 13px; }
+    .trend-card { min-height: 326px; }
+    .metric-list { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .skill-labels { gap: 0 16px; }
+    .skill-labels button { font-size: 13px; }
+    .skill-card { gap: 14px; }
+    .profile-actions { order: 2; }
+    .journal { order: 3; }
+    .metric-tile { min-height: 90px; }
+    .profile-actions { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-items: stretch; }
+}
+@media(max-width: 650px) {
+    .profile-actions { display: flex; }
+    .trend-card { min-height: 313px; }
+    .trend-caption .demo-title { font-size: 16px; }
+    .trend-metric { gap: 7px; }
+    .trend-metric strong { font-size: 39px; }
+    .trend-delta { font-size: 11px; padding: 5px 7px; }
+    .trend-sub { font-size: 11px; }
+    .trend-plot { margin-left: 35px; margin-top: 23px; }
+    .trend-tick span { left: -36px; }
+    .trend-dates { margin-left: 27px; }
+    .trend-dates span:nth-child(even) { display: none; }
+    .metric-people { right: 10px; bottom: 12px; }
+    .metric-spark { height: 25px; width: 27%; gap: 2px; right: 11px; bottom: 14px; }
+    .metric-tile { padding: 14px; border-radius: 17px; }
+    .metric-tile dt { font-size: 12px; }
+    .journal-row { gap: 8px; }
+    .journal-row b { font-size: 13px; }
+    .journal-mark { height: 32px; width: 32px; }
+    .journal-row > svg { display: none; }
+}
+@media(max-width: 420px) {
+    .metric-people { display: none; }
+    .trend-metric { min-height: 69px; }
+    .trend-sub { width: 100%; margin-left: 0; }
+    .skill-labels { gap: 0 3px; }
+    .skill-labels button { font-size: 11.5px; }
+    .arc-detail b { font-size: 25px; }
+    .journal .demo-input { min-height: 35px; font-size: 12px; }
+}
+@media(max-width: 360px) {
+    .skill-labels { grid-template-columns: 1fr; }
+    .skill-labels button { font-size: 13px; }
+    .metric-spark { display: none; }
+    .trend-tooltip { font-size: 10px; padding: 7px; }
+    .trend-tooltip b { font-size: 14px; }
+}
