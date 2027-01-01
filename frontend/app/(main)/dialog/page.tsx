@@ -1,9 +1,11 @@
 "use client";
 
+import { PracticeLoadError } from "@/features/dialog/components/practice-load-error";
+
 import { useDialogBundles, useDialogSessions } from "@/features/dialog/hooks/use-dialog";
 import { BuyerLibrary } from "@/features/dialog/components/buyer-library";
 import { Icon } from "@/shared/components/icon";
-import { Skeleton, ErrorState } from "@/shared/components";
+import { Skeleton } from "@/shared/components";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { createPortal } from "react-dom";
@@ -100,11 +102,7 @@ export default function DialogPage() {
     if (bundlesError) {
         return (
             <div className="page" style={{ padding: "60px 24px" }}>
-                <ErrorState
-                    title="Не удалось загрузить"
-                    message={bundlesError.message}
-                    onRetry={() => refetch()}
-                />
+                <PracticeLoadError error={bundlesError} onRetry={() => refetch()} />
             </div>
         );
     }
