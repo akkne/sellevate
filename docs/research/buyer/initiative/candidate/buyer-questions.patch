@@ -1,0 +1,508 @@
+diff --git a/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerDynamics.cs b/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerDynamics.cs
+index 80e96ae5..6b56c56d 100644
+--- a/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerDynamics.cs
++++ b/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerDynamics.cs
+@@ -15 +15,2 @@ internal static class BuyerDynamics
+-    public static BuyerTurn Advance(BuyerProfile profile, IReadOnlyList<DialogMessage> history, string text)
++    public static BuyerTurn Advance(BuyerProfile profile, IReadOnlyList<DialogMessage> history, string text,
++        bool allowInitiative = true)
+@@ -139,0 +141,10 @@ internal static class BuyerDynamics
++        const ManagerAction alreadyAsking = Discovery | Price | Budget | Risk | Competitor | Timeline | Stakeholders | NextStep | Close;
++        if (allowInitiative && !profile.HasExplicitPersona && profile.Persona.QuestionWhenInvited != null
++            && reaction == BuyerReaction.Challenge && state.Turn > 1 && offer == null
++            && !previous.Demonstrated.HasFlag(InviteQuestion) && (actions & alreadyAsking) == None
++            && ManagerSignals.InvitesQuestions(normalized))
++        {
++            actions |= InviteQuestion;
++            state = state with { Demonstrated = state.Demonstrated | InviteQuestion };
++        }
++
+diff --git a/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPersonas.cs b/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPersonas.cs
+index 9b9f2582..16099acc 100644
+--- a/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPersonas.cs
++++ b/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPersonas.cs
+@@ -27 +27,4 @@ internal sealed record BuyerPersona(
+-    int PriceSensitivity);
++    int PriceSensitivity)
++{
++    public string? QuestionWhenInvited { get; init; }
++}
+@@ -38 +41,4 @@ internal static class BuyerPersonas
+-            32, 64, 59),
++            32, 64, 59)
++        {
++            QuestionWhenInvited = "А если я всё-таки передумаю… Во что мне обойдётся отказ?"
++        },
+@@ -44 +50,4 @@ internal static class BuyerPersonas
+-            29, 61, 82),
++            29, 61, 82)
++        {
++            QuestionWhenInvited = "Давайте прямо. Сколько я могу потерять, если всё сорвётся?"
++        },
+@@ -50 +59,4 @@ internal static class BuyerPersonas
+-            40, 77, 30),
++            40, 77, 30)
++        {
++            QuestionWhenInvited = "По чему я пойму, что дело идёт не так, пока ещё можно вмешаться?"
++        },
+@@ -56 +68,4 @@ internal static class BuyerPersonas
+-            25, 43, 47),
++            25, 43, 47)
++        {
++            QuestionWhenInvited = "Допустим, вы не уложились в срок. Мне тогда кому звонить?"
++        },
+@@ -62 +77,4 @@ internal static class BuyerPersonas
+-            28, 75, 40),
++            28, 75, 40)
++        {
++            QuestionWhenInvited = "Всё звучит убедительно… А в каком случае это у вас не сработает?"
++        },
+@@ -69 +87,4 @@ internal static class BuyerPersonas
+-            36, 70, 95),
++            36, 70, 95)
++        {
++            QuestionWhenInvited = "Так, к основной сумме что ещё прибавить, чтобы посчитать всё до конца?"
++        },
+@@ -75 +96,4 @@ internal static class BuyerPersonas
+-            41, 54, 88),
++            41, 54, 88)
++        {
++            QuestionWhenInvited = "Секунду, с деньгами надо свериться. В какой день вы ждёте первый платёж?"
++        },
+@@ -81 +105,4 @@ internal static class BuyerPersonas
+-            42, 39, 89),
++            42, 39, 89)
++        {
++            QuestionWhenInvited = "А без дополнительных услуг можно, только самое нужное на первое время?"
++        },
+@@ -87 +114,4 @@ internal static class BuyerPersonas
+-            46, 64, 79),
++            46, 64, 79)
++        {
++            QuestionWhenInvited = "Допустим, я подстроюсь под ваши сроки. А вы мне за это что предложите?"
++        },
+@@ -93 +123,4 @@ internal static class BuyerPersonas
+-            30, 88, 84),
++            30, 88, 84)
++        {
++            QuestionWhenInvited = "Если прикинуть экономию за месяц, через сколько я верну свои деньги?"
++        },
+@@ -100 +133,4 @@ internal static class BuyerPersonas
+-            36, 35, 40),
++            36, 35, 40)
++        {
++            QuestionWhenInvited = "У меня буквально минута. Если совсем коротко, что я от этого выиграю?"
++        },
+@@ -106 +142,4 @@ internal static class BuyerPersonas
+-            38, 51, 24),
++            38, 51, 24)
++        {
++            QuestionWhenInvited = "Давайте с конца. За сколько дней до нужной даты мне надо к вам обратиться?"
++        },
+@@ -112 +151,4 @@ internal static class BuyerPersonas
+-            50, 47, 45),
++            50, 47, 45)
++        {
++            QuestionWhenInvited = "А в первый же день что я уже смогу оценить?"
++        },
+@@ -118 +160,4 @@ internal static class BuyerPersonas
+-            34, 57, 53),
++            34, 57, 53)
++        {
++            QuestionWhenInvited = "А на подготовку и проверку у меня лично сколько времени уйдёт?"
++        },
+@@ -124 +169,4 @@ internal static class BuyerPersonas
+-            47, 81, 30),
++            47, 81, 30)
++        {
++            QuestionWhenInvited = "Пока мы на связи, что ещё надо уточнить, чтобы потом не созваниваться по мелочам?"
++        },
+@@ -131 +179,4 @@ internal static class BuyerPersonas
+-            30, 61, 48),
++            30, 61, 48)
++        {
++            QuestionWhenInvited = "Мне бы спокойно всё обдумать… До какого дня я могу дать ответ?"
++        },
+@@ -137 +188,4 @@ internal static class BuyerPersonas
+-            45, 63, 56),
++            45, 63, 56)
++        {
++            QuestionWhenInvited = "Если я буду сравнивать по своим критериям, какие данные вы мне дадите?"
++        },
+@@ -143 +197,4 @@ internal static class BuyerPersonas
+-            44, 73, 35),
++            44, 73, 35)
++        {
++            QuestionWhenInvited = "Что из этого я смогу поменять самостоятельно, без звонка вам?"
++        },
+@@ -149 +206,4 @@ internal static class BuyerPersonas
+-            24, 55, 38),
++            24, 55, 38)
++        {
++            QuestionWhenInvited = "На этом этапе какие сведения обо мне вам действительно нужны?"
++        },
+@@ -155 +215,4 @@ internal static class BuyerPersonas
+-            34, 43, 51),
++            34, 43, 51)
++        {
++            QuestionWhenInvited = "Я лучше свяжусь с вами, когда всё обдумаю. Куда написать?"
++        },
+@@ -162 +225,4 @@ internal static class BuyerPersonas
+-            33, 76, 37),
++            33, 76, 37)
++        {
++            QuestionWhenInvited = "А у вас был кто-нибудь в похожей ситуации, как у нас? Как у них всё прошло?"
++        },
+@@ -168 +234,4 @@ internal static class BuyerPersonas
+-            23, 73, 42),
++            23, 73, 42)
++        {
++            QuestionWhenInvited = "Где я могу сверить ваши данные?"
++        },
+@@ -174 +243,4 @@ internal static class BuyerPersonas
+-            27, 82, 44),
++            27, 82, 44)
++        {
++            QuestionWhenInvited = "А когда в последний раз у клиента с этим не сложилось и почему?"
++        },
+@@ -180 +252,4 @@ internal static class BuyerPersonas
+-            39, 66, 64),
++            39, 66, 64)
++        {
++            QuestionWhenInvited = "На одном примере можете сказать, сколько было до вас и сколько стало?"
++        },
+@@ -186 +261,4 @@ internal static class BuyerPersonas
+-            33, 60, 41),
++            33, 60, 41)
++        {
++            QuestionWhenInvited = "А можно поговорить с кем-то из ваших клиентов без вас?"
++        },
+@@ -193 +271,4 @@ internal static class BuyerPersonas
+-            44, 69, 48),
++            44, 69, 48)
++        {
++            QuestionWhenInvited = "Мы привыкли к своему порядку. Что из привычного можно будет оставить?"
++        },
+@@ -199 +280,4 @@ internal static class BuyerPersonas
+-            29, 62, 39),
++            29, 62, 39)
++        {
++            QuestionWhenInvited = "А если мне нравится, как со мной работают сейчас, ради чего переходить к вам?"
++        },
+@@ -205 +289,4 @@ internal static class BuyerPersonas
+-            35, 53, 22),
++            35, 53, 22)
++        {
++            QuestionWhenInvited = "Подождите, а пока мы будем переходить, как обойтись без перерыва?"
++        },
+@@ -211 +298,4 @@ internal static class BuyerPersonas
+-            38, 68, 55),
++            38, 68, 55)
++        {
++            QuestionWhenInvited = "Опять всё с нуля? А из того, что у нас уже есть, чем можно воспользоваться?"
++        },
+@@ -217 +307,4 @@ internal static class BuyerPersonas
+-            45, 90, 40),
++            45, 90, 40)
++        {
++            QuestionWhenInvited = "А если через год нам понадобится больше, как поменяются условия?"
++        },
+@@ -224 +317,4 @@ internal static class BuyerPersonas
+-            49, 67, 36),
++            49, 67, 36)
++        {
++            QuestionWhenInvited = "Скажите, я смогу обращаться прямо к вам, чтобы каждый раз не объяснять всё сначала?"
++        },
+@@ -230 +326,4 @@ internal static class BuyerPersonas
+-            54, 82, 47),
++            54, 82, 47)
++        {
++            QuestionWhenInvited = "Ага… Допустим, меня всё устраивает. Кто поможет мне в первый раз?"
++        },
+@@ -236 +335,4 @@ internal static class BuyerPersonas
+-            34, 49, 32),
++            34, 49, 32)
++        {
++            QuestionWhenInvited = "Если дело срочное, сколько ждать ответа от живого человека?"
++        },
+@@ -242 +344,4 @@ internal static class BuyerPersonas
+-            57, 70, 50),
++            57, 70, 50)
++        {
++            QuestionWhenInvited = "Можно на одном простом примере, как мне это потом объяснить другим?"
++        },
+@@ -248 +353,4 @@ internal static class BuyerPersonas
+-            41, 70, 49),
++            41, 70, 49)
++        {
++            QuestionWhenInvited = "А после первого раза кто-нибудь у меня поинтересуется, всё ли в порядке?"
++        },
+@@ -255 +363,4 @@ internal static class BuyerPersonas
+-            38, 87, 49),
++            38, 87, 49)
++        {
++            QuestionWhenInvited = "Давайте уточним, что именно у вас считается выполненным обязательством?"
++        },
+@@ -261 +372,4 @@ internal static class BuyerPersonas
+-            32, 64, 57),
++            32, 64, 57)
++        {
++            QuestionWhenInvited = "Дайте свериться… На каких условиях мы в итоге остановимся?"
++        },
+@@ -267 +381,4 @@ internal static class BuyerPersonas
+-            45, 85, 48),
++            45, 85, 48)
++        {
++            QuestionWhenInvited = "Если я чуть выйду за оговорённые рамки, что для меня изменится?"
++        },
+@@ -273 +390,4 @@ internal static class BuyerPersonas
+-            34, 76, 70),
++            34, 76, 70)
++        {
++            QuestionWhenInvited = "Что точно входит в цену, а за что придётся платить отдельно?"
++        },
+@@ -279 +399,4 @@ internal static class BuyerPersonas
+-            47, 75, 51),
++            47, 75, 51)
++        {
++            QuestionWhenInvited = "Я запишу… Где потом посмотреть ровно те условия, о которых мы договоримся?"
++        },
+@@ -286 +409,4 @@ internal static class BuyerPersonas
+-            41, 75, 54),
++            41, 75, 54)
++        {
++            QuestionWhenInvited = "Меня потом спросят, что от этого изменится для остальных. Что я им скажу?"
++        },
+@@ -292 +418,4 @@ internal static class BuyerPersonas
+-            53, 71, 33),
++            53, 71, 33)
++        {
++            QuestionWhenInvited = "Давайте разделим работу. Что вы берёте на себя, а что останется моим людям?"
++        },
+@@ -298 +427,4 @@ internal static class BuyerPersonas
+-            46, 77, 35),
++            46, 77, 35)
++        {
++            QuestionWhenInvited = "У нас могут быть и сомневающиеся… Как их подключить до того, как мы решим?"
++        },
+@@ -304 +436,4 @@ internal static class BuyerPersonas
+-            52, 88, 47),
++            52, 88, 47)
++        {
++            QuestionWhenInvited = "А если у нас с коллегами разные приоритеты, как вы предложите их совместить?"
++        },
+@@ -310 +445,4 @@ internal static class BuyerPersonas
+-            35, 65, 58),
++            35, 65, 58)
++        {
++            QuestionWhenInvited = "Прежде чем давать добро, мне с кем и что нужно будет согласовать?"
++        },
+@@ -317 +455,4 @@ internal static class BuyerPersonas
+-            51, 63, 61),
++            51, 63, 61)
++        {
++            QuestionWhenInvited = "А можно для начала попробовать на чём-нибудь небольшом? Во сколько это встанет?"
++        },
+@@ -323 +464,4 @@ internal static class BuyerPersonas
+-            60, 40, 29),
++            60, 40, 29)
++        {
++            QuestionWhenInvited = "Так, интересно. А вживую вы мне это показать можете?"
++        },
+@@ -329 +473,4 @@ internal static class BuyerPersonas
+-            50, 78, 46),
++            50, 78, 46)
++        {
++            QuestionWhenInvited = "А можно ваш вариант и наш нынешний сравнить на одной задаче?"
++        },
+@@ -335 +482,4 @@ internal static class BuyerPersonas
+-            44, 74, 31),
++            44, 74, 31)
++        {
++            QuestionWhenInvited = "А если завтра работы окажется вдвое больше обычного, вы как справитесь?"
++        },
+@@ -341,0 +492,3 @@ internal static class BuyerPersonas
++        {
++            QuestionWhenInvited = "Хочу попробовать… Хотя нет, сначала уточню, что можно поменять после первой попытки?"
++        }
+diff --git a/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPrompt.cs b/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPrompt.cs
+index 159a0631..e462cadd 100644
+--- a/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPrompt.cs
++++ b/backend/ai-service/Ai/Features/Dialog/Buyer/BuyerPrompt.cs
+@@ -31 +31,2 @@ internal static class BuyerPrompt
+-            turn = BuyerDynamics.Advance(buyer, session.Messages, message.Content);
++            turn = BuyerDynamics.Advance(buyer, session.Messages, message.Content,
++                allowInitiative: session.CompanyCallContext == null && session.AssignmentPracticeContext == null);
+@@ -157,0 +159,3 @@ internal static class BuyerPrompt
++            BuyerReaction.Challenge when turn.Actions.HasFlag(ManagerAction.InviteQuestion) =>
++                $"Продавец предложил задать вопрос. Твоя мысль как покупателя — «{persona.QuestionWhenInvited}». " +
++                "Сохрани смысл, задай один вопрос своими словами о конкретной детали предложения продавца. Без вступления.",
+diff --git a/backend/ai-service/Ai/Features/Dialog/Buyer/ManagerSignals.cs b/backend/ai-service/Ai/Features/Dialog/Buyer/ManagerSignals.cs
+index b3a7f43c..00ad458e 100644
+--- a/backend/ai-service/Ai/Features/Dialog/Buyer/ManagerSignals.cs
++++ b/backend/ai-service/Ai/Features/Dialog/Buyer/ManagerSignals.cs
+@@ -30 +30,2 @@ internal enum ManagerAction
+-    Close = 1 << 20
++    Close = 1 << 20,
++    InviteQuestion = 1 << 21
+@@ -198,0 +200,3 @@ internal static partial class ManagerSignals
++    internal static bool InvitesQuestions(string normalized)
++        => Invitation().IsMatch(normalized) && !ReportedOrNegatedInvitation().IsMatch(normalized);
++
+@@ -258,0 +263,10 @@ internal static partial class ManagerSignals
++    [GeneratedRegex(@" (?:какие (?:еще )?(?:у вас )?(?:остались |есть )?вопросы"
++        + @"|(?:у вас )?(?:есть|остались)(?: ли)? (?:у вас )?(?:еще )?вопросы"
++        + @"|(?:что|о чем) (?:еще )?(?:вы )?(?:хотите )?(?:спросить|уточнить|узнать)"
++        + @"|(?:что|о чем) (?:мне |вам )?(?:еще |подробнее )?рассказать"
++        + @"|(?:готова?|могу) ответить на (?:ваши )?вопросы) $")]
++    private static partial Regex Invitation();
++
++    [GeneratedRegex(@" (?:не (?:готова?|могу|знаю|спрашиваю|интересует)|(?:вы|я|он|она) (?:спрашивал[аи]?|сказал[аи]?|спросил[аи]?|уточнил[аи]?)) ")]
++    private static partial Regex ReportedOrNegatedInvitation();
++
+diff --git a/tests/backend/Ai.Tests/Research/BuyerPersonaStudy.cs b/tests/backend/Ai.Tests/Research/BuyerPersonaStudy.cs
+index 9a1b92cb..45c73386 100644
+--- a/tests/backend/Ai.Tests/Research/BuyerPersonaStudy.cs
++++ b/tests/backend/Ai.Tests/Research/BuyerPersonaStudy.cs
+@@ -55,0 +56 @@ public sealed class BuyerPersonaStudy
++                example = persona.QuestionWhenInvited,
+@@ -80,0 +82 @@ public sealed class BuyerPersonaStudy
++        Assert.That(turn.Actions.HasFlag(ManagerAction.InviteQuestion), Is.True, persona.Id);
+@@ -104,0 +107 @@ public sealed class BuyerPersonaStudy
++            Assert.That(prompt, Does.Contain(persona.QuestionWhenInvited));
+diff --git a/tests/backend/Ai.Tests/Research/BuyerRecordedReplayTests.cs b/tests/backend/Ai.Tests/Research/BuyerRecordedReplayTests.cs
+index 08e0270e..4c561ec9 100644
+--- a/tests/backend/Ai.Tests/Research/BuyerRecordedReplayTests.cs
++++ b/tests/backend/Ai.Tests/Research/BuyerRecordedReplayTests.cs
+@@ -2,0 +3 @@ using NUnit.Framework;
++using Sellevate.Ai.Features.Dialog.Buyer;
+@@ -53,0 +55 @@ public sealed class BuyerRecordedReplayTests
++                Assert.That(state!.Demonstrated.HasFlag(ManagerAction.InviteQuestion), Is.False, point);
+diff --git a/tests/backend/Ai.Tests/Unit/BuyerInvitationTests.cs b/tests/backend/Ai.Tests/Unit/BuyerInvitationTests.cs
+new file mode 100644
+index 00000000..f6eb5229
+--- /dev/null
++++ b/tests/backend/Ai.Tests/Unit/BuyerInvitationTests.cs
+@@ -0,0 +1,122 @@
++using FluentAssertions;
++using MongoDB.Bson;
++using MongoDB.Bson.Serialization;
++using NUnit.Framework;
++using Sellevate.Ai.Features.Dialog.Buyer;
++using Sellevate.Ai.Features.Dialog.Constants;
++using Sellevate.Ai.Features.Dialog.Models;
++using Sellevate.Ai.Tests.Research;
++
++namespace Sellevate.Ai.Tests.Unit;
++
++[TestFixture]
++internal sealed class BuyerInvitationTests
++{
++    private const string Opening = "Добрый день! Удобно сейчас?";
++    private const string Offer = "Собираем все заявки в одном окне. Какие у вас вопросы?";
++    private static readonly BuyerProfile Profile = new(BuyerPersonas.All[0], null, BuyerLevel.Standard, 90_000, false);
++
++    [Test]
++    public void QuestionBelongsToTheCharacterAndIsShownOnceWithoutAlteringTheScore()
++    {
++        BuyerPersonas.All.Select(persona => persona.QuestionWhenInvited)
++            .Should().OnlyHaveUniqueItems().And.OnlyContain(example => !string.IsNullOrWhiteSpace(example));
++        var opening = BuyerDynamics.Advance(Profile, [], Opening);
++        var history = WithTurn([], Opening, opening);
++        var first = BuyerDynamics.Advance(Profile, history, Offer);
++        var control = BuyerDynamics.Advance(Profile, history, Offer, allowInitiative: false);
++        first.Actions.HasFlag(ManagerAction.InviteQuestion).Should().BeTrue();
++        first.State.Should().Be(control.State with { Demonstrated = control.State.Demonstrated | ManagerAction.InviteQuestion });
++        first.Detail.Should().Be(BuyerDisclosure.None);
++        BuyerPrompt.Direction(Profile, first).Should().Contain(Profile.Persona.QuestionWhenInvited!);
++        BuyerPrompt.Direction(Profile, control).Should().NotContain(Profile.Persona.QuestionWhenInvited!);
++        var saved = BsonSerializer.Deserialize<BuyerState>(first.State.ToBson());
++        var next = BuyerDynamics.Advance(Profile, WithTurn(history, Offer, first with { State = saved }), "О чём вам ещё рассказать?");
++        next.Actions.HasFlag(ManagerAction.InviteQuestion).Should().BeFalse();
++        BuyerPrompt.Direction(Profile, next).Should().NotContain(Profile.Persona.QuestionWhenInvited!);
++    }
++
++    [TestCase("Какие ещё у вас есть вопросы?")]
++    [TestCase("остались ли у вас вопросы")]
++    [TestCase("Есть ещё вопросы?")]
++    [TestCase("Что хотите спросить?")]
++    [TestCase("Готова ответить на ваши вопросы.")]
++    [TestCase("О ЧЁМ ВАМ ПОДРОБНЕЕ РАССКАЗАТЬ")]
++    public void RecognizesBothWrittenAndSpokenInvitations(string invitation)
++    {
++        var history = WithTurn([], Opening, BuyerDynamics.Advance(Profile, [], Opening));
++        var turn = BuyerDynamics.Advance(Profile, history, invitation);
++        turn.Actions.Should().HaveFlag(ManagerAction.InviteQuestion);
++    }
++
++    [TestCase("Сейчас я не готов ответить на ваши вопросы.")]
++    [TestCase("Вчера вы спросили, какие у вас вопросы.")]
++    [TestCase("У меня есть вопросы к вам.")]
++    [TestCase("Можно задать вопрос?")]
++    [TestCase("Что для вас важно? Какие у вас вопросы?")]
++    [TestCase("Когда вам удобно? Какие у вас вопросы?")]
++    [TestCase("Какой у вас бюджет? Что хотите спросить?")]
++    [TestCase("Какие риски видите? Есть вопросы?")]
++    [TestCase("Как вам цена? Остались вопросы?")]
++    [TestCase("Подписывайте прямо сейчас! Есть вопросы?")]
++    [TestCase("С каким поставщиком сравниваете? Какие у вас вопросы?")]
++    [TestCase("Всего 120 000 рублей. Что вы хотите уточнить?")]
++    [TestCase("Мы созвонимся завтра. Остались вопросы?")]
++    public void DoesNotOverrideAnotherQuestionOrCauseForConcern(string text)
++    {
++        var history = WithTurn([], Opening, BuyerDynamics.Advance(Profile, [], Opening));
++        var turn = BuyerDynamics.Advance(Profile, history, text);
++        turn.Actions.Should().NotHaveFlag(ManagerAction.InviteQuestion);
++        turn.State.Demonstrated.Should().NotHaveFlag(ManagerAction.InviteQuestion);
++        BuyerPrompt.Direction(Profile, turn).Should().NotContain(Profile.Persona.QuestionWhenInvited!);
++    }
++
++    [Test]
++    public void PriorPriceExplicitCharacterAndOlderSessionsKeepTheirOriginalDirections()
++    {
++        BuyerDynamics.Advance(Profile, [], Offer).Actions.Should().NotHaveFlag(ManagerAction.InviteQuestion);
++        const string price = "Услуга стоит 120 000 рублей.";
++        var expensive = WithTurn([], price, BuyerDynamics.Advance(Profile, [], price));
++        BuyerDynamics.Advance(Profile, expensive, Offer).Actions.Should().NotHaveFlag(ManagerAction.InviteQuestion);
++        var history = WithTurn([], Opening, BuyerDynamics.Advance(Profile, [], Opening));
++        var assigned = Profile with { HasExplicitPersona = true };
++        BuyerDynamics.Advance(assigned, history, Offer).Actions.Should().NotHaveFlag(ManagerAction.InviteQuestion);
++        var legacy = Profile.ToBsonDocument();
++        legacy[nameof(BuyerProfile.Persona)].AsBsonDocument.Remove(nameof(BuyerPersona.QuestionWhenInvited));
++        var older = BsonSerializer.Deserialize<BuyerProfile>(legacy);
++        older.Persona.QuestionWhenInvited.Should().BeNull();
++        BuyerDynamics.Advance(older, history, Offer).Actions.Should().NotHaveFlag(ManagerAction.InviteQuestion);
++    }
++
++    [TestCase("company")]
++    [TestCase("assignment")]
++    [TestCase("practice")]
++    public async Task RespectsOrganizationalContextInSpeechAndChat(string context)
++    {
++        await using var probe = new BuyerProbe();
++        await probe.StartAsync();
++        if (context == "company")
++        {
++            probe.Session.CompanyCallContext = new CompanyCallContext { CompanyName = "Клён", CompanyDescription = "Сервис заявок" };
++        }
++        if (context == "assignment")
++        {
++            probe.Session.AssignmentPracticeContext = new AssignmentPracticeContext();
++        }
++
++        await probe.SayAsync(Opening);
++        await probe.SayAsync(Offer);
++        var prompt = probe.Transport.SystemPrompt;
++        var example = probe.Session.BuyerProfile!.Persona.QuestionWhenInvited!;
++        prompt.Contains(example, StringComparison.Ordinal).Should().Be(context == "practice");
++        probe.Session.Messages.Clear();
++        await probe.SpeakAsync(Opening);
++        await probe.SpeakAsync(Offer);
++        probe.Transport.SystemPrompt.Should().Be(prompt);
++        probe.Transport.Calls.Should().Be(4);
++    }
++
++    private static List<DialogMessage> WithTurn(List<DialogMessage> history, string line, BuyerTurn turn)
++        => [.. history, new() { Role = DialogMessageRoles.User, Content = line, BuyerState = turn.State },
++            new() { Role = DialogMessageRoles.Assistant, Content = "Понятно." }];
++}

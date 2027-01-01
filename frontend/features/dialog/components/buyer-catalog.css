@@ -1,0 +1,101 @@
+/* This palette is inherited by the library and its conversation setup only. */
+.library-theme {
+    --font-ui: "Manrope Variable", "Hanken Grotesk", system-ui, sans-serif;
+    --ink: #132123;
+    --ink-heading: var(--ink);
+    --ink-2: #34494a;
+    --ink-3: #566a6c;
+    --ink-secondary: #536567;
+    --surface: #fff;
+    --surface-3: #eff3f3;
+    --bg-2: #edf2f2;
+    --line: #e3eaea;
+    --line-strong: #cad7d6;
+    --primary: #c4f775;
+    --primary-strong: #b0ec56;
+    --primary-soft: #e4f8cd;
+    --on-primary: #132118;
+    --library-paper: rgb(255 255 255 / 84%);
+    --library-muted: rgb(255 255 255 / 60%);
+    --library-selected: #152627;
+    --library-on-selected: #fff;
+    --library-lime: #dff6ac;
+    --library-mint: #b4eae0;
+    --library-apricot: #ffd5c1;
+    --library-iris: #d5dcff;
+    --library-backdrop: radial-gradient(ellipse at 86% 16%, #e8ebf3 1%, transparent 52%),
+        radial-gradient(ellipse at 8% 82%, #d9edeb 0, transparent 56%), linear-gradient(120deg, #f3f5f4, #e8f0f0);
+    --r-lg: 24px;
+    --r-btn: 999px;
+    --sh-2: 0 24px 96px rgb(6 28 31 / 22%);
+    --primary-ink: var(--library-on-selected);
+    --primary-tint-surface: var(--library-selected);
+    --primary-tint-border-2: transparent;
+    font-family: var(--font-ui);
+    color: var(--ink);
+}
+
+html[data-theme="dark"] .library-theme {
+    --ink: #f3f8f6;
+    --ink-2: #dce8e7;
+    --ink-3: #adc1c2;
+    --ink-secondary: #aec0bf;
+    --surface: #1d2b2d;
+    --surface-3: #273738;
+    --bg-2: #2b3c3e;
+    --line: #34484a;
+    --line-strong: #496265;
+    --primary-soft: #304636;
+    --library-paper: rgb(28 43 45 / 94%);
+    --library-muted: rgb(45 61 63 / 68%);
+    --library-selected: #e5f4ef;
+    --library-on-selected: #142323;
+    --library-lime: #384d2b;
+    --library-mint: #1a514b;
+    --library-apricot: #563a2e;
+    --library-iris: #373f60;
+    --library-backdrop: radial-gradient(ellipse at 86% 15%, #202c3b, transparent 56%),
+        radial-gradient(ellipse at 12% 72%, #16302f, transparent 58%), #0f181a;
+}
+
+@theme inline {
+    --color-library-paper: var(--library-paper);
+    --color-library-muted: var(--library-muted);
+    --color-library-selected: var(--library-selected);
+    --color-library-on-selected: var(--library-on-selected);
+    --color-library-lime: var(--library-lime);
+    --color-library-mint: var(--library-mint);
+    --color-library-apricot: var(--library-apricot);
+    --color-library-iris: var(--library-iris);
+}
+
+@custom-variant library-short {
+    @media (min-width: 64rem) and (max-height: 849px) { @slot; }
+}
+
+@utility library-panel {
+    @apply min-w-0 rounded-[24px] bg-library-paper text-ink;
+}
+
+@utility library-circle {
+    @apply inline-grid size-10 shrink-0 place-items-center rounded-full bg-bg-2 text-ink transition-colors enabled:cursor-pointer hover:bg-ink hover:text-surface disabled:opacity-40;
+}
+
+@utility library-action {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-full bg-library-selected px-5 py-2 text-sm font-bold text-library-on-selected transition-colors hover:bg-primary hover:text-on-primary;
+}
+
+@utility library-field {
+    @apply block min-h-11 w-full min-w-0 rounded-full bg-bg-2 px-4 py-2 text-base font-semibold text-ink sm:text-[13px];
+}
+
+.library-theme .field { @apply min-w-0 rounded-2xl max-sm:text-base; }
+.library-theme .btn { @apply min-h-11 max-sm:px-2; }
+.library-theme .btn-soft:hover { background: var(--ink-2); color: var(--surface); }
+.library-theme :is(input,textarea)::placeholder { color: var(--ink-3); font-weight: 500; }
+.library-theme :is(a,button,select,summary) { cursor: pointer; }
+.library-theme :disabled { cursor: default; }
+.library-theme :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.library-theme h1:focus { outline: none; }
+.library-theme :is(h1,h2,h3,p,blockquote,button,span) { overflow-wrap: anywhere; }
+.library-theme #buyer-search::-webkit-search-cancel-button { appearance: none; }

@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@/shared/components/icon";
-import { startDialogSession } from "@/features/dialog/hooks/use-dialog";
+import { BuyerLevelSelect } from "./buyer-level";
+import { startDialogSession, useDialogModes, type BuyerLevel } from "@/features/dialog/hooks/use-dialog";
+import { useBuyerCall } from "@/features/dialog/hooks/use-buyer-call";
 import {
     SCENARIO_MAX_LENGTH,
     SCENARIO_MIN_LENGTH,
@@ -17,7 +19,7 @@ interface CustomScenarioModalProps {
 }
 
 const PLACEHOLDER =
-    "Например: я продаю CRM небольшим агентствам. Звоню операционному директору, " +
+    "Я продаю CRM небольшим агентствам. Звоню операционному директору, " +
     "который уже пользуется таблицами и не понимает, зачем платить за систему. " +
     "У него мало времени и он не любит, когда ему что-то навязывают.";
 
@@ -26,7 +28,10 @@ type ScenarioTarget = "text" | "voice";
 
 export function CustomScenarioModal({ bundleId, modeId, onClose }: CustomScenarioModalProps) {
     const router = useRouter();
+    const { data: modes } = useDialogModes(bundleId);
+    const canCall = useBuyerCall(modes?.find(mode => mode.id === modeId)?.voiceEnabled);
     const [scenario, setScenario] = useState("");
+    const [level, setLevel] = useState<BuyerLevel>("standard");
     const [error, setError] = useState<string | null>(null);
     const [pendingTarget, setPendingTarget] = useState<ScenarioTarget | null>(null);
 
@@ -49,7 +54,7 @@ export function CustomScenarioModal({ bundleId, modeId, onClose }: CustomScenari
     const canSubmit = isLongEnough && !isTooLong && !isSubmitting;
 
     const handleSubmit = async (target: ScenarioTarget) => {
-        if (!canSubmit) return;
+        if (!canSubmit || (target === "voice" && !canCall)) return;
 
         setPendingTarget(target);
         setError(null);
@@ -59,20 +64,24 @@ export function CustomScenarioModal({ bundleId, modeId, onClose }: CustomScenari
             // conversation the user then has to back out of.
             const verdict = await validateScenario(scenario);
             if (!verdict.isValid) {
-                setError(verdict.rejectionReason ?? "Недопустимый сценарий: он не связан с продажами.");
+                setError(verdict.rejectionReason && /[А-Яа-яЁё]/.test(verdict.rejectionReason)
+                    ? verdict.rejectionReason
+                    : "Сценарий не связан с продажами. Опишите клиента и предмет переговоров.");
                 return;
             }
 
             // The session is created here, with the scenario, and both destinations resume it by id
             // — neither screen ever has to know the scenario text.
-            const session = await startDialogSession(bundleId, modeId, undefined, scenario.trim());
+            const session = level === "standard"
+                ? await startDialogSession(bundleId, modeId, undefined, scenario.trim())
+                : await startDialogSession(bundleId, modeId, undefined, scenario.trim(), { difficulty: level });
             const path = target === "voice"
                 ? `/dialog/${bundleId}/${modeId}/voice`
                 : `/dialog/${bundleId}/${modeId}`;
-            router.push(`${path}?session=${session.id}`);
+            router.push(`${path}?session=${encodeURIComponent(session.id)}`);
         } catch (submitError) {
             setError(
-                submitError instanceof Error
+                submitError instanceof Error && /[А-Яа-яЁё]/.test(submitError.message)
                     ? submitError.message
                     : "Не удалось начать разговор. Попробуйте ещё раз."
             );
@@ -103,13 +112,13 @@ export function CustomScenarioModal({ bundleId, modeId, onClose }: CustomScenari
 
                 <div className="modal-body">
                     <p className="scenario-help">
-                        Опишите ситуацию словами: кому вы продаёте, что за продукт и что мешает
-                        сделке. Чем конкретнее собеседник и его возражение, тем ближе разговор
-                        будет к реальному.
+                        Расскажите, кому вы продаёте, что предлагаете и что мешает сделке.
+                        Уточните, в чём сомневается клиент.
                     </p>
 
                     <textarea
                         className="scenario-input"
+                        aria-label="Описание сценария"
                         value={scenario}
                         onChange={(event) => {
                             setScenario(event.target.value);
@@ -134,6 +143,8 @@ export function CustomScenarioModal({ bundleId, modeId, onClose }: CustomScenari
                         )}
                     </div>
 
+                    <BuyerLevelSelect level={level} onChange={setLevel} disabled={isSubmitting} />
+
                     {error && (
                         <div className="scenario-error" role="alert">
                             <Icon name="warning" size="sm" />
@@ -147,20 +158,22 @@ export function CustomScenarioModal({ bundleId, modeId, onClose }: CustomScenari
                         Отмена
                     </button>
                     <button
-                        className="btn btn-soft"
+                        className={canCall ? "btn btn-soft" : "btn btn-primary"}
                         onClick={() => handleSubmit("text")}
                         disabled={!canSubmit}
                     >
                         {pendingTarget === "text" ? "Проверяем…" : "Написать"}
                     </button>
-                    <button
-                        className="btn btn-primary"
-                        onClick={() => handleSubmit("voice")}
-                        disabled={!canSubmit}
-                    >
-                        <Icon name="mic" size={15} />
-                        {pendingTarget === "voice" ? "Проверяем…" : "Позвонить"}
-                    </button>
+                    {canCall && (
+                        <button
+                            className="btn btn-primary"
+                            onClick={() => handleSubmit("voice")}
+                            disabled={!canSubmit}
+                        >
+                            <Icon name="mic" size={15} />
+                            {pendingTarget === "voice" ? "Проверяем…" : "Позвонить"}
+                        </button>
+                    )}
                 </div>
             </div>
         </div>

@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 vi.mock("next/navigation", () => ({
     useRouter: () => ({ push: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("next/link", () => ({
@@ -28,6 +29,7 @@ vi.mock("@/features/dialog/hooks/use-dialog", () => ({
         refetch: vi.fn(),
     }),
     useDialogSessions: () => ({ data: [] }),
+    useDialogModes: () => ({ data: [{ id: "mode-x", voiceEnabled: false }] }),
     startDialogSession: vi.fn(),
 }));
 
@@ -51,6 +53,7 @@ import DialogPage from "@/app/(main)/dialog/page";
 
 function renderPage() {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    queryClient.setQueryData(["voice", "config"], { enabled: false });
     render(
         <QueryClientProvider client={queryClient}>
             <DialogPage />
@@ -75,6 +78,8 @@ describe("Practice page — custom scenario banner", () => {
         fireEvent.click(screen.getByRole("button", { name: "Описать сценарий" }));
 
         expect(screen.getByText("Свой сценарий")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Позвонить" })).toBeNull();
+        expect(screen.getByRole("button", { name: "Написать" })).toBeDisabled();
     });
 
     it("retries instead of sitting inert when the mode could not be loaded", () => {

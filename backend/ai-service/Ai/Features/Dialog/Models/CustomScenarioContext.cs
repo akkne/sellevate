@@ -17,4 +17,16 @@ public sealed class CustomScenarioContext
 {
     [BsonElement("scenario")]
     public string Scenario { get; set; } = null!;
+
+    /// <summary>A server-owned case, mutually exclusive with a free-form scenario.</summary>
+    [BsonIgnore]
+    public string? ScenarioId { get; init; }
+
+    /// <summary>Optional catalog character. Only valid for a library scenario.</summary>
+    [BsonIgnore]
+    public string? PersonaId { get; init; }
+
+    /// <summary>Requested level for individual practice. An assignment can override it.</summary>
+    [BsonIgnore]
+    public string? Difficulty { get; init; }
 }

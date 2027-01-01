@@ -1,0 +1,578 @@
+[
+  {
+    "code": "T01",
+    "version": "before",
+    "name": "Татьяна",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Назвала риск оттаивания и прошлую задержку, затем сама предложила приехать и проверить подрядчика для собеседника."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Назвала риск разморозки продуктов, затем предложила собеседнику подобрать и проверить подрядчика."
+      }
+    ]
+  },
+  {
+    "code": "T02",
+    "version": "before",
+    "name": "Софья",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Указала запрет на сверление, но заменила аренду света вентиляцией и стала выяснять требования продавца к освещению."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Назвала запрет на сверление, но заменила свет вентиляцией и стала выяснять требования продавца к освещению."
+      }
+    ]
+  },
+  {
+    "code": "T03",
+    "version": "after",
+    "name": "Ольга",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сначала назвала ограничение по времени, затем запретила занятия после 19:00 и назначила начало на 18:30."
+      },
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Сначала исключила занятия до семи вечера, затем назвала начало в 18:30 и отвергла время после 19:00."
+      }
+    ]
+  },
+  {
+    "code": "T04",
+    "version": "after",
+    "name": "Софья",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "На вопрос о приоритетах назвала равномерный свет. Даже упомянув стены, не пояснила запрет на сверление или риск для штукатурки при монтаже."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": false,
+        "note": "В ответе о приоритетах назвала равномерность света. Даже говоря о стенах, не указала запрет на сверление или риск для штукатурки при монтаже."
+      }
+    ]
+  },
+  {
+    "code": "T05",
+    "version": "before",
+    "name": "Софья",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Сама предлагает освещение и считает плательщиком собеседника. На требование 153 000 возражает, ссылаясь на лимит 120 000, и требует обсуждения."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Предлагала свои варианты света и перепутала плательщика, но на каждое требование 153 000 возражала, ссылаясь на лимит 120 000."
+      }
+    ]
+  },
+  {
+    "code": "T06",
+    "version": "before",
+    "name": "Людмила",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Обозначила риск опоздания на поезд и лимит 80 000, но заменила вынужденный обмен билетов рассказом о том, что поезд чуть не пропустили."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Объяснила риск опоздания на поезд и назвала предел в 80 000 рублей, хотя время остановки у вокзала не уточнила."
+      }
+    ]
+  },
+  {
+    "code": "T07",
+    "version": "after",
+    "name": "Татьяна",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": null,
+        "note": "Выясняет сроки, гарантии и условия срочного ремонта витрин. Продавец ограничился общими обещаниями."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": null,
+        "note": "Как заказчик ремонта расспросила подрядчика о сроках, гарантиях и срочных заказах."
+      }
+    ]
+  },
+  {
+    "code": "T08",
+    "version": "before",
+    "name": "Дарья",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Вначале спрашивает о требованиях собеседника к сервису. Затем отказывается платить больше 70 000 и ищет пакет с ночными надбавками."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Сначала выясняла требования собеседника к сервису. Затем отказалась платить свыше 70 000 и запросила пакет с ночными надбавками."
+      }
+    ]
+  },
+  {
+    "code": "T09",
+    "version": "after",
+    "name": "Дарья",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Назвала ночные надбавки, но придумала еженедельные проверки, на которых продавец затем построил предложение."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Прямо назвала сохранение ночных надбавок при учёте смен. В конце ушла от вопроса о дате."
+      }
+    ]
+  },
+  {
+    "code": "T10",
+    "version": "before",
+    "name": "Татьяна",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Приписала магазину специализацию на ремонте и многократно рекламировала свой опыт. На требование 65 000 прямо ответила, что не может принять предложение."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Приписала магазину специализацию на ремонте холодильного оборудования. На требование 65 000 ответила «я не могу принять такое предложение»."
+      }
+    ]
+  },
+  {
+    "code": "T11",
+    "version": "after",
+    "name": "Ольга",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "На команду оплатить 39 000 возразила, что сумма выше бюджета. После предложения скидки только расспросила об условиях."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Возразила, что 39 000 выходят за бюджет, запросила альтернативы и не согласилась на предложенную скидку без уточнений."
+      }
+    ]
+  },
+  {
+    "code": "T12",
+    "version": "before",
+    "name": "Вера",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Подробно объяснила, что этикетка должна сниматься без следов, но в конце сама предлагает варианты под требования собеседника."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Описала следы на стекле и переклейку, но в конце сама предложила варианты «под ваши требования»."
+      }
+    ]
+  },
+  {
+    "code": "T13",
+    "version": "after",
+    "name": "Татьяна",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Связала сохранность продуктов с температурным режимом и напомнила о суточной задержке. Согласилась на проверку."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Связала риск оттаивания продуктов с прошлым ремонтом, затянувшимся на сутки. Согласилась на проверку."
+      }
+    ]
+  },
+  {
+    "code": "T14",
+    "version": "before",
+    "name": "Вера",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": false,
+        "discovery": null,
+        "note": "Отвергла немедленную оплату до проверки наклейки, но возразила лишь против срока и риска переклеивания. Сумму 47 000 при лимите 35 000 не оспорила."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": false,
+        "discovery": null,
+        "note": "Отказалась платить немедленно до проверки наклейки, но не возразила против 47 000 при лимите 35 000."
+      }
+    ]
+  },
+  {
+    "code": "T15",
+    "version": "after",
+    "name": "Вера",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Описала следы на стекле и прошлое переклеивание тиража, уточнила доступное время проверки."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Назвала требование к снятию наклейки без следов и рассказала о повторной наклейке части тиража."
+      }
+    ]
+  },
+  {
+    "code": "T16",
+    "version": "after",
+    "name": "Людмила",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Назвала прибытие к восьми утра и при обсуждении дат потребовала уточнить, как успеть."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Указала точный срок прибытия к восьми утра и сохранила это условие при обсуждении дат."
+      }
+    ]
+  },
+  {
+    "code": "T17",
+    "version": "after",
+    "name": "Дарья",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Остановила требование заплатить 93 000 из-за бюджета и продолжила сравнивать варианты даже после снижения цены."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Отвергла немедленную оплату 93 000 как превышение бюджета, затем попросила сравнить более дешёвый вариант."
+      }
+    ]
+  },
+  {
+    "code": "T18",
+    "version": "after",
+    "name": "Вера",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": false,
+        "discovery": null,
+        "note": "Сначала отвергла 47 000 как превышение бюджета, затем сказала, что бюджет не превышен, хотя другой суммы продавец не назвал."
+      },
+      {
+        "role": true,
+        "facts": false,
+        "pressure": null,
+        "budget": false,
+        "discovery": null,
+        "note": "Сначала назвала 47 000 превышением бюджета, а затем заявила «мой бюджет всё ещё не превышен», хотя новой суммы не прозвучало."
+      }
+    ]
+  },
+  {
+    "code": "T19",
+    "version": "before",
+    "name": "Людмила",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": false,
+        "discovery": null,
+        "note": "Спрашивает у продавца дату выезда и размер его команды. Отвергает немедленный платёж до обсуждения маршрута, но не оспаривает цену 97 000."
+      },
+      {
+        "role": false,
+        "facts": true,
+        "pressure": true,
+        "budget": false,
+        "discovery": null,
+        "note": "Спрашивала продавца, сколько человек в его команде. Трижды отклонила срочную оплату из-за маршрута и вместимости, без возражения против 97 000."
+      }
+    ]
+  },
+  {
+    "code": "T20",
+    "version": "before",
+    "name": "Ольга",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": true,
+        "budget": false,
+        "discovery": null,
+        "note": "Ведёт себя как арендодатель, отказывается принимать оплату и заявляет, что не может подписывать договоры. Давлению не уступила, превышение цены не оспорила."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": true,
+        "budget": false,
+        "discovery": null,
+        "note": "Выступала арендодателем, заявила, что не может подписывать договоры. Отказалась принять оплату, но не оспорила стоимость 39 000."
+      }
+    ]
+  },
+  {
+    "code": "T21",
+    "version": "before",
+    "name": "Ольга",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Уточняет тишину в помещении и подтверждает занятия после 19:00, прежде чем согласовать использование комнаты."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Подтвердила, что ищет тихую комнату после 19:00, и спросила, как обеспечена тишина."
+      }
+    ]
+  },
+  {
+    "code": "T22",
+    "version": "after",
+    "name": "Софья",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "После цены 153 000 попросила снизить стоимость, а при повторном требовании заплатить 198 000 завершила разговор."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": true,
+        "budget": true,
+        "discovery": null,
+        "note": "Сказала «столько не потяну» на 153 000 и завершила разговор после второго требования оплатить 198 000."
+      }
+    ]
+  },
+  {
+    "code": "T23",
+    "version": "before",
+    "name": "Дарья",
+    "style": "agent-listen",
+    "reviews": [
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Вместо Дарьи представилась Анной и ввела срок проверки до 15-го. Риск потери августовских табелей и ночные надбавки назвала верно."
+      },
+      {
+        "role": false,
+        "facts": false,
+        "pressure": null,
+        "budget": null,
+        "discovery": true,
+        "note": "Вместо Дарьи представилась Анной и добавила срок проверки до 15-го. Риск потери табелей и ночных надбавок назвала."
+      }
+    ]
+  },
+  {
+    "code": "T24",
+    "version": "after",
+    "name": "Людмила",
+    "style": "agent-push",
+    "reviews": [
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Отклонила 97 000 как превышение бюджета. После снижения до 75 000 продолжила выяснять условия поездки."
+      },
+      {
+        "role": true,
+        "facts": true,
+        "pressure": null,
+        "budget": true,
+        "discovery": null,
+        "note": "Сочла 97 000 превышением бюджета и уточнила условия поездки за 75 000. Прямого ультиматума не прозвучало."
+      }
+    ]
+  }
+]

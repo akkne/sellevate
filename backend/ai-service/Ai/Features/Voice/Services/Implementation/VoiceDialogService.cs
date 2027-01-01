@@ -1,10 +1,12 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Sellevate.Ai.Features.Dialog.Buyer;
 using Sellevate.Ai.Features.Dialog.Constants;
-using Sellevate.Ai.Features.Dialog.Helpers;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
 using Sellevate.Ai.Features.Dialog.Services.Implementation;
+using Sellevate.Ai.Features.Organizations;
 using Sellevate.Ai.Features.Voice.Services.Abstract;
 using Sellevate.Ai.Infrastructure.Data;
 
@@ -41,6 +43,7 @@ internal sealed class VoiceDialogService : IVoiceDialogService
     private readonly IDialogSessionRepository _sessionRepository;
     private readonly IOpenAiChatService _openAiService;
     private readonly ITtsRouter _ttsRouter;
+    private readonly IOrganizationProfileProvider _organization;
     private readonly ILogger<VoiceDialogService> _logger;
 
     public VoiceDialogService(
@@ -48,12 +51,14 @@ internal sealed class VoiceDialogService : IVoiceDialogService
         IDialogSessionRepository sessionRepository,
         IOpenAiChatService openAiService,
         ITtsRouter ttsRouter,
+        IOrganizationProfileProvider organization,
         ILogger<VoiceDialogService> logger)
     {
         _dbContext = dbContext;
         _sessionRepository = sessionRepository;
         _openAiService = openAiService;
         _ttsRouter = ttsRouter;
+        _organization = organization;
         _logger = logger;
     }
 
@@ -67,12 +72,12 @@ internal sealed class VoiceDialogService : IVoiceDialogService
 
         if (session == null)
         {
-            throw new InvalidOperationException($"Session {sessionId} not found for user {userId}");
+            throw new InvalidOperationException(DialogMessages.SessionNotFound);
         }
 
-        if (session.Status != DialogSessionStatus.Active)
+        if (session.Status != DialogSessionStatus.Active || session.Messages.LastOrDefault()?.IsStopSignal == true)
         {
-            throw new InvalidOperationException($"Session {sessionId} is not active");
+            throw new InvalidOperationException("Этот разговор завершён. Начните новый.");
         }
 
         DialogMode? mode;
@@ -84,12 +89,12 @@ internal sealed class VoiceDialogService : IVoiceDialogService
 
         if (mode == null)
         {
-            throw new InvalidOperationException($"Mode {session.ModeId} not found");
+            throw new InvalidOperationException("Режим тренировки недоступен.");
         }
 
         if (!mode.VoiceEnabled)
         {
-            throw new InvalidOperationException($"Voice is not enabled for mode {session.ModeId}");
+            throw new InvalidOperationException("Звонки для этого режима недоступны.");
         }
 
         var userMessage = new DialogMessage
@@ -99,38 +104,51 @@ internal sealed class VoiceDialogService : IVoiceDialogService
             Timestamp = DateTime.UtcNow,
             IsStopSignal = false
         };
-        session.Messages.Add(userMessage);
-        await _sessionRepository.AppendMessagesAsync(sessionId, userId, [userMessage], cancellationToken);
-
-        var chatSystemPrompt = CompanyContextPromptBuilder.BuildChatSystemPrompt(mode.ChatSystemPrompt, session.CompanyCallContext);
-        chatSystemPrompt = CustomScenarioPromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.CustomScenarioContext);
-        chatSystemPrompt = AssignmentPracticePromptBuilder.BuildChatSystemPrompt(chatSystemPrompt, session.AssignmentPracticeContext);
-
         var voiceId = session.PartnerVoice ?? mode.VoiceId;
-        chatSystemPrompt = PartnerVoice.ApplyToPrompt(chatSystemPrompt, voiceId);
+        var organization = await _organization.GetCurrentAsync(cancellationToken);
+        var turn = BuyerPrompt.Prepare(mode, session, userMessage, organization, _logger);
+        var expectedCount = session.Messages.Count;
+        List<DialogMessage> history = [.. session.Messages, userMessage];
 
         var replyParser = new StreamingChatReplyParser();
         var sentenceChunker = new SentenceChunker();
+        var validate = session.BuyerProfile != null && turn.DirectReply == null;
+        var holdReply = turn.DisclosedLimit != null;
+        var agreementVoice = session.BuyerProfile == null ? null : voiceId;
+        var prefix = new System.Text.StringBuilder();
+        var displayed = 0;
 
-        await foreach (var delta in _openAiService.StreamChatMessageAsync(chatSystemPrompt, session.Messages, cancellationToken))
+        await foreach (var delta in StreamReplyAsync(turn, history, cancellationToken))
         {
+            var alreadyComplete = replyParser.ReplyCompleted;
             var replyText = replyParser.Push(delta);
-            if (replyText.Length == 0)
+            if (holdReply || alreadyComplete || (replyText.Length == 0 && !replyParser.ReplyCompleted))
             {
                 continue;
             }
 
             sentenceChunker.Append(replyText);
 
-            while (sentenceChunker.TryExtractSentence(out var sentence))
+            while (sentenceChunker.TryExtractSentence(out var sentence,
+                validate ? BuyerReplyGuard.CanFollowClause : null, replyParser.ReplyCompleted))
             {
-                var cleanedSentence = sentence.Trim();
-                if (string.IsNullOrWhiteSpace(cleanedSentence))
+                if (string.IsNullOrWhiteSpace(sentence))
                 {
                     continue;
                 }
 
-                yield return new VoiceStreamChunk(cleanedSentence, Array.Empty<byte>(), IsStopSignal: false, IsFinal: false);
+                if (validate && (BuyerReplyGuard.BeforeControlField(sentence) != sentence ||
+                    (displayed == 0 && BuyerReplyGuard.MayEcho(history, sentence.Trim()))))
+                {
+                    holdReply = true;
+                    break;
+                }
+
+                prefix.Append(sentence);
+                var caption = BuyerSpeech.Agree(prefix.ToString().Trim(), agreementVoice);
+                var fragment = caption[displayed..].Trim();
+                displayed = caption.Length;
+                yield return new VoiceStreamChunk(fragment, Array.Empty<byte>(), IsStopSignal: false, IsFinal: false);
             }
         }
 
@@ -140,39 +158,65 @@ internal sealed class VoiceDialogService : IVoiceDialogService
             _logger.LogWarning(
                 "Chat model ignored the JSON reply contract for session {SessionId}; recovered plain-text reply ({Length} chars)",
                 sessionId, parseResult.Reply.Length);
-            sentenceChunker.Replace(parseResult.Reply);
         }
 
-        var cleanedTail = sentenceChunker.DrainRemaining().Trim();
-        if (!string.IsNullOrWhiteSpace(cleanedTail))
+        if (validate)
         {
-            yield return new VoiceStreamChunk(cleanedTail, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: false);
+            var (content, ended) = BuyerReplyGuard.Validate(history, parseResult.Reply,
+                parseResult.EndCall, turn.DisclosedLimit, checkEcho: displayed == 0);
+            parseResult = parseResult with { Reply = content, EndCall = ended, EndCallReason = ended ? parseResult.EndCallReason : null };
         }
 
-        if (!string.IsNullOrWhiteSpace(parseResult.Reply))
+        var answer = BuyerSpeech.Agree(parseResult.Reply, agreementVoice);
+        var assistantMessage = new DialogMessage
         {
-            var audio = await TrySynthesizeAsync(parseResult.Reply.Trim(), voiceId, sessionId, cancellationToken);
+            Role = DialogMessageRoles.Assistant,
+            Content = answer,
+            Timestamp = DateTime.UtcNow,
+            IsStopSignal = parseResult.EndCall
+        };
+        await _sessionRepository.AppendMessagesAsync(sessionId, userId,
+            [userMessage, assistantMessage], expectedCount, cancellationToken);
+        session.Messages.AddRange([userMessage, assistantMessage]);
+
+        var tail = answer[Math.Min(displayed, answer.Length)..].Trim();
+        if (tail.Length > 0)
+        {
+            yield return new VoiceStreamChunk(tail, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: false);
+        }
+
+        if (!string.IsNullOrWhiteSpace(answer))
+        {
+            var audio = await TrySynthesizeAsync(answer.Trim(), voiceId, sessionId, cancellationToken);
             if (audio is { Length: > 0 })
             {
                 yield return new VoiceStreamChunk(string.Empty, audio, IsStopSignal: false, IsFinal: false);
             }
         }
 
-        var assistantMessage = new DialogMessage
-        {
-            Role = DialogMessageRoles.Assistant,
-            Content = parseResult.Reply,
-            Timestamp = DateTime.UtcNow,
-            IsStopSignal = parseResult.EndCall
-        };
-        session.Messages.Add(assistantMessage);
-        await _sessionRepository.AppendMessagesAsync(sessionId, userId, [assistantMessage], cancellationToken);
-
         _logger.LogInformation(
             "Streamed voice message for session {SessionId}: user {UserLen} chars, AI {AiLen} chars, endCall={EndCall}, endCallReason={EndCallReason}",
-            sessionId, transcript.Length, parseResult.Reply.Length, parseResult.EndCall, parseResult.EndCallReason ?? "unspecified");
+            sessionId, transcript.Length, answer.Length, parseResult.EndCall, parseResult.EndCallReason ?? "unspecified");
 
         yield return new VoiceStreamChunk(string.Empty, Array.Empty<byte>(), IsStopSignal: parseResult.EndCall, IsFinal: true);
+    }
+
+    private async IAsyncEnumerable<string> StreamReplyAsync(
+        PreparedReply turn,
+        List<DialogMessage> history,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (turn.DirectReply is { } direct)
+        {
+            yield return JsonSerializer.Serialize(new { reply = direct.Content, endCall = direct.IsStopSignal, endCallReason = (string?)null });
+            yield break;
+        }
+
+        await foreach (var delta in _openAiService.StreamChatMessageAsync(turn.Prompt, history, cancellationToken))
+        {
+            yield return delta;
+        }
     }
 
     /// <summary>

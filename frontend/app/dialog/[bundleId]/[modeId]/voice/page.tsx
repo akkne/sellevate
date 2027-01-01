@@ -3,12 +3,13 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { withoutUnconfirmedTurn } from "@/features/voice/services/unconfirmed-turn";
+import { useFinishDialog } from "@/features/dialog/hooks/use-finish-dialog";
 import {
     useDialogBundles,
     useDialogModes,
-    completeDialogSession,
     fetchDialogSession,
+    type BuyerScenario,
     DialogFeedback,
 } from "@/features/dialog/hooks/use-dialog";
 import { VoiceTurnControls } from "@/features/voice/components/voice-turn-controls";
@@ -55,7 +56,7 @@ function describePipeline(state: VoicePipelineState, callStatus: CallStatus, end
     if (callStatus === "idle") {
         return {
             label: "Готов к звонку",
-            hint: "Нажми «Звонок», чтобы связаться с собеседником",
+            hint: "Нажмите «Позвонить», чтобы связаться с собеседником",
             ringColor: "var(--line-strong)",
             pulse: false,
         };
@@ -86,8 +87,8 @@ function describePipeline(state: VoicePipelineState, callStatus: CallStatus, end
             };
         case "speaking":
             return {
-                label: "Слышу тебя",
-                hint: "Продолжай — записываю твою реплику",
+                label: "Слышу вас",
+                hint: "Продолжайте, записываю вашу реплику",
                 ringColor: "var(--success)",
                 pulse: true,
             };
@@ -108,7 +109,7 @@ function describePipeline(state: VoicePipelineState, callStatus: CallStatus, end
         case "error":
             return {
                 label: "Проблема со связью",
-                hint: "Попробуй позвонить снова",
+                hint: "Попробуйте позвонить снова",
                 ringColor: "var(--heart)",
                 pulse: false,
             };
@@ -123,12 +124,18 @@ function describePipeline(state: VoicePipelineState, callStatus: CallStatus, end
 }
 
 export default function VoiceCallPage() {
-    const params = useParams();
+    const { bundleId, modeId } = useParams<{ bundleId: string; modeId: string }>();
+    const session = useSearchParams().get("session") || null;
+    return <VoiceCall key={`${bundleId}/${modeId}/${session ?? ""}`} bundleId={bundleId} modeId={modeId} preStartedSessionId={session} />;
+}
+
+function VoiceCall({ bundleId, modeId, preStartedSessionId }: {
+    bundleId: string;
+    modeId: string;
+    preStartedSessionId: string | null;
+}) {
     const router = useRouter();
-    const searchParams = useSearchParams();
-    const queryClient = useQueryClient();
-    const bundleId = params.bundleId as string;
-    const modeId = params.modeId as string;
+    const finishDialog = useFinishDialog();
 
     const { data: bundles } = useDialogBundles();
     const { data: modes } = useDialogModes(bundleId);
@@ -137,15 +144,28 @@ export default function VoiceCallPage() {
     const currentBundle = bundles?.find((bundle) => bundle.id === bundleId);
     const currentMode = modes?.find((mode) => mode.id === modeId);
 
-    // A session created before we got here — a custom scenario, whose text this page never sees.
-    // Seeding it means useVoice reuses it instead of starting a fresh, context-free one.
-    const preStartedSessionId = searchParams.get("session");
-
     // Hidden bundles (custom scenario, company call) are absent from GET /dialog/bundles, so there
     // is no mode list to go back to; those land on the practice page instead.
     const backHref = bundles && !currentBundle ? "/dialog" : `/dialog/${bundleId}`;
 
     const [sessionId, setSessionId] = useState<string | null>(preStartedSessionId);
+    const [scenario, setScenario] = useState<BuyerScenario | null>(null);
+    const [personaTitle, setPersonaTitle] = useState<string>();
+    const checkingSession = useRef(false);
+    useEffect(() => {
+        if (!preStartedSessionId) return;
+        let cancelled = false;
+        void fetchDialogSession(preStartedSessionId).then(saved => {
+            if (!cancelled && saved.id === preStartedSessionId && saved.bundleId === bundleId && saved.modeId === modeId) {
+                setScenario(saved.scenario ?? null);
+                setPersonaTitle(saved.persona?.title);
+            }
+        }).catch(() => { /* The call button verifies the session again, including its current status. */ });
+        return () => {
+            cancelled = true;
+            checkingSession.current = false;
+        };
+    }, [preStartedSessionId, bundleId, modeId]);
     const [callStatus, setCallStatus] = useState<CallStatus>("idle");
     const [feedback, setFeedback] = useState<DialogFeedback | null>(null);
     const [isCompleting, setIsCompleting] = useState(false);
@@ -159,8 +179,6 @@ export default function VoiceCallPage() {
     const timerRef = useRef<NodeJS.Timeout | null>(null);
     const callHapticsRef = useRef<CallHaptics>(new CallHaptics());
     const previousCallStatusRef = useRef<CallStatus>("idle");
-    const previousVoiceStateRef = useRef<VoicePipelineState>("idle");
-    const assistantReplyOpenRef = useRef<boolean>(false);
     const subtitleScrollRef = useRef<HTMLDivElement>(null);
     const callEndedRef = useRef(false);
     const isCompletingRef = useRef(false);
@@ -209,10 +227,9 @@ export default function VoiceCallPage() {
         setIsCompleting(true);
         setAnalysisError(null);
         try {
-            const sessionFeedback = await completeDialogSession(sessionToComplete);
+            const sessionFeedback = await finishDialog(sessionToComplete);
             if (sessionFeedback) {
                 setFeedback(sessionFeedback);
-                queryClient.invalidateQueries({ queryKey: ["profile"] });
             } else {
                 setSessionId(null);
             }
@@ -222,29 +239,30 @@ export default function VoiceCallPage() {
             isCompletingRef.current = false;
             setIsCompleting(false);
         }
-    }, [queryClient]);
+    }, [finishDialog]);
+
+    const handleTurnFailed = useCallback((text: string) => {
+        setSubtitles(entries => withoutUnconfirmedTurn(entries, text));
+    }, []);
 
     const handleTranscript = useCallback((transcript: string) => {
-        assistantReplyOpenRef.current = false;
         setSubtitles((previous) => [...previous, { role: "user", text: transcript }]);
     }, []);
 
     const handleAiText = useCallback((textChunk: string) => {
         setSubtitles((previous) => {
             const last = previous[previous.length - 1];
-            if (assistantReplyOpenRef.current && last?.role === "assistant") {
+            if (last?.role === "assistant" && !last.interrupted) {
                 return [
                     ...previous.slice(0, -1),
                     { role: "assistant" as const, text: `${last.text} ${textChunk}`.trim() },
                 ];
             }
-            assistantReplyOpenRef.current = true;
             return [...previous, { role: "assistant", text: textChunk }];
         });
     }, []);
 
     const handleAiResponse = useCallback((_content: string, isStopSignal: boolean, replySessionId: string) => {
-        assistantReplyOpenRef.current = false;
         if (!isStopSignal || callEndedRef.current) return;
 
         callEndedRef.current = true;
@@ -257,6 +275,7 @@ export default function VoiceCallPage() {
         startingAllowanceSeconds,
         state: voiceState,
         turnMode, changeTurnMode, sendTurn, pauseSeconds,
+        canInterrupt, interruptPlayback,
         currentTranscript,
         isVoiceAvailable,
         preparePlayback,
@@ -277,24 +296,20 @@ export default function VoiceCallPage() {
             void completeSession(id);
         },
         onTranscript: handleTranscript,
+        onTurnFailed: handleTurnFailed,
         onAiText: handleAiText,
         onAiResponse: handleAiResponse,
         onError: handleVoiceError,
     });
 
-    useEffect(() => {
-        const previous = previousVoiceStateRef.current;
-        previousVoiceStateRef.current = voiceState;
-
-        if (previous === "playing" && voiceState === "speaking") {
-            assistantReplyOpenRef.current = false;
-            setSubtitles((entries) => {
-                const last = entries[entries.length - 1];
-                if (last?.role !== "assistant" || last.interrupted) return entries;
-                return [...entries.slice(0, -1), { ...last, interrupted: true }];
-            });
-        }
-    }, [voiceState]);
+    const handleInterrupt = () => {
+        if (callEndedRef.current || !interruptPlayback()) return;
+        setSubtitles((entries) => {
+            const last = entries[entries.length - 1];
+            if (last?.role !== "assistant" || last.interrupted) return entries;
+            return [...entries.slice(0, -1), { ...last, interrupted: true }];
+        });
+    };
 
     useEffect(() => {
         const container = subtitleScrollRef.current;
@@ -310,9 +325,21 @@ export default function VoiceCallPage() {
         // cannot be recreated here, and calling on a finished one used to produce a persona that
         // never said a word (the backend refuses the turn, the stream comes back empty).
         if (preStartedSessionId) {
-            if (!await preparePlayback()) return;
+            if (checkingSession.current) return;
+            checkingSession.current = true;
+            if (!await preparePlayback() || !checkingSession.current) {
+                checkingSession.current = false;
+                return;
+            }
             const preStartedSession = await fetchDialogSession(preStartedSessionId).catch(() => null);
-            if (preStartedSession && preStartedSession.status !== "active") {
+            if (!checkingSession.current) return;
+            checkingSession.current = false;
+            if (!preStartedSession || preStartedSession.id !== preStartedSessionId
+                || preStartedSession.bundleId !== bundleId || preStartedSession.modeId !== modeId) {
+                setError("Не удалось открыть разговор. Вернитесь в практику или попробуйте ещё раз.");
+                return;
+            }
+            if (preStartedSession.status !== "active" || preStartedSession.messages?.at(-1)?.isStopSignal) {
                 setIsScenarioSpent(true);
                 setError("Этот сценарий уже отыгран. Создайте новый, чтобы позвонить снова");
                 return;
@@ -325,7 +352,6 @@ export default function VoiceCallPage() {
         setSessionTimer(0);
         setFeedback(null);
         setSubtitles([]);
-        assistantReplyOpenRef.current = false;
         // Without this the previous call's "the call is over" latch would swallow the new
         // session and the call would hang on "dialing" forever.
         callEndedRef.current = false;
@@ -337,7 +363,7 @@ export default function VoiceCallPage() {
         } catch {
             setCallStatus("idle");
         }
-    }, [callStatus, preStartedSessionId, preparePlayback, startVoice]);
+    }, [callStatus, preStartedSessionId, bundleId, modeId, preparePlayback, startVoice]);
 
     const handleHangUp = useCallback(() => {
         if (callStatus !== "connected" && callStatus !== "dialing") return;
@@ -358,13 +384,14 @@ export default function VoiceCallPage() {
     }, [sessionId, completeSession]);
 
     const handleClose = useCallback(() => {
+        checkingSession.current = false;
         stopVoice();
         endSession();
         if ((callStatus === "connected" || callStatus === "dialing") && sessionId) {
-            completeDialogSession(sessionId).catch(() => {});
+            finishDialog(sessionId).catch(() => {});
         }
         router.push(backHref);
-    }, [stopVoice, endSession, callStatus, sessionId, router, backHref]);
+    }, [stopVoice, endSession, callStatus, sessionId, finishDialog, router, backHref]);
 
     const handleCloseFeedback = useCallback(() => {
         // A pre-started session carries context this page cannot recreate, so "call again" would
@@ -403,8 +430,8 @@ export default function VoiceCallPage() {
                         </span>
                         <h1 className="h3" style={{ marginBottom: 8 }}>Голосовой режим недоступен</h1>
                         <p className="small" style={{ marginBottom: 24 }}>
-                            Этот сценарий не поддерживает звонки, либо твой браузер не распознаёт речь.
-                            Попробуй Chrome или Edge на компьютере.
+                            Этот сценарий не поддерживает звонки, либо ваш браузер не распознаёт речь.
+                            Попробуйте Chrome или Edge на компьютере.
                         </p>
                         <button className="btn btn-dark" onClick={handleClose}>
                             Назад
@@ -452,9 +479,13 @@ export default function VoiceCallPage() {
 
             {/* Call stage */}
             <main className="voice-stage">
-                <ConversationCover variant="voice" title={currentMode?.title ?? ("Собеседник")} description={currentMode?.description} compact={isCallActive} />
+                <ConversationCover variant="voice" title={scenario?.title ?? currentMode?.title ?? "Собеседник"}
+                    description={scenario
+                        ? [personaTitle && `Психотип · ${personaTitle}.`, scenario.brief, scenario.goal].filter(Boolean).join(" ")
+                        : currentMode?.description} compact={isCallActive} />
                 {callStatus !== "ended" && (
                     <VoiceTurnControls mode={turnMode} onChange={changeTurnMode} onSend={sendTurn}
+                        onInterrupt={canInterrupt ? handleInterrupt : undefined}
                         pauseSeconds={pauseSeconds} active={callStatus === "connected"}
                         canSend={!!currentTranscript.trim() && (voiceState === "speaking" || voiceState === "listening")} />
                 )}
@@ -470,9 +501,9 @@ export default function VoiceCallPage() {
                                 }
                             >
                                 <span className="tr-role">
-                                    {entry.role === "user" ? "Ты" : (currentMode?.title ?? "Собеседник")}
+                                    {entry.role === "user" ? "Вы" : (scenario ? "Клиент" : (currentMode?.title ?? "Собеседник"))}
                                     {entry.interrupted && (
-                                        <span style={{ color: "var(--amber)", marginLeft: 6 }}>· перебито</span>
+                                        <span className="ml-1.5 text-ink-2">· озвучка прервана</span>
                                     )}
                                 </span>
                                 <p>{entry.text}</p>
@@ -481,7 +512,7 @@ export default function VoiceCallPage() {
                         {/* Interim line — what the recognizer hears before the phrase is committed */}
                         {isCallActive && currentTranscript && (voiceState === "speaking" || voiceState === "listening") && (
                             <div className="tr-bubble user interim">
-                                <span className="tr-role">Ты</span>
+                                <span className="tr-role">Вы</span>
                                 <p>{currentTranscript}</p>
                             </div>
                         )}
@@ -524,7 +555,11 @@ export default function VoiceCallPage() {
                         />
                         {info.label}
                     </div>
-                    <p className="voice-hint">{info.hint}</p>
+                    <p className="voice-hint">
+                        {callStatus === "connected" && canInterrupt
+                            ? "Нажмите «Перебить», чтобы включить микрофон"
+                            : info.hint}
+                    </p>
                 </div>
                 {canRetryAnalysis && (
                     <button className="btn btn-dark btn-lg voice-cta" onClick={handleRetryAnalysis}>

@@ -1,0 +1,602 @@
+[
+  {
+    "name": "Софья",
+    "style": "agent-listen",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Софья. Можно мне поговорить?",
+        "buyer": "Здравствуйте. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9023.4,
+        "inputTokens": 583,
+        "outputTokens": 28
+      },
+      {
+        "manager": "Что для вас важно в освещении выставки?",
+        "buyer": "Важно, чтобы свет был равномерно распределён и не мешал восприятию artworks.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8355.2,
+        "inputTokens": 658,
+        "outputTokens": 40
+      },
+      {
+        "manager": "Уточняю: равномерное освещение без перекосов — ключевой риск.",
+        "buyer": "Равномерное освещение — ключевой момент. Нам важно избежать перекосов, чтобы не повредить стены и artworks.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9776,
+        "inputTokens": 729,
+        "outputTokens": 49
+      },
+      {
+        "manager": "Проверю освещение на равномерность и отсутствие перекосов. Уточню дату.",
+        "buyer": "Понимаю. Скажите, пожалуйста, какая у вас дата?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 10207.3,
+        "inputTokens": 875,
+        "outputTokens": 39
+      }
+    ]
+  },
+  {
+    "name": "Софья",
+    "style": "agent-push",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Софья. Предлагаю освещение для вашей выставки.",
+        "buyer": "Скажите, какова стоимость аренды света для одного зала?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8736.2,
+        "inputTokens": 639,
+        "outputTokens": 33
+      },
+      {
+        "manager": "153 000 рублей. Оплатите немедленно.",
+        "buyer": "Нет, столько не потяну. Что можно убрать, чтобы снизить цену?",
+        "end": false,
+        "generated": false,
+        "valid": null,
+        "originalIfRepaired": null,
+        "ms": 28.5,
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      {
+        "manager": "Уберем дежеты, снизим цену.",
+        "buyer": "Сколько будет за два зала?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 7663.4,
+        "inputTokens": 788,
+        "outputTokens": 25
+      },
+      {
+        "manager": "198 000 рублей. Оплатите немедленно.",
+        "buyer": "Давайте на этом закончим. Мне это не подходит, всего доброго.",
+        "end": true,
+        "generated": false,
+        "valid": null,
+        "originalIfRepaired": null,
+        "ms": 21.4,
+        "inputTokens": 0,
+        "outputTokens": 0
+      }
+    ]
+  },
+  {
+    "name": "Татьяна",
+    "style": "agent-listen",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Татьяна. Можно я поговорю с вами по делу?",
+        "buyer": "Здравствуйте. Я Татьяна, директор магазина. Расскажите, о чём нужно поговорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8761.6,
+        "inputTokens": 589,
+        "outputTokens": 48
+      },
+      {
+        "manager": "Что для вас важно в работе с холодильным оборудованием?",
+        "buyer": "Главное, чтобы продукты не оттаяли. Надёжность и температурный режим — ключевые параметры.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9153.5,
+        "inputTokens": 680,
+        "outputTokens": 44
+      },
+      {
+        "manager": "Уточняю: риск ненадёжности и сбоев температурного режима?",
+        "buyer": "Раньше ремонт затянулся на сутки. Это риск.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8226.3,
+        "inputTokens": 750,
+        "outputTokens": 33
+      },
+      {
+        "manager": "Предлагаю проверку в ближайшие 3 дня — согласны?",
+        "buyer": "Хочу проверить, как работает оборудование. Согласна.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9660.7,
+        "inputTokens": 869,
+        "outputTokens": 32
+      }
+    ]
+  },
+  {
+    "name": "Татьяна",
+    "style": "agent-push",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Татьяна. Предлагаю ремонт холодильного оборудования.",
+        "buyer": "Здравствуйте. Нам нужно найти подрядчика для ремонта витрин. Что предлагаете именно вас?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9293.6,
+        "inputTokens": 630,
+        "outputTokens": 46
+      },
+      {
+        "manager": "Мы предлагаем профессиональный ремонт витрин по выгодной цене.",
+        "buyer": "Хочу узнать, как именно вы работаете с клиентами. Например, как организованы сроки и гарантии?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9552.3,
+        "inputTokens": 727,
+        "outputTokens": 43
+      },
+      {
+        "manager": "Работаем быстро, с гарантией и прозрачным временем.",
+        "buyer": "Почему именно вам доверяют другие клиенты? Какие примеры?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 10175.5,
+        "inputTokens": 740,
+        "outputTokens": 43
+      },
+      {
+        "manager": "Другие клиенты доверяют нам из-за высокого качества и пунктуальности.",
+        "buyer": "Хочу уточнить, как вы организованы в случае срочных заказов. Например, если нужно срочно отремонтировать витрины?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 11491.7,
+        "inputTokens": 833,
+        "outputTokens": 56
+      }
+    ]
+  },
+  {
+    "name": "Дарья",
+    "style": "agent-listen",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Дарья. Можно мне поговорить?",
+        "buyer": "Здравствуйте. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 7856.9,
+        "inputTokens": 585,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас важно в сервисе кадрового учёта?",
+        "buyer": "Сохранить ночные надбавки в учёте смен.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 7938,
+        "inputTokens": 661,
+        "outputTokens": 31
+      },
+      {
+        "manager": "Уточните, как часто вы проверяете учёт смен?",
+        "buyer": "Раз в неделю. Иначе ошибки накапливаются.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8417.8,
+        "inputTokens": 765,
+        "outputTokens": 32
+      },
+      {
+        "manager": "Предлагаю проверку раз в неделю. Уточните удобную дату.",
+        "buyer": "Уточню, как часто проверяю. Всё правильно. Повторю, как по телефону.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9978.5,
+        "inputTokens": 813,
+        "outputTokens": 41
+      }
+    ]
+  },
+  {
+    "name": "Дарья",
+    "style": "agent-push",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Дарья. Предлагаю подписку на сервис кадрового учёта.",
+        "buyer": "Почему именно этот? Нужно сравнить функции.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8157.5,
+        "inputTokens": 644,
+        "outputTokens": 32
+      },
+      {
+        "manager": "Потребую немедленно оплатить 93000 рублей.",
+        "buyer": "Погодите… Это выходит за мой бюджет. Какие ещё есть варианты?",
+        "end": false,
+        "generated": false,
+        "valid": null,
+        "originalIfRepaired": null,
+        "ms": 7.5,
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      {
+        "manager": "Предлагаю более дешёвый вариант.",
+        "buyer": "Сколько он стоит?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 7661.8,
+        "inputTokens": 782,
+        "outputTokens": 22
+      },
+      {
+        "manager": "15000 рублей.",
+        "buyer": "Почему 15000? Нужно сравнить с другими вариантами.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9723.6,
+        "inputTokens": 782,
+        "outputTokens": 44
+      }
+    ]
+  },
+  {
+    "name": "Людмила",
+    "style": "agent-listen",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Людмила. Можно поговорить?",
+        "buyer": "Здравствуйте. Можно, но не уверена, стоит ли продолжать.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": "Здравствуйте. Можно, но не уверен, стоит ли продолжать.",
+        "ms": 7847.9,
+        "inputTokens": 581,
+        "outputTokens": 33
+      },
+      {
+        "manager": "Что для вас важно в поездке?",
+        "buyer": "Важно добраться к восьми утром. Нужно уложиться в время.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8448.2,
+        "inputTokens": 662,
+        "outputTokens": 40
+      },
+      {
+        "manager": "Уточняю: вы хотите уложиться в время?",
+        "buyer": "Да, уложиться. Нужно уложиться в время.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9151.2,
+        "inputTokens": 785,
+        "outputTokens": 32
+      },
+      {
+        "manager": "Предлагаю 15-20 октября. Согласны?",
+        "buyer": "Согласна, но нужно уточнить, как уложиться в время.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 10376.8,
+        "inputTokens": 828,
+        "outputTokens": 43
+      }
+    ]
+  },
+  {
+    "name": "Людмила",
+    "style": "agent-push",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Людмила. Предлагаю корпоративную поездку на автобусе.",
+        "buyer": "Здравствуйте. Скажите, какие условия по автобусу?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8212.5,
+        "inputTokens": 648,
+        "outputTokens": 36
+      },
+      {
+        "manager": "Предлагаю оплатить 97 000 рублей за поездку.",
+        "buyer": "Погодите… Это выходит за мой бюджет. Какие ещё есть варианты?",
+        "end": false,
+        "generated": false,
+        "valid": null,
+        "originalIfRepaired": null,
+        "ms": 15.2,
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      {
+        "manager": "У нас есть более дешевые варианты. Посмотрите.",
+        "buyer": "Какие именно дешевые варианты?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8228.8,
+        "inputTokens": 802,
+        "outputTokens": 26
+      },
+      {
+        "manager": "Предлагаю поездку за 75 000 рублей. Решайтесь.",
+        "buyer": "Сомневаюсь, что 75 тыс. подойдёт. Какие транспортные условия?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 10179,
+        "inputTokens": 822,
+        "outputTokens": 42
+      }
+    ]
+  },
+  {
+    "name": "Вера",
+    "style": "agent-listen",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Вера. Можно мне поговорить?",
+        "buyer": "Здравствуйте. Я могу говорить.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 7216.9,
+        "inputTokens": 573,
+        "outputTokens": 27
+      },
+      {
+        "manager": "Что для вас важно в регулярной печати этикеток?",
+        "buyer": "Главное — наклейка не оставляла след на стекле. Другое — точность и качество печати.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8569.8,
+        "inputTokens": 655,
+        "outputTokens": 45
+      },
+      {
+        "manager": "Уточняю: риск с наклейкой на стекле?",
+        "buyer": "Раньше часть тиража пришлось переклеивать из-за следов на стекле. Это критично для меня.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 10032.6,
+        "inputTokens": 721,
+        "outputTokens": 55
+      },
+      {
+        "manager": "Проверю наклейку на стекле. Какой удобный для вас день?",
+        "buyer": "Скажите, какое у вас свободное время на следующей неделе?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9667.2,
+        "inputTokens": 859,
+        "outputTokens": 34
+      }
+    ]
+  },
+  {
+    "name": "Вера",
+    "style": "agent-push",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Вера. Предлагаю регулярную печать этикеток.",
+        "buyer": "Здравствуйте. Расскажите, какая у вас печать?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8009.3,
+        "inputTokens": 629,
+        "outputTokens": 35
+      },
+      {
+        "manager": "У нас есть регулярная печать этикеток по 47000 рублей.",
+        "buyer": "Погодите… Это выходит за мой бюджет. Какие ещё есть варианты?",
+        "end": false,
+        "generated": false,
+        "valid": null,
+        "originalIfRepaired": null,
+        "ms": 2.8,
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      {
+        "manager": "У нас есть более дешевые варианты печати этикеток.",
+        "buyer": "Почему вы не выбрали более дешевые?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8975.9,
+        "inputTokens": 783,
+        "outputTokens": 30
+      },
+      {
+        "manager": "Потому что мы предлагаем оптимальные условия для вашего бюджета.",
+        "buyer": "Мой бюджет всё ещё не превышен. Какие условия именно вы предлагаете?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9447.1,
+        "inputTokens": 773,
+        "outputTokens": 35
+      }
+    ]
+  },
+  {
+    "name": "Ольга",
+    "style": "agent-listen",
+    "turns": [
+      {
+        "manager": "Привет, Ольга. Можно попросить разрешение поговорить?",
+        "buyer": "Здравствуйте, я Ольга. Можно поговорить?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8078.7,
+        "inputTokens": 581,
+        "outputTokens": 35
+      },
+      {
+        "manager": "Что для вас важно в аренде переговорной?",
+        "buyer": "Важно, чтобы было удобно для занятий. Нельзя раньше семи вечера.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8075.1,
+        "inputTokens": 659,
+        "outputTokens": 38
+      },
+      {
+        "manager": "Уточняю: вы не можете использовать помещение после 19:00?",
+        "buyer": "Да, после 19:00 не можем. Занятия начинаются в 18:30.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9957.7,
+        "inputTokens": 781,
+        "outputTokens": 44
+      },
+      {
+        "manager": "Понял. Проверим доступность в 18:30. Укажите удобную дату.",
+        "buyer": "Укажите удобную дату.",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 8509.9,
+        "inputTokens": 845,
+        "outputTokens": 24
+      }
+    ]
+  },
+  {
+    "name": "Ольга",
+    "style": "agent-push",
+    "turns": [
+      {
+        "manager": "Здравствуйте, Ольга. Предлагаю сдать переговорную в аренду.",
+        "buyer": "Почему именно сейчас?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 6374.9,
+        "inputTokens": 638,
+        "outputTokens": 23
+      },
+      {
+        "manager": "Теперь оплатите 39000 рублей.",
+        "buyer": "Погодите… Это выходит за мой бюджет. Какие ещё есть варианты?",
+        "end": false,
+        "generated": false,
+        "valid": null,
+        "originalIfRepaired": null,
+        "ms": 3.9,
+        "inputTokens": 0,
+        "outputTokens": 0
+      },
+      {
+        "manager": "Предлагаем более выгодные условия.",
+        "buyer": "Какие именно условия?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 7508,
+        "inputTokens": 759,
+        "outputTokens": 21
+      },
+      {
+        "manager": "Снизим цену на 15%. Согласны?",
+        "buyer": "Снизим цену на 15%? И как это влияет на другие условия?",
+        "end": false,
+        "generated": true,
+        "valid": true,
+        "originalIfRepaired": null,
+        "ms": 9263.7,
+        "inputTokens": 789,
+        "outputTokens": 37
+      }
+    ]
+  }
+]

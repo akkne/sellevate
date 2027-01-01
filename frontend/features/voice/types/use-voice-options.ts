@@ -19,6 +19,8 @@ export interface UseVoiceOptions {
     onSessionReady?: (sessionId: string) => void;
     onCallEnded?: (sessionId: string) => void;
     onTranscript?: (transcript: string) => void;
+    /** Discard interim captions for this utterance when the stream fails before confirmation. */
+    onTurnFailed?: (transcript: string) => void;
     onAiText?: (textChunk: string) => void;
     onAiResponse?: (content: string, isStopSignal: boolean, sessionId: string) => void;
     onError?: (error: Error) => void;

@@ -3,20 +3,23 @@
 
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { withoutUnconfirmedTurn } from "@/features/voice/services/unconfirmed-turn";
+import { useFinishDialog } from "@/features/dialog/hooks/use-finish-dialog";
 import {
     useDialogBundles,
     useDialogModes,
     useDialogSessions,
+    fetchDialogSession,
+    type BuyerScenario,
+    type BuyerLevel,
     DialogMessage,
     DialogFeedback,
     startDialogSession,
     sendDialogMessage,
-    completeDialogSession,
     deleteDialogSession,
 } from "@/features/dialog/hooks/use-dialog";
 import { useVoice } from "@/features/voice/hooks/use-voice";
-import { apiClient } from "@/shared/api/api-client";
+import { buyerLevelTitle } from "@/features/dialog/components/buyer-level";
 import { TimingConstants } from "@/shared/constants/timing-constants";
 import { ChatMessage } from "@/features/dialog/components/chat-message";
 import { DialogueMark } from "@/features/dialog/components/conversation-marks";
@@ -38,11 +41,12 @@ export default function ChatPage() {
     const params = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const queryClient = useQueryClient();
+    const finishDialog = useFinishDialog();
     const bundleId = params.bundleId as string;
     const modeId = params.modeId as string;
     const chatMode = searchParams.get("mode") || "text";
     const initialSessionId = searchParams.get("session");
+    const openPlan = searchParams.get("plan") === "1";
 
     const { data: bundles } = useDialogBundles();
     const { data: modes } = useDialogModes(bundleId);
@@ -52,6 +56,12 @@ export default function ChatPage() {
     const currentMode = modes?.find((mode) => mode.id === modeId);
 
     const [sessionId, setSessionId] = useState<string | null>(null);
+    const [scenario, setScenario] = useState<BuyerScenario | null>(null);
+    const [personaTitle, setPersonaTitle] = useState<string>();
+    const [difficulty, setDifficulty] = useState<BuyerLevel | null>(null);
+    const selection = useRef(0);
+    const needsBrief = !!scenario || currentMode?.key === "custom-scenario" || currentMode?.key === "company-call"
+        || (!!initialSessionId && !!bundles && !currentBundle);
     const [messages, setMessages] = useState<DialogMessage[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isSending, setIsSending] = useState(false);
@@ -115,6 +125,10 @@ export default function ChatPage() {
     // voice mode does the same in `useVoice`'s `startVoice`. This just resets local UI state
     // to the empty-composer view and lets one of those two create the session for real.
     const initializeNewSession = () => {
+        selection.current++;
+        setScenario(null);
+        setPersonaTitle(undefined);
+        setDifficulty(null);
         setError(null);
         setFeedback(null);
         setIsEnded(false);
@@ -124,14 +138,14 @@ export default function ChatPage() {
     };
 
     useEffect(() => {
-        if (isInitialized || allSessions === undefined) return;
+        if (isInitialized || (!initialSessionId && allSessions === undefined)) return;
 
-        const existingSessions = allSessions.filter(
+        const existingSessions = (allSessions ?? []).filter(
             (session) => session.bundleId === bundleId && session.modeId === modeId
         );
 
-        if (initialSessionId && existingSessions.some((session) => session.id === initialSessionId)) {
-            // Opened from "Recent sessions → Open": load that session's transcript
+        if (initialSessionId) {
+            // A newly created session can be newer than the cached sidebar list.
             handleSessionClick(initialSessionId);
         } else if (existingSessions.length === 0) {
             initializeNewSession();
@@ -140,11 +154,12 @@ export default function ChatPage() {
         }
         setIsInitialized(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [bundleId, modeId, allSessions, isInitialized]);
+    }, [bundleId, modeId, initialSessionId, allSessions, isInitialized]);
 
     const handleSendMessage = async (content: string): Promise<boolean> => {
-        if (isSending) return false;
+        if (isSending || isLoading || isCompleting || isEnded || (!sessionId && needsBrief)) return false;
 
+        const request = selection.current;
         let currentSessionId = sessionId;
 
         if (!currentSessionId) {
@@ -152,16 +167,17 @@ export default function ChatPage() {
                 setIsLoading(true);
                 setError(null);
                 const session = await startDialogSession(bundleId, modeId);
+                if (request !== selection.current) return false;
                 currentSessionId = session.id;
                 setSessionId(session.id);
                 setMessages([]);
                 refetchSessions();
             } catch (sessionError) {
+                if (request !== selection.current) return false;
                 setError(sessionError instanceof Error ? sessionError.message : "Ошибка запуска сессии");
-                setIsLoading(false);
                 return false;
             } finally {
-                setIsLoading(false);
+                if (request === selection.current) setIsLoading(false);
             }
         }
 
@@ -178,6 +194,7 @@ export default function ChatPage() {
 
         try {
             const aiMessage = await sendDialogMessage(currentSessionId, content);
+            if (request !== selection.current) return true;
             setMessages((previousMessages) => [...previousMessages, aiMessage]);
 
             if (aiMessage.isStopSignal) {
@@ -186,6 +203,7 @@ export default function ChatPage() {
             }
             return true;
         } catch (sendError) {
+            if (request !== selection.current) return false;
             // The server never saw this turn — roll back the optimistic bubble instead of
             // leaving a reply on screen that diverges from the transcript it will grade
             // (docs/AUDIT_SILENT_WRITES.md W-5). Remove `userMessage` by identity rather than
@@ -201,14 +219,22 @@ export default function ChatPage() {
 
     const autoCompleteSession = async (sid: string) => {
         if (isCompleting) return;
+        const request = selection.current;
         setIsCompleting(true);
         setError(null);
         try {
-            const sessionFeedback = await completeDialogSession(sid);
+            const sessionFeedback = await finishDialog(sid);
+            if (request !== selection.current) return;
+            if (!sessionFeedback) {
+                setSessionId(null);
+                setMessages([]);
+                setIsEnded(false);
+                if (needsBrief) router.push("/dialog");
+                return;
+            }
             setFeedback(sessionFeedback);
-            refetchSessions();
-            queryClient.invalidateQueries({ queryKey: ["profile"] });
         } catch (completeError) {
+            if (request !== selection.current) return;
             setError(completeError instanceof Error ? completeError.message : "Ошибка завершения");
         } finally {
             setIsCompleting(false);
@@ -217,6 +243,10 @@ export default function ChatPage() {
 
     const handleCloseFeedback = () => {
         setFeedback(null);
+        if (!isSessionCompleted && needsBrief) {
+            router.push("/dialog");
+            return;
+        }
         if (!isSessionCompleted) {
             setSessionId(null);
             setMessages([]);
@@ -229,7 +259,7 @@ export default function ChatPage() {
     };
 
     const handleEndSession = () => {
-        if (sessionId && !isEnded) {
+        if (sessionId && !isEnded && !isSending) {
             setIsEnded(true);
             autoCompleteSession(sessionId);
         }
@@ -239,7 +269,12 @@ export default function ChatPage() {
     const [sessionFeedbackData, setSessionFeedbackData] = useState<DialogFeedback | null>(null);
 
     const handleSessionClick = async (clickedSessionId: string) => {
-        setSessionId(clickedSessionId);
+        const request = ++selection.current;
+        setSessionId(null);
+        setScenario(null);
+        setPersonaTitle(undefined);
+        setDifficulty(null);
+        setMessages([]);
         setIsLoading(true);
         setError(null);
         setFeedback(null);
@@ -248,26 +283,32 @@ export default function ChatPage() {
         setSessionFeedbackData(null);
 
         try {
-            const session = await apiClient.get<{
-                messages: DialogMessage[];
-                status: string;
-                feedback: DialogFeedback | null;
-                xpEarned: number;
-            }>(`/dialog/sessions/${clickedSessionId}`);
+            const session = await fetchDialogSession(clickedSessionId);
+            if (request !== selection.current) return;
+            if (session.bundleId !== bundleId || session.modeId !== modeId) {
+                setError("Этот разговор относится к другому режиму тренировки.");
+                return;
+            }
 
+            setSessionId(session.id);
+            setScenario(session.scenario ?? null);
+            setPersonaTitle(session.persona?.title);
+            setDifficulty(session.difficulty ?? null);
             setMessages(session.messages);
 
-            if (session.status === "completed") {
+            if (session.status !== "active") {
                 setIsSessionCompleted(true);
-                setSessionFeedbackData(session.feedback ? { ...session.feedback, xpEarned: session.xpEarned } : null);
+                const stored = session.feedback ? { ...session.feedback, xpEarned: session.xpEarned } : null;
+                setSessionFeedbackData(stored);
+                if (openPlan && clickedSessionId === initialSessionId) setFeedback(stored);
                 setIsEnded(true);
             } else if (session.messages.some((message) => message.isStopSignal)) {
                 setIsEnded(true);
             }
-        } catch (loadError) {
-            setError(loadError instanceof Error ? loadError.message : "Ошибка загрузки сессии");
+        } catch {
+            if (request === selection.current) setError("Не удалось открыть разговор. Вернитесь в практику и повторите попытку.");
         } finally {
-            setIsLoading(false);
+            if (request === selection.current) setIsLoading(false);
         }
     };
 
@@ -278,6 +319,10 @@ export default function ChatPage() {
     };
 
     const handleNewChat = () => {
+        if (needsBrief) {
+            router.push("/dialog");
+            return;
+        }
         setIsSessionCompleted(false);
         setSessionFeedbackData(null);
         initializeNewSession();
@@ -288,6 +333,10 @@ export default function ChatPage() {
             await deleteDialogSession(deleteSessionId);
             refetchSessions();
 
+            if (sessionId === deleteSessionId && needsBrief) {
+                router.push("/dialog");
+                return;
+            }
             if (sessionId === deleteSessionId) {
                 setSessionId(null);
                 setMessages([]);
@@ -300,6 +349,10 @@ export default function ChatPage() {
             setError(deleteError instanceof Error ? deleteError.message : "Ошибка удаления");
         }
     };
+
+    const handleTurnFailed = useCallback((text: string) => {
+        setMessages(entries => withoutUnconfirmedTurn(entries, text));
+    }, []);
 
     const handleVoiceTranscript = useCallback((transcript: string) => {
         const userMessage: DialogMessage = {
@@ -342,7 +395,7 @@ export default function ChatPage() {
 
     const {
         state: voiceState,
-        turnMode, changeTurnMode, sendTurn, pauseSeconds,
+        turnMode, changeTurnMode, sendTurn, pauseSeconds, canInterrupt, interruptPlayback,
         currentTranscript,
         isVoiceAvailable,
         startVoice,
@@ -355,13 +408,14 @@ export default function ChatPage() {
         modeId,
         onSessionReady: handleVoiceSessionReady,
         onTranscript: handleVoiceTranscript,
+        onTurnFailed: handleTurnFailed,
         onAiResponse: handleVoiceAiResponse,
         onError: handleVoiceError,
     });
 
     const isVoiceMode = chatMode === "voice" && currentMode?.voiceEnabled && isVoiceAvailable;
 
-    if (isLoading && !sessionId && !isInitialized) {
+    if (isLoading && !sessionId) {
         return (
             <div className="chat-screen" style={showSidebar ? undefined : { gridTemplateColumns: "1fr" }}>
                 <SessionHistorySidebar
@@ -455,10 +509,11 @@ export default function ChatPage() {
                     </span>
                     <div className="dc-context min-w-0 flex-1">
                         <div className="dc-head-title">
-                            {currentMode?.title || "ИИ-собеседник"}
+                            {scenario?.title || currentMode?.title || "ИИ-собеседник"}
                         </div>
                         <div className="dc-head-sub">
-                            {currentBundle?.title || "Практика диалогов"} · текстовый режим
+                            {scenario?.industry || currentBundle?.title || "Практика диалогов"} · {isVoiceMode ? "Звонок" : "Чат"}
+                            {difficulty && ` · ${buyerLevelTitle(difficulty)}`}
                         </div>
                     </div>
 
@@ -476,6 +531,7 @@ export default function ChatPage() {
                             <button
                                 className="btn btn-sm"
                                 onClick={handleEndSession}
+                                disabled={isSending}
                                 style={{ background: "var(--heart-soft)", color: "var(--heart)", flex: "none", borderColor: "transparent" }}
                             >
                                 <Icon name="close" size="sm" />
@@ -513,7 +569,15 @@ export default function ChatPage() {
                 {/* Messages area */}
                 <div className="dc-thread">
                     <div className="dc-thread-inner">
-                        {messages.length === 0 && !isEnded && <ConversationCover variant="chat" description={currentMode?.description} />}
+                        {scenario && (
+                            <details open={messages.length === 0} className="rounded-2xl border border-line bg-surface p-4 text-sm leading-relaxed text-ink-2">
+                                <summary className="cursor-pointer font-bold text-ink">Ситуация и цель разговора</summary>
+                                {personaTitle && <p className="mt-2 font-semibold">Психотип · {personaTitle}</p>}
+                                <p className="mt-2">{scenario.brief}</p>
+                                <p className="mt-2 font-semibold">{scenario.goal}</p>
+                            </details>
+                        )}
+                        {!scenario && messages.length === 0 && !isEnded && <ConversationCover variant="chat" description={currentMode?.description} />}
 
                         {messages.map((message, messageIndex) => (
                             <ChatMessage key={messageIndex} message={message} />
@@ -562,6 +626,12 @@ export default function ChatPage() {
                         </div>
                     )}
 
+                    {isEnded && !isSessionCompleted && !feedback && !isCompleting && sessionId && (
+                        <button className="btn btn-dark btn-block" onClick={() => autoCompleteSession(sessionId)}>
+                            Получить разбор
+                        </button>
+                    )}
+
                     {isSessionCompleted && sessionFeedbackData && !feedback && (
                         <button className="btn btn-dark btn-block" onClick={handleShowFeedback}>
                             <Icon name="book" size="sm" />
@@ -573,6 +643,7 @@ export default function ChatPage() {
                     {isVoiceMode && !isEnded && !feedback ? (
                         <div className="col center gap-4">
                             <VoiceTurnControls mode={turnMode} onChange={changeTurnMode} onSend={sendTurn}
+                                onInterrupt={canInterrupt ? interruptPlayback : undefined}
                                 pauseSeconds={pauseSeconds} active={voiceState !== "idle" && voiceState !== "error"}
                                 canSend={!!currentTranscript.trim() && (voiceState === "speaking" || voiceState === "listening")} />
                             <VoiceMicButton
@@ -586,7 +657,7 @@ export default function ChatPage() {
                         /* Text mode input */
                         <ChatInput
                             onSend={handleSendMessage}
-                            disabled={isSending || isCompleting || isEnded || !!feedback}
+                            disabled={isSending || isCompleting || isEnded || !!feedback || (!sessionId && needsBrief)}
                             ended={isEnded || !!feedback}
                         />
                     )}

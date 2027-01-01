@@ -1,0 +1,362 @@
+[
+  {
+    "iteration": 1,
+    "version": "before",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 1.1507,
+        "p95": 1.6415
+      },
+      "audioMs": {
+        "p50": 1.1874,
+        "p95": 1.7636
+      },
+      "endMs": {
+        "p50": 1.6614,
+        "p95": 2.6512
+      },
+      "bytesAllocated": {
+        "p50": 665840,
+        "p95": 884888
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        4252,
+        4362,
+        4455,
+        4548
+      ],
+      "estimatedInputPerMinute": 4405,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  },
+  {
+    "iteration": 1,
+    "version": "after",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 0.3175,
+        "p95": 0.5946
+      },
+      "audioMs": {
+        "p50": 0.6467,
+        "p95": 1.3628
+      },
+      "endMs": {
+        "p50": 0.6478,
+        "p95": 1.3639
+      },
+      "bytesAllocated": {
+        "p50": 382080,
+        "p95": 438144
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        1502,
+        1684,
+        1812,
+        2150
+      ],
+      "estimatedInputPerMinute": 1788,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  },
+  {
+    "iteration": 2,
+    "version": "after",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 0.2522,
+        "p95": 0.3915
+      },
+      "audioMs": {
+        "p50": 0.5355,
+        "p95": 1.3093
+      },
+      "endMs": {
+        "p50": 0.5366,
+        "p95": 1.3102
+      },
+      "bytesAllocated": {
+        "p50": 382608,
+        "p95": 438592
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        1502,
+        1684,
+        1812,
+        2150
+      ],
+      "estimatedInputPerMinute": 1788,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  },
+  {
+    "iteration": 2,
+    "version": "before",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 1.0169,
+        "p95": 1.5218
+      },
+      "audioMs": {
+        "p50": 1.0582,
+        "p95": 1.6125
+      },
+      "endMs": {
+        "p50": 1.5957,
+        "p95": 2.6212
+      },
+      "bytesAllocated": {
+        "p50": 665688,
+        "p95": 884568
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        4252,
+        4362,
+        4455,
+        4548
+      ],
+      "estimatedInputPerMinute": 4405,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  },
+  {
+    "iteration": 3,
+    "version": "before",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 1.1405,
+        "p95": 1.5092
+      },
+      "audioMs": {
+        "p50": 1.1845,
+        "p95": 1.6793
+      },
+      "endMs": {
+        "p50": 1.6463,
+        "p95": 2.4855
+      },
+      "bytesAllocated": {
+        "p50": 665688,
+        "p95": 884416
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        4252,
+        4362,
+        4455,
+        4548
+      ],
+      "estimatedInputPerMinute": 4405,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  },
+  {
+    "iteration": 3,
+    "version": "after",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 0.2459,
+        "p95": 0.446
+      },
+      "audioMs": {
+        "p50": 0.597,
+        "p95": 1.3648
+      },
+      "endMs": {
+        "p50": 0.5983,
+        "p95": 1.3666
+      },
+      "bytesAllocated": {
+        "p50": 382208,
+        "p95": 438504
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        1502,
+        1684,
+        1812,
+        2150
+      ],
+      "estimatedInputPerMinute": 1788,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  },
+  {
+    "iteration": 4,
+    "version": "after",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 0.2443,
+        "p95": 0.6524
+      },
+      "audioMs": {
+        "p50": 0.4697,
+        "p95": 1.3085
+      },
+      "endMs": {
+        "p50": 0.4707,
+        "p95": 1.3097
+      },
+      "bytesAllocated": {
+        "p50": 383240,
+        "p95": 438592
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        1502,
+        1684,
+        1812,
+        2150
+      ],
+      "estimatedInputPerMinute": 1788,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  },
+  {
+    "iteration": 4,
+    "version": "before",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 1.083,
+        "p95": 1.5298
+      },
+      "audioMs": {
+        "p50": 1.1263,
+        "p95": 1.627
+      },
+      "endMs": {
+        "p50": 1.5543,
+        "p95": 2.4895
+      },
+      "bytesAllocated": {
+        "p50": 665536,
+        "p95": 884448
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        4252,
+        4362,
+        4455,
+        4548
+      ],
+      "estimatedInputPerMinute": 4405,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  },
+  {
+    "iteration": 5,
+    "version": "before",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 0.9138,
+        "p95": 1.433
+      },
+      "audioMs": {
+        "p50": 0.9618,
+        "p95": 1.534
+      },
+      "endMs": {
+        "p50": 1.4855,
+        "p95": 2.4264
+      },
+      "bytesAllocated": {
+        "p50": 665536,
+        "p95": 884568
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        4252,
+        4362,
+        4455,
+        4548
+      ],
+      "estimatedInputPerMinute": 4405,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  },
+  {
+    "iteration": 5,
+    "version": "after",
+    "voice": {
+      "samples": 400,
+      "textMs": {
+        "p50": 0.2438,
+        "p95": 0.4367
+      },
+      "audioMs": {
+        "p50": 0.469,
+        "p95": 1.2408
+      },
+      "endMs": {
+        "p50": 0.4699,
+        "p95": 1.2421
+      },
+      "bytesAllocated": {
+        "p50": 383192,
+        "p95": 438144
+      },
+      "calls": 400,
+      "tts": 400,
+      "frames": 1600,
+      "payloadBytes": 38446800,
+      "inputChars": [
+        1502,
+        1684,
+        1812,
+        2150
+      ],
+      "estimatedInputPerMinute": 1788,
+      "estimatedOutputPerMinute": 92,
+      "ttsCharsPerMinute": 168
+    }
+  }
+]

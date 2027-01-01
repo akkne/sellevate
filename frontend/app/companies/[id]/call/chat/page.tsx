@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useFinishDialog } from "@/features/dialog/hooks/use-finish-dialog";
 import { useCompany } from "@/features/companies/hooks/use-companies";
 import { useCompanyCallMode } from "@/features/companies/hooks/use-company-call-mode";
 import { useCreatePracticeCall } from "@/features/companies/hooks/use-practice-calls";
@@ -13,7 +13,6 @@ import {
     DialogFeedback,
     startDialogSession,
     sendDialogMessage,
-    completeDialogSession,
 } from "@/features/dialog/hooks/use-dialog";
 import { ChatMessage } from "@/features/dialog/components/chat-message";
 import { DialogueMark } from "@/features/dialog/components/conversation-marks";
@@ -54,7 +53,7 @@ export default function CompanyChatCallPage() {
     const params = useParams<{ id: string }>();
     const router = useRouter();
     const searchParams = useSearchParams();
-    const queryClient = useQueryClient();
+    const finishDialog = useFinishDialog();
     const companyId = params.id;
 
     const { data: company, isLoading: isCompanyLoading, error: companyError } = useCompany(companyId);
@@ -134,11 +133,10 @@ export default function CompanyChatCallPage() {
         setIsCompleting(true);
         setError(null);
         try {
-            const sessionFeedback = await completeDialogSession(sid);
+            const sessionFeedback = await finishDialog(sid);
             if (sessionFeedback) {
                 setFeedback(sessionFeedback);
                 createPracticeCall.mutate({ dialogSessionId: sid, goal });
-                queryClient.invalidateQueries({ queryKey: ["profile"] });
             }
         } catch (completeError) {
             setError(completeError instanceof Error ? completeError.message : "Не удалось завершить сессию");
@@ -146,7 +144,7 @@ export default function CompanyChatCallPage() {
             setIsCompleting(false);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isCompleting, queryClient, goal]);
+    }, [isCompleting, finishDialog, goal]);
 
     const handleSendMessage = async (content: string): Promise<boolean> => {
         if (!sessionId || isSending) return false;

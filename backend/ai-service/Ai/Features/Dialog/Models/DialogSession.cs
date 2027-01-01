@@ -1,5 +1,7 @@
+using System.Text.Json.Serialization;
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
+using Sellevate.Ai.Features.Dialog.Buyer;
 using Sellevate.BuildingBlocks.Tenancy;
 
 namespace Sellevate.Ai.Features.Dialog.Models;
@@ -76,4 +78,9 @@ public sealed class DialogSession : ITenantScoped
 
     [BsonElement("completedAt")]
     public DateTime? CompletedAt { get; set; }
+
+    [BsonElement("buyerProfile")]
+    [BsonIgnoreIfNull]
+    [JsonIgnore]
+    internal BuyerProfile? BuyerProfile { get; set; }
 }

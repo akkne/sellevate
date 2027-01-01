@@ -36,6 +36,8 @@ public interface IDialogService
     Task<DialogMode?> GetCustomScenarioModeAsync(
         CancellationToken cancellationToken = default);
 
+    Task<BuyerLibraryDto?> GetBuyerLibraryAsync(CancellationToken cancellationToken = default);
+
     Task<DialogSession> StartSessionAsync(
         Guid userId,
         Guid bundleId,
@@ -49,7 +51,7 @@ public interface IDialogService
         Guid userId,
         CancellationToken cancellationToken = default);
 
-    Task<List<DialogSession>> GetUserSessionsAsync(
+    Task<List<DialogSessionSummaryDto>> GetUserSessionsAsync(
         Guid userId,
         CancellationToken cancellationToken = default);
 

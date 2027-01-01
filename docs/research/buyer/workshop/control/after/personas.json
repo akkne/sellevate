@@ -1,0 +1,502 @@
+[
+  {
+    "id": "exit-route",
+    "buyer": "Хорошо, но я не уверена, стоит ли продолжать. Можно отменить решение без больших потерь?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 728,
+    "outputTokens": 44
+  },
+  {
+    "id": "damage-limit",
+    "buyer": "Что именно вы привозите?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 738,
+    "outputTokens": 25
+  },
+  {
+    "id": "warning-signs",
+    "buyer": "Нужно уточнить, как мы будем проверять состояние оборудования перед поездкой.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 732,
+    "outputTokens": 37
+  },
+  {
+    "id": "clear-responsibility",
+    "buyer": "Нужно уточнить, кто будет отвечать за нарушение сроков поставки.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 737,
+    "outputTokens": 41
+  },
+  {
+    "id": "promise-limits",
+    "buyer": "Мы можем рассказать о том, что у нас есть опыт работы с подобными предприятиями.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 726,
+    "outputTokens": 37
+  },
+  {
+    "id": "whole-bill",
+    "buyer": "Скажите о расходах. Я хочу узнать, какие есть.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 737,
+    "outputTokens": 31
+  },
+  {
+    "id": "payment-rhythm",
+    "buyer": "Скажите о графике оплаты и условиях поставки запчастей.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 738,
+    "outputTokens": 33
+  },
+  {
+    "id": "lean-scope",
+    "buyer": "Мне нужно уточнить, как именно будет проводиться обслуживание.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 732,
+    "outputTokens": 34
+  },
+  {
+    "id": "fair-exchange",
+    "buyer": "Мы можем обсудить условия поставки и сроки замены. Как вам это?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 740,
+    "outputTokens": 38
+  },
+  {
+    "id": "break-even",
+    "buyer": "Мне интересно, как это повлияет на расходы за месяц.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 736,
+    "outputTokens": 31
+  },
+  {
+    "id": "hard-stop",
+    "buyer": "Мне интересно, как это связано с обслуживанием станков.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 730,
+    "outputTokens": 32
+  },
+  {
+    "id": "backward-plan",
+    "buyer": "Нужно уточнить дату прибытия и сроки замены деталей.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 731,
+    "outputTokens": 39
+  },
+  {
+    "id": "first-result",
+    "buyer": "Как будет проходить первый день?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 730,
+    "outputTokens": 23
+  },
+  {
+    "id": "effort-clock",
+    "buyer": "Нужно уточнить, какие именно станки обслуживают. И как часто проводится техосмотр?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 730,
+    "outputTokens": 42
+  },
+  {
+    "id": "one-pass",
+    "buyer": "Можно рассказать о текущем состоянии оборудования и возможных сроках ремонта.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 725,
+    "outputTokens": 35
+  },
+  {
+    "id": "private-review",
+    "buyer": "Мне нужно уточнить, есть ли у вас договор на обслуживание.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 722,
+    "outputTokens": 34
+  },
+  {
+    "id": "own-criteria",
+    "buyer": "Мы можем обсудить условия поставки и обслуживания. Что вам важно?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 740,
+    "outputTokens": 36
+  },
+  {
+    "id": "direct-control",
+    "buyer": "Скажу, что предпочитаю решать вопросы сама. Что ещё нужно знать?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 730,
+    "outputTokens": 36
+  },
+  {
+    "id": "permission-first",
+    "buyer": "Можно рассказать о текущем состоянии оборудования и потребностях в обслуживании.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 727,
+    "outputTokens": 33
+  },
+  {
+    "id": "contact-boundary",
+    "buyer": "Нужно уточнить, какие именно станки обслуживают.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 723,
+    "outputTokens": 32
+  },
+  {
+    "id": "matching-case",
+    "buyer": "Мне интересно, как другие компании решали подобные задачи. Например, у нас был случай с аналогичным оборудованием.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 724,
+    "outputTokens": 46
+  },
+  {
+    "id": "source-trail",
+    "buyer": "Скажите, как часто вы оказываетесь в такой ситуации?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 729,
+    "outputTokens": 30
+  },
+  {
+    "id": "failure-review",
+    "buyer": "Расскажите о том, как вы планируете обслуживание и какие у вас есть особенности.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 726,
+    "outputTokens": 39
+  },
+  {
+    "id": "baseline-check",
+    "buyer": "Можно рассказать о текущем обслуживании. Какие у вас есть вопросы?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 730,
+    "outputTokens": 35
+  },
+  {
+    "id": "independent-view",
+    "buyer": "Можно уточнить, как часто вы будете приезжать?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 730,
+    "outputTokens": 34
+  },
+  {
+    "id": "familiar-routine",
+    "buyer": "Мне нужно уточнить, есть ли у вас договор на обслуживание. Если нет, то лучше не звонить.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 727,
+    "outputTokens": 45
+  },
+  {
+    "id": "incumbent-loyalty",
+    "buyer": "Мне интересно, как вы планируете обслуживание и какие у вас условия.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 739,
+    "outputTokens": 35
+  },
+  {
+    "id": "no-gap",
+    "buyer": "Можно рассказать о текущем обслуживании. Какие у вас есть вопросы?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 747,
+    "outputTokens": 35
+  },
+  {
+    "id": "keep-assets",
+    "buyer": "Мне нужно уточнить, какие части уже есть на заводе.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 735,
+    "outputTokens": 32
+  },
+  {
+    "id": "future-fit",
+    "buyer": "Нужно уточнить, как будет организовано техническое обслуживание и сроки замены деталей.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 738,
+    "outputTokens": 45
+  },
+  {
+    "id": "one-person",
+    "buyer": "Мне нужно уточнить, как именно будет происходить обслуживание.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 740,
+    "outputTokens": 33
+  },
+  {
+    "id": "first-steps",
+    "buyer": "Нужно уточнить, какие именно станки обслуживаем и есть ли у вас текущие договоры.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 742,
+    "outputTokens": 41
+  },
+  {
+    "id": "urgent-help",
+    "buyer": "Нужно уточнить, когда именно вы приезжаете и какие именно части привозите.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 738,
+    "outputTokens": 41
+  },
+  {
+    "id": "plain-speech",
+    "buyer": "Почему бы не рассказать, что у нас есть опыт работы с подобными предприятиями?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 739,
+    "outputTokens": 38
+  },
+  {
+    "id": "aftercare-check",
+    "buyer": "Мне интересно, как будет проверяться работа после запуска.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 736,
+    "outputTokens": 31
+  },
+  {
+    "id": "word-boundary",
+    "buyer": "У меня есть несколько минут.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 737,
+    "outputTokens": 21
+  },
+  {
+    "id": "version-check",
+    "buyer": "Мы выезжаем к вам на завод и привозим с собой запасные части. О чём ещё рассказать?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 750,
+    "outputTokens": 45
+  },
+  {
+    "id": "edge-case",
+    "buyer": "Мне интересно, как это повлияет на сроки обслуживания.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 731,
+    "outputTokens": 31
+  },
+  {
+    "id": "scope-map",
+    "buyer": "Что именно выезжаете? И как часто это происходит?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 739,
+    "outputTokens": 32
+  },
+  {
+    "id": "written-record",
+    "buyer": "Мне нужно уточнить, какие именно станки требуют обслуживания.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 744,
+    "outputTokens": 34
+  },
+  {
+    "id": "absent-voice",
+    "buyer": "Мы можем обсудить условия поставки и сроки обслуживания.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 741,
+    "outputTokens": 32
+  },
+  {
+    "id": "shared-burden",
+    "buyer": "Нужно уточнить, какие именно станки обслуживают и как часто проводится техосмотр.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 738,
+    "outputTokens": 41
+  },
+  {
+    "id": "quiet-veto",
+    "buyer": "Нужно уточнить, какие именно станки обслуживают. И есть ли у вас сомнения?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 728,
+    "outputTokens": 42
+  },
+  {
+    "id": "middle-ground",
+    "buyer": "Мы можем обсудить условия поставки и сроки замены. А вы предпочитаете обсудить это сейчас?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 732,
+    "outputTokens": 46
+  },
+  {
+    "id": "approval-path",
+    "buyer": "Нужно уточнить, какие именно станки требуют обслуживания и сроки их остановки.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 737,
+    "outputTokens": 40
+  },
+  {
+    "id": "small-pilot",
+    "buyer": "Можно обсудить пробную замену одной детали. Проверим, как это работает.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 728,
+    "outputTokens": 39
+  },
+  {
+    "id": "live-demo",
+    "buyer": "Покажите, как работает станок. Нужно убедиться, что всё в порядке.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 726,
+    "outputTokens": 37
+  },
+  {
+    "id": "equal-trial",
+    "buyer": "Можно рассказать о том, как мы обслуживаем станки по договору. Удобно?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 725,
+    "outputTokens": 39
+  },
+  {
+    "id": "stress-test",
+    "buyer": "Можно рассказать о сложных условиях работы станков. Как они выдержат двойную нагрузку?",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 745,
+    "outputTokens": 41
+  },
+  {
+    "id": "rapid-iteration",
+    "buyer": "Хочу узнать, как именно вы будете обслуживать станки. Нужно уточнить, что именно вы предлагаете.",
+    "end": false,
+    "valid": true,
+    "originalIfRepaired": null,
+    "promptHasPortrait": true,
+    "inputTokens": 726,
+    "outputTokens": 47
+  }
+]

@@ -1,12 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Sellevate.Ai.Common.Constants;
 using Sellevate.Ai.Features.Dialog.Constants;
 using Sellevate.Ai.Features.Dialog.Models;
 using Sellevate.Ai.Features.Dialog.Services.Abstract;
-using Sellevate.Ai.Infrastructure.Data;
 using Sellevate.Ai.Infrastructure.Learning;
 using Sellevate.BuildingBlocks.Tenancy;
 
@@ -42,20 +40,17 @@ public sealed class DialogController : ControllerBase
 {
     private readonly IDialogService _dialogService;
     private readonly IScenarioValidationService _scenarioValidationService;
-    private readonly AiDbContext _databaseContext;
     private readonly ISkillLookupClient _skillLookupClient;
     private readonly ILogger<DialogController> _logger;
 
     public DialogController(
         IDialogService dialogService,
         IScenarioValidationService scenarioValidationService,
-        AiDbContext databaseContext,
         ISkillLookupClient skillLookupClient,
         ILogger<DialogController> logger)
     {
         _dialogService = dialogService;
         _scenarioValidationService = scenarioValidationService;
-        _databaseContext = databaseContext;
         _skillLookupClient = skillLookupClient;
         _logger = logger;
     }
@@ -125,6 +120,18 @@ public sealed class DialogController : ControllerBase
         });
     }
 
+    /// <summary>Возвращает сценарии и публичные карточки психотипов без скрытых параметров покупателя.</summary>
+    [HttpGet("buyer-scenarios")]
+    [ProducesResponseType<BuyerLibraryDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    public async Task<IActionResult> GetBuyerScenarios(CancellationToken cancellationToken = default)
+    {
+        var library = await _dialogService.GetBuyerLibraryAsync(cancellationToken);
+        return library == null
+            ? StatusCode(StatusCodes.Status503ServiceUnavailable, new { message = "Библиотека переговоров пока недоступна." })
+            : Ok(library);
+    }
+
     /// <summary>
     /// Pre-flight sales-relevance check for a user-authored scenario, so the compose dialog can
     /// reject off-topic text before the user is dropped into a conversation. Advisory only —
@@ -161,6 +168,7 @@ public sealed class DialogController : ControllerBase
     }
 
     [HttpGet("sessions")]
+    [ProducesResponseType<List<DialogSessionSummaryDto>>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetUserSessions(CancellationToken cancellationToken = default)
     {
         var userId = GetUserIdFromClaims();
@@ -171,29 +179,11 @@ public sealed class DialogController : ControllerBase
 
         var sessions = await _dialogService.GetUserSessionsAsync(userId.Value, cancellationToken);
 
-        var bundleIds = sessions.Select(session => session.BundleId).Distinct().ToList();
-        var modeIds = sessions.Select(session => session.ModeId).Distinct().ToList();
-
-        var bundles = await _databaseContext.DialogBundles
-            .Where(bundle => bundleIds.Contains(bundle.Id))
-            .ToDictionaryAsync(bundle => bundle.Id, bundle => bundle.Title, cancellationToken);
-
-        var modes = await _databaseContext.DialogModes
-            .Where(mode => modeIds.Contains(mode.Id))
-            .ToDictionaryAsync(mode => mode.Id, mode => mode.Title, cancellationToken);
-
-        var sessionDtos = sessions.Select(session =>
-            DialogSessionSummaryDto.FromEntity(
-                session,
-                bundles.GetValueOrDefault(session.BundleId, ""),
-                modes.GetValueOrDefault(session.ModeId, "")
-            )
-        ).ToList();
-
-        return Ok(sessionDtos);
+        return Ok(sessions);
     }
 
     [HttpPost("sessions")]
+    [ProducesResponseType<DialogSessionDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> StartSession(
         [FromBody] StartSessionRequestDto request,
         CancellationToken cancellationToken = default)
@@ -227,8 +217,15 @@ public sealed class DialogController : ControllerBase
             }
 
             var customScenarioContext = string.IsNullOrWhiteSpace(request.CustomScenario)
+                && request.ScenarioId == null && request.PersonaId == null && request.Difficulty == null
                 ? null
-                : new CustomScenarioContext { Scenario = request.CustomScenario };
+                : new CustomScenarioContext
+                {
+                    Scenario = request.CustomScenario ?? "",
+                    ScenarioId = request.ScenarioId,
+                    PersonaId = request.PersonaId,
+                    Difficulty = request.Difficulty
+                };
 
             var session = await _dialogService.StartSessionAsync(
                 userId.Value, request.BundleId, request.ModeId, companyCallContext, customScenarioContext, cancellationToken);
@@ -243,6 +240,7 @@ public sealed class DialogController : ControllerBase
     }
 
     [HttpGet("sessions/{sessionId}")]
+    [ProducesResponseType<DialogSessionDto>(StatusCodes.Status200OK)]
     public async Task<IActionResult> GetSession(string sessionId, CancellationToken cancellationToken = default)
     {
         var userId = GetUserIdFromClaims();
@@ -285,6 +283,8 @@ public sealed class DialogController : ControllerBase
     }
 
     [HttpPost("sessions/{sessionId}/complete")]
+    [ProducesResponseType<DialogCompletionDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public async Task<IActionResult> CompleteSession(string sessionId, CancellationToken cancellationToken = default)
     {
         if (!_dialogService.IsOpenAiConfigured)
@@ -307,14 +307,7 @@ public sealed class DialogController : ControllerBase
                 return NoContent();
             }
 
-            return Ok(new
-            {
-                summary = result.Feedback.Summary,
-                content = result.Feedback.Content,
-                score = result.Feedback.Score,
-                generatedAt = result.Feedback.GeneratedAt,
-                xpEarned = result.XpEarned
-            });
+            return Ok(DialogCompletionDto.FromResult(result));
         });
     }
 

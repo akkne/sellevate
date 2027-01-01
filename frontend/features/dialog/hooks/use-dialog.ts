@@ -31,7 +31,61 @@ export interface DialogMessage {
     isStopSignal: boolean;
 }
 
+export type BuyerLevel = "novice" | "standard" | "advanced" | "expert" | "professional";
+
+export interface BuyerScenario {
+    id: string;
+    title: string;
+    industry: string;
+    brief: string;
+    goal: string;
+}
+
+export interface BuyerPersona {
+    id: string;
+    title: string;
+    focus: string;
+    description: string;
+    examples: string[];
+    scenarioIds: string[];
+}
+
+export interface BuyerLibrary {
+    bundleId: string;
+    modeId: string;
+    voiceEnabled: boolean;
+    scenarios: BuyerScenario[];
+    personas: BuyerPersona[];
+    previewOnly?: boolean;
+}
+
+export interface CoachingPoint {
+    skill: string;
+    title: string;
+    messageIndex: number;
+    quote: string;
+    finding: string;
+    isStrength: boolean;
+    replyIndex?: number | null;
+    replyQuote?: string | null;
+}
+
+export interface TrainingPlanStep {
+    skill: string;
+    title: string;
+    exercise: string;
+    example: string;
+    check: string;
+    afterDays: number;
+    repeated: boolean;
+    practiceScenario?: { scenarioId: string; title: string } | null;
+}
+
 export interface DialogFeedback {
+    scoreConfirmed?: boolean | null;
+    scoreNote?: string | null;
+    evidence?: CoachingPoint[];
+    trainingPlan?: TrainingPlanStep[];
     summary: string;
     content: string;
     score: number;
@@ -40,6 +94,9 @@ export interface DialogFeedback {
 }
 
 export interface DialogSession {
+    scenario?: BuyerScenario | null;
+    persona?: Pick<BuyerPersona, "id" | "title"> | null;
+    difficulty?: BuyerLevel | null;
     id: string;
     bundleId: string;
     modeId: string;
@@ -52,6 +109,7 @@ export interface DialogSession {
 }
 
 export interface DialogSessionSummary {
+    practiceFocus?: string | null;
     id: string;
     bundleId: string;
     modeId: string;
@@ -87,7 +145,8 @@ export function useDialogSessions() {
 }
 
 export async function fetchDialogSession(sessionId: string): Promise<DialogSession> {
-    return apiClient.get<DialogSession>(`/dialog/sessions/${sessionId}`);
+    const saved = await apiClient.get<DialogSession>(`/dialog/sessions/${encodeURIComponent(sessionId)}`);
+    return saved.feedback ? { ...saved, feedback: { ...saved.feedback, xpEarned: saved.xpEarned ?? saved.feedback.xpEarned } } : saved;
 }
 
 export function useDialogSession(sessionId: string | null) {
@@ -113,12 +172,14 @@ export async function startDialogSession(
     modeId: string,
     companyContext?: DialogSessionCompanyContext,
     customScenario?: string,
+    practice?: { scenarioId?: string; personaId?: string; difficulty: BuyerLevel },
 ): Promise<DialogSession> {
     return apiClient.post<DialogSession>("/dialog/sessions", {
         bundleId,
         modeId,
         ...(companyContext ? { companyContext } : {}),
         ...(customScenario ? { customScenario } : {}),
+        ...practice,
     });
 }
 

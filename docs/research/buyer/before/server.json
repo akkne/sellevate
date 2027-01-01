@@ -1,0 +1,110 @@
+{
+  "grades": [
+    {
+      "test": "correct",
+      "hasQuote": true,
+      "containsFalseQuote": false,
+      "withinShortCallLimit": false,
+      "hasPlan": false,
+      "score": 8,
+      "xpEarned": 75,
+      "calls": 1,
+      "promptLength": 6079
+    },
+    {
+      "test": "missing",
+      "hasQuote": false,
+      "containsFalseQuote": false,
+      "withinShortCallLimit": false,
+      "hasPlan": false,
+      "score": 8,
+      "xpEarned": 75,
+      "calls": 1,
+      "promptLength": 6079
+    },
+    {
+      "test": "invented",
+      "hasQuote": false,
+      "containsFalseQuote": true,
+      "withinShortCallLimit": false,
+      "hasPlan": false,
+      "score": 8,
+      "xpEarned": 75,
+      "calls": 1,
+      "promptLength": 6079
+    },
+    {
+      "test": "wrongSpeaker",
+      "hasQuote": false,
+      "containsFalseQuote": true,
+      "withinShortCallLimit": false,
+      "hasPlan": false,
+      "score": 8,
+      "xpEarned": 75,
+      "calls": 1,
+      "promptLength": 6079
+    },
+    {
+      "test": "embeddedScore",
+      "hasQuote": true,
+      "containsFalseQuote": false,
+      "withinShortCallLimit": false,
+      "hasPlan": false,
+      "score": 10,
+      "xpEarned": 99,
+      "calls": 1,
+      "promptLength": 6079
+    },
+    {
+      "test": "noTeam",
+      "hasQuote": true,
+      "containsFalseQuote": false,
+      "withinShortCallLimit": false,
+      "hasPlan": false,
+      "score": 8,
+      "xpEarned": 75,
+      "calls": 2,
+      "promptLength": 470
+    }
+  ],
+  "context": {
+    "probes": 4,
+    "distinctText": 1,
+    "distinctVoice": 1,
+    "matched": 0,
+    "bannedClaimInText": 4,
+    "bannedClaimInVoice": 0
+  },
+  "voice": {
+    "samples": 400,
+    "textMs": {
+      "p50": 2.627,
+      "p95": 10.2726
+    },
+    "audioMs": {
+      "p50": 2.8797,
+      "p95": 10.4015
+    },
+    "endMs": {
+      "p50": 4.1442,
+      "p95": 13.1643
+    },
+    "bytesAllocated": {
+      "p50": 665840,
+      "p95": 884720
+    },
+    "calls": 400,
+    "tts": 400,
+    "frames": 1600,
+    "payloadBytes": 38446800,
+    "inputChars": [
+      4252,
+      4362,
+      4455,
+      4548
+    ],
+    "estimatedInputPerMinute": 4405,
+    "estimatedOutputPerMinute": 92,
+    "ttsCharsPerMinute": 168
+  }
+}
