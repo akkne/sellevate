@@ -36,6 +36,8 @@ jobs:
         with:
           dotnet-version: 9.0.x
       - run: scripts/verify-backend.sh
+      - name: Проверить перенос семи баз в отдельном PostgreSQL 17
+        run: python3 -B -m unittest discover -s tests/backend/MonolithMigration -v
       - name: Сверить контракты с кодом
         run: |
           scripts/refresh-contracts.sh "$RUNNER_TEMP/contracts"
@@ -75,6 +77,8 @@ jobs:
           docker compose --env-file .env.example -f compose.yaml -f docker-compose.prod.yml config --quiet
           docker compose --env-file .env.example -f compose.yaml -f docker-compose.prod.yml -f docker-compose.site.yml config --quiet
           docker compose --env-file .env.example -f docker-compose.infra.yml config --quiet
+          docker compose --env-file .env.example -f docker-compose.monolith.yml config --quiet
+          docker compose --env-file .env.example -f docker-compose.monolith.yml -f docker-compose.monolith.site.yml config --quiet
       - name: Проверить сообщения коммитов
         if: github.event_name == 'pull_request'
         env:

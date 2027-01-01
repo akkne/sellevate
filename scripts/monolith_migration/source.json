@@ -1,0 +1,193 @@
+{
+  "identity": {
+    "tables": [
+      "DefaultAvatars",
+      "EmailVerificationCodes",
+      "ImpersonationAuditEntries",
+      "Invites",
+      "Memberships",
+      "OrganizationAuthConfigurations",
+      "OrganizationReplicas",
+      "OutboxMessages",
+      "RefreshTokens",
+      "UserProfiles",
+      "Users"
+    ],
+    "migrations": [
+      "20260620194554_InitialIdentitySchema",
+      "20260621000000_AddUniqueUserEmailIndex",
+      "20260621000001_AddUniqueRefreshTokenIndex",
+      "20260621103902_AddOutboxMessages",
+      "20260814200718_AddOutboxMessageOrganizationId",
+      "20260814214315_AddMembership",
+      "20260815072851_AddInvite",
+      "20260815124030_AddOrganizationAuthConfiguration",
+      "20260815130936_AddOrganizationReplicaAndImpersonationAudit",
+      "20260816113617_RefreshTenantPoliciesForPlatformStaff",
+      "20261204193325_AddFriendNickname"
+    ]
+  },
+  "organization": {
+    "tables": [
+      "DemoRequests",
+      "OrganizationProfiles",
+      "Organizations"
+    ],
+    "migrations": [
+      "20260814212337_InitialOrganizationSchema",
+      "20260816113619_RefreshTenantPoliciesForPlatformStaff",
+      "20260819223716_AddDemoRequests",
+      "20260819224300_AddDemoRequestMarketingConsent",
+      "20260820082944_MakeDemoRequestPhoneRequired",
+      "20260820091232_AddDemoRequestProvisioning"
+    ]
+  },
+  "company": {
+    "tables": [
+      "CallLogEntries",
+      "Companies",
+      "CompanyContacts",
+      "CompanyPersonas",
+      "PracticeCalls"
+    ],
+    "migrations": [
+      "20260709133501_InitialCompanySchema",
+      "20260709205217_AddCompanyContacts",
+      "20260710114529_AddCompanyStatus",
+      "20260710121749_AddCompanyFollowUp",
+      "20260710163208_AddCompanyBriefing",
+      "20260710171409_AddCompanyPersonas",
+      "20260710175355_AddCompanyReadiness",
+      "20260711003758_AddCompanyReadinessNoFeedbackCache",
+      "20260815203733_AddOrganizationId",
+      "20260816113610_RefreshTenantPoliciesForPlatformStaff"
+    ]
+  },
+  "social": {
+    "tables": [
+      "DiscussPhotos",
+      "DiscussReplies",
+      "DiscussTags",
+      "DiscussThreadTags",
+      "DiscussThreads",
+      "DiscussVotes",
+      "Friendships",
+      "UserReplicas"
+    ],
+    "migrations": [
+      "20260620223318_InitialSocialSchema",
+      "20260621000000_FriendshipCanonicalPair",
+      "20260816081204_AddOrganizationId",
+      "20260816113615_RefreshTenantPoliciesForPlatformStaff",
+      "20261204193843_RecoverPersonalFriendRequests"
+    ]
+  },
+  "gamification": {
+    "tables": [
+      "Achievements",
+      "ExerciseTypeRewards",
+      "GamificationSettings",
+      "LeagueMemberships",
+      "LeagueSettings",
+      "LeagueTiers",
+      "Leagues",
+      "OutboxMessages",
+      "StreakMilestones",
+      "UserAchievements",
+      "UserLearningProgress",
+      "UserReplicas",
+      "UserStreaks",
+      "UserXpRecords"
+    ],
+    "migrations": [
+      "20260620223357_InitialGamificationSchema",
+      "20260621005204_AddOutboxMessages",
+      "20260621091041_AddXpRecordSourceEventIdIdempotency",
+      "20260621120000_AddLeagueUniqueConstraints",
+      "20260814200714_AddOutboxMessageOrganizationId",
+      "20260815213223_AddOrganizationId",
+      "20260816113612_RefreshTenantPoliciesForPlatformStaff"
+    ]
+  },
+  "learning": {
+    "tables": [
+      "AssignmentProgressRecords",
+      "Assignments",
+      "ContentAdaptationItems",
+      "ContentAdaptationJobs",
+      "ContentGenerationJobs",
+      "CourseIntroductions",
+      "DailyQuotes",
+      "DialogReviewNotes",
+      "ExerciseTypePrompts",
+      "Exercises",
+      "LessonVersions",
+      "Lessons",
+      "OrganizationProfileReplicas",
+      "OutboxMessages",
+      "ProgramEnrollments",
+      "ProgramItems",
+      "ProgramVersions",
+      "ReferenceMaterials",
+      "SkillStages",
+      "Skills",
+      "TeamSkillGapDismissals",
+      "TechniqueCoaches",
+      "TechniqueSkills",
+      "Techniques",
+      "Topics",
+      "UserDialogScores",
+      "UserExerciseAttempts",
+      "UserLessonProgressRecords",
+      "UserReplicas",
+      "UserSkillProgressRecords",
+      "UserTechniqueProgress"
+    ],
+    "migrations": [
+      "20260620233041_InitialLearningSchema",
+      "20260621103815_AddOutboxMessages",
+      "20260814200720_AddOutboxMessageOrganizationId",
+      "20260815152225_AddOrganizationId",
+      "20260816113551_RefreshTenantPoliciesForPlatformStaff",
+      "20260817193243_AddLessonVersioning",
+      "20260817195247_AddProgressLessonVersionBinding",
+      "20260817203021_AddProgramVersioning",
+      "20260817211121_AddContentOverrides",
+      "20260817215519_AddOrganizationProfileReplica",
+      "20260817223606_AddAssignments",
+      "20260817225702_AddAssignmentThresholdEvaluation",
+      "20260817234012_AddAssignmentDeadlineNotice",
+      "20260818001925_AddAssignmentRepeats",
+      "20260818005249_AddDialogReviewNotes",
+      "20260818020720_AddContentGenerationJobs",
+      "20260818023317_AddContentGenerationSufficiency",
+      "20260818032546_AddTeamSkillGaps",
+      "20260818040212_AddContentAdaptationBatches",
+      "20261202090000_AddPhoneCourseTechniques",
+      "20261202154743_KeepReceivedProgramVersions",
+      "20261205160152_PublishSellevateCourse",
+      "20261205163000_ScopeTechniqueProgressIndexes",
+      "20261211184000_AllowGeneralDialogCoachingNotes",
+      "20261211185506_AddDialogMessageComments"
+    ]
+  },
+  "ai": {
+    "tables": [
+      "AiUsageRecords",
+      "DialogBundles",
+      "DialogModes",
+      "OrganizationProfileReplicas",
+      "OrganizationQuotas",
+      "UserReplicas"
+    ],
+    "migrations": [
+      "20260620204359_InitialAiSchema",
+      "20260709132312_AddDialogBundleIsHidden",
+      "20260815154837_AddOrganizationId",
+      "20260816113608_RefreshTenantPoliciesForPlatformStaff",
+      "20260817212444_AddDialogModeOverrides",
+      "20260817215820_AddOrganizationProfileReplica",
+      "20260818043308_AddOrganizationQuotas"
+    ]
+  }
+}

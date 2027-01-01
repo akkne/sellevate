@@ -6,6 +6,21 @@
 
 В режиме разработки `scripts/dev-infra.sh` запускает хранилища, `scripts/dev-frontend.sh` — Next.js, `scripts/dev-gateway.sh` и `scripts/dev-<сервис>.sh` запускают процессы .NET. Установите SDK .NET 9 и Node.js 22, выполните `npm ci` в клиенте. Переменные и порты определяет [общий скрипт окружения](../scripts/lib-local-env.sh). Локальное демонаполнение выполняется `python3 scripts/seed-demo-data.py`. Обновляя рабочий экземпляр, сначала посмотрите `docker compose ps --status running`, пересоберите затронутые сервисы, проверьте `/healthz`, `/readyz` и изменённый сценарий. Для остановленного экземпляра выкладка пропускается.
 
+## Хранилища для перехода к монолиту
+
+[Профиль хранилищ](../docker-compose.monolith.yml) рассчитан на существующие тома после [проверенного переноса](../docs/migrations/monolith/database.md). Это отдельный набор из PostgreSQL 17, MongoDB 8, Redis, analytics-redis и MinIO. В нём нет Kafka, UI брокера, экспортёра и прикладных процессов. [Вариант для сайта](../docker-compose.monolith.site.yml) сохраняет ограничение памяти MongoDB и локальный образ MinIO. Оба файла проверяются отдельно от текущего запуска. Не добавляйте их поверх `compose.yaml` или `docker-compose.prod.yml`, иначе старые процессы останутся в конфигурации.
+
+Сверить состав без запуска можно из корня проекта
+
+```sh
+docker compose --env-file .env.example -f docker-compose.monolith.yml config --services
+docker compose --env-file .env.example -f docker-compose.monolith.yml -f docker-compose.monolith.site.yml config --quiet
+```
+
+Используйте фактическое имя проекта Compose. По умолчанию ожидаются внешние тома `<проект>_postgres_data`, `<проект>_mongo_data`, `<проект>_redis_data`, `<проект>_analytics_redis_data` и `<проект>_minio_data`. Для отдельно названных томов предусмотрены `MONOLITH_POSTGRES_VOLUME`, `MONOLITH_MONGO_VOLUME`, `MONOLITH_REDIS_VOLUME`, `MONOLITH_ANALYTICS_REDIS_VOLUME` и `MONOLITH_MINIO_VOLUME`. Сверьте фактические монтирования по `docker inspect`. Если том отсутствует, Compose не создаёт новый. Для PostgreSQL дополнительно проверяется `PG_VERSION`. Готовность требует семь историй EF и отсутствие таблиц `OutboxMessages`.
+
+`SELLEVATE_MONOLITH_DB` по умолчанию равна `sellevate_monolith` и должна совпасть с `--target`. Старую `POSTGRES_DB` и прежнюю конфигурацию установки для переноса не меняйте. Запускать новый профиль можно только после остановки прежних владельцев тех же томов по [процедуре переключения](../docs/migrations/monolith/cutover.md). `scripts/deploy-prod.sh` и `scripts/dev-infra.sh` пока предназначены для микросервисов.
+
 ## Авторизация Codex
 
 В режиме `OPENAI_PROVIDER=OPENAI_CODEX` контейнер `codex` использует собственную учётную запись. Задайте `INTERNAL_SERVICE_SECRET` в `.env`. Для входа по подписке выполните команду в каталоге проекта и завершите вход в браузере под аккаунтом с доступом к выбранной модели.

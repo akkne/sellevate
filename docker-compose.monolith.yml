@@ -1,0 +1,64 @@
+# Только хранилища будущего монолита. Никаких новых томов по умолчанию.
+# Использовать прежнее имя проекта Compose и сверить имена томов перед запуском.
+services:
+  postgres:
+    extends:
+      file: compose.yaml
+      service: postgres
+    environment:
+      POSTGRES_DB: ${SELLEVATE_MONOLITH_DB:-sellevate_monolith}
+    entrypoint:
+      - sh
+      - -ec
+      - >-
+        test -n "$$PGDATA" && test "$$(cat "$$PGDATA/PG_VERSION")" = 17
+        && exec docker-entrypoint.sh postgres
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          psql -XAtq -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}" -c
+          "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+          WHERE n.nspname IN ('identity','organization','company','social','gamification','learning','ai')
+          AND c.relname='__EFMigrationsHistory'
+          AND NOT EXISTS (SELECT FROM pg_class WHERE relname='OutboxMessages')"
+          | grep -qx 7
+    restart: unless-stopped
+  mongo:
+    extends:
+      file: compose.yaml
+      service: mongo
+    restart: unless-stopped
+  redis:
+    extends:
+      file: compose.yaml
+      service: redis
+    restart: unless-stopped
+  analytics-redis:
+    extends:
+      file: compose.yaml
+      service: analytics-redis
+    restart: unless-stopped
+  minio:
+    extends:
+      file: compose.yaml
+      service: minio
+    image: ${MONOLITH_MINIO_IMAGE:-minio/minio}
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    external: true
+    name: ${MONOLITH_POSTGRES_VOLUME:-${COMPOSE_PROJECT_NAME}_postgres_data}
+  mongo_data:
+    external: true
+    name: ${MONOLITH_MONGO_VOLUME:-${COMPOSE_PROJECT_NAME}_mongo_data}
+  redis_data:
+    external: true
+    name: ${MONOLITH_REDIS_VOLUME:-${COMPOSE_PROJECT_NAME}_redis_data}
+  analytics_redis_data:
+    external: true
+    name: ${MONOLITH_ANALYTICS_REDIS_VOLUME:-${COMPOSE_PROJECT_NAME}_analytics_redis_data}
+  minio_data:
+    external: true
+    name: ${MONOLITH_MINIO_VOLUME:-${COMPOSE_PROJECT_NAME}_minio_data}

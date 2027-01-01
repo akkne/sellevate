@@ -1,0 +1,10 @@
+# Параметры хранилищ работающего сайта из docker-compose.site.yml.
+# Применяется только поверх docker-compose.monolith.yml.
+services:
+  mongo:
+    command: [mongod, --bind_ip_all, --wiredTigerCacheSizeGB, '0.25']
+  minio:
+    image: ${MONOLITH_MINIO_IMAGE:-sellevate-live/minio:2025-09-07}
+    pull_policy: never
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9000/minio/health/ready"]

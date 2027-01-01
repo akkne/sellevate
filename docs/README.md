@@ -7,6 +7,7 @@
 | [Стиль кода](code-style.md), [дизайн-система](design-system.md) | При изменении общих правил реализации и интерфейса |
 | [Схема API](api-schema.md), [схема БД](database-schema.md) | В PR с изменением контракта или миграцией |
 | [Журнал решений](decisions/README.md) | При каждом принятом решении |
+| [Переход к модульному монолиту](migrations/monolith/README.md) | [Перенос PostgreSQL](migrations/monolith/database.md), [замена Kafka и outbox](migrations/monolith/events.md), [порядок ведения документации](migrations/monolith/documentation.md) |
 | [Карточки интеграций](integrations/README.md) | До реализации адаптера, при изменении API и при отключении |
 | [Git и CI](git/README.md), [Docker и выкладка](../infra/README.md) | При изменении проверок, настроек репозитория или порядка запуска |
 
