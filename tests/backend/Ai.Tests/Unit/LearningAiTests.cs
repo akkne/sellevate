@@ -123,11 +123,14 @@ internal sealed class LearningAiTests
     [Test]
     public async Task Chat_preserves_history_and_stop_signal_and_translates_a_failure_after_the_first_delta()
     {
+        const string providerDetail = "fixture-upstream-detail-b4aa637e";
+        const string providerToken = "fixture-token-785baab1";
         var history = new[] { new AiChatMessage("user", "Привет") };
         _chat.SendChatMessageAsync("system", Arg.Is<List<DialogMessage>>(messages =>
                 messages.Count == 1 && messages[0].Role == "user" && messages[0].Content == "Привет"))
             .Returns(new ChatMessageResult { Content = "Ответ", IsStopSignal = true });
-        _chat.StreamChatMessageAsync("system", Arg.Any<List<DialogMessage>>()).Returns(PartialStream());
+        _chat.StreamChatMessageAsync("system", Arg.Any<List<DialogMessage>>())
+            .Returns(PartialStream($"{providerDetail} Bearer {providerToken}"));
 
         (await _ai.SendChatMessageAsync("system", history)).Should().Be(new AiChatReply("Ответ", true));
         await using var iterator = _ai.StreamChatMessageAsync("system", history).GetAsyncEnumerator();
@@ -137,14 +140,15 @@ internal sealed class LearningAiTests
         var error = (await next.Should().ThrowAsync<AiOperationException>()).Which;
         error.Failure.Should().Be(AiFailure.Provider);
         error.UpstreamStatusCode.Should().Be(502);
-        error.ToString().Should().NotContain("private");
+        error.InnerException.Should().BeNull();
+        error.ToString().Should().NotContain(providerDetail).And.NotContain(providerToken);
     }
 
-    private static async IAsyncEnumerable<string> PartialStream()
+    private static async IAsyncEnumerable<string> PartialStream(string providerMessage)
     {
         yield return "Начало";
         await Task.Yield();
-        throw new OpenAiRequestException("private", 502);
+        throw new OpenAiRequestException(providerMessage, 502);
     }
 
     [Test]
