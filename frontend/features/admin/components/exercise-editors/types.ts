@@ -132,6 +132,7 @@ export interface RewriteContent {
 
 export interface AiDialogueContent {
     persona: string;
+    partner_voice?: "male" | "female";
     scenario: string;
     context?: string;
     max_turns?: number;

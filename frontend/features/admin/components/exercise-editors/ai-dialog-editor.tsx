@@ -38,6 +38,19 @@ export function AiDialogEditor({ content, onChange }: Props) {
             </label>
 
             <label className="block">
+                <span className={labelCls}>Голос собеседника</span>
+                <select className={inputCls} value={content.partner_voice ?? ""}
+                    onChange={(event) => {
+                        const voice = event.target.value;
+                        onChange({ ...content, partner_voice: voice === "male" || voice === "female" ? voice : undefined });
+                    }}>
+                    <option value="">Голос по умолчанию</option>
+                    <option value="male">Мужской</option>
+                    <option value="female">Женский</option>
+                </select>
+            </label>
+
+            <label className="block">
                 <span className={labelCls}>{tr("Scenario")}</span>
                 <input
                     className={inputCls}
