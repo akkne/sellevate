@@ -39,10 +39,18 @@ public sealed class OpenAiConfiguration
 
     /// <summary>Codex override for streaming dialog replies used by calls and spoken exercises.</summary>
     public string? CodexStreamingDialogModel { get; init; }
+    public string? CodexVoiceModel { get; init; }
 
     public bool CanSendPrompts => Provider == OpenAiProvider.OPENAI_CODEX || AiSecretPlaceholders.IsRealSecret(ApiKey);
 
     public string ResolvePromptModel(string apiModel) => Provider == OpenAiProvider.OPENAI_CODEX ? CodexModel : apiModel;
+
+    public string ResolveDialogModel(bool voiceTurn) =>
+        voiceTurn && Provider == OpenAiProvider.OPENAI_CODEX && !string.IsNullOrWhiteSpace(CodexVoiceModel)
+            ? CodexVoiceModel
+            : Provider == OpenAiProvider.OPENAI_CODEX && !string.IsNullOrWhiteSpace(CodexStreamingDialogModel)
+                ? CodexStreamingDialogModel
+                : ResolvePromptModel(DialogModel);
 
     public string OpenQuestionModel { get; init; } = "gpt-4.1";
 

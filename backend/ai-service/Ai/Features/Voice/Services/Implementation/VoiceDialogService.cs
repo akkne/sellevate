@@ -213,7 +213,7 @@ internal sealed class VoiceDialogService : IVoiceDialogService
             yield break;
         }
 
-        await foreach (var delta in _openAiService.StreamChatMessageAsync(turn.Prompt, history, cancellationToken))
+        await foreach (var delta in _openAiService.StreamChatMessageAsync(turn.Prompt, history, cancellationToken, voiceTurn: true))
         {
             yield return delta;
         }
