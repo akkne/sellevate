@@ -10,6 +10,8 @@ import subprocess
 import tempfile
 import time
 
+from scripts.monolith_deployment.compose import prepare_local_minio
+
 ROOT = Path(__file__).resolve().parents[3]
 HOST = ROOT / "backend/host/Sellevate.Api/bin/Release/net9.0"
 DLL = HOST / "Sellevate.Api.dll"
@@ -38,7 +40,7 @@ class Stand:
   {name}:
     ports: !override ["127.0.0.1::{port}"]
     volumes: !reset []
-    tmpfs: ["{mount}:size=512m"]
+    tmpfs: ["{mount}:size=512m{',uid=1000,gid=1000,mode=0700' if name == 'minio' else ''}"]
 """ for name, (port, mount) in STORES.items())
         (path / "test.yml").write_text(override)
         self.env = environment("DOCKER_CONFIG", "DOCKER_CONTEXT", "XDG_RUNTIME_DIR")
@@ -69,6 +71,7 @@ class Stand:
             service = config["services"][name]
             if service.get("volumes") or not service["tmpfs"] or service["ports"][0]["host_ip"] != "127.0.0.1":
                 raise RuntimeError(f"Expected temporary storage and loopback port for {name}")
+        prepare_local_minio(config["services"]["minio"]["image"], env=self.env)
         self.compose("up", "--no-deps", "-d", "--wait", *STORES)
         self.addresses = {}
         for name, (port, _) in STORES.items():

@@ -71,6 +71,23 @@ def probe(host: str, port: int, path: str, *, public=False, attempts=30):
     raise DeploymentError(f"Нет успешного ответа от {host}:{port}{path}.")
 
 
+LOCAL_MINIO = "sellevate-local/minio:2025-09-07"
+
+
+def prepare_local_minio(image, *, binary="docker", env=None):
+    """Build only our local default. Never retag an installation's image."""
+    if image != LOCAL_MINIO:
+        return
+    found = subprocess.run([binary, "image", "inspect", image], env=env, cwd=ROOT, capture_output=True)
+    if found.returncode == 0:
+        return
+    try:
+        subprocess.run([binary, "build", "--file", "infra/site/minio.Dockerfile",
+                        "--tag", image, "infra/site"], check=True, cwd=ROOT, env=env, timeout=1200)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as error:
+        raise DeploymentError("Не удалось собрать локальный образ MinIO. Проверьте infra/site/minio.Dockerfile.") from error
+
+
 class Stack:
     def __init__(self, *, local=False, revision=None):
         if not (ROOT / ".env").is_file():

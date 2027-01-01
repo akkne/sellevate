@@ -195,7 +195,7 @@ services:
     healthcheck: *api-ready
 
   minio:
-    image: ${MONOLITH_MINIO_IMAGE:-minio/minio}
+    image: ${MONOLITH_MINIO_IMAGE:-sellevate-local/minio:2025-09-07}
     command: server /data --console-address ":9001"
     ports:
       - "127.0.0.1:9000:9000"
@@ -206,7 +206,7 @@ services:
     volumes:
       - minio_data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "if command -v mc >/dev/null; then mc ready local; else wget -q -O /dev/null http://127.0.0.1:9000/minio/health/ready; fi"]
       interval: 5s
       timeout: 5s
       retries: 10

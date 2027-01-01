@@ -517,6 +517,20 @@ class DeploymentTests(unittest.TestCase):
         self.assertEqual(self.calls[-2:], ["stop traefik", "stop --timeout 120 api"])
         self.assertFalse(self.marker.exists())
 
+    def test_only_build_missing_local_minio_image(self):
+        with patch.object(compose.subprocess, "run") as run:
+            compose.prepare_local_minio("sellevate-live/minio:2025-09-07")
+            run.assert_not_called()
+            run.return_value.returncode = 0
+            compose.prepare_local_minio(compose.LOCAL_MINIO)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0][1:3], ["image", "inspect"])
+            run.return_value.returncode = 1
+            compose.prepare_local_minio(compose.LOCAL_MINIO)
+            self.assertEqual(run.call_count, 3)
+            self.assertEqual(run.call_args.args[0], ["docker", "build", "--file", "infra/site/minio.Dockerfile",
+                                                     "--tag", compose.LOCAL_MINIO, "infra/site"])
+
     def test_local_application_and_migration_have_separate_settings(self):
         stack = compose.Stack(local=True)
         _, _, env = local.host_command(stack, "api")

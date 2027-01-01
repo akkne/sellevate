@@ -11,6 +11,8 @@
 | [Все процессы в Docker](../docker-compose.local.yml) | `scripts/docker-local-up.sh --initialize` | `scripts/docker-local-up.sh` | `scripts/docker-local-down.sh` |
 | [Хранилища в Docker](../docker-compose.infra.yml), приложения на хосте | `scripts/dev-up.sh --initialize` | `scripts/dev-up.sh` | `scripts/dev-down.sh` |
 
+Для новой локальной установки скрипты собирают `sellevate-local/minio:2025-09-07` из [закреплённой ревизии MinIO](site/minio.Dockerfile). Первый запуск требует доступа к GitHub, образам Go и Alpine и зависимостям Go. При работе напрямую через Compose предварительно выполните `docker build -f infra/site/minio.Dockerfile -t sellevate-local/minio:2025-09-07 infra/site`. На действующей установке сохраните используемый образ через `MONOLITH_MINIO_IMAGE` и прежний том. Для существующего профиля сайта используется собственный образ. Сборка не меняет владельца файлов в подключённых томах.
+
 Параметр `--initialize` разрешает создание и наполнение новой локальной базы. После переноса существующих данных он запрещён. Для запуска на хосте установите .NET SDK 9, Node.js 22 и выполните `npm ci` в `frontend/`. Для отдельных терминалов доступны [хранилища](../scripts/dev-infra.sh), [API](../scripts/dev-api.sh), [клиент](../scripts/dev-frontend.sh) и [Codex](../scripts/dev-codex.sh). При остановленном API примените EF через `scripts/dev-api.sh --migrate-only`.
 
 Проверьте [клиент](http://localhost:3000), [состояние процесса](http://localhost:5001/healthz) и [готовность API](http://localhost:5001/readyz). Локальный порт API по умолчанию 5001, в серверной конфигурации 5000 на loopback.

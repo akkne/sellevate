@@ -4,7 +4,7 @@ WORKDIR /src
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="$(go run buildscripts/gen-ldflags.go)" -o /minio .
 
 FROM alpine:3.22
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates && mkdir -p /data && chown 1000:1000 /data
 COPY --from=build /minio /usr/local/bin/minio
 ENV HOME=/tmp
 USER 1000:1000

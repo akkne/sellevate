@@ -43,7 +43,6 @@ services:
     extends:
       file: compose.yaml
       service: minio
-    image: ${MONOLITH_MINIO_IMAGE:-minio/minio}
     restart: unless-stopped
 
 volumes:

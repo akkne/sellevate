@@ -11,7 +11,7 @@ import subprocess
 import sys
 import time
 
-from .compose import INFRA, ROOT, STORES, DeploymentError, Stack, exclusive_run, probe
+from .compose import INFRA, ROOT, STORES, DeploymentError, Stack, exclusive_run, prepare_local_minio, probe
 
 RUNTIME = ROOT / ".local-run" / "monolith-dev"
 HOSTS = {"api": "host/Sellevate.Api", "codex": "adapters/Codex"}
@@ -213,6 +213,8 @@ def main():
             if action in ("up", "docker-up", "docker-down") and any(
                     managed_process(name) for name in ("api", "frontend", "codex")):
                 raise DeploymentError("Сначала выполните scripts/dev-down.sh.")
+            if action in ("up", "docker-up", "infra"):
+                prepare_local_minio(stack.services["minio"]["image"], binary=stack.binary, env=stack.env)
             if action == "up":
                 host_up(stack, args.initialize)
             elif action == "docker-up":
